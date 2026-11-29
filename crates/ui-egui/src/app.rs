@@ -405,6 +405,9 @@ impl FilmcraftApp {
             // a broken notice must not take the session down: drop it
             self.graphics_notice = None;
         }
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::image_to_svg_ui::show(self, ui.ctx()))).is_err() {
+            self.ui.image_svg = Default::default();
+        }
         self.last_ui_time = self.now();
         if !self.synthetic.is_empty() || self.synthetic_pending_step.is_some() {
             ctx.request_repaint();
