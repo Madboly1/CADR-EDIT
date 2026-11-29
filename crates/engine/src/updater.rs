@@ -221,6 +221,11 @@ pub fn parse_github_release_json(bytes: &[u8], current_version: &str) -> Result<
         return Ok(UpdateCheckResult::UpToDate { current: current_version.to_string(), latest: version });
     }
 
+    Ok(UpdateCheckResult::UpdateAvailable(Box::new(release_info(&root, tag_name, version))))
+}
+
+/// Build the [`ReleaseInfo`] for one GitHub release JSON object (assets, notes, MSI digest).
+fn release_info(root: &Value, tag_name: &str, version: String) -> ReleaseInfo {
     let name = root.get("name").and_then(Value::as_str).filter(|s| !s.trim().is_empty()).unwrap_or(tag_name).to_string();
     let release_notes = root.get("body").and_then(Value::as_str).unwrap_or("").trim().to_string();
     let html_url = root
@@ -242,7 +247,7 @@ pub fn parse_github_release_json(bytes: &[u8], current_version: &str) -> Result<
         None => (None, None, 0, None),
     };
 
-    Ok(UpdateCheckResult::UpdateAvailable(Box::new(ReleaseInfo {
+    ReleaseInfo {
         tag_name: tag_name.to_string(),
         version,
         name,
@@ -256,7 +261,7 @@ pub fn parse_github_release_json(bytes: &[u8], current_version: &str) -> Result<
         msi_download_url,
         msi_asset_size,
         msi_sha256,
-    })))
+    }
 }
 
 /// Pure-Rust HTTPS client configured with `rustls-rustcrypto` and OS platform root certificates.
@@ -274,6 +279,87 @@ fn http_agent() -> ureq::Agent {
         .timeout_connect(Some(std::time::Duration::from_secs(15)))
         .build()
         .into()
+}
+
+/// GitHub Releases list endpoint (newest first), used by the test channel.
+pub const RELEASES_LIST_API: &str = "https://api.github.com/repos/Madboly1/CADR-EDIT/releases?per_page=30";
+/// Tag prefix of a test-channel pre-release: `test-` followed by the first 7 to 40 hex characters of
+/// the commit the MSI was built from (for example `test-63537f15fce9`).
+pub const TEST_TAG_PREFIX: &str = "test-";
+
+/// Commit this binary was built from, when the build set `FILMCRAFT_BUILD_SHA` (CI packaging does).
+pub fn build_commit() -> Option<&'static str> {
+    option_env!("FILMCRAFT_BUILD_SHA").map(str::trim).filter(|s| !s.is_empty())
+}
+
+/// Start time of the build that made this binary (`FILMCRAFT_BUILD_DATE`), when the build set it.
+pub fn build_date() -> Option<&'static str> {
+    option_env!("FILMCRAFT_BUILD_DATE").map(str::trim).filter(|s| !s.is_empty())
+}
+
+/// The commit part of a test-channel tag, or `None` for any other tag.
+pub fn test_tag_commit(tag: &str) -> Option<&str> {
+    let c = tag.trim().strip_prefix(TEST_TAG_PREFIX)?;
+    ((7..=40).contains(&c.len()) && c.bytes().all(|b| b.is_ascii_hexdigit())).then_some(c)
+}
+
+/// Whether two commit ids name the same commit (one may be an abbreviation of at least 7 characters).
+pub fn same_commit(a: &str, b: &str) -> bool {
+    let (a, b) = (a.trim().to_ascii_lowercase(), b.trim().to_ascii_lowercase());
+    a.len() >= 7 && b.len() >= 7 && (a.starts_with(&b) || b.starts_with(&a))
+}
+
+/// Pick the newest published test-channel pre-release from a GitHub `/releases` list and compare it
+/// with the running build. Drafts, normal releases and tags that are not `test-<commit>` are
+/// ignored, so a stable release can never be offered through this channel. Without a known build
+/// commit the app cannot tell what is newer and reports up to date. A build that started after the
+/// release was published is never offered an older one.
+pub fn parse_test_channel_json(bytes: &[u8], build_commit: Option<&str>, build_date: Option<&str>) -> Result<UpdateCheckResult, String> {
+    let root: Value = serde_json::from_slice(bytes).map_err(|e| format!("invalid GitHub releases JSON: {e}"))?;
+    let list = root.as_array().ok_or_else(|| "releases JSON is not a list".to_string())?;
+    let is_test = |r: &&Value| {
+        let tag = r.get("tag_name").and_then(Value::as_str).unwrap_or("");
+        r.get("prerelease").and_then(Value::as_bool) == Some(true) && r.get("draft").and_then(Value::as_bool) != Some(true) && test_tag_commit(tag).is_some()
+    };
+    let published = |r: &Value| r.get("published_at").and_then(Value::as_str).unwrap_or("").to_string();
+    let current = build_commit.unwrap_or("unknown build").to_string();
+    let Some(newest) = list.iter().filter(is_test).max_by_key(|r| published(r)) else {
+        return Ok(UpdateCheckResult::UpToDate { current, latest: "no test build published".into() });
+    };
+    let tag = newest.get("tag_name").and_then(Value::as_str).unwrap_or("");
+    let latest = tag.to_string();
+    let Some(mine) = build_commit else { return Ok(UpdateCheckResult::UpToDate { current, latest }) };
+    let same = test_tag_commit(tag).is_some_and(|c| same_commit(c, mine));
+    let built_later = build_date.is_some_and(|d| d.len() >= 19 && d >= published(newest).as_str());
+    if same || built_later {
+        return Ok(UpdateCheckResult::UpToDate { current, latest });
+    }
+    Ok(UpdateCheckResult::UpdateAvailable(Box::new(release_info(newest, tag, tag.to_string()))))
+}
+
+/// Check the test channel (public pre-releases tagged `test-<commit>`) against the running build.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn check_test_channel() -> Result<UpdateCheckResult, String> {
+    use std::io::Read;
+    let resp = http_agent()
+        .get(RELEASES_LIST_API)
+        .header("User-Agent", &format!("CADR-Studio/{CURRENT_VERSION}"))
+        .header("Accept", "application/vnd.github+json")
+        .call()
+        .map_err(|e| format!("failed to contact GitHub Releases: {e}"))?;
+    let mut body = resp.into_body();
+    let mut raw = Vec::new();
+    body.as_reader().take(MAX_API_JSON_BYTES + 1).read_to_end(&mut raw).map_err(|e| format!("failed reading GitHub release response: {e}"))?;
+    if raw.len() as u64 > MAX_API_JSON_BYTES {
+        return Err("GitHub release response exceeded size limit".into());
+    }
+    parse_test_channel_json(&raw, build_commit(), build_date())
+}
+
+/// Stub for `wasm32`: browsers cannot query or self-replace native binaries.
+#[cfg(target_arch = "wasm32")]
+pub fn check_test_channel() -> Result<UpdateCheckResult, String> {
+    Err("Update checks are not supported in the web browser.".into())
 }
 
 /// Query GitHub Releases (`Madboly1/CADR-EDIT`) for the latest release and compare against
@@ -1243,5 +1329,86 @@ mod tests {
         std::fs::write(&staged, b"swapped").unwrap();
         assert!(verify_staged_msi_before_launch(&staged).is_err());
         assert!(!staged.exists(), "a swapped file must be deleted");
+    }
+
+    fn test_release(tag: &str, published: &str, prerelease: bool, draft: bool) -> serde_json::Value {
+        let url = format!("https://github.com/Madboly1/CADR-EDIT/releases/download/{tag}/filmcraft-0.20.2-windows-x64.msi");
+        json!({
+            "tag_name": tag, "name": tag, "prerelease": prerelease, "draft": draft, "published_at": published,
+            "body": "test build", "html_url": format!("https://github.com/Madboly1/CADR-EDIT/releases/tag/{tag}"),
+            "assets": [{"name": "filmcraft-0.20.2-windows-x64.msi", "browser_download_url": url, "size": 41_390_080u64,
+                        "digest": format!("sha256:{}", "ab".repeat(32))}]
+        })
+    }
+
+    fn channel(list: &[serde_json::Value], commit: Option<&str>, date: Option<&str>) -> UpdateCheckResult {
+        parse_test_channel_json(&serde_json::to_vec(list).unwrap(), commit, date).unwrap()
+    }
+
+    #[test]
+    fn test_tags_and_commits() {
+        assert_eq!(test_tag_commit("test-63537f15fce9"), Some("63537f15fce9"));
+        assert_eq!(test_tag_commit("test-123456"), None);
+        assert_eq!(test_tag_commit("test-zzzzzzzz"), None);
+        assert_eq!(test_tag_commit("v0.21.0"), None);
+        assert_eq!(test_tag_commit("test-63537f15fce9; rm"), None);
+        assert!(same_commit("63537f15fce991ba", "63537f15fce9"));
+        assert!(!same_commit("63537f1", "63537f2"));
+        assert!(!same_commit("abc", "abc"), "too short to compare");
+    }
+
+    #[test]
+    fn test_channel_offers_the_newest_test_prerelease_with_its_msi() {
+        let list = [
+            test_release("v0.21.0", "2026-11-30T10:00:00Z", false, false),
+            test_release("test-aaaaaaaaaaaa", "2026-11-28T10:00:00Z", true, false),
+            test_release("test-bbbbbbbbbbbb", "2026-11-29T10:00:00Z", true, false),
+        ];
+        match channel(&list, Some("cccccccccccc"), Some("2026-11-28T09:00:00Z")) {
+            UpdateCheckResult::UpdateAvailable(info) => {
+                assert_eq!(info.tag_name, "test-bbbbbbbbbbbb");
+                assert_eq!(info.msi_asset_size, 41_390_080);
+                let (url, sha) = msi_download_requirements(&info).unwrap();
+                assert!(is_trusted_release_url(url));
+                assert_eq!(sha, "ab".repeat(32));
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_channel_is_up_to_date_for_the_same_commit_or_a_later_build() {
+        let list = [test_release("test-bbbbbbbbbbbb", "2026-11-29T10:00:00Z", true, false)];
+        assert!(matches!(channel(&list, Some("bbbbbbbbbbbb1234"), None), UpdateCheckResult::UpToDate { .. }));
+        assert!(matches!(channel(&list, Some("cccccccccccc"), Some("2026-11-29T12:00:00Z")), UpdateCheckResult::UpToDate { .. }));
+        // A date without a time cannot prove the build is later, so the update is still offered.
+        assert!(matches!(channel(&list, Some("cccccccccccc"), Some("2026-11-29")), UpdateCheckResult::UpdateAvailable(_)));
+    }
+
+    #[test]
+    fn test_channel_never_offers_stable_drafts_or_foreign_tags() {
+        let list = [
+            test_release("v0.21.0", "2026-11-30T10:00:00Z", false, false),
+            test_release("v0.22.0-rc.1", "2026-11-30T10:00:00Z", true, false),
+            test_release("test-bbbbbbbbbbbb", "2026-11-30T10:00:00Z", true, true),
+            test_release("test-bbbbbbbbbbbb", "2026-11-30T10:00:00Z", false, false),
+        ];
+        assert!(matches!(channel(&list, Some("cccccccccccc"), None), UpdateCheckResult::UpToDate { .. }));
+    }
+
+    #[test]
+    fn test_channel_without_a_known_build_does_not_nag() {
+        let list = [test_release("test-bbbbbbbbbbbb", "2026-11-29T10:00:00Z", true, false)];
+        assert!(matches!(channel(&list, None, None), UpdateCheckResult::UpToDate { .. }));
+        assert!(parse_test_channel_json(b"{}", None, None).is_err());
+        assert!(parse_test_channel_json(b"not json", None, None).is_err());
+    }
+
+    #[test]
+    fn test_channel_release_without_a_digest_is_refused_at_download() {
+        let mut r = test_release("test-bbbbbbbbbbbb", "2026-11-29T10:00:00Z", true, false);
+        r["assets"][0].as_object_mut().unwrap().remove("digest");
+        let UpdateCheckResult::UpdateAvailable(info) = channel(&[r], Some("cccccccccccc"), None) else { panic!() };
+        assert!(msi_download_requirements(&info).is_err());
     }
 }
