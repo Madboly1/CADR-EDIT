@@ -464,6 +464,12 @@ fn layers_section(
                     actions.push((cmd.into(), p));
                 }
             }
+            let tip = tl!("Image to editable shapes (AI)…");
+            let r = letter_button(ui, "AI", tip, false, &t, Tokens::semibold(11.0));
+            autos.push(("graphics.imageToSvg".into(), r.rect, tip.into()));
+            if r.clicked() {
+                crate::image_to_svg_ui::open(app, Some(clip.0));
+            }
             ui.add_space(8.0);
             if let Some(l) = sel {
                 for (label, tip, to) in [("↑", tl!("Bring Forward"), "forward"), ("↓", tl!("Send Backward"), "backward")] {
@@ -479,15 +485,6 @@ fn layers_section(
                 if dresp.on_hover_text(tl!("Delete Layer")).clicked() {
                     actions.push(("graphics.deleteLayer".into(), json!({"clip": clip.0, "layer": l})));
                 }
-            }
-        });
-        ui.horizontal(|ui| {
-            ui.add_space(14.0);
-            let label = tl!("Image to editable shapes (AI)…");
-            let r = ui.button(label);
-            app.auto.add_response("graphics.imageToSvg", &r, label);
-            if r.clicked() {
-                crate::image_to_svg_ui::open(app, Some(clip.0));
             }
         });
         for (li, &ei) in idx.iter().enumerate().rev() {
