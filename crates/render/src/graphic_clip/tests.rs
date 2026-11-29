@@ -505,3 +505,27 @@ fn style_runs_that_own_no_glyph_cost_no_colour_group() {
     assert!(t.elapsed() < std::time::Duration::from_secs(15), "{:?}", t.elapsed());
     assert!(ink_box(&img).is_some(), "the letter is still drawn");
 }
+
+fn path_shape(points: Vec<[f32; 2]>, handles: Vec<[f32; 2]>) -> ShapeProps {
+    ShapeProps { shape: 3, size: (100.0, 100.0), sides: 6, corner_radius: 0.0, points, handles }
+}
+
+#[test]
+fn path_without_handles_is_the_same_polygon_as_before() {
+    let pts = vec![[-20.0, -20.0], [20.0, -20.0], [0.0, 20.0]];
+    let plain = shape_path(&path_shape(pts.clone(), vec![]));
+    let one_edge_only = shape_path(&path_shape(pts.clone(), vec![[0.0, -60.0]]));
+    let expected = filmcraft_text::Path::polygon(&pts.iter().map(|p| (p[0], p[1])).collect::<Vec<_>>());
+    assert_eq!(plain.bounds(), expected.bounds());
+    // a single handle is not a pair, so the edge stays straight
+    assert_eq!(one_edge_only.bounds(), expected.bounds());
+}
+
+#[test]
+fn path_handles_bend_an_edge_outward() {
+    let pts = vec![[-20.0, -20.0], [20.0, -20.0], [0.0, 20.0]];
+    let straight = shape_path(&path_shape(pts.clone(), vec![])).bounds().unwrap();
+    let curved = shape_path(&path_shape(pts, vec![[-20.0, -70.0], [20.0, -70.0]])).bounds().unwrap();
+    assert!(curved.1 < straight.1 - 10.0, "top edge should bulge up: {curved:?} vs {straight:?}");
+    assert_eq!((curved.0, curved.2, curved.3), (straight.0, straight.2, straight.3));
+}
