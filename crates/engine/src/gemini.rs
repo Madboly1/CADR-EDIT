@@ -340,7 +340,7 @@ pub fn extract_candidate_text(envelope: &Value) -> Result<String> {
 }
 
 /// Strip optional UTF-8 BOM and Markdown ```json ... ``` fences from a model response.
-fn strip_code_fences(raw: &str) -> &str {
+pub(crate) fn strip_code_fences(raw: &str) -> &str {
     let mut s = raw.trim().trim_start_matches('\u{FEFF}').trim();
     if let Some(rest) = s.strip_prefix("```") {
         // drop optional language tag (e.g. `json`) up to newline
@@ -449,7 +449,7 @@ impl AudioTimelineMap {
 
 /// Execute a Gemini `generateContent` request with automatic schema-rejection fallback and
 /// bounded retries on transient server errors (429 / 500 / 503 / 504).
-fn call_gemini_with_fallback(transport: &dyn GeminiTransport, url: &str, api_key: &str, build_body: impl Fn(bool) -> Value) -> Result<Value> {
+pub(crate) fn call_gemini_with_fallback(transport: &dyn GeminiTransport, url: &str, api_key: &str, build_body: impl Fn(bool) -> Value) -> Result<Value> {
     let mut use_schema = true;
     let mut attempt = 0usize;
     loop {
@@ -494,7 +494,7 @@ fn call_gemini_with_fallback(transport: &dyn GeminiTransport, url: &str, api_key
     }
 }
 
-fn active_transport(s: &Session) -> Result<Arc<dyn GeminiTransport>> {
+pub(crate) fn active_transport(s: &Session) -> Result<Arc<dyn GeminiTransport>> {
     if let Some(t) = &s.gemini_transport {
         return Ok(t.clone());
     }
@@ -508,7 +508,7 @@ fn active_transport(s: &Session) -> Result<Arc<dyn GeminiTransport>> {
     }
 }
 
-fn require_api_key(s: &Session) -> Result<String> {
+pub(crate) fn require_api_key(s: &Session) -> Result<String> {
     match s.secrets.get(GEMINI_API_KEY) {
         Ok(Some(k)) if !k.trim().is_empty() => Ok(k),
         Ok(_) => Err(EngineError::Other("Gemini API key is not configured. Open Settings ▸ Media Analysis & Transcription to add your key.".into())),
