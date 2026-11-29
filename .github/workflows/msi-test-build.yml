@@ -2,7 +2,7 @@ name: CADR Studio MSI test build (branch only, no release)
 
 # Builds the Windows installer from the pushed commit and keeps it as a CI artifact only.
 # No release, tag, upload to a release, signing secrets or write permission is used.
-# Runs only when this file changes on cadr/development (edit this comment to rebuild: updater test-channel UI, 2026-11-29).
+# Runs only when this file changes on cadr/development (edit this comment to rebuild: stage 4 dialog, 2026-11-29).
 on:
   push:
     branches: ["cadr/development"]
