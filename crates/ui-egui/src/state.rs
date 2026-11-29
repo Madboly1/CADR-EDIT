@@ -652,6 +652,9 @@ pub struct UiState {
     /// Transient UI state for Gemini BYOK Captions and Silence Cutting in the Text panel.
     #[serde(skip)]
     pub text_ai: crate::panels::text_ai::TextAiState,
+    /// The Image to editable shapes (AI) dialog.
+    #[serde(skip)]
+    pub image_svg: crate::image_to_svg_ui::ImageSvgState,
 }
 
 /// An open Edit / Clip / File menu dialog: the engine command it runs on OK and the parameters
@@ -1091,6 +1094,7 @@ impl Default for UiState {
             project_panel: Default::default(),
             media_browser: Default::default(),
             text_ai: Default::default(),
+            image_svg: Default::default(),
             fullscreen_program: false,
             cinema_was_fullscreen: false,
             cinema_prev_focus: None,
