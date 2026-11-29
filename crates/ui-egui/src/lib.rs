@@ -58,6 +58,7 @@ pub mod graphics_notice;
 pub mod header;
 pub mod i18n;
 pub mod icons;
+pub mod image_to_svg_ui;
 mod ime_reset;
 pub mod links;
 pub mod menus;
