@@ -481,6 +481,15 @@ fn layers_section(
                 }
             }
         });
+        ui.horizontal(|ui| {
+            ui.add_space(14.0);
+            let label = tl!("Image to editable shapes (AI)…");
+            let r = ui.button(label);
+            app.auto.add_response("graphics.imageToSvg", &r, label);
+            if r.clicked() {
+                crate::image_to_svg_ui::open(app, Some(clip.0));
+            }
+        });
         for (li, &ei) in idx.iter().enumerate().rev() {
             let e = &it.effects[ei];
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
