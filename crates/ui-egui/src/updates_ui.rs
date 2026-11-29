@@ -68,6 +68,10 @@ pub(crate) struct Runtime {
     startup_started: bool,
     #[cfg(not(target_arch = "wasm32"))]
     check_requested: bool,
+    /// "Include test builds": check public `test-<commit>` pre-releases instead of normal releases.
+    /// Off at every start and never used by the startup check.
+    #[cfg(not(target_arch = "wasm32"))]
+    test_channel: bool,
     pub(crate) dialog_open: bool,
     pub(crate) status: UpdateStatus,
     #[cfg(not(target_arch = "wasm32"))]
@@ -89,6 +93,8 @@ impl Default for Runtime {
             startup_started: false,
             #[cfg(not(target_arch = "wasm32"))]
             check_requested: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            test_channel: false,
             dialog_open: false,
             status: UpdateStatus::Idle,
             #[cfg(not(target_arch = "wasm32"))]
@@ -148,11 +154,14 @@ pub(crate) fn check(app: &mut FilmcraftApp) -> Result<Value, String> {
 #[cfg(not(target_arch = "wasm32"))]
 fn spawn_check(rt: &mut Runtime, ctx: &egui::Context) {
     rt.status = UpdateStatus::Checking;
+    let test_channel = rt.test_channel;
     let events = rt.events.clone();
     let ctx_wake = ctx.clone();
     let _ = std::thread::Builder::new().name("cadr-update-check".into()).spawn(move || {
-        let outcome = std::panic::catch_unwind(|| filmcraft_engine::updater::check_latest_release(CURRENT_VERSION))
-            .unwrap_or_else(|_| Err("update check failed unexpectedly".into()));
+        let outcome = std::panic::catch_unwind(|| {
+            if test_channel { filmcraft_engine::updater::check_test_channel() } else { filmcraft_engine::updater::check_latest_release(CURRENT_VERSION) }
+        })
+        .unwrap_or_else(|_| Err("update check failed unexpectedly".into()));
         events.lock().unwrap_or_else(PoisonError::into_inner).push(WorkerEvent::Checked(outcome));
         ctx_wake.request_repaint();
     });
@@ -161,7 +170,7 @@ fn spawn_check(rt: &mut Runtime, ctx: &egui::Context) {
 #[cfg(not(target_arch = "wasm32"))]
 fn spawn_download(rt: &mut Runtime, release: ReleaseInfo, ctx: &egui::Context) {
     rt.cancel_download.store(false, Ordering::Relaxed);
-    *rt.progress.lock().unwrap_or_else(PoisonError::into_inner) = DownloadProgress { downloaded: 0, total: release.asset_size };
+    *rt.progress.lock().unwrap_or_else(PoisonError::into_inner) = DownloadProgress { downloaded: 0, total: release.asset_size.max(release.msi_asset_size) };
     rt.status = UpdateStatus::Downloading { release: release.clone() };
     let progress = rt.progress.clone();
     let cancel = rt.cancel_download.clone();
@@ -297,6 +306,7 @@ enum ModalAction {
     None,
     Close,
     CheckAgain,
+    SetTestChannel(bool),
     StartDownload(Box<ReleaseInfo>),
     CancelDownload,
     InstallNow(PathBuf),
@@ -334,8 +344,10 @@ fn show_native_modal(app: &mut FilmcraftApp, ctx: &egui::Context) {
 #[cfg(not(target_arch = "wasm32"))]
 fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status: &UpdateStatus, progress: DownloadProgress, dirty: bool) -> ModalAction {
     let mut action = ModalAction::None;
+    let test_channel = app.updates_rt.test_channel;
     let latest_text = match status {
         UpdateStatus::Idle | UpdateStatus::Checking => "Checking…".to_string(),
+        UpdateStatus::UpToDate { latest } if test_channel => latest.clone(),
         UpdateStatus::UpToDate { latest } => format!("v{latest}"),
         UpdateStatus::Available(r) | UpdateStatus::Downloading { release: r } | UpdateStatus::ReadyToInstall { release: r, .. } => r.tag_name.clone(),
         UpdateStatus::Failed(_) => "Unavailable".to_string(),
@@ -343,13 +355,28 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
 
     egui::Grid::new("cadr-update-versions").num_columns(2).spacing([14.0, 4.0]).show(ui, |ui| {
         ui.label(egui::RichText::new("Current Version:").color(t.text_dim));
-        ui.label(egui::RichText::new(format!("v{CURRENT_VERSION}")).strong().color(t.text));
+        let current = match filmcraft_engine::updater::build_commit() {
+            Some(c) if test_channel => format!("v{CURRENT_VERSION} (build {})", c.chars().take(8).collect::<String>()),
+            _ => format!("v{CURRENT_VERSION}"),
+        };
+        ui.label(egui::RichText::new(current).strong().color(t.text));
         ui.end_row();
-        ui.label(egui::RichText::new("Latest Version:").color(t.text_dim));
+        let latest_label = if test_channel { "Latest Test Build:" } else { "Latest Version:" };
+        ui.label(egui::RichText::new(latest_label).color(t.text_dim));
         ui.label(egui::RichText::new(latest_text).strong().color(t.text));
         ui.end_row();
     });
-    ui.add_space(10.0);
+    ui.add_space(6.0);
+
+    let busy = matches!(status, UpdateStatus::Checking | UpdateStatus::Downloading { .. });
+    let mut want_test = test_channel;
+    let cb = ui.add_enabled(!busy, egui::Checkbox::new(&mut want_test, "Include test builds (public GitHub pre-releases)"));
+    app.auto.add("updates.testChannel", cb.rect, "Include test builds");
+    ui.label(egui::RichText::new("Off by default. When off, only normal releases are checked.").small().color(t.text_dim));
+    if want_test != test_channel {
+        action = ModalAction::SetTestChannel(want_test);
+    }
+    ui.add_space(8.0);
 
     match status {
         UpdateStatus::Idle | UpdateStatus::Checking => {
@@ -376,9 +403,14 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
         }
         UpdateStatus::Available(release) => {
             draw_release_notes(ui, t, release);
+            if test_channel {
+                ui.label(
+                    egui::RichText::new("Test builds are unfinished and public. The installer is verified (SHA-256) before it runs.").small().color(t.text_dim),
+                );
+            }
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                if release.download_url.is_some() {
+                if release.download_url.is_some() || release.msi_download_url.is_some() {
                     let btn = accent_button(ui, t, "Download & Restart to Update");
                     app.auto.add("updates.downloadAndRestart", btn.rect, "Download & Restart to Update");
                     if btn.clicked() {
@@ -479,6 +511,11 @@ fn apply_modal_action(app: &mut FilmcraftApp, ctx: &egui::Context, action: Modal
             app.updates_rt.check_requested = true;
             ctx.request_repaint();
         }
+        ModalAction::SetTestChannel(on) => {
+            app.updates_rt.test_channel = on;
+            app.updates_rt.check_requested = true;
+            ctx.request_repaint();
+        }
         ModalAction::StartDownload(release) => {
             spawn_download(&mut app.updates_rt, *release, ctx);
         }
@@ -542,5 +579,31 @@ mod tests {
         });
         output.textures_delta.clear();
         assert!(app.updates_rt.dialog_open);
+    }
+
+    #[test]
+    fn test_channel_is_off_by_default_and_msi_only_test_build_renders() {
+        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        assert!(!app.updates_rt.test_channel);
+        app.updates_rt.test_channel = true;
+        app.updates_rt.status = UpdateStatus::Available(ReleaseInfo {
+            tag_name: "test-63537f15fce9".into(),
+            version: "test-63537f15fce9".into(),
+            name: "test-63537f15fce9".into(),
+            release_notes: "Test build".into(),
+            html_url: "https://github.com/Madboly1/CADR-EDIT/releases/tag/test-63537f15fce9".into(),
+            msi_asset_name: Some("filmcraft-0.20.2-windows-x64.msi".into()),
+            msi_download_url: Some("https://github.com/Madboly1/CADR-EDIT/releases/download/test-63537f15fce9/filmcraft-0.20.2-windows-x64.msi".into()),
+            msi_asset_size: 41_390_080,
+            msi_sha256: Some("ab".repeat(32)),
+            ..Default::default()
+        });
+        open_dialog(&mut app);
+        let ctx = egui::Context::default();
+        let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+            show(&mut app, ui.ctx());
+        });
+        assert!(app.updates_rt.dialog_open);
+        assert!(app.updates_rt.test_channel);
     }
 }
