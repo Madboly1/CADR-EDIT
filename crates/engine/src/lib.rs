@@ -65,6 +65,7 @@ pub mod shortcut_presets;
 pub mod shortcuts;
 pub mod silence;
 pub mod source_monitor;
+pub mod svg_import;
 pub mod sync;
 pub mod transcript;
 pub mod trim;
