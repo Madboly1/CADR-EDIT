@@ -15,8 +15,13 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64;
 use serde_json::{Value, json};
 
-use crate::commands::{CommandSpec, always, bad, bool_p, str_p};
+use filmcraft_project::ClipId;
+use filmcraft_project::graphic::{ensure_layer_uids, layer_indices};
+use filmcraft_time::Tick;
+
+use crate::commands::{CommandSpec, always, bad, bool_p, f64_p, has_seq, str_p, u64_p};
 use crate::gemini::{active_transport, call_gemini_with_fallback, endpoint_url, extract_candidate_text, require_api_key, strip_code_fences};
+use crate::graphics::{graphic_source, is_graphic, place_video_clip};
 use crate::svg_import::svg_to_layers;
 use crate::{EngineError, Result, Session};
 
@@ -103,19 +108,88 @@ fn image_to_svg_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     }))
 }
 
+/// Largest SVG text `graphics.addSvgLayers` accepts.
+const MAX_SVG_BYTES: usize = 1024 * 1024;
+
+/// Add the shapes of a (previewed) SVG as editable layers: into graphic clip `clip`, else a new
+/// graphic clip at the playhead. One undo step. Separate from the Gemini call on purpose.
+fn add_svg_layers_cmd(s: &mut Session, p: &Value) -> Result<Value> {
+    const CMD: &str = "graphics.addSvgLayers";
+    let svg = str_p(p, "svg").filter(|x| !x.trim().is_empty()).ok_or_else(|| bad(CMD, "`svg` is required"))?;
+    if svg.len() > MAX_SVG_BYTES {
+        return Err(bad(CMD, "SVG is too large"));
+    }
+    let doc = filmcraft_text::svg::parse(svg).map_err(|e| EngineError::Other(format!("SVG was not usable: {e}")))?;
+    let (w, h) = s.active_sequence().map(|q| (q.settings.width, q.settings.height)).ok_or(EngineError::NoSequence)?;
+    let built = svg_to_layers(&doc, (w as f32, h as f32));
+    let skipped = built.skipped;
+    let n = built.layers.len();
+    if n == 0 {
+        return Err(bad(CMD, "the SVG has no shapes that can become layers"));
+    }
+    let into = u64_p(p, "clip").map(ClipId).filter(|c| s.active_sequence().is_some_and(|q| is_graphic(s, q, *c)));
+    let clip = match into {
+        Some(c) => {
+            let mut layers = built.layers;
+            for l in &mut layers {
+                filmcraft_project::resolve_auto_points(l, (w, h), (w, h));
+            }
+            s.edit_sequence("Add SVG Layers", |q, _, st| {
+                let (_, it) = q.find_item_mut(c).ok_or(filmcraft_edit::EditError::NoItem(c))?;
+                let pos = layer_indices(&it.effects).last().map_or(it.effects.len(), |l| l + 1);
+                for (k, l) in layers.into_iter().enumerate() {
+                    it.effects.insert(pos + k, l);
+                }
+                ensure_layer_uids(&mut it.effects);
+                let total = layer_indices(&it.effects).len();
+                st.selection = vec![c];
+                st.graphic_layers = (total - n..total).collect();
+                Ok(())
+            })?;
+            c
+        }
+        None => {
+            let seconds = f64_p(p, "seconds").unwrap_or(5.0).max(0.01);
+            let mut placement = p.clone();
+            if let Some(o) = placement.as_object_mut() {
+                o.remove("seconds");
+                o.remove("svg");
+            }
+            place_video_clip(s, CMD, "SVG", &placement, "Add SVG Layers", built.layers, move |pr, (w, h, rate)| {
+                let src = graphic_source(pr, w, h, rate);
+                (src, rate.snap_nearest(Tick::from_seconds_f64(seconds)).max(rate.frame_duration()))
+            })?
+        }
+    };
+    Ok(json!({"clip": clip.0, "layers": n, "skipped": skipped}))
+}
+
 pub fn commands() -> Vec<CommandSpec> {
-    vec![CommandSpec {
-        id: "gemini.imageToSvg",
-        label: "Image to Editable Shapes (Gemini)",
-        menu: &[],
-        shortcut: None,
-        params: r#"{"path":str,"confirmSend":bool,"instruction":str?,"model":str?}"#,
-        enabled: always,
-        run: image_to_svg_cmd,
-        // never journal: the call carries a file path and the response carries model output
-        journal: false,
-        named: crate::commands::NamedKeys::NONE,
-    }]
+    vec![
+        CommandSpec {
+            id: "graphics.addSvgLayers",
+            label: "Add SVG as Editable Layers",
+            menu: &[],
+            shortcut: None,
+            params: r#"{"svg":str,"clip":id? (add to this graphic, else a new graphic clip),"seconds":f64=5,"track":index?,"time":ticks?}"#,
+            enabled: has_seq,
+            run: add_svg_layers_cmd,
+            journal: true,
+            named: crate::commands::NamedKeys::NONE,
+        },
+        CommandSpec {
+            id: "gemini.imageToSvg",
+            label: "Image to Editable Shapes (Gemini)",
+            menu: &[],
+            shortcut: None,
+            params: r#"{"path":str,"confirmSend":bool,"instruction":str?,"model":str?}"#,
+            enabled: always,
+            run: image_to_svg_cmd,
+            // never journal: the call carries a file path and the response carries model output
+            journal: false,
+            named: crate::commands::NamedKeys::NONE,
+        },
+    ]
 }
 
 #[cfg(test)]
@@ -212,5 +286,49 @@ mod tests {
         assert_eq!(sniff_image_mime(&[0xFF, 0xD8, 0xFF, 0xE0]), Some("image/jpeg"));
         assert_eq!(sniff_image_mime(b"RIFFxxxxWEBPVP8 "), Some("image/webp"));
         assert_eq!(sniff_image_mime(b"<svg/>"), None);
+    }
+
+    const TWO_SHAPES: &str = "<svg viewBox=\"0 0 100 100\"><rect x=\"5\" y=\"5\" width=\"30\" height=\"30\" fill=\"#ff0000\"/><circle cx=\"60\" cy=\"60\" r=\"20\" fill=\"#0000ff\"/></svg>";
+
+    fn graphic_layers(s: &Session, clip: ClipId) -> usize {
+        let q = s.active_sequence().unwrap();
+        let (_, it) = q.find_item(clip).unwrap();
+        layer_indices(&it.effects).len()
+    }
+
+    #[test]
+    fn add_svg_layers_makes_a_new_graphic_clip_in_one_undo_step() {
+        let mut s = Session::default();
+        s.execute("file.newSequence", json!({"name": "T", "fps": 24, "width": 200, "height": 200, "video": 1, "audio": 1})).unwrap();
+        let r = s.execute("graphics.addSvgLayers", json!({"svg": TWO_SHAPES})).unwrap();
+        let clip = ClipId(r["clip"].as_u64().unwrap());
+        assert_eq!(r["layers"].as_u64(), Some(2));
+        assert_eq!(graphic_layers(&s, clip), 2);
+        s.execute("edit.undo", json!({})).unwrap();
+        assert!(s.active_sequence().unwrap().find_item(clip).is_none());
+    }
+
+    #[test]
+    fn add_svg_layers_into_an_existing_graphic_is_one_undo_step() {
+        let mut s = Session::default();
+        s.execute("file.newSequence", json!({"name": "T", "fps": 24, "width": 200, "height": 200, "video": 2, "audio": 1})).unwrap();
+        let base = s.execute("graphics.newShape", json!({"shape": "rectangle"})).unwrap();
+        let clip = ClipId(base["clip"].as_u64().unwrap());
+        assert_eq!(graphic_layers(&s, clip), 1);
+        s.execute("graphics.addSvgLayers", json!({"svg": TWO_SHAPES, "clip": clip.0})).unwrap();
+        assert_eq!(graphic_layers(&s, clip), 3);
+        s.execute("edit.undo", json!({})).unwrap();
+        assert_eq!(graphic_layers(&s, clip), 1);
+    }
+
+    #[test]
+    fn add_svg_layers_refuses_empty_or_unusable_svg() {
+        let mut s = Session::default();
+        s.execute("file.newSequence", json!({"name": "T", "fps": 24, "width": 200, "height": 200, "video": 1, "audio": 1})).unwrap();
+        assert!(s.execute("graphics.addSvgLayers", json!({"svg": "not svg"})).is_err());
+        assert!(
+            s.execute("graphics.addSvgLayers", json!({"svg": "<svg viewBox=\"0 0 10 10\"><path d=\"M0 0 L5 5\" stroke=\"#000\" fill=\"none\"/></svg>"}))
+                .is_err()
+        );
     }
 }
