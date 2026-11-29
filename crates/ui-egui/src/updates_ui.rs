@@ -600,9 +600,10 @@ mod tests {
         });
         open_dialog(&mut app);
         let ctx = egui::Context::default();
-        let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             show(&mut app, ui.ctx());
         });
+        output.textures_delta.clear();
         assert!(app.updates_rt.dialog_open);
         assert!(app.updates_rt.test_channel);
     }
