@@ -25,6 +25,7 @@ pub mod gemini;
 mod gemini_silence_tests;
 pub mod graphic_templates;
 pub mod graphics;
+pub mod image_to_svg;
 pub mod interchange;
 pub mod keyboard;
 mod keyframe_move;
