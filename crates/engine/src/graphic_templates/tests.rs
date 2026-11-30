@@ -129,13 +129,38 @@ fn template_export_install_apply_round_trip() {
 }
 
 #[test]
-fn mogrt_files_are_never_read() {
+fn mogrt_files_install_into_the_library_and_corrupt_ones_are_refused() {
     let mut s = demo("gt-mogrt");
     let d = tmp_dir("gt-mogrt-files");
-    let m = d.join("fancy.mogrt");
-    std::fs::write(&m, b"PK\x03\x04whatever").unwrap();
-    let e = s.execute("graphics.template.install", json!({"path": m.to_string_lossy()})).unwrap_err().to_string();
-    assert!(e.contains(".mogrt"), "{e}");
+    // a file that is not a .mogrt archive is refused and nothing is installed
+    let bad_file = d.join("fancy.mogrt");
+    std::fs::write(&bad_file, b"PK\x03\x04whatever").unwrap();
+    assert!(s.execute("graphics.template.install", json!({"path": bad_file.to_string_lossy()})).is_err());
+    assert!(crate::graphic_templates::mogrt_library(&s).is_empty());
+    // a synthetic archive (written here, not a real Adobe or third-party template) installs
+    let def = serde_json::to_vec(&json!({
+        "capsuleName": "Synthetic Title",
+        "sourceInfoLocalized": {"en_US": {
+            "framesize": {"size": {"x": 3840, "y": 2160}},
+            "framerate": {"ticksperframe": 4233600000u64},
+            "duration": {"scale": 1, "value": 5}
+        }},
+        "clientControls": []
+    }))
+    .unwrap();
+    let zip = filmcraft_media::mogrt::build_zip(&[("definition.json", &def)], false);
+    let good = d.join("synthetic.mogrt");
+    std::fs::write(&good, &zip).unwrap();
+    let r = s.execute("graphics.template.install", json!({"path": good.to_string_lossy()})).unwrap();
+    assert_eq!(r["kind"], "mogrt");
+    let lib = crate::graphic_templates::mogrt_library(&s);
+    assert_eq!(lib.len(), 1);
+    assert_eq!((lib[0].name.as_str(), lib[0].width, lib[0].height), ("Synthetic Title", 3840, 2160));
+    assert_eq!(lib[0].frame_rate, 60.0);
+    // the .fcgt library is unchanged, and removing the .mogrt by its path deletes only that file
+    assert!(s.execute("graphics.template.list", json!({"source": "user"})).unwrap().as_array().unwrap().is_empty());
+    s.execute("graphics.template.remove", json!({"template": lib[0].path})).unwrap();
+    assert!(crate::graphic_templates::mogrt_library(&s).is_empty());
     // a ZIP renamed to .fcgt is refused too
     let z = d.join("renamed.fcgt");
     std::fs::write(&z, b"PK\x03\x04whatever").unwrap();
