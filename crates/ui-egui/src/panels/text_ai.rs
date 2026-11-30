@@ -538,6 +538,41 @@ pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
             }
         });
 
+        // ---- Preview range list
+        if !app.ui.text_ai.silence_ranges.is_empty() {
+            let mut jump_to: Option<i64> = None;
+            card_frame(&t).show(ui, |ui| {
+                let checked_secs: f64 = app.ui.text_ai.silence_ranges.iter().filter(|r| r.included).map(|r| r.duration_sec).sum();
+                let checked_cnt = app.ui.text_ai.silence_ranges.iter().filter(|r| r.included).count();
+                ui.label(
+                    RichText::new(tlf!(
+                        "Detected Silences ({checked}/{total} selected · {secs} s)",
+                        checked = checked_cnt,
+                        total = app.ui.text_ai.silence_ranges.len(),
+                        secs = format!("{checked_secs:.2}")
+                    ))
+                    .size(11.5)
+                    .strong()
+                    .color(t.text),
+                );
+                for (i, rng) in app.ui.text_ai.silence_ranges.iter_mut().enumerate() {
+                    ui.horizontal(|ui| {
+                        let cb = ui.checkbox(&mut rng.included, "");
+                        app.auto.add(&format!("text.silence.range.{i}"), cb.rect, "Include silent range");
+                        let label = format!("{} → {}  ({:.2} s)", tc(rng.start), tc(rng.end), rng.duration_sec);
+                        let jb = ui.selectable_label(false, RichText::new(&label).monospace().size(11.5).color(t.timecode));
+                        app.auto.add(&format!("text.silence.jump.{i}"), jb.rect, &label);
+                        if jb.clicked() {
+                            jump_to = Some(rng.start);
+                        }
+                    });
+                }
+            });
+            if let Some(tick) = jump_to {
+                let _ = app.session.execute("playback.seek", json!({"time": tick}));
+            }
+        }
+
         // ---- Collapsible cut settings card
         card_frame(&t).show(ui, |ui| {
             egui::CollapsingHeader::new(RichText::new(tl!("Cut settings")).size(12.0).strong().color(t.text))
@@ -635,41 +670,6 @@ pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
                     });
             } else {
                 ui.add(egui::Label::new(RichText::new(&app.ui.text_ai.silence_status).size(11.5).color(t.text_dim)).wrap());
-            }
-        }
-
-        // ---- Preview range list
-        if !app.ui.text_ai.silence_ranges.is_empty() {
-            let mut jump_to: Option<i64> = None;
-            card_frame(&t).show(ui, |ui| {
-                let checked_secs: f64 = app.ui.text_ai.silence_ranges.iter().filter(|r| r.included).map(|r| r.duration_sec).sum();
-                let checked_cnt = app.ui.text_ai.silence_ranges.iter().filter(|r| r.included).count();
-                ui.label(
-                    RichText::new(tlf!(
-                        "Detected Silences ({checked}/{total} selected · {secs} s)",
-                        checked = checked_cnt,
-                        total = app.ui.text_ai.silence_ranges.len(),
-                        secs = format!("{checked_secs:.2}")
-                    ))
-                    .size(11.5)
-                    .strong()
-                    .color(t.text),
-                );
-                for (i, rng) in app.ui.text_ai.silence_ranges.iter_mut().enumerate() {
-                    ui.horizontal(|ui| {
-                        let cb = ui.checkbox(&mut rng.included, "");
-                        app.auto.add(&format!("text.silence.range.{i}"), cb.rect, "Include silent range");
-                        let label = format!("{} → {}  ({:.2} s)", tc(rng.start), tc(rng.end), rng.duration_sec);
-                        let jb = ui.selectable_label(false, RichText::new(&label).monospace().size(11.5).color(t.timecode));
-                        app.auto.add(&format!("text.silence.jump.{i}"), jb.rect, &label);
-                        if jb.clicked() {
-                            jump_to = Some(rng.start);
-                        }
-                    });
-                }
-            });
-            if let Some(tick) = jump_to {
-                let _ = app.session.execute("playback.seek", json!({"time": tick}));
             }
         }
     });
