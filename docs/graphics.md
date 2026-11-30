@@ -234,7 +234,7 @@ on a 1920×1080 sequence scales both axes by 0.5. Keyframe times and interpolati
 Imported layers that omit either scale parameter use its definition default before fitting;
 explicit values and keyframes are retained and scaled.
 
-**Adobe `.mogrt` import (owner decision, Nov 2026):** Media import and the Media Browser read `.mogrt`
+**Adobe `.mogrt` import:** Media import and the Media Browser read `.mogrt`
 files made in Premiere or After Effects. The importer parses `definition.json` (frame size, frame rate,
 duration and the Essential Graphics controls) and shows the controls in Effect Controls. The native
 renderer draws text templates only; other layers need After Effects `aerender`. Tests use synthetic
