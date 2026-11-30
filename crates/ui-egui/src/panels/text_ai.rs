@@ -111,10 +111,6 @@ impl TextAiState {
     }
 }
 
-fn lang_display(code: &str) -> &'static str {
-    SOURCE_LANGUAGES.iter().find(|(c, _)| *c == code).map_or("Auto-detect", |(_, label)| *label)
-}
-
 fn model_display(id: &str) -> String {
     GEMINI_MODELS.iter().find(|(m, _)| *m == id).map_or_else(|| id.to_string(), |(_, label)| (*label).to_string())
 }
