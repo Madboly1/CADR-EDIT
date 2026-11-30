@@ -222,6 +222,7 @@ pub(super) static CATEGORIES: &[Category] = &[
                 Kind::Choice(&[
                     ("system", "System Language"),
                     ("en", "English"),
+                    ("ar", "العربية"),
                     // Alphabetical by the language's own name after English; Cyrillic, then
                     // CJK names follow the Latin ones. Edit ▸ Language lists them the same way.
                     ("id", "Bahasa Indonesia"),
