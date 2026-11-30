@@ -213,7 +213,7 @@ impl Default for GraphicsTemplate {
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum TemplateError {
     #[error(
-        "this file is a ZIP archive (an Adobe .mogrt or another application's package?): this reader only accepts .fcgt graphics templates; install a .mogrt from Essential Graphics > Browse > Install"
+        "this file is a ZIP archive (an Adobe .mogrt or another application's package?): CADR Studio does not read ZIP packages as graphics templates, only its own .fcgt files; install a .mogrt from Essential Graphics > Browse > Install"
     )]
     ForeignPackage,
     #[error("not a CADR Studio graphics template: {0}")]
