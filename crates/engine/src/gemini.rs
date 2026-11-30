@@ -70,6 +70,28 @@ pub trait GeminiTransport: Send + Sync {
     fn post_json(&self, url: &str, api_key: &str, body: &Value) -> std::result::Result<(u16, String), String>;
 }
 
+/// The HTTPS client for Gemini calls. `ureq` is built without a default TLS crypto provider, so
+/// the pure-Rust `rustls-rustcrypto` provider is given explicitly (as the updater and the speech
+/// model download do); without it the first HTTPS call panics inside rustls. Uses the OS root
+/// certificates. Audio uploads can take a while, so the whole call may last up to 5 minutes.
+#[cfg(not(target_arch = "wasm32"))]
+fn gemini_agent() -> ureq::Agent {
+    let provider = Arc::new(rustls_rustcrypto::provider());
+    ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .tls_config(
+            ureq::tls::TlsConfig::builder()
+                .provider(ureq::tls::TlsProvider::Rustls)
+                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                .unversioned_rustls_crypto_provider(provider)
+                .build(),
+        )
+        .timeout_connect(Some(std::time::Duration::from_secs(30)))
+        .timeout_global(Some(std::time::Duration::from_secs(300)))
+        .build()
+        .into()
+}
+
 /// Default live HTTPS transport backed by `ureq`.
 #[cfg(not(target_arch = "wasm32"))]
 struct UreqTransport;
@@ -78,7 +100,7 @@ struct UreqTransport;
 impl GeminiTransport for UreqTransport {
     fn post_json(&self, url: &str, api_key: &str, body: &Value) -> std::result::Result<(u16, String), String> {
         let payload = serde_json::to_string(body).map_err(|e| format!("failed to encode Gemini request: {e}"))?;
-        let agent = ureq::Agent::config_builder().http_status_as_error(false).build().new_agent();
+        let agent = gemini_agent();
         let mut resp = agent
             .post(url)
             .header("Content-Type", "application/json")
@@ -727,4 +749,30 @@ pub fn commands() -> Vec<CommandSpec> {
         spec("gemini.translateSrt", "Translate Captions with Gemini", r#"{"srt":str,"targetLanguage":str,"model":str?}"#, always, translate_srt_cmd, false),
         spec("gemini.importSrt", "Import SRT Captions to Timeline", r#"{"srt":str,"name":str?,"language":str?}"#, always, import_srt_cmd, true),
     ]
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod transport_tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    /// The live transport must post JSON and read the reply (plain HTTP on localhost here: no
+    /// network, no key sent anywhere else). Building the client must not panic either.
+    #[test]
+    fn live_transport_posts_json_to_a_local_server() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut c, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 4096];
+            let _ = c.read(&mut buf).unwrap();
+            let body = "{\"ok\":true}";
+            let resp = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            c.write_all(resp.as_bytes()).unwrap();
+        });
+        let (status, text) = UreqTransport.post_json(&format!("http://127.0.0.1:{port}/x"), "test-key", &json!({"a": 1})).unwrap();
+        server.join().unwrap();
+        assert_eq!(status, 200);
+        assert_eq!(text, "{\"ok\":true}");
+    }
 }
