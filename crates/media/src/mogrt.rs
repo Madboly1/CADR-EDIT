@@ -583,22 +583,29 @@ fn source_info_locale(root: &Value) -> Option<&Value> {
     map.get("en_US").or_else(|| map.values().next())
 }
 
+/// Read a frame size from `[w, h]`, `{x, y}`, `{width, height}` or Premiere's real shape
+/// `{"size": {"x": w, "y": h}, "topleft": {...}}`.
+fn frame_size_from_value(v: &Value) -> Option<(u32, u32)> {
+    if let Some(arr) = v.as_array()
+        && arr.len() >= 2
+    {
+        let w = arr.first()?.as_f64()?;
+        let h = arr.get(1)?.as_f64()?;
+        return clamp_size(w, h);
+    }
+    if let Some(obj) = v.as_object() {
+        if let Some(nested) = obj.get("size") {
+            return frame_size_from_value(nested);
+        }
+        let w = obj.get("x").or_else(|| obj.get("width")).or_else(|| obj.get("w")).and_then(Value::as_f64)?;
+        let h = obj.get("y").or_else(|| obj.get("height")).or_else(|| obj.get("h")).and_then(Value::as_f64)?;
+        return clamp_size(w, h);
+    }
+    None
+}
+
 fn parse_frame_size(root: &Value) -> (u32, u32) {
-    let from_val = |v: &Value| -> Option<(u32, u32)> {
-        if let Some(arr) = v.as_array()
-            && arr.len() >= 2
-        {
-            let w = arr.first()?.as_f64()?;
-            let h = arr.get(1)?.as_f64()?;
-            return clamp_size(w, h);
-        }
-        if let Some(obj) = v.as_object() {
-            let w = obj.get("x").or_else(|| obj.get("width")).or_else(|| obj.get("w")).and_then(Value::as_f64)?;
-            let h = obj.get("y").or_else(|| obj.get("height")).or_else(|| obj.get("h")).and_then(Value::as_f64)?;
-            return clamp_size(w, h);
-        }
-        None
-    };
+    let from_val = frame_size_from_value;
 
     if let Some(loc) = source_info_locale(root)
         && let Some(sz) = loc.get("framesize").or_else(|| loc.get("frameSize")).and_then(from_val)
@@ -634,6 +641,17 @@ fn parse_frame_rate(root: &Value) -> FrameRate {
             return Some(FrameRate::from_f64(fps));
         }
         if let Some(obj) = v.as_object()
+            && let Some(tpf) = obj.get("ticksperframe").or_else(|| obj.get("ticksPerFrame")).and_then(Value::as_f64)
+            && tpf.is_finite()
+            && tpf > 0.0
+        {
+            // Premiere stores the frame duration in ticks of 1/254016000000 s.
+            let fps = PREMIERE_TICKS_PER_SECOND / tpf;
+            if (1.0..=240.0).contains(&fps) {
+                return Some(FrameRate::from_f64(fps));
+            }
+        }
+        if let Some(obj) = v.as_object()
             && let (Some(num), Some(den)) = (obj.get("num").and_then(Value::as_u64), obj.get("den").and_then(Value::as_u64))
             && num > 0
             && den > 0
@@ -660,13 +678,27 @@ fn parse_frame_rate(root: &Value) -> FrameRate {
     FrameRate::FPS_29_97
 }
 
+/// Ticks per second in Premiere's `ticksperframe` and tick-based durations.
+const PREMIERE_TICKS_PER_SECOND: f64 = 254_016_000_000.0;
+
+/// A duration as a number: a plain number, or Premiere's `{"scale": s, "value": v}` (v / s).
+fn duration_number(v: &Value) -> Option<f64> {
+    if let Some(n) = v.as_f64() {
+        return Some(n);
+    }
+    let obj = v.as_object()?;
+    let value = obj.get("value").and_then(Value::as_f64)?;
+    let scale = obj.get("scale").and_then(Value::as_f64).filter(|s| s.is_finite() && *s > 0.0).unwrap_or(1.0);
+    Some(value / scale)
+}
+
 fn parse_duration(root: &Value, rate: FrameRate) -> Tick {
     let raw = root
         .get("duration")
         .or_else(|| root.get("capsuleDuration"))
         .or_else(|| root.get("baseDuration"))
         .or_else(|| source_info_locale(root).and_then(|l| l.get("duration")))
-        .and_then(Value::as_f64);
+        .and_then(duration_number);
 
     let secs = match raw {
         Some(v) if v.is_finite() && v > 0.0 => {
@@ -1311,5 +1343,74 @@ mod tests {
         let bomb = build_zip(&[("b.bin", &big)], true);
         let e = &list_zip_entries(&bomb).unwrap()[0];
         assert!(extract_zip_entry(&bomb, e, 1024 * 1024).is_err());
+    }
+
+    /// Premiere's own `definition.json` shapes (as exported by Premiere / After Effects), written
+    /// from scratch for this test: nested frame size, frame duration in ticks, scale/value duration.
+    fn premiere_shaped_definition() -> Vec<u8> {
+        serde_json::to_vec(&serde_json::json!({
+            "capsuleName": "Synthetic Premiere Shape",
+            "capsuleID": "synthetic-0001",
+            "sourceInfoLocalized": {
+                "en_US": {
+                    "framesize": { "size": { "x": 3840, "y": 2160 }, "topleft": { "x": 0, "y": 0 } },
+                    "framerate": { "ticksperframe": 4233600000u64 },
+                    "duration": { "scale": 1, "value": 5 }
+                }
+            },
+            "clientControls": [
+                {
+                    "id": "src_text",
+                    "type": 6,
+                    "uiName": { "strDB": [{ "localeString": "en_US", "str": "Source Text" }] },
+                    "value": { "strDB": [{ "localeString": "en_US", "str": "Synthetic Title" }] }
+                },
+                {
+                    "id": "anim",
+                    "type": 13,
+                    "uiName": { "strDB": [{ "localeString": "en_US", "str": "Animation" }] },
+                    "value": 2,
+                    "menucontent": [
+                        { "strDB": [{ "localeString": "en_US", "str": "0. No Animation" }] },
+                        { "strDB": [{ "localeString": "en_US", "str": "1. Slide Up" }] },
+                        { "strDB": [{ "localeString": "en_US", "str": "2. Smooth Zoom" }] }
+                    ]
+                },
+                {
+                    "id": "pos",
+                    "type": 5,
+                    "uiName": { "strDB": [{ "localeString": "en_US", "str": "Text Position" }] },
+                    "value": { "x": 1920, "y": 1080 }
+                }
+            ]
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn premiere_nested_size_ticks_per_frame_and_scale_value_duration_are_read() {
+        let def = parse_definition_json(&premiere_shaped_definition(), "synthetic.mogrt").unwrap();
+        assert_eq!((def.width, def.height), (3840, 2160));
+        assert_eq!(def.frame_rate, FrameRate::from_f64(60.0));
+        assert_eq!(def.duration, Tick::from_seconds_f64(5.0));
+        let flat = def.flat_controls();
+        assert!(matches!(&flat[0].kind, MogrtControlKind::Text { default_text, .. } if default_text == "Synthetic Title"));
+        assert!(
+            matches!(&flat[1].kind, MogrtControlKind::Dropdown { options, default_index } if options.len() == 3 && *default_index == 2 && options[2].name == "2. Smooth Zoom")
+        );
+        assert!(matches!(&flat[2].kind, MogrtControlKind::Point { default_point } if *default_point == [1920.0, 1080.0]));
+    }
+
+    #[test]
+    fn scale_value_duration_divides_by_scale() {
+        let json = serde_json::to_vec(&serde_json::json!({
+            "capsuleName": "Scaled",
+            "framerate": 30.0,
+            "duration": { "scale": 2, "value": 10 },
+            "clientControls": []
+        }))
+        .unwrap();
+        let def = parse_definition_json(&json, "scaled.mogrt").unwrap();
+        assert_eq!(def.duration, Tick::from_seconds_f64(5.0));
     }
 }
