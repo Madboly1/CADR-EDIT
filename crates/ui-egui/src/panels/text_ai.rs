@@ -127,7 +127,32 @@ fn card_frame(t: &Tokens) -> Frame {
     Frame::new().fill(t.app_bg).stroke(Stroke::new(1.0, t.separator)).corner_radius(CornerRadius::same(4)).inner_margin(Margin::same(8))
 }
 
-/// Render the Gemini BYOK Captions panel inside the Text panel's Captions tab.
+/// Green used for the "put it on the timeline" action, as in the CADR CUT panel.
+const GO_GREEN: Color32 = Color32::from_rgb(0x10, 0xb9, 0x81);
+
+/// A full-width, tall, rounded action button (the CADR CUT panel's big orange button style).
+fn big_button(ui: &mut Ui, label: &str, fill: Color32, enabled: bool, off_fill: Color32) -> egui::Response {
+    let w = ui.available_width();
+    ui.add_enabled(
+        enabled,
+        egui::Button::new(RichText::new(label).size(14.0).strong().color(Color32::WHITE))
+            .fill(if enabled { fill } else { off_fill })
+            .corner_radius(CornerRadius::same(8))
+            .min_size(vec2(w, 36.0)),
+    )
+}
+
+/// One labelled slider row: dim label above, slider with its value box below.
+fn slider_row(ui: &mut Ui, t: &Tokens, label: &str, value: &mut f64, range: std::ops::RangeInclusive<f64>, decimals: usize, suffix: &str) -> egui::Response {
+    ui.label(RichText::new(label).size(11.5).color(t.text_dim));
+    ui.spacing_mut().slider_width = (ui.available_width() - 76.0).max(80.0);
+    let r = ui.add(egui::Slider::new(value, range).fixed_decimals(decimals).suffix(suffix));
+    crate::widgets::accessible_name(r, label)
+}
+
+/// Render the Gemini BYOK Captions panel inside the Text panel's Captions tab, in the same order
+/// as the CADR CUT plugin's Smart caption screen: language, caption style, the big Generate
+/// button, the timeline action, the caption editor, then advanced options.
 pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
     let t = app.tokens;
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(vec2(8.0, 4.0))).id_salt("text-gemini-root"));
@@ -173,47 +198,31 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
             });
         }
 
-        // ---- Model, language & mode controls
         let mut new_model: Option<String> = None;
         let mut rebuild_needed = false;
         let mut generate_clicked = false;
+        let mut translate_clicked = false;
+        let mut import_clicked = false;
         let current_model = app.session.prefs.media_analysis.gemini_model.clone();
         let mut custom_fillers = app.session.prefs.media_analysis.custom_fillers.clone();
         let mut fillers_changed = false;
 
+        // ---- Audio language chips
+        ui.label(RichText::new(tl!("Language")).size(11.5).color(t.text_dim));
+        ui.horizontal_wrapped(|ui| {
+            for &(code, label) in SOURCE_LANGUAGES {
+                let selected = app.ui.text_ai.language == code;
+                let chip = ui.selectable_label(selected, crate::i18n::t(label));
+                app.auto.add(&format!("text.gemini.language.{code}"), chip.rect, label);
+                if chip.clicked() {
+                    app.ui.text_ai.language = code.to_string();
+                }
+            }
+        });
+
+        // ---- Caption style card
         card_frame(&t).show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(tl!("Model")).size(11.5).color(t.text_dim));
-                let model_label = model_display(&current_model);
-                let resp = craft_ui::ComboBox::from_id_salt("text-gemini-model")
-                    .selected_text(&model_label)
-                    .width(210.0)
-                    .truncate()
-                    .show_ui(ui, |ui| {
-                        for &(id, label) in GEMINI_MODELS {
-                            if ui.selectable_label(current_model == id, label).clicked() {
-                                new_model = Some(id.to_string());
-                            }
-                        }
-                    });
-                let model_resp = resp.response.on_hover_text(&model_label);
-                app.auto.add("text.gemini.model", model_resp.rect, "Gemini model");
-
-                ui.label(RichText::new(tl!("Language")).size(11.5).color(t.text_dim));
-                let cur_lang = app.ui.text_ai.language.clone();
-                let lresp = craft_ui::ComboBox::from_id_salt("text-gemini-language")
-                    .selected_text(crate::i18n::t(lang_display(&cur_lang)))
-                    .width(115.0)
-                    .show_ui(ui, |ui| {
-                        for &(code, label) in SOURCE_LANGUAGES {
-                            if ui.selectable_label(cur_lang == code, crate::i18n::t(label)).clicked() {
-                                app.ui.text_ai.language = code.to_string();
-                            }
-                        }
-                    });
-                app.auto.add("text.gemini.language", lresp.response.rect, "Caption language");
-            });
-
+            ui.label(RichText::new(tl!("Caption style")).size(12.0).strong().color(t.text));
             ui.horizontal_wrapped(|ui| {
                 let wb = ui.checkbox(&mut app.ui.text_ai.word_by_word, tl!("Word-by-word captions"));
                 app.auto.add("text.gemini.wordByWord", wb.rect, "Word-by-word captions");
@@ -227,23 +236,130 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
                     rebuild_needed = true;
                 }
             });
+            if app.ui.text_ai.filler_hits > 0 {
+                ui.label(RichText::new(tlf!("{count} filler hit(s) detected", count = app.ui.text_ai.filler_hits)).size(11.0).color(t.text_dim));
+            }
+        });
 
-            if app.ui.text_ai.remove_fillers {
+        // ---- Big Generate button
+        let gen_btn = big_button(ui, tl!("Generate Captions"), t.accent, configured, t.field_bg);
+        app.auto.add("text.gemini.generate", gen_btn.rect, "Generate Captions");
+        if gen_btn.clicked() {
+            generate_clicked = true;
+        }
+
+        // ---- Timeline action
+        let has_trans = !app.ui.text_ai.srt_translated.is_empty();
+        let has_srt = !app.ui.text_ai.srt_original.trim().is_empty();
+        let active_nonempty = if app.ui.text_ai.show_translated && has_trans { !app.ui.text_ai.srt_translated.trim().is_empty() } else { has_srt };
+        let imp_btn = big_button(ui, tl!("Import to Timeline"), GO_GREEN, active_nonempty, t.field_bg);
+        app.auto.add("text.gemini.import", imp_btn.rect, "Import SRT to Timeline");
+        if imp_btn.clicked() {
+            import_clicked = true;
+        }
+
+        // ---- Status / error box
+        if !app.ui.text_ai.gemini_status.is_empty() {
+            if app.ui.text_ai.gemini_error {
+                Frame::new()
+                    .fill(t.danger.gamma_multiply(0.18))
+                    .stroke(Stroke::new(1.0, t.danger))
+                    .corner_radius(CornerRadius::same(6))
+                    .inner_margin(Margin::same(8))
+                    .show(ui, |ui| {
+                        ui.add(egui::Label::new(RichText::new(&app.ui.text_ai.gemini_status).size(11.5).color(t.danger)).wrap());
+                    });
+            } else {
+                ui.add(egui::Label::new(RichText::new(&app.ui.text_ai.gemini_status).size(11.5).color(t.text_dim)).wrap());
+            }
+        }
+
+        // ---- Caption editor card: translate bar + editable SRT
+        card_frame(&t).show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(tl!("SRT Preview (editable)")).size(12.0).strong().color(t.text));
+                if has_trans {
+                    let o = ui.selectable_label(!app.ui.text_ai.show_translated, tl!("Original"));
+                    app.auto.add("text.gemini.viewOriginal", o.rect, "Original SRT");
+                    if o.clicked() {
+                        app.ui.text_ai.show_translated = false;
+                    }
+                    let tr = ui.selectable_label(app.ui.text_ai.show_translated, tl!("Translation"));
+                    app.auto.add("text.gemini.viewTranslated", tr.rect, "Translated SRT");
+                    if tr.clicked() {
+                        app.ui.text_ai.show_translated = true;
+                    }
+                }
+            });
+
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(tl!("Translate to")).size(11.5).color(t.text_dim));
+                let cur_tl = app.ui.text_ai.translation_lang.clone();
+                let tr_combo = craft_ui::ComboBox::from_id_salt("text-gemini-translate-lang")
+                    .selected_text(&cur_tl)
+                    .width(110.0)
+                    .show_ui(ui, |ui| {
+                        for &(name, _, label) in TRANSLATION_LANGUAGES {
+                            if ui.selectable_label(cur_tl == name, label).clicked() {
+                                app.ui.text_ai.translation_lang = name.to_string();
+                            }
+                        }
+                    });
+                app.auto.add("text.gemini.translateLang", tr_combo.response.rect, "Translation language");
+
+                let tr_btn = ui.add_enabled(configured && has_srt, egui::Button::new(tl!("Translate")));
+                app.auto.add("text.gemini.translate", tr_btn.rect, "Translate SRT");
+                if tr_btn.clicked() {
+                    translate_clicked = true;
+                }
+            });
+
+            let active_buf = if app.ui.text_ai.show_translated && has_trans { &mut app.ui.text_ai.srt_translated } else { &mut app.ui.text_ai.srt_original };
+            let preview_w = (ui.available_width() - 4.0).max(160.0);
+            let te = crate::widgets::accessible_name(
+                ui.add(
+                    egui::TextEdit::multiline(active_buf)
+                        .desired_width(preview_w)
+                        .desired_rows(8)
+                        .font(egui::TextStyle::Monospace)
+                        .hint_text(tl!("Generated SRT captions will appear here. You can edit text or timings before importing onto the timeline.")),
+                ),
+                "SRT Preview",
+            );
+            app.auto.add("text.gemini.srtPreview", te.rect, "SRT Preview");
+        });
+
+        // ---- Advanced: model and filler words (collapsed, like CUT's Caption Studio)
+        egui::CollapsingHeader::new(RichText::new(tl!("Advanced: model and filler words")).size(12.0).strong().color(t.text))
+            .id_salt("text-gemini-advanced")
+            .default_open(false)
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(tl!("Model")).size(11.5).color(t.text_dim));
+                    let model_label = model_display(&current_model);
+                    let resp = craft_ui::ComboBox::from_id_salt("text-gemini-model")
+                        .selected_text(&model_label)
+                        .width(210.0)
+                        .truncate()
+                        .show_ui(ui, |ui| {
+                            for &(id, label) in GEMINI_MODELS {
+                                if ui.selectable_label(current_model == id, label).clicked() {
+                                    new_model = Some(id.to_string());
+                                }
+                            }
+                        });
+                    let model_resp = resp.response.on_hover_text(&model_label);
+                    app.auto.add("text.gemini.model", model_resp.rect, "Gemini model");
+                });
                 ui.add(
                     egui::Label::new(
-                        RichText::new(tlf!("Default Arabic fillers: {list}", list = DEFAULT_ARABIC_FILLERS.join(" · ")))
-                            .size(11.0)
-                            .color(t.text_dim),
+                        RichText::new(tlf!("Default Arabic fillers: {list}", list = DEFAULT_ARABIC_FILLERS.join(" · "))).size(11.0).color(t.text_dim),
                     )
                     .wrap(),
                 );
                 ui.horizontal_wrapped(|ui| {
                     let inp = crate::widgets::accessible_name(
-                        ui.add(
-                            egui::TextEdit::singleline(&mut app.ui.text_ai.custom_filler_input)
-                                .desired_width(140.0)
-                                .hint_text(tl!("Custom filler word")),
-                        ),
+                        ui.add(egui::TextEdit::singleline(&mut app.ui.text_ai.custom_filler_input).desired_width(140.0).hint_text(tl!("Custom filler word"))),
                         "Custom filler word",
                     );
                     app.auto.add("text.gemini.customFiller", inp.rect, "Custom filler word");
@@ -277,26 +393,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
                         rebuild_needed = true;
                     }
                 }
-            }
-
-            ui.horizontal_wrapped(|ui| {
-                let gen_btn = ui.add_enabled(
-                    configured,
-                    egui::Button::new(RichText::new(tl!("Generate Captions")).color(Color32::WHITE)).fill(if configured { t.accent } else { t.field_bg }),
-                );
-                app.auto.add("text.gemini.generate", gen_btn.rect, "Generate Captions");
-                if gen_btn.clicked() {
-                    generate_clicked = true;
-                }
-                if app.ui.text_ai.filler_hits > 0 {
-                    ui.label(
-                        RichText::new(tlf!("{count} filler hit(s) detected", count = app.ui.text_ai.filler_hits))
-                            .size(11.0)
-                            .color(t.text_dim),
-                    );
-                }
             });
-        });
 
         if let Some(m) = new_model {
             let _ = app.session.execute("prefs.set", json!({"key": "mediaAnalysis.geminiModel", "value": m}));
@@ -340,143 +437,57 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
             }
         }
 
-        // ---- Editable SRT Preview + Translation + Import
-        card_frame(&t).show(ui, |ui| {
-            let has_trans = !app.ui.text_ai.srt_translated.is_empty();
-            let has_srt = !app.ui.text_ai.srt_original.trim().is_empty();
-            let mut translate_clicked = false;
-            let mut import_clicked = false;
-
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(tl!("SRT Preview (editable)")).size(12.0).strong().color(t.text));
-                if has_trans {
-                    let o = ui.selectable_label(!app.ui.text_ai.show_translated, tl!("Original"));
-                    app.auto.add("text.gemini.viewOriginal", o.rect, "Original SRT");
-                    if o.clicked() {
-                        app.ui.text_ai.show_translated = false;
-                    }
-                    let tr = ui.selectable_label(app.ui.text_ai.show_translated, tl!("Translation"));
-                    app.auto.add("text.gemini.viewTranslated", tr.rect, "Translated SRT");
-                    if tr.clicked() {
-                        app.ui.text_ai.show_translated = true;
-                    }
-                }
+        if translate_clicked {
+            let params = json!({
+                "srt": app.ui.text_ai.srt_original,
+                "targetLanguage": app.ui.text_ai.translation_lang,
+                "model": app.session.prefs.media_analysis.gemini_model,
             });
-
-            // Translation & Import action bar (always visible without scrolling past SRT body)
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(tl!("Translate to")).size(11.5).color(t.text_dim));
-                let cur_tl = app.ui.text_ai.translation_lang.clone();
-                let tr_combo = craft_ui::ComboBox::from_id_salt("text-gemini-translate-lang")
-                    .selected_text(&cur_tl)
-                    .width(110.0)
-                    .show_ui(ui, |ui| {
-                        for &(name, _, label) in TRANSLATION_LANGUAGES {
-                            if ui.selectable_label(cur_tl == name, label).clicked() {
-                                app.ui.text_ai.translation_lang = name.to_string();
-                            }
-                        }
-                    });
-                app.auto.add("text.gemini.translateLang", tr_combo.response.rect, "Translation language");
-
-                let tr_btn = ui.add_enabled(configured && has_srt, egui::Button::new(tl!("Translate")));
-                app.auto.add("text.gemini.translate", tr_btn.rect, "Translate SRT");
-                if tr_btn.clicked() {
-                    translate_clicked = true;
+            match app.session.execute("gemini.translateSrt", params) {
+                Ok(v) => {
+                    app.ui.text_ai.srt_translated = v["srt"].as_str().unwrap_or("").to_string();
+                    app.ui.text_ai.show_translated = true;
+                    app.ui.text_ai.gemini_error = false;
+                    let cues = v["cues"].as_u64().unwrap_or(0);
+                    let lang = app.ui.text_ai.translation_lang.clone();
+                    app.ui.text_ai.gemini_status = tlf!("Translated {cues} cues to {lang}.", cues, lang);
                 }
-
-                let active_nonempty = if app.ui.text_ai.show_translated && has_trans {
-                    !app.ui.text_ai.srt_translated.trim().is_empty()
-                } else {
-                    has_srt
-                };
-                let imp_btn = ui.add_enabled(
-                    active_nonempty,
-                    egui::Button::new(RichText::new(tl!("Import to Timeline")).color(Color32::WHITE))
-                        .fill(if active_nonempty { t.accent } else { t.field_bg }),
-                );
-                app.auto.add("text.gemini.import", imp_btn.rect, "Import SRT to Timeline");
-                if imp_btn.clicked() {
-                    import_clicked = true;
-                }
-            });
-
-            let active_buf = if app.ui.text_ai.show_translated && has_trans {
-                &mut app.ui.text_ai.srt_translated
-            } else {
-                &mut app.ui.text_ai.srt_original
-            };
-            let preview_w = (ui.available_width() - 4.0).max(160.0);
-            let te = crate::widgets::accessible_name(
-                ui.add(
-                    egui::TextEdit::multiline(active_buf)
-                        .desired_width(preview_w)
-                        .desired_rows(6)
-                        .font(egui::TextStyle::Monospace)
-                        .hint_text(tl!("Generated SRT captions will appear here. You can edit text or timings before importing onto the timeline.")),
-                ),
-                "SRT Preview",
-            );
-            app.auto.add("text.gemini.srtPreview", te.rect, "SRT Preview");
-
-            if translate_clicked {
-                let params = json!({
-                    "srt": app.ui.text_ai.srt_original,
-                    "targetLanguage": app.ui.text_ai.translation_lang,
-                    "model": app.session.prefs.media_analysis.gemini_model,
-                });
-                match app.session.execute("gemini.translateSrt", params) {
-                    Ok(v) => {
-                        app.ui.text_ai.srt_translated = v["srt"].as_str().unwrap_or("").to_string();
-                        app.ui.text_ai.show_translated = true;
-                        app.ui.text_ai.gemini_error = false;
-                        let cues = v["cues"].as_u64().unwrap_or(0);
-                        let lang = app.ui.text_ai.translation_lang.clone();
-                        app.ui.text_ai.gemini_status = tlf!("Translated {cues} cues to {lang}.", cues, lang);
-                    }
-                    Err(e) => {
-                        app.ui.text_ai.gemini_error = true;
-                        app.ui.text_ai.gemini_status = e.to_string();
-                    }
+                Err(e) => {
+                    app.ui.text_ai.gemini_error = true;
+                    app.ui.text_ai.gemini_status = e.to_string();
                 }
             }
+        }
 
-            if import_clicked {
-                let use_trans = app.ui.text_ai.show_translated && !app.ui.text_ai.srt_translated.trim().is_empty();
-                let srt_payload = if use_trans { app.ui.text_ai.srt_translated.clone() } else { app.ui.text_ai.srt_original.clone() };
-                let track_name = if use_trans {
-                    format!("Gemini ({})", app.ui.text_ai.translation_lang)
-                } else {
-                    "Gemini Captions".to_string()
-                };
-                let lang_code = if use_trans {
-                    translation_iso(&app.ui.text_ai.translation_lang).to_string()
-                } else {
-                    app.ui.text_ai.language.clone()
-                };
-                match app.session.execute("gemini.importSrt", json!({"srt": srt_payload, "name": track_name, "language": lang_code})) {
-                    Ok(v) => {
-                        let cues = v["captions"].as_u64().unwrap_or(0);
-                        app.ui.text_ai.gemini_error = false;
-                        app.ui.text_ai.gemini_status = tlf!("Imported {cues} caption(s) onto timeline.", cues);
-                        app.ui.text_ai.gemini_open = false;
-                    }
-                    Err(e) => {
-                        app.ui.text_ai.gemini_error = true;
-                        app.ui.text_ai.gemini_status = e.to_string();
-                    }
+        if import_clicked {
+            let use_trans = app.ui.text_ai.show_translated && !app.ui.text_ai.srt_translated.trim().is_empty();
+            let srt_payload = if use_trans { app.ui.text_ai.srt_translated.clone() } else { app.ui.text_ai.srt_original.clone() };
+            let track_name = if use_trans { format!("Gemini ({})", app.ui.text_ai.translation_lang) } else { "Gemini Captions".to_string() };
+            let lang_code = if use_trans { translation_iso(&app.ui.text_ai.translation_lang).to_string() } else { app.ui.text_ai.language.clone() };
+            match app.session.execute("gemini.importSrt", json!({"srt": srt_payload, "name": track_name, "language": lang_code})) {
+                Ok(v) => {
+                    let cues = v["captions"].as_u64().unwrap_or(0);
+                    app.ui.text_ai.gemini_error = false;
+                    app.ui.text_ai.gemini_status = tlf!("Imported {cues} caption(s) onto timeline.", cues);
+                    app.ui.text_ai.gemini_open = false;
+                }
+                Err(e) => {
+                    app.ui.text_ai.gemini_error = true;
+                    app.ui.text_ai.gemini_status = e.to_string();
                 }
             }
-        });
-
-        if !app.ui.text_ai.gemini_status.is_empty() {
-            let color = if app.ui.text_ai.gemini_error { t.danger } else { t.text_dim };
-            ui.add(egui::Label::new(RichText::new(&app.ui.text_ai.gemini_status).size(11.5).color(color)).wrap());
         }
     });
 }
 
-/// Render the Silence Cutting tab inside the Text panel.
+/// Silence cut presets from the CADR CUT plugin: (id, label, min silence s, threshold dB, margin s).
+/// The margin is the average of CUT's "before" and "after" margins (Kadr has one padding value).
+const SILENCE_PRESETS: [(&str, &str, f64, f64, f64); 3] =
+    [("yt", "YouTube", 0.45, -30.0, 0.09), ("pod", "Podcast", 0.70, -35.0, 0.135), ("sh", "Reels / Shorts", 0.25, -28.0, 0.045)];
+
+/// Render the Silence Cutting tab inside the Text panel, in the same order as the CADR CUT
+/// plugin's Silence cut screen: presets, big action button, preview row, collapsible settings,
+/// then the detected ranges.
 pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
     let t = app.tokens;
     let project = app.session.project.clone();
@@ -493,79 +504,57 @@ pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
         ui.set_width((rect.width() - 24.0).max(200.0));
         ui.spacing_mut().item_spacing.y = 6.0;
 
-        ui.label(RichText::new(tl!("Silence Cutting")).size(13.0).strong().color(t.text));
-        ui.add(
-            egui::Label::new(
-                RichText::new(tl!(
-                    "Detect quiet ranges in selected audio (or the active sequence), preview them non-destructively, then remove them across audio and video in one undoable step."
-                ))
-                .size(11.5)
-                .color(t.text_dim),
-            )
-            .wrap(),
-        );
-
         let mut detect_clicked = false;
         let mut apply_clicked = false;
         let mut clear_clicked = false;
 
+        // ---- Presets row
+        ui.horizontal_wrapped(|ui| {
+            for (key, label, min_s, th, pad) in SILENCE_PRESETS {
+                let b = ui.button(crate::i18n::t(label));
+                app.auto.add(&format!("text.silence.preset.{key}"), b.rect, label);
+                if b.clicked() {
+                    app.ui.text_ai.min_silence_s = min_s;
+                    app.ui.text_ai.threshold_db = th;
+                    app.ui.text_ai.padding_s = pad;
+                }
+            }
+        });
+
+        // ---- Big action button, then Preview + Clear
+        let selected_count = app.ui.text_ai.silence_ranges.iter().filter(|r| r.included).count();
+        let a_btn = big_button(ui, tl!("Apply Cut"), t.accent, selected_count > 0, t.field_bg);
+        app.auto.add("text.silence.apply", a_btn.rect, "Apply Silence Cut");
+        if a_btn.clicked() {
+            apply_clicked = true;
+        }
+        ui.horizontal(|ui| {
+            let half = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0;
+            let d_btn = ui.add(egui::Button::new(tl!("Detect Silences")).stroke(Stroke::new(1.0, t.accent)).min_size(vec2(half, 30.0)));
+            app.auto.add("text.silence.detect", d_btn.rect, "Detect Silences");
+            if d_btn.clicked() {
+                detect_clicked = true;
+            }
+            let c_btn = ui.add_enabled(!app.ui.text_ai.silence_ranges.is_empty(), egui::Button::new(tl!("Clear Preview")).min_size(vec2(half, 30.0)));
+            app.auto.add("text.silence.clear", c_btn.rect, "Clear Silence Preview");
+            if c_btn.clicked() {
+                clear_clicked = true;
+            }
+        });
+
+        // ---- Collapsible cut settings card
         card_frame(&t).show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(tl!("Threshold")).size(11.5).color(t.text_dim));
-                let th = ui.add(
-                    crate::widgets::number_drag(&mut app.ui.text_ai.threshold_db)
-                        .range(-90.0..=-1.0)
-                        .speed(0.5)
-                        .fixed_decimals(1)
-                        .suffix(" dB"),
-                );
-                app.auto.add("text.silence.threshold", th.rect, "Silence threshold dB");
-
-                ui.label(RichText::new(tl!("Min silence")).size(11.5).color(t.text_dim));
-                let md = ui.add(
-                    crate::widgets::number_drag(&mut app.ui.text_ai.min_silence_s)
-                        .range(0.05..=30.0)
-                        .speed(0.05)
-                        .fixed_decimals(2)
-                        .suffix(" s"),
-                );
-                app.auto.add("text.silence.minDuration", md.rect, "Minimum silence duration");
-
-                ui.label(RichText::new(tl!("Padding")).size(11.5).color(t.text_dim));
-                let pd = ui.add(
-                    crate::widgets::number_drag(&mut app.ui.text_ai.padding_s)
-                        .range(0.0..=5.0)
-                        .speed(0.01)
-                        .fixed_decimals(2)
-                        .suffix(" s"),
-                );
-                app.auto.add("text.silence.padding", pd.rect, "Silence cut padding");
-            });
-
-            let selected_count = app.ui.text_ai.silence_ranges.iter().filter(|r| r.included).count();
-            ui.horizontal_wrapped(|ui| {
-                let d_btn = ui.button(tl!("Detect Silences"));
-                app.auto.add("text.silence.detect", d_btn.rect, "Detect Silences");
-                if d_btn.clicked() {
-                    detect_clicked = true;
-                }
-
-                let a_btn = ui.add_enabled(
-                    selected_count > 0,
-                    egui::Button::new(RichText::new(tl!("Apply Cut")).color(Color32::WHITE))
-                        .fill(if selected_count > 0 { t.accent } else { t.field_bg }),
-                );
-                app.auto.add("text.silence.apply", a_btn.rect, "Apply Silence Cut");
-                if a_btn.clicked() {
-                    apply_clicked = true;
-                }
-
-                let c_btn = ui.add_enabled(!app.ui.text_ai.silence_ranges.is_empty(), egui::Button::new(tl!("Clear Preview")));
-                app.auto.add("text.silence.clear", c_btn.rect, "Clear Silence Preview");
-                if c_btn.clicked() {
-                    clear_clicked = true;
-                }
-            });
+            egui::CollapsingHeader::new(RichText::new(tl!("Cut settings")).size(12.0).strong().color(t.text))
+                .id_salt("text-silence-settings")
+                .default_open(true)
+                .show(ui, |ui| {
+                    let r = slider_row(ui, &t, tl!("Min silence"), &mut app.ui.text_ai.min_silence_s, 0.05..=30.0, 2, " s");
+                    app.auto.add("text.silence.minDuration", r.rect, "Minimum silence duration");
+                    let r = slider_row(ui, &t, tl!("Threshold"), &mut app.ui.text_ai.threshold_db, -90.0..=-1.0, 1, " dB");
+                    app.auto.add("text.silence.threshold", r.rect, "Silence threshold dB");
+                    let r = slider_row(ui, &t, tl!("Padding"), &mut app.ui.text_ai.padding_s, 0.0..=5.0, 2, " s");
+                    app.auto.add("text.silence.padding", r.rect, "Silence cut padding");
+                });
         });
 
         if detect_clicked {
@@ -600,11 +589,7 @@ pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
                     app.ui.text_ai.silence_status = if count == 0 {
                         tl!("No silent ranges found at these settings.").into()
                     } else {
-                        tlf!(
-                            "Preview: {count} silent range(s) ({secs} s total). Non-destructive until applied.",
-                            count = count,
-                            secs = format!("{total_s:.2}")
-                        )
+                        tlf!("Preview: {count} silent range(s) ({secs} s total). Non-destructive until applied.", count = count, secs = format!("{total_s:.2}"))
                     };
                 }
                 Err(e) => {
@@ -621,14 +606,8 @@ pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
         }
 
         if apply_clicked {
-            let chosen: Vec<serde_json::Value> = app
-                .ui
-                .text_ai
-                .silence_ranges
-                .iter()
-                .filter(|r| r.included)
-                .map(|r| json!({"start": r.start, "end": r.end}))
-                .collect();
+            let chosen: Vec<serde_json::Value> =
+                app.ui.text_ai.silence_ranges.iter().filter(|r| r.included).map(|r| json!({"start": r.start, "end": r.end})).collect();
             match app.session.execute("silence.apply", json!({"ranges": chosen})) {
                 Ok(v) => {
                     let removed = v["removed"].as_u64().unwrap_or(0);
@@ -649,8 +628,18 @@ pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
         }
 
         if !app.ui.text_ai.silence_status.is_empty() {
-            let color = if app.ui.text_ai.silence_error { t.danger } else { t.text_dim };
-            ui.add(egui::Label::new(RichText::new(&app.ui.text_ai.silence_status).size(11.5).color(color)).wrap());
+            if app.ui.text_ai.silence_error {
+                Frame::new()
+                    .fill(t.danger.gamma_multiply(0.18))
+                    .stroke(Stroke::new(1.0, t.danger))
+                    .corner_radius(CornerRadius::same(6))
+                    .inner_margin(Margin::same(8))
+                    .show(ui, |ui| {
+                        ui.add(egui::Label::new(RichText::new(&app.ui.text_ai.silence_status).size(11.5).color(t.danger)).wrap());
+                    });
+            } else {
+                ui.add(egui::Label::new(RichText::new(&app.ui.text_ai.silence_status).size(11.5).color(t.text_dim)).wrap());
+            }
         }
 
         // ---- Preview range list
