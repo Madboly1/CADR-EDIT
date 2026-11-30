@@ -234,9 +234,12 @@ on a 1920×1080 sequence scales both axes by 0.5. Keyframe times and interpolati
 Imported layers that omit either scale parameter use its definition default before fitting;
 explicit values and keyframes are retained and scaled.
 
-**CADR Studio never reads or imports Adobe `.mogrt` files** (or any other application's template
-packages): Install refuses `.mogrt` paths without opening them, and the reader rejects ZIP
-archives. Built-in templates are original designs made for CADR Studio in code (no image, font or
+**Adobe `.mogrt` import (owner decision, Nov 2026):** Media import and the Media Browser read `.mogrt`
+files made in Premiere or After Effects. The importer parses `definition.json` (frame size, frame rate,
+duration and the Essential Graphics controls) and shows the controls in Effect Controls. The native
+renderer draws text templates only; other layers need After Effects `aerender`. Tests use synthetic
+`definition.json` fixtures only; no Adobe or third-party template file is stored in the repository.
+Built-in templates are original designs made for CADR Studio in code (no image, font or
 template files): lower thirds (Slab, Rule, Ticker crawl), titles (Centered, Boxed), end credits
 (Roll) and callouts (Pointer, Tag), with the bundled Inter font. Thumbnails are rendered by the
 engine at runtime.
