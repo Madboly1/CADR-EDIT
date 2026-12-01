@@ -235,9 +235,7 @@ mod tests {
     const HOME_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>"#;
 
     fn session_with(t: Arc<dyn IconifyTransport>) -> Session {
-        let mut s = Session::default();
-        s.iconify_transport = Some(t);
-        s
+        Session { iconify_transport: Some(t), ..Default::default() }
     }
 
     #[test]
