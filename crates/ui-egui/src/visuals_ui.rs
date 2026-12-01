@@ -76,7 +76,22 @@ pub struct VisualsState {
     pub hits: HashMap<(usize, String), Vec<Hit>>,
     /// Pager position per scene and type.
     pub hit_page: HashMap<(usize, String), usize>,
+    /// The icon strip while it slides to another page.
+    pub slide: Option<Slide>,
 }
+
+/// One carousel slide: the pager position eases from `from` to `to`, the way the reference plugin's
+/// carousel moves its cards.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Slide {
+    pub from: f32,
+    pub to: f32,
+    /// `Context::input(|i| i.time)` when the arrow was pressed.
+    pub started: f64,
+}
+
+/// How long one slide takes (the plugin's 560 ms transform transition).
+const SLIDE_SECONDS: f64 = 0.56;
 
 /// Open the dialog (from the Text panel, next to Generate Captions).
 pub fn open(app: &mut FilmcraftApp) {
@@ -130,6 +145,65 @@ fn credit_line(hit: &Hit) -> String {
         return tl!("Credit unknown: check the source page before publishing").to_string();
     }
     parts.join(" · ")
+}
+
+/// The next page for a step, wrapped around the ends.
+fn wrap_page(page: i64, len: usize) -> usize {
+    let n = len as i64;
+    (((page % n) + n) % n) as usize
+}
+
+/// Where the icon strip is: the pager position, still moving for `SLIDE_SECONDS` after an arrow.
+fn carousel_pos(ctx: &egui::Context, slide: Option<Slide>, page: usize) -> f32 {
+    let Some(s) = slide else { return page as f32 };
+    let t = ((ctx.input(|input| input.time) - s.started) / SLIDE_SECONDS).clamp(0.0, 1.0) as f32;
+    if t < 1.0 {
+        ctx.request_repaint();
+    }
+    // ease-out, the shape of the plugin's cubic-bezier(.16, 1, .3, 1)
+    s.from + (s.to - s.from) * (1.0 - (1.0 - t).powi(5))
+}
+
+/// The icon's shapes, fitted into `rect` and dimmed by `alpha`.
+fn draw_icon_in(painter: &egui::Painter, rect: egui::Rect, svg: &str, alpha: f32) {
+    let Ok(doc) = filmcraft_text::svg::parse(svg) else { return };
+    if doc.width <= 0.0 || doc.height <= 0.0 {
+        return;
+    }
+    let scale = ((rect.width() - 16.0) / doc.width).min((rect.height() - 16.0) / doc.height);
+    let origin = rect.center() - egui::vec2(doc.width, doc.height) * scale / 2.0;
+    for (pts, color) in crate::image_to_svg_ui::flatten(&doc) {
+        let line: Vec<egui::Pos2> = pts.iter().map(|p| origin + egui::vec2(p[0], p[1]) * scale).collect();
+        painter.add(egui::Shape::line(line, egui::Stroke::new(1.5, color.gamma_multiply(alpha))));
+    }
+}
+
+/// The icon strip: the chosen icon centred and full size, the one before it and the one after it
+/// smaller and dimmed at the sides (the reference plugin's carousel). `pos` is the pager position,
+/// fractional while it slides. Returns the centre card's response.
+fn icon_carousel(ui: &mut egui::Ui, hits: &[IconHit], pos: f32) -> egui::Response {
+    let width = ui.available_width().min(520.0);
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 168.0), egui::Sense::hover());
+    let card = egui::vec2(rect.width() * 0.72, rect.height());
+    let painter = ui.painter().with_clip_rect(rect);
+    let base = pos.round() as i64;
+    let mut centre = rect;
+    for k in -1..=1i64 {
+        let idx = base + k;
+        if idx < 0 || idx as usize >= hits.len() {
+            continue;
+        }
+        let delta = (idx as f32 - pos).abs().min(1.0);
+        let r =
+            egui::Rect::from_center_size(egui::pos2(rect.center().x + (idx as f32 - pos) * 0.51 * rect.width(), rect.center().y), card * (1.0 - 0.22 * delta));
+        let alpha = 1.0 - 0.66 * delta;
+        painter.rect_filled(r, 6.0, Color32::from_gray(24).gamma_multiply(alpha));
+        draw_icon_in(&painter, r, &hits[idx as usize].svg, alpha);
+        if k == 0 {
+            centre = r;
+        }
+    }
+    ui.interact(centre, ui.id().with("visuals-icon-centre"), egui::Sense::click())
 }
 
 /// Draw the dialog while it is open.
@@ -258,7 +332,8 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                                 }
                                 ui.label(RichText::new(&hits[page].name).color(Color32::GRAY));
                             });
-                            let r = crate::image_to_svg_ui::draw_preview(ui, &hits[page].svg);
+                            let pos = carousel_pos(ctx, st.slide, page);
+                            let r = icon_carousel(ui, hits, pos);
                             if i == 0 {
                                 app.auto.add_response("visuals.preview", &r, tl!("Preview"));
                             }
@@ -342,6 +417,27 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     st.pending = pending;
     st.draft = draft;
 
+    // Paging: an arrow moves one result on, and the icon strip slides to the new card.
+    if let Some((i, kind, step)) = page_step {
+        let now = ctx.input(|input| input.time);
+        if kind == "ICON" {
+            let len = st.icons.get(&i).map_or(0, Vec::len);
+            if len > 0 {
+                let from = st.page.get(&i).copied().unwrap_or(0).min(len - 1);
+                let to = wrap_page(from as i64 + step, len);
+                st.page.insert(i, to);
+                st.slide = Some(Slide { from: from as f32, to: to as f32, started: now });
+            }
+        } else {
+            let key = (i, kind);
+            let len = st.hits.get(&key).map_or(0, Vec::len);
+            if len > 0 {
+                let from = st.hit_page.get(&key).copied().unwrap_or(0).min(len - 1);
+                st.hit_page.insert(key, wrap_page(from as i64 + step, len));
+            }
+        }
+    }
+
     if analyze {
         st.status.clear();
         st.error = false;
@@ -352,6 +448,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 st.visuals = serde_json::from_value(v["visuals"].clone()).unwrap_or_default();
                 st.icons.clear();
                 st.page.clear();
+                st.slide = None;
                 st.hits.clear();
                 st.hit_page.clear();
                 st.status = tlf!("{n} visual opportunities found. Nothing was added.", n = st.visuals.len()).to_string();
@@ -384,6 +481,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 let n = hits.len();
                 st.page.insert(i, 0);
                 st.icons.insert(i, hits);
+                st.slide = None;
                 st.status = tlf!("{n} icons found. Nothing was added.", n = n).to_string();
                 st.error = false;
             }),
