@@ -129,6 +129,11 @@ const GO_GREEN: Color32 = Color32::from_rgb(0x10, 0xb9, 0x81);
 /// A full-width, tall, rounded action button (the CADR CUT panel's big orange button style).
 fn big_button(ui: &mut Ui, label: &str, fill: Color32, enabled: bool, off_fill: Color32) -> egui::Response {
     let w = ui.available_width();
+    big_button_w(ui, label, fill, enabled, off_fill, w)
+}
+
+/// Same as [`big_button`] but with an explicit width, for a button that shares its row.
+fn big_button_w(ui: &mut Ui, label: &str, fill: Color32, enabled: bool, off_fill: Color32, w: f32) -> egui::Response {
     ui.add_enabled(
         enabled,
         egui::Button::new(RichText::new(label).size(14.0).strong().color(Color32::WHITE))
@@ -237,19 +242,23 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
             }
         });
 
-        // ---- Big Generate button
-        let gen_btn = big_button(ui, tl!("Generate Captions"), t.accent, configured, t.field_bg);
-        app.auto.add("text.gemini.generate", gen_btn.rect, "Generate Captions");
-        if gen_btn.clicked() {
-            generate_clicked = true;
-        }
-
-        // ---- Visuals (AI): analyze the audio for B-roll / icon / image opportunities
-        let vis_btn = big_button(ui, tl!("Visuals (AI)…"), t.accent, configured, t.field_bg);
-        app.auto.add("text.gemini.visuals", vis_btn.rect, "Visuals (AI)");
-        if vis_btn.clicked() {
-            crate::visuals_ui::open(app);
-        }
+        // ---- Big Generate button, with Visuals (AI) beside it: the two ways into Gemini for
+        // this panel, sharing one row so the editor below keeps its place.
+        ui.horizontal(|ui| {
+            let vis_w = 130.0;
+            let gen_w = (ui.available_width() - vis_w - 6.0).max(140.0);
+            let gen_btn = big_button_w(ui, tl!("Generate Captions"), t.accent, configured, t.field_bg, gen_w);
+            app.auto.add("text.gemini.generate", gen_btn.rect, "Generate Captions");
+            if gen_btn.clicked() {
+                generate_clicked = true;
+            }
+            // ---- Visuals (AI): analyze the audio for B-roll / icon / image opportunities
+            let vis_btn = big_button_w(ui, tl!("Visuals (AI)…"), t.accent, configured, t.field_bg, vis_w);
+            app.auto.add("text.gemini.visuals", vis_btn.rect, "Visuals (AI)");
+            if vis_btn.clicked() {
+                crate::visuals_ui::open(app);
+            }
+        });
 
         // ---- Timeline action
         let has_trans = !app.ui.text_ai.srt_translated.is_empty();
