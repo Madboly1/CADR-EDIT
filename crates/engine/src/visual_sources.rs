@@ -21,8 +21,8 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use crate::commands::{CommandSpec, always, bad, str_p, u64_p};
-use crate::{Result, Session};
+use crate::commands::{CommandSpec, always, bad, f64_p, full_duration, item_p, str_p, u64_p};
+use crate::{EngineError, Result, Session};
 
 type Run = fn(&mut Session, &Value) -> Result<Value>;
 type Enabled = fn(&Session) -> std::result::Result<(), String>;
@@ -377,6 +377,42 @@ fn fetch_media_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({ "item": item, "bytes": bytes, "url": url, "credit": credit }))
 }
 
+/// Where a scene sits on the timeline: `start` and `end` in seconds, `end` 0 when the plan gave no
+/// length for it.
+fn scene_window(p: &Value) -> (f64, f64) {
+    let start = f64_p(p, "start").unwrap_or(0.0).max(0.0);
+    let end = f64_p(p, "end").unwrap_or(0.0);
+    (start, if end > start { end } else { 0.0 })
+}
+
+/// The video track a visual goes to: the first unlocked one above V1 with nothing in `range`, else
+/// the top track (an overwrite there), the way the reference plugin places B-roll.
+fn visual_track(s: &Session, range: filmcraft_time::TimeRange) -> Result<(filmcraft_project::TrackId, String)> {
+    let seq = s.active_sequence().ok_or(EngineError::NoSequence)?;
+    let busy = |t: &filmcraft_project::Track| t.locked || t.items.iter().any(|i| i.start < range.end() && range.start < i.end());
+    let free = seq.video_tracks.iter().skip(1).find(|t| !busy(t));
+    free.or_else(|| seq.video_tracks.last()).map(|t| (t.id, t.name.clone())).ok_or_else(|| bad("visual.placeOnTimeline", "the sequence has no video track"))
+}
+
+/// `visual.placeOnTimeline`: put a visual that is already in the project on the timeline where its
+/// scene sits, cut to the scene's own length instead of the whole clip. Nothing is downloaded here.
+fn place_on_timeline_cmd(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "visual.placeOnTimeline";
+    let item = item_p(p, "item").ok_or_else(|| bad(cmd, "need `item`"))?;
+    let pi = s.project.item(item).ok_or_else(|| bad(cmd, "no such item"))?.clone();
+    let (start, end) = scene_window(p);
+    let rate = s.sequence_rate();
+    let at = rate.tick_of(start);
+    // No scene length: the media's own length, as `timeline.place` would use.
+    let dur = if end > start { rate.tick_of(end) - at } else { full_duration(s, &pi) };
+    if dur <= filmcraft_time::Tick::ZERO {
+        return Err(bad(cmd, "the visual has no length to place"));
+    }
+    let (track, name) = visual_track(s, filmcraft_time::TimeRange::new(at, dur))?;
+    let placed = s.execute("timeline.place", json!({"item": item, "time": at.0, "duration": dur.0, "track": track.0, "video": true, "audio": false}))?;
+    Ok(json!({"clips": placed["clips"], "track": name, "trackId": track.0, "start": start, "end": if end > start { json!(end) } else { Value::Null }}))
+}
+
 fn spec(id: &'static str, label: &'static str, params: &'static str, enabled: Enabled, run: Run, journal: bool) -> CommandSpec {
     CommandSpec { id, label, menu: &[], shortcut: None, params, enabled, run, journal, named: crate::commands::NamedKeys::NONE }
 }
@@ -402,6 +438,7 @@ pub fn commands() -> Vec<CommandSpec> {
         ),
         // Adding changes the project, so these are journaled like any other edit.
         spec("visual.fetchMedia", "Add Visual to Project", r#"{"url":str,"type":str?,"title":str?,"credit":str?}"#, always, fetch_media_cmd, true),
+        spec("visual.placeOnTimeline", "Place Visual on Timeline", r#"{"item":u64,"start":n,"end":n?}"#, always, place_on_timeline_cmd, true),
     ]
 }
 
@@ -543,6 +580,42 @@ mod tests {
         assert_eq!(found[0]["license"], "BY 4.0");
         assert_eq!(found[0]["creator"], "A Person");
         assert_eq!(found[0]["sourceUrl"], "https://flickr.com/photos/x/1");
+    }
+
+    fn demo() -> Session {
+        let mut s = Session::default();
+        s.execute("file.openDemoProject", json!({})).unwrap();
+        s
+    }
+
+    fn seconds(t: filmcraft_time::Tick) -> f64 {
+        t.0 as f64 / filmcraft_time::TICKS_PER_SECOND as f64
+    }
+
+    #[test]
+    fn a_visual_lands_at_the_scene_length_on_a_free_track_above_v1() {
+        let mut s = demo();
+        let item = s.active_sequence().unwrap().video_tracks[0].items[0].item;
+        // 30 s in: past every demo clip, so the tracks above V1 are free there
+        let r = s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 30.0, "end": 33.0})).unwrap();
+        assert_eq!(r["track"], "Video 2", "B-roll goes above the first video track when there is room");
+        let q = s.active_sequence().unwrap();
+        let clip = q.video_tracks[1].items.iter().find(|c| (seconds(c.start) - 30.0).abs() < 0.05).expect("the visual sits at the scene start on V2");
+        assert!((seconds(clip.duration) - 3.0).abs() < 0.05, "cut to the scene, not to the whole media: {}", seconds(clip.duration));
+    }
+
+    #[test]
+    fn a_busy_track_is_skipped_and_the_top_track_takes_the_overwrite() {
+        let mut s = demo();
+        let item = s.active_sequence().unwrap().video_tracks[0].items[0].item;
+        // the demo's overlay covers 6..10 on V2, so 6..9 has to skip it
+        let r = s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 6.0, "end": 9.0})).unwrap();
+        assert_eq!(r["track"], "Video 3");
+        let r2 = s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 6.0, "end": 9.0})).unwrap();
+        assert_eq!(r2["track"], "Video 3", "every track above the first is busy: the top track takes the overwrite");
+        let q = s.active_sequence().unwrap();
+        let there = q.video_tracks[2].items.iter().filter(|c| (seconds(c.start) - 6.0).abs() < 0.05).count();
+        assert_eq!(there, 1, "one clip at the scene start, not two");
     }
 
     #[test]
