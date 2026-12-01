@@ -4232,6 +4232,7 @@ fn build() -> Vec<CommandSpec> {
     v.extend(crate::gemini::commands());
     v.extend(crate::image_to_svg::commands());
     v.extend(crate::iconify::commands());
+    v.extend(crate::visual_plan::commands());
     v.extend(crate::silence::commands());
     v.extend(crate::panels::commands());
     v.extend(crate::scopes::commands());
