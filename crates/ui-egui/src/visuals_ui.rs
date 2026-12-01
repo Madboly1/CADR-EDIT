@@ -3,13 +3,15 @@
 //! the reason; each card offers the visual types Gemini proposed for it.
 //!
 //! Privacy rules (same as the engine): the Analyze button is the one explicit click that sends
-//! the selected audio to Google (the checkbox restates it and resets after every send). Searching
-//! a type sends only that scene's query text to a free, keyless service (Iconify, Wikimedia
-//! Commons, Openverse, OpenStreetMap, Pollinations), never anything from the project. Results are
-//! previews; putting one in the project is always a separate button.
+//! the selected audio to Google (the checkbox restates it and resets after every send). A type
+//! button does not send anything by itself: it opens an editable box holding the exact text that
+//! would leave, names the service it would go to, and waits for a separate send click. That text
+//! is the scene's query or prompt, never anything from the project. Results are previews; putting
+//! one in the project is always a separate button.
 //!
-//! Raster results (photos, footage, maps, AI images) show their title and source in this dialog
-//! and appear on the timeline once added: the dialog draws vector previews only.
+//! Raster results (photos, footage, AI images) show their title, source and credit in this dialog
+//! and appear on the timeline once added: the dialog draws vector previews only. Map frames are
+//! off: no keyless tile source allows this use, so the MAP button stays disabled and says so.
 //!
 //! Automation ids: `visuals.dialog`, `visuals.understand`, `visuals.analyze`, `visuals.generate`,
 //! `visuals.prev`, `visuals.next`, `visuals.preview`, `visuals.add`, `visuals.close`.
@@ -34,20 +36,19 @@ pub struct IconHit {
 /// One candidate of any other type: what the dialog shows and what adding it needs.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Hit {
-    /// STOCK_IMAGE, STOCK_VIDEO, MAP or AI_IMAGE.
+    /// STOCK_IMAGE, STOCK_VIDEO or AI_IMAGE.
     pub kind: String,
     pub title: String,
     pub provider: String,
-    /// The URL the bytes come from (empty for a map, which is composed on add).
+    /// The URL the bytes come from.
     pub url: String,
     /// The prompt an AI image was built from.
     pub prompt: String,
-    /// Map position and framing.
-    pub label: String,
-    pub lat: f64,
-    pub lon: f64,
-    pub zoom: u32,
-    pub style: String,
+    /// The license, creator and source page the provider reported, shown and carried on add.
+    pub license: String,
+    pub license_url: String,
+    pub creator: String,
+    pub source_url: String,
 }
 
 /// Transient state of the dialog (not saved with the project).
@@ -67,7 +68,11 @@ pub struct VisualsState {
     pub icons: HashMap<usize, Vec<IconHit>>,
     /// Pager position per scene index.
     pub page: HashMap<usize, usize>,
-    /// Stock, map and AI candidates, keyed by scene index and type.
+    /// The type button waiting for its separate send click: (scene index, type).
+    pub pending: Option<(usize, String)>,
+    /// The editable text that would be sent for `pending`.
+    pub draft: String,
+    /// Stock and AI candidates, keyed by scene index and type.
     pub hits: HashMap<(usize, String), Vec<Hit>>,
     /// Pager position per scene and type.
     pub hit_page: HashMap<(usize, String), usize>,
@@ -99,6 +104,34 @@ fn scene_text(item: &VisualItem, kind: &str) -> (String, String) {
     (query, prompt)
 }
 
+/// The service a type's text would go to, named before anything is sent.
+fn provider_name(kind: &str) -> &'static str {
+    match kind {
+        "ICON" => "Iconify",
+        "STOCK_VIDEO" | "STOCK_IMAGE" => "Wikimedia Commons / Openverse",
+        "AI_IMAGE" => "Pollinations",
+        _ => "",
+    }
+}
+
+/// The credit line for a result: creator and license when the provider reported them.
+fn credit_line(hit: &Hit) -> String {
+    if hit.kind == "AI_IMAGE" {
+        return tl!("AI-generated image (Pollinations, free, rate-limited)").to_string();
+    }
+    let mut parts: Vec<String> = Vec::new();
+    if !hit.creator.is_empty() {
+        parts.push(hit.creator.clone());
+    }
+    if !hit.license.is_empty() {
+        parts.push(hit.license.clone());
+    }
+    if parts.is_empty() {
+        return tl!("Credit unknown: check the source page before publishing").to_string();
+    }
+    parts.join(" · ")
+}
+
 /// Draw the dialog while it is open.
 pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     if !app.ui.visuals.open {
@@ -110,6 +143,10 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let mut generate: Option<(usize, String)> = None;
     let mut page_step: Option<(usize, String, i64)> = None;
     let mut add: Option<(usize, String)> = None;
+    // The send box is edited inside the scroll area, which borrows the scene list, so it lives in
+    // locals here and is written back after the window closes.
+    let mut pending = st.pending.clone();
+    let mut draft = st.draft.clone();
 
     let title = tl!("Visuals (AI)");
     egui::Window::new(title).id(egui::Id::unique("visuals-dialog")).collapsible(false).resizable(true).default_width(460.0).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
@@ -152,15 +189,52 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     ui.horizontal(|ui| {
                         for (kind, label) in TYPE_BUTTONS {
                             let has_option = item.options.iter().any(|o| o.kind == kind);
-                            let r = ui.add_enabled(has_option, egui::Button::new(label));
-                            if r.clicked() {
-                                generate = Some((i, kind.to_string()));
+                            // Maps stay off until a keyless, compliant tile source exists.
+                            let enabled = has_option && kind != "MAP";
+                            let r = ui.add_enabled(enabled, egui::Button::new(label));
+                            if r.clicked() && enabled {
+                                // Nothing is sent here: the box below names the service and waits
+                                // for its own send click.
+                                let (query, prompt) = scene_text(item, kind);
+                                pending = Some((i, kind.to_string()));
+                                draft = if kind == "AI_IMAGE" { prompt } else { query };
                             }
                             if i == 0 {
                                 app.auto.add_response("visuals.generate", &r, label);
                             }
                         }
                     });
+                    if item.options.iter().any(|o| o.kind == "MAP") {
+                        ui.label(RichText::new(tl!("Map frames are off: no free tile source allows this use yet.")).small().color(Color32::GRAY));
+                    }
+
+                    // The exact text that would leave, editable, with the service named.
+                    if let Some((pi, pk)) = pending.clone() {
+                        if pi == i {
+                            ui.add_space(4.0);
+                            ui.label(
+                                RichText::new(tlf!("This text goes to {p}. Edit it if you want, then send.", p = provider_name(&pk)))
+                                    .small()
+                                    .color(Color32::from_rgb(0xe0, 0xa0, 0x30)),
+                            );
+                            let r = ui.add(egui::TextEdit::multiline(&mut draft).desired_rows(2).desired_width(f32::INFINITY));
+                            app.auto.add_response("visuals.sendText", &r, "Text that will be sent");
+                            ui.horizontal(|ui| {
+                                let can_send = !draft.trim().is_empty();
+                                let send = ui.add_enabled(can_send, egui::Button::new(tlf!("Send to {p}", p = provider_name(&pk))));
+                                if i == 0 {
+                                    app.auto.add_response("visuals.send", &send, "Send");
+                                }
+                                if send.clicked() && can_send {
+                                    generate = Some((pi, pk.clone()));
+                                }
+                                let cancel = ui.button(tl!("Cancel"));
+                                if cancel.clicked() {
+                                    pending = None;
+                                }
+                            });
+                        }
+                    }
 
                     // Icon results: an SVG preview per candidate, the one type that previews here.
                     if let Some(hits) = st.icons.get(&i) {
@@ -233,11 +307,14 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                                 page_step = Some((i, kind.to_string(), 1));
                             }
                         });
-                        let heading = if hit.label.is_empty() { hit.title.clone() } else { hit.label.clone() };
-                        ui.label(RichText::new(heading).strong());
+                        ui.label(RichText::new(&hit.title).strong());
                         ui.label(RichText::new(&hit.provider).small().color(Color32::GRAY));
                         if kind == "AI_IMAGE" && !hit.prompt.is_empty() {
                             ui.label(RichText::new(&hit.prompt).small().color(Color32::GRAY));
+                        }
+                        ui.label(RichText::new(tlf!("Credit: {c}", c = credit_line(hit))).small().color(Color32::GRAY));
+                        if !hit.source_url.is_empty() {
+                            ui.label(RichText::new(&hit.source_url).small().color(Color32::GRAY));
                         }
                         ui.horizontal(|ui| {
                             let r = ui.button(tl!("Add to the timeline"));
@@ -264,6 +341,9 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         close = r.clicked();
     });
 
+    st.pending = pending;
+    st.draft = draft;
+
     if analyze {
         st.status.clear();
         st.error = false;
@@ -288,12 +368,10 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     }
 
     if let Some((i, kind)) = generate.clone() {
-        let scene = st.visuals.get(i).cloned();
-        if let Some(item) = scene {
-            let (query, prompt) = scene_text(&item, &kind);
+        if st.visuals.get(i).is_some() {
             let key = (i, kind.clone());
             let outcome = match kind.as_str() {
-                "ICON" => app.session.execute("visual.searchIcons", json!({"query": query, "limit": 4})).map(|v| {
+                "ICON" => app.session.execute("visual.searchIcons", json!({"query": st.draft, "limit": 4})).map(|v| {
                     let hits: Vec<IconHit> = v["results"]
                         .as_array()
                         .map(|a| {
@@ -312,7 +390,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     st.status = tlf!("{n} icons found. Nothing was added.", n = n).to_string();
                     st.error = false;
                 }),
-                "STOCK_IMAGE" | "STOCK_VIDEO" => app.session.execute("visual.searchStock", json!({"type": kind, "query": query, "limit": 4})).map(|v| {
+                "STOCK_IMAGE" | "STOCK_VIDEO" => app.session.execute("visual.searchStock", json!({"type": kind, "query": st.draft, "limit": 4})).map(|v| {
                     let hits: Vec<Hit> = v["results"]
                         .as_array()
                         .map(|a| {
@@ -322,6 +400,10 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                                     title: r["title"].as_str().unwrap_or("").to_string(),
                                     provider: r["provider"].as_str().unwrap_or("").to_string(),
                                     url: r["url"].as_str().unwrap_or("").to_string(),
+                                    license: r["license"].as_str().unwrap_or("").to_string(),
+                                    license_url: r["licenseUrl"].as_str().unwrap_or("").to_string(),
+                                    creator: r["creator"].as_str().unwrap_or("").to_string(),
+                                    source_url: r["sourceUrl"].as_str().unwrap_or("").to_string(),
                                     ..Default::default()
                                 })
                                 .collect()
@@ -333,28 +415,11 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     st.status = tlf!("{n} results found. Nothing was added.", n = n).to_string();
                     st.error = false;
                 }),
-                "MAP" => app.session.execute("visual.searchMap", json!({"query": query})).map(|v| {
-                    let hit = Hit {
-                        kind: kind.clone(),
-                        title: v["label"].as_str().unwrap_or("").to_string(),
-                        provider: "OpenStreetMap".to_string(),
-                        label: v["label"].as_str().unwrap_or("").to_string(),
-                        lat: v["lat"].as_f64().unwrap_or(0.0),
-                        lon: v["lon"].as_f64().unwrap_or(0.0),
-                        zoom: v["zoom"].as_u64().unwrap_or(10) as u32,
-                        style: v["style"].as_str().unwrap_or("dark").to_string(),
-                        ..Default::default()
-                    };
-                    st.hit_page.insert(key.clone(), 0);
-                    st.hits.insert(key.clone(), vec![hit]);
-                    st.status = tl!("Map frame ready. Nothing was added yet.").to_string();
-                    st.error = false;
-                }),
-                "AI_IMAGE" => app.session.execute("visual.generateAiImage", json!({"prompt": prompt})).map(|v| {
+                "AI_IMAGE" => app.session.execute("visual.generateAiImage", json!({"prompt": st.draft})).map(|v| {
                     let hit = Hit {
                         kind: kind.clone(),
                         title: v["prompt"].as_str().unwrap_or("").to_string(),
-                        provider: "Pollinations (free)".to_string(),
+                        provider: "Pollinations · free, rate-limited per IP".to_string(),
                         url: v["url"].as_str().unwrap_or("").to_string(),
                         prompt: v["prompt"].as_str().unwrap_or("").to_string(),
                         ..Default::default()
@@ -370,6 +435,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 st.status = e.to_string();
                 st.error = true;
             }
+            st.pending = None;
         }
     }
 
@@ -382,19 +448,13 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 let svg = st.icons.get(&i).and_then(|h| h.get(page)).map(|h| h.svg.clone()).unwrap_or_default();
                 app.session.execute("graphics.addSvgLayers", json!({"svg": svg}))
             }
-            "MAP" => {
-                let hit = st.hits.get(&key).and_then(|h| h.get(page)).cloned();
-                match hit {
-                    Some(hit) => {
-                        app.session.execute("visual.addMap", json!({"lat": hit.lat, "lon": hit.lon, "zoom": hit.zoom, "style": hit.style, "label": hit.label}))
-                    }
-                    None => Err(filmcraft_engine::EngineError::Other("pick a map result first".into())),
-                }
-            }
             _ => {
                 let hit = st.hits.get(&key).and_then(|h| h.get(page)).cloned();
                 match hit {
-                    Some(hit) => app.session.execute("visual.fetchMedia", json!({"url": hit.url, "type": hit.kind, "title": hit.title})),
+                    Some(hit) => {
+                        let credit = credit_line(&hit);
+                        app.session.execute("visual.fetchMedia", json!({"url": hit.url, "type": hit.kind, "title": hit.title, "credit": credit}))
+                    }
                     None => Err(filmcraft_engine::EngineError::Other("pick a result first".into())),
                 }
             }
