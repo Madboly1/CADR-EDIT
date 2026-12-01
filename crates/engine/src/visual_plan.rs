@@ -467,7 +467,9 @@ mod tests {
 
         let calls = transport.calls.lock().unwrap();
         assert_eq!(calls.len(), 2, "one transcription call + one plan call");
-        assert!(calls[0]["contents"][0]["parts"][0]["inline_data"]["data"].as_str().is_some(), "first call carries the audio");
+        let audio_carried =
+            calls[0]["contents"][0]["parts"].as_array().unwrap().iter().any(|p| p["inline_data"]["data"].as_str().is_some_and(|d| !d.is_empty()));
+        assert!(audio_carried, "first call carries the audio");
         let plan_text = calls[1]["contents"][0]["parts"][0]["text"].as_str().unwrap();
         assert!(plan_text.contains("أهلا"), "second call carries only the transcript text");
         assert!(calls[1]["contents"][0]["parts"][0].get("inline_data").is_none(), "no audio in the plan call");
