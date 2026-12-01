@@ -63,3 +63,17 @@
 	Warp Stabilizer	Warp Stabilizer
 	Morph Cut	Morph Cut
 	Enable External Video Output	تفعيل خرج الفيديو الخارجي
+	Visuals (AI)	العناصر البصرية (AI)
+	Visuals (AI)…	العناصر البصرية (AI)…
+	Analyzing sends the selected audio to Google (Gemini) with your own key. On unpaid use Google may keep and review inputs. Do not use private or client material.	التحليل يرسل الصوت المحدد إلى Google (Gemini) بمفتاحك الخاص. في الاستخدام المجاني قد تحتفظ Google بالمدخلات وتراجعها. لا تستخدم مواد خاصة أو تخص عملاء.
+	I understand the selected audio goes to Google	أفهم أن الصوت المحدد سيُرسل إلى Google
+	Analyze selected audio	تحليل الصوت المحدد
+	Add your Gemini key first: Settings ▸ Media Analysis & Transcription.	أضف مفتاح Gemini أولًا: الإعدادات ▸ تحليل الوسائط والتفريغ النصي.
+	{n} scenes from {s} of audio	{n} مشهد من {s} من الصوت
+	{n} visual opportunities found. Nothing was added.	تم العثور على {n} فرصة بصرية. لم تتم إضافة أي شيء.
+	No icons matched. Regenerate or try another type.	لا توجد أيقونات مطابقة. جرّب نوعًا آخر.
+	Add as editable layers	إضافة كطبقات قابلة للتعديل
+	Preview only, nothing is added yet.	معاينة فقط، لم تتم الإضافة بعد.
+	Added {n} editable layers.	تمت إضافة {n} طبقة قابلة للتعديل.
+	Preview	معاينة
+	Close	إغلاق
