@@ -463,6 +463,8 @@ mod tests {
             responses: Arc::new(Mutex::new(vec![Ok(ok_envelope(&captions_payload())), Ok(ok_envelope(&plan_payload()))])),
         };
         s.gemini_transport = Some(Arc::new(transport.clone()));
+        // The fixture's `file.import` is journaled; the analysis must not add a single entry.
+        let journal_before = s.journal.len();
         let v = s.execute("visual.analyze", json!({"confirmSend": true})).unwrap();
 
         let calls = transport.calls.lock().unwrap();
@@ -478,7 +480,7 @@ mod tests {
         let visuals = v["visuals"].as_array().unwrap();
         assert_eq!(visuals.len(), 1);
         assert_eq!(visuals[0]["recommendedType"], "ICON");
-        assert!(s.journal.is_empty(), "analysis previews are never journaled");
+        assert_eq!(s.journal.len(), journal_before, "analysis previews are never journaled");
         drop(calls);
         let _ = std::fs::remove_dir_all(&dir);
     }
