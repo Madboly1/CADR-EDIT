@@ -25,6 +25,7 @@ pub mod gemini;
 mod gemini_silence_tests;
 pub mod graphic_templates;
 pub mod graphics;
+pub mod iconify;
 pub mod image_to_svg;
 pub mod interchange;
 pub mod keyboard;
@@ -583,6 +584,8 @@ pub struct Session {
     pub secrets: secret_store::SecretStore,
     /// HTTP transport for Gemini BYOK requests (None = default `ureq` client; tests inject a mock).
     pub gemini_transport: Option<Arc<dyn gemini::GeminiTransport>>,
+    /// HTTP transport for Iconify icon requests (None = default `ureq` client; tests inject a mock).
+    pub iconify_transport: Option<Arc<dyn iconify::IconifyTransport>>,
     /// The Events panel log: failed commands, job results, auto-save errors, messages.
     pub log: panels::EventLog,
     /// Media Browser navigation (directory, back / forward history, selected files).
@@ -688,6 +691,7 @@ impl Session {
             transcriber: None,
             secrets: secret_store::SecretStore::default(),
             gemini_transport: None,
+            iconify_transport: None,
             log: Default::default(),
             browser: Default::default(),
             exec_depth: 0,
