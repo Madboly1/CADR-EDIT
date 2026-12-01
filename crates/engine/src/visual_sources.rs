@@ -527,8 +527,7 @@ mod tests {
     fn a_fetched_visual_is_imported_and_nothing_is_added_without_the_call() {
         let png = sample_png();
         let t = MockTransport::new(vec![], vec![Ok(png.clone())]);
-        let mut s = Session::default();
-        s.visual_transport = Some(Arc::new(t));
+        let mut s = Session { visual_transport: Some(Arc::new(t)), ..Default::default() };
         let v = s.execute("visual.fetchMedia", json!({"url": "https://upload.wikimedia.org/a.png", "type": "STOCK_IMAGE", "title": "Cairo tower"})).unwrap();
         assert!(v["item"].as_u64().is_some());
         assert_eq!(v["bytes"].as_u64().unwrap() as usize, png.len());
@@ -557,8 +556,7 @@ mod tests {
     #[test]
     fn a_search_preview_is_never_journaled() {
         let t = MockTransport::new(vec![Ok(WIKI_PHOTOS.into())], vec![]);
-        let mut s = Session::default();
-        s.visual_transport = Some(Arc::new(t));
+        let mut s = Session { visual_transport: Some(Arc::new(t)), ..Default::default() };
         let v = s.execute("visual.searchStock", json!({"type": "STOCK_IMAGE", "query": "cairo"})).unwrap();
         assert_eq!(v["results"].as_array().unwrap().len(), 2);
         assert!(s.journal.is_empty(), "a preview leaves no trace in the journal");
