@@ -75,6 +75,7 @@ pub mod state;
 pub mod theme;
 mod theme_favorites;
 pub mod updates_ui;
+pub mod visuals_ui;
 pub mod widgets;
 
 use std::collections::HashMap;
