@@ -332,7 +332,10 @@ pub fn compose_map(get: &dyn VisualTransport, style: &str, lat: f64, lon: f64, z
     let centre_y = tile_y(lat, zoom) * TILE as f64;
     let left = (centre_x - f64::from(MAP_WIDTH) / 2.0).floor() as i64;
     let top = (centre_y - f64::from(MAP_HEIGHT) / 2.0).floor() as i64;
-    let mut canvas = image::RgbaImage::from_pixel(MAP_WIDTH, MAP_HEIGHT, image::Rgba([17, 20, 26, 255]));
+    let mut canvas = vec![0u8; (MAP_WIDTH as usize) * (MAP_HEIGHT as usize) * 4];
+    for px in canvas.chunks_exact_mut(4) {
+        px.copy_from_slice(&[17, 20, 26, 255]);
+    }
     let tx0 = left.div_euclid(TILE);
     let tx1 = (left + i64::from(MAP_WIDTH) - 1).div_euclid(TILE);
     let ty0 = top.div_euclid(TILE);
@@ -346,19 +349,126 @@ pub fn compose_map(get: &dyn VisualTransport, style: &str, lat: f64, lon: f64, z
             let wx = tx.rem_euclid(world);
             let url = format!("{base}/{zoom}/{wx}/{ty}.png");
             let Ok(bytes) = get.get_bytes(&url) else { continue };
-            let Ok(decoded) = image::load_from_memory(&bytes) else { continue };
-            let tile = decoded.to_rgba8();
+            let Ok(tile) = filmcraft_media::still::decode_raster("tile.png", &bytes) else { continue };
             loaded += 1;
-            image::imageops::overlay(&mut canvas, &tile, tx * TILE - left, ty * TILE - top);
+            blit_rgba(&mut canvas, MAP_WIDTH, MAP_HEIGHT, &tile.rgba, tile.width, tile.height, tx * TILE - left, ty * TILE - top);
         }
     }
     if loaded == 0 {
         return Err(bad("visual.searchMap", "the map tiles could not be loaded; try again or pick another place"));
     }
-    let mut out = Vec::new();
-    canvas
-        .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
-        .map_err(|e| bad("visual.searchMap", format!("the map frame could not be encoded: {e}")))?;
+    encode_png_rgba(MAP_WIDTH, MAP_HEIGHT, &canvas)
+}
+
+/// Copy a decoded tile into the frame at `(dx, dy)`, clipping whatever falls outside it.
+fn blit_rgba(canvas: &mut [u8], cw: u32, ch: u32, tile: &[u8], tw: u32, th: u32, dx: i64, dy: i64) {
+    if tile.len() < (tw as usize) * (th as usize) * 4 {
+        return;
+    }
+    for ty in 0..th as i64 {
+        let y = dy + ty;
+        if y < 0 || y >= i64::from(ch) {
+            continue;
+        }
+        for tx in 0..tw as i64 {
+            let x = dx + tx;
+            if x < 0 || x >= i64::from(cw) {
+                continue;
+            }
+            let si = ((ty as u32 * tw + tx as u32) * 4) as usize;
+            let di = ((y as u32 * cw + x as u32) * 4) as usize;
+            let a = tile[si + 3];
+            if a == 0 {
+                continue;
+            }
+            if a == 255 {
+                canvas[di..di + 4].copy_from_slice(&tile[si..si + 4]);
+            } else {
+                let sa = u32::from(a);
+                for c in 0..3 {
+                    let dst = u32::from(canvas[di + c]);
+                    let src = u32::from(tile[si + c]);
+                    canvas[di + c] = ((src * sa + dst * (255 - sa)) / 255) as u8;
+                }
+                canvas[di + 3] = 255;
+            }
+        }
+    }
+}
+
+/// CRC-32 (the PNG chunk checksum).
+fn crc32(data: &[u8]) -> u32 {
+    let mut table = [0u32; 256];
+    for (i, slot) in table.iter_mut().enumerate() {
+        let mut c = i as u32;
+        for _ in 0..8 {
+            c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
+        }
+        *slot = c;
+    }
+    let mut crc = 0xFFFF_FFFFu32;
+    for &b in data {
+        crc = table[((crc ^ u32::from(b)) & 0xFF) as usize] ^ (crc >> 8);
+    }
+    crc ^ 0xFFFF_FFFF
+}
+
+/// Adler-32 (the zlib checksum).
+fn adler32(data: &[u8]) -> u32 {
+    let (mut a, mut b) = (1u32, 0u32);
+    for &byte in data {
+        a = (a + u32::from(byte)) % 65521;
+        b = (b + a) % 65521;
+    }
+    (b << 16) | a
+}
+
+fn png_chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
+    out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+    let mut crc_input = Vec::with_capacity(4 + data.len());
+    crc_input.extend_from_slice(kind);
+    crc_input.extend_from_slice(data);
+    out.extend_from_slice(&crc_input);
+    out.extend_from_slice(&crc32(&crc_input).to_be_bytes());
+}
+
+/// Encode RGBA pixels as a PNG without pulling in an image crate: the pixel data travels in
+/// stored (uncompressed) deflate blocks, so the file is bigger than a compressed one but needs no
+/// encoder dependency. It is written once and imported locally.
+pub fn encode_png_rgba(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>> {
+    let expected = (width as usize) * (height as usize) * 4;
+    if rgba.len() != expected {
+        return Err(bad("visual.searchMap", "the map frame buffer does not match its size"));
+    }
+    let mut raw = Vec::with_capacity((height as usize) * (1 + width as usize * 4));
+    for y in 0..height as usize {
+        raw.push(0u8); // filter: none
+        let start = y * width as usize * 4;
+        raw.extend_from_slice(&rgba[start..start + width as usize * 4]);
+    }
+    let mut z = Vec::with_capacity(raw.len() + raw.len() / 65_535 * 5 + 8);
+    z.extend_from_slice(&[0x78, 0x01]);
+    let mut i = 0usize;
+    while i < raw.len() {
+        let n = (raw.len() - i).min(65_535);
+        let last = i + n >= raw.len();
+        z.push(u8::from(last));
+        z.extend_from_slice(&(n as u16).to_le_bytes());
+        z.extend_from_slice(&(!(n as u16)).to_le_bytes());
+        z.extend_from_slice(&raw[i..i + n]);
+        i += n;
+    }
+    z.extend_from_slice(&adler32(&raw).to_be_bytes());
+
+    let mut out = Vec::with_capacity(z.len() + 64);
+    out.extend_from_slice(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]);
+    let mut ihdr = Vec::with_capacity(13);
+    ihdr.extend_from_slice(&width.to_be_bytes());
+    ihdr.extend_from_slice(&height.to_be_bytes());
+    ihdr.extend_from_slice(&[8, 6, 0, 0, 0]);
+    png_chunk(&mut out, b"IHDR", &ihdr);
+    png_chunk(&mut out, b"IDAT", &z);
+    png_chunk(&mut out, b"IEND", &[]);
     Ok(out)
 }
 
@@ -386,9 +496,10 @@ pub fn fetch_and_import(s: &mut Session, get: &dyn VisualTransport, url: &str, n
     if bytes.is_empty() {
         return Err(bad("visual.fetchMedia", "the download was empty"));
     }
+    let len = bytes.len();
     let bytes: Arc<[u8]> = bytes.into();
     let item = crate::commands::import_bytes(s, name, bytes, None)?;
-    Ok((item.0, bytes.len()))
+    Ok((item.0, len))
 }
 
 fn search_stock_cmd(s: &mut Session, p: &Value) -> Result<Value> {
