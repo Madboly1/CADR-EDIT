@@ -22,7 +22,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, always, bad, f64_p, full_duration, item_p, str_p, u64_p};
-use crate::{EngineError, Result, Session};
+use crate::{Result, Session};
 
 type Run = fn(&mut Session, &Value) -> Result<Value>;
 type Enabled = fn(&Session) -> std::result::Result<(), String>;
@@ -385,13 +385,18 @@ fn scene_window(p: &Value) -> (f64, f64) {
     (start, if end > start { end } else { 0.0 })
 }
 
-/// The video track a visual goes to: the first unlocked one above V1 with nothing in `range`, else
-/// the top track (an overwrite there), the way the reference plugin places B-roll.
-fn visual_track(s: &Session, range: filmcraft_time::TimeRange) -> Result<(filmcraft_project::TrackId, String)> {
-    let seq = s.active_sequence().ok_or(EngineError::NoSequence)?;
+/// The video track a visual goes to: the first unlocked one above V1 with nothing in `range`.
+/// `None` when every track above V1 is busy there.
+fn free_visual_track(s: &Session, range: filmcraft_time::TimeRange) -> Option<(filmcraft_project::TrackId, String)> {
+    let seq = s.active_sequence()?;
     let busy = |t: &filmcraft_project::Track| t.locked || t.items.iter().any(|i| i.start < range.end() && range.start < i.end());
-    let free = seq.video_tracks.iter().skip(1).find(|t| !busy(t));
-    free.or_else(|| seq.video_tracks.last()).map(|t| (t.id, t.name.clone())).ok_or_else(|| bad("visual.placeOnTimeline", "the sequence has no video track"))
+    seq.video_tracks.iter().skip(1).find(|t| !busy(t)).map(|t| (t.id, t.name.clone()))
+}
+
+/// Where a clip sits: the video track that holds it.
+fn clip_track(s: &Session, clip: filmcraft_project::ClipId) -> Option<(filmcraft_project::TrackId, String)> {
+    let seq = s.active_sequence()?;
+    seq.video_tracks.iter().find(|t| t.items.iter().any(|i| i.id == clip)).map(|t| (t.id, t.name.clone()))
 }
 
 /// `visual.placeOnTimeline`: put a visual that is already in the project on the timeline where its
@@ -408,9 +413,14 @@ fn place_on_timeline_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     if dur <= filmcraft_time::Tick::ZERO {
         return Err(bad(cmd, "the visual has no length to place"));
     }
-    let (track, name) = visual_track(s, filmcraft_time::TimeRange::new(at, dur))?;
-    let placed = s.execute("timeline.place", json!({"item": item, "time": at.0, "duration": dur.0, "track": track.0, "video": true, "audio": false}))?;
-    Ok(json!({"clips": placed["clips"], "track": name, "trackId": track.0, "start": start, "end": if end > start { json!(end) } else { Value::Null }}))
+    let free = free_visual_track(s, filmcraft_time::TimeRange::new(at, dur));
+    // A visual never replaces what is already on the timeline: when every track above V1 is busy in
+    // the scene's window it goes on a new track on top, and the track and the clip are one undo step.
+    let track = free.as_ref().map_or_else(|| json!("new"), |(id, _)| json!(id.0));
+    let placed = s.execute("timeline.place", json!({"item": item, "time": at.0, "duration": dur.0, "track": track, "video": true, "audio": false}))?;
+    let clip = placed["clips"].as_array().and_then(|c| c.first()).and_then(Value::as_u64).map(filmcraft_project::ClipId);
+    let (track_id, name) = free.or_else(|| clip.and_then(|c| clip_track(s, c))).unwrap_or_default();
+    Ok(json!({"clips": placed["clips"], "track": name, "trackId": track_id.0, "start": start, "end": if end > start { json!(end) } else { Value::Null }}))
 }
 
 fn spec(id: &'static str, label: &'static str, params: &'static str, enabled: Enabled, run: Run, journal: bool) -> CommandSpec {
@@ -605,17 +615,52 @@ mod tests {
     }
 
     #[test]
-    fn a_busy_track_is_skipped_and_the_top_track_takes_the_overwrite() {
+    fn a_busy_track_is_skipped_and_a_new_track_takes_the_visual() {
         let mut s = demo();
         let item = s.active_sequence().unwrap().video_tracks[0].items[0].item;
         // the demo's overlay covers 6..10 on V2, so 6..9 has to skip it
         let r = s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 6.0, "end": 9.0})).unwrap();
         assert_eq!(r["track"], "Video 3");
+        let before = s.active_sequence().unwrap().video_tracks.len();
         let r2 = s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 6.0, "end": 9.0})).unwrap();
-        assert_eq!(r2["track"], "Video 3", "every track above the first is busy: the top track takes the overwrite");
         let q = s.active_sequence().unwrap();
+        assert_eq!(q.video_tracks.len(), before + 1, "every track above the first is busy: the visual gets a new track");
+        assert_eq!(r2["track"], q.video_tracks[before].name, "and the answer names the track it went to");
         let there = q.video_tracks[2].items.iter().filter(|c| (seconds(c.start) - 6.0).abs() < 0.05).count();
-        assert_eq!(there, 1, "one clip at the scene start, not two");
+        assert_eq!(there, 1, "the visual placed before is still there, not replaced");
+        let on_new = q.video_tracks[before].items.iter().filter(|c| (seconds(c.start) - 6.0).abs() < 0.05).count();
+        assert_eq!(on_new, 1, "the new visual sits on the new track");
+    }
+
+    #[test]
+    fn a_sequence_with_only_v1_gets_a_new_track_instead_of_losing_the_edit() {
+        let mut s = demo();
+        let first = s.active_sequence().unwrap().video_tracks[0].items[0].clone();
+        s.execute("sequence.deleteTracks", json!({"video": "V3"})).unwrap();
+        s.execute("sequence.deleteTracks", json!({"video": "V2"})).unwrap();
+        assert_eq!(s.active_sequence().unwrap().video_tracks.len(), 1, "only the first video track is left");
+        let start = seconds(first.start) + 0.5;
+        let r = s.execute("visual.placeOnTimeline", json!({"item": first.item.0, "start": start, "end": start + 2.0})).unwrap();
+        let q = s.active_sequence().unwrap();
+        assert_eq!(q.video_tracks.len(), 2, "the visual gets a track of its own instead of overwriting the edit");
+        assert_eq!(r["track"], q.video_tracks[1].name);
+        assert_eq!(q.video_tracks[0].items.len(), 1, "the clip on the first track is untouched");
+        assert_eq!(q.video_tracks[0].items[0].start, first.start, "and still where it was");
+    }
+
+    #[test]
+    fn one_undo_takes_the_new_track_and_the_visual_away() {
+        let mut s = demo();
+        let item = s.active_sequence().unwrap().video_tracks[0].items[0].item;
+        s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 6.0, "end": 9.0})).unwrap();
+        let before = s.active_sequence().unwrap().video_tracks.len();
+        s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 6.0, "end": 9.0})).unwrap();
+        assert_eq!(s.active_sequence().unwrap().video_tracks.len(), before + 1);
+        s.execute("edit.undo", json!({})).unwrap();
+        let q = s.active_sequence().unwrap();
+        assert_eq!(q.video_tracks.len(), before, "one undo takes the added track away");
+        let left = q.video_tracks.iter().filter(|t| t.items.iter().any(|c| (seconds(c.start) - 6.0).abs() < 0.05)).count();
+        assert_eq!(left, 1, "and the visual with it: the one placed before stays");
     }
 
     #[test]
