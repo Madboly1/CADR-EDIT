@@ -655,6 +655,9 @@ pub struct UiState {
     /// The Image to editable shapes (AI) dialog.
     #[serde(skip)]
     pub image_svg: crate::image_to_svg_ui::ImageSvgState,
+    /// The Visuals (AI) dialog.
+    #[serde(skip)]
+    pub visuals: crate::visuals_ui::VisualsState,
 }
 
 /// An open Edit / Clip / File menu dialog: the engine command it runs on OK and the parameters
@@ -1095,6 +1098,7 @@ impl Default for UiState {
             media_browser: Default::default(),
             text_ai: Default::default(),
             image_svg: Default::default(),
+            visuals: Default::default(),
             fullscreen_program: false,
             cinema_was_fullscreen: false,
             cinema_prev_focus: None,
