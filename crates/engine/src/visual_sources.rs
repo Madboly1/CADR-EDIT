@@ -402,9 +402,9 @@ fn place_on_timeline_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let pi = s.project.item(item).ok_or_else(|| bad(cmd, "no such item"))?.clone();
     let (start, end) = scene_window(p);
     let rate = s.sequence_rate();
-    let at = rate.tick_of(start);
+    let at = rate.snap_nearest(filmcraft_time::Tick::from_seconds_f64(start));
     // No scene length: the media's own length, as `timeline.place` would use.
-    let dur = if end > start { rate.tick_of(end) - at } else { full_duration(s, &pi) };
+    let dur = if end > start { rate.snap_nearest(filmcraft_time::Tick::from_seconds_f64(end)) - at } else { full_duration(s, &pi) };
     if dur <= filmcraft_time::Tick::ZERO {
         return Err(bad(cmd, "the visual has no length to place"));
     }
