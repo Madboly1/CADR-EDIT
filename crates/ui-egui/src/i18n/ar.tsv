@@ -84,6 +84,8 @@
 	Added to the timeline.	تمت الإضافة إلى الخط الزمني.
 	Added to the project.	تمت الإضافة إلى المشروع.
 	Added to the project, but not to the timeline	تمت الإضافة إلى المشروع، لكن ليس إلى الخط الزمني
+	Added to {track} ({from} - {to})	تمت الإضافة إلى {track} ({from} - {to})
+	Added to {track}	تمت الإضافة إلى {track}
 	{n} icons found. Nothing was added.	تم العثور على {n} أيقونة. لم تتم إضافة أي شيء.
 	{n} results found. Nothing was added.	تم العثور على {n} نتيجة. لم تتم إضافة أي شيء.
 	Cancel	إلغاء
