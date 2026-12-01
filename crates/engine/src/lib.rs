@@ -695,6 +695,7 @@ impl Session {
             transcriber: None,
             secrets: secret_store::SecretStore::default(),
             gemini_transport: None,
+            visual_transport: None,
             iconify_transport: None,
             log: Default::default(),
             browser: Default::default(),
