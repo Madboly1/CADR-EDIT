@@ -632,6 +632,34 @@ fn generate_captions_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     }))
 }
 
+/// Transcribe the selected timeline audio to word-level timestamps (in sequence timeline
+/// seconds) through the captions pipeline. Shared by `gemini.generateCaptions` and
+/// `visual.analyze`. Sends the selected audio to Google with the user's own key: callers gate
+/// that on the user's explicit per-call consent. Returns the words and the audio duration sent.
+pub(crate) fn transcribe_selection_words(s: &Session, explicit_clips: Option<&[ClipId]>, model: &str) -> Result<(Vec<TimedWord>, f64)> {
+    let api_key = require_api_key(s)?;
+    let spans = extract_timeline_audio(s, explicit_clips, ANALYSIS_SAMPLE_RATE)?;
+    let (mono, map) = AudioTimelineMap::from_spans(&spans);
+    let wav = encode_wav_pcm16(&mono, ANALYSIS_SAMPLE_RATE);
+    let audio_b64 = B64.encode(&wav);
+    if audio_b64.len() >= MAX_INLINE_BASE64_BYTES {
+        return Err(EngineError::Other(format!(
+            "selected audio ({:.1} min) exceeds Gemini's inline upload limit; select a shorter clip or range",
+            map.total_seconds / 60.0
+        )));
+    }
+    let url = endpoint_url(model)?;
+    let transport = active_transport(s)?;
+    let env = call_gemini_with_fallback(transport.as_ref(), &url, &api_key, |use_schema| build_caption_request_body(&audio_b64, "auto", true, 8, use_schema))?;
+    let raw_text = extract_candidate_text(&env)?;
+    let mut parsed = parse_caption_json(&raw_text)?;
+    for w in &mut parsed.words {
+        w.start = map.to_timeline_seconds(w.start);
+        w.end = map.to_timeline_seconds(w.end).max(w.start + 0.02);
+    }
+    Ok((parsed.words, map.total_seconds))
+}
+
 fn build_translation_request_body(texts: &[String], target_language: &str, use_schema: bool) -> Value {
     let input_json = serde_json::to_string(texts).unwrap_or_else(|_| "[]".to_string());
     let prompt = format!(
