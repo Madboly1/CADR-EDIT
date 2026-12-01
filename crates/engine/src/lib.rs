@@ -73,6 +73,7 @@ pub mod transcript;
 pub mod trim;
 pub mod updater;
 pub mod visual_plan;
+pub mod visual_sources;
 pub mod voiceover;
 
 use std::sync::Arc;
@@ -587,6 +588,8 @@ pub struct Session {
     pub gemini_transport: Option<Arc<dyn gemini::GeminiTransport>>,
     /// HTTP transport for Iconify icon requests (None = default `ureq` client; tests inject a mock).
     pub iconify_transport: Option<Arc<dyn iconify::IconifyTransport>>,
+    /// HTTP transport for the free visual sources (stock, maps, AI images); tests inject a mock.
+    pub visual_transport: Option<Arc<dyn visual_sources::VisualTransport>>,
     /// The Events panel log: failed commands, job results, auto-save errors, messages.
     pub log: panels::EventLog,
     /// Media Browser navigation (directory, back / forward history, selected files).
