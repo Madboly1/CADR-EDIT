@@ -639,28 +639,38 @@ mod tests {
         s.execute("sequence.deleteTracks", json!({"video": "V3"})).unwrap();
         s.execute("sequence.deleteTracks", json!({"video": "V2"})).unwrap();
         assert_eq!(s.active_sequence().unwrap().video_tracks.len(), 1, "only the first video track is left");
+        let v1_before = s.active_sequence().unwrap().video_tracks[0].items.clone();
         let start = seconds(first.start) + 0.5;
         let r = s.execute("visual.placeOnTimeline", json!({"item": first.item.0, "start": start, "end": start + 2.0})).unwrap();
         let q = s.active_sequence().unwrap();
         assert_eq!(q.video_tracks.len(), 2, "the visual gets a track of its own instead of overwriting the edit");
         assert_eq!(r["track"], q.video_tracks[1].name);
-        assert_eq!(q.video_tracks[0].items.len(), 1, "the clip on the first track is untouched");
-        assert_eq!(q.video_tracks[0].items[0].start, first.start, "and still where it was");
+        let v1_after = &q.video_tracks[0].items;
+        assert_eq!(v1_after.len(), v1_before.len(), "no clip on the first track is replaced");
+        assert!(
+            v1_after.iter().zip(v1_before.iter()).all(|(a, b)| a.start == b.start && a.duration == b.duration),
+            "and every clip on it is still where it was"
+        );
+        assert_eq!(q.video_tracks[1].items.len(), 1, "the visual sits alone on the new track");
     }
 
     #[test]
     fn one_undo_takes_the_new_track_and_the_visual_away() {
         let mut s = demo();
         let item = s.active_sequence().unwrap().video_tracks[0].items[0].item;
-        s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 6.0, "end": 9.0})).unwrap();
+        let first = s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 6.0, "end": 9.0})).unwrap();
+        let first_track = first["track"].as_str().expect("the first add names its track").to_string();
         let before = s.active_sequence().unwrap().video_tracks.len();
-        s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 6.0, "end": 9.0})).unwrap();
-        assert_eq!(s.active_sequence().unwrap().video_tracks.len(), before + 1);
+        let second = s.execute("visual.placeOnTimeline", json!({"item": item.0, "start": 6.0, "end": 9.0})).unwrap();
+        let q = s.active_sequence().unwrap();
+        assert_eq!(q.video_tracks.len(), before + 1, "the second add gets a track of its own");
+        assert_eq!(second["track"], q.video_tracks[before].name);
+        assert_eq!(q.video_tracks[before].items.len(), 1, "and the visual sits alone on it");
         s.execute("edit.undo", json!({})).unwrap();
         let q = s.active_sequence().unwrap();
         assert_eq!(q.video_tracks.len(), before, "one undo takes the added track away");
-        let left = q.video_tracks.iter().filter(|t| t.items.iter().any(|c| (seconds(c.start) - 6.0).abs() < 0.05)).count();
-        assert_eq!(left, 1, "and the visual with it: the one placed before stays");
+        let kept = q.video_tracks.iter().find(|t| t.name == first_track).expect("the first visual's track is still there");
+        assert_eq!(kept.items.iter().filter(|c| (seconds(c.start) - 6.0).abs() < 0.05).count(), 1, "and the visual with it: the one placed before stays");
     }
 
     #[test]
