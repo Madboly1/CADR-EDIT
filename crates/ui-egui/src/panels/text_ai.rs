@@ -244,6 +244,13 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
             generate_clicked = true;
         }
 
+        // ---- Visuals (AI): analyze the audio for B-roll / icon / image opportunities
+        let vis_btn = big_button(ui, tl!("Visuals (AI)…"), t.accent, configured, t.field_bg);
+        app.auto.add("text.gemini.visuals", vis_btn.rect, "Visuals (AI)");
+        if vis_btn.clicked() {
+            crate::visuals_ui::open(app);
+        }
+
         // ---- Timeline action
         let has_trans = !app.ui.text_ai.srt_translated.is_empty();
         let has_srt = !app.ui.text_ai.srt_original.trim().is_empty();
