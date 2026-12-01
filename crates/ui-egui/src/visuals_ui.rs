@@ -445,7 +445,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 // The icon lands where the scene sits, for as long as the scene lasts.
                 let end = st.visuals.get(i).map_or(0.0, |v| v.end);
                 let len = if end > start { end - start } else { 5.0 };
-                let at = app.session.sequence_rate().tick_of(start);
+                let at = filmcraft_engine::time::Tick::from_seconds_f64(start);
                 app.session.execute("graphics.addSvgLayers", json!({"svg": svg, "seconds": len, "time": at.0}))
             }
             _ => {
