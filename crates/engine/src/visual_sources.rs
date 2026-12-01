@@ -221,13 +221,8 @@ pub fn wikimedia_search(get: &dyn VisualTransport, query: &str, video: bool, lim
             }
             let full = info["url"].as_str().unwrap_or("");
             let thumb = info["thumburl"].as_str().unwrap_or("");
-            let link = if video {
-                full
-            } else if thumb.is_empty() {
-                full
-            } else {
-                thumb
-            };
+            // Video keeps the original file; photos use the 1280 preview when there is one.
+            let link = if video || thumb.is_empty() { full } else { thumb };
             if link.is_empty() || !safe_download_url(link) {
                 continue;
             }
