@@ -209,8 +209,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     }
 
                     // The exact text that would leave, editable, with the service named.
-                    if let Some((pi, pk)) = pending.clone() {
-                        if pi == i {
+                    if let Some((pi, pk)) = pending.clone().filter(|(pi, _)| *pi == i) {
                             ui.add_space(4.0);
                             ui.label(
                                 RichText::new(tlf!("This text goes to {p}. Edit it if you want, then send.", p = provider_name(&pk)))
@@ -233,7 +232,6 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                                     pending = None;
                                 }
                             });
-                        }
                     }
 
                     // Icon results: an SVG preview per candidate, the one type that previews here.
@@ -367,76 +365,74 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         st.understood = false;
     }
 
-    if let Some((i, kind)) = generate.clone() {
-        if st.visuals.get(i).is_some() {
-            let key = (i, kind.clone());
-            let outcome = match kind.as_str() {
-                "ICON" => app.session.execute("visual.searchIcons", json!({"query": st.draft, "limit": 4})).map(|v| {
-                    let hits: Vec<IconHit> = v["results"]
-                        .as_array()
-                        .map(|a| {
-                            a.iter()
-                                .map(|r| IconHit {
-                                    name: r["name"].as_str().unwrap_or("").to_string(),
-                                    svg: r["svg"].as_str().unwrap_or("").to_string(),
-                                    shapes: r["shapes"].as_u64().unwrap_or(0) as usize,
-                                })
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    let n = hits.len();
-                    st.page.insert(i, 0);
-                    st.icons.insert(i, hits);
-                    st.status = tlf!("{n} icons found. Nothing was added.", n = n).to_string();
-                    st.error = false;
-                }),
-                "STOCK_IMAGE" | "STOCK_VIDEO" => app.session.execute("visual.searchStock", json!({"type": kind, "query": st.draft, "limit": 4})).map(|v| {
-                    let hits: Vec<Hit> = v["results"]
-                        .as_array()
-                        .map(|a| {
-                            a.iter()
-                                .map(|r| Hit {
-                                    kind: kind.clone(),
-                                    title: r["title"].as_str().unwrap_or("").to_string(),
-                                    provider: r["provider"].as_str().unwrap_or("").to_string(),
-                                    url: r["url"].as_str().unwrap_or("").to_string(),
-                                    license: r["license"].as_str().unwrap_or("").to_string(),
-                                    license_url: r["licenseUrl"].as_str().unwrap_or("").to_string(),
-                                    creator: r["creator"].as_str().unwrap_or("").to_string(),
-                                    source_url: r["sourceUrl"].as_str().unwrap_or("").to_string(),
-                                    ..Default::default()
-                                })
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    let n = hits.len();
-                    st.hit_page.insert(key.clone(), 0);
-                    st.hits.insert(key.clone(), hits);
-                    st.status = tlf!("{n} results found. Nothing was added.", n = n).to_string();
-                    st.error = false;
-                }),
-                "AI_IMAGE" => app.session.execute("visual.generateAiImage", json!({"prompt": st.draft})).map(|v| {
-                    let hit = Hit {
-                        kind: kind.clone(),
-                        title: v["prompt"].as_str().unwrap_or("").to_string(),
-                        provider: "Pollinations · free, rate-limited per IP".to_string(),
-                        url: v["url"].as_str().unwrap_or("").to_string(),
-                        prompt: v["prompt"].as_str().unwrap_or("").to_string(),
-                        ..Default::default()
-                    };
-                    st.hit_page.insert(key.clone(), 0);
-                    st.hits.insert(key.clone(), vec![hit]);
-                    st.status = tl!("Prompt ready. Nothing was generated yet.").to_string();
-                    st.error = false;
-                }),
-                _ => Ok(()),
-            };
-            if let Err(e) = outcome {
-                st.status = e.to_string();
-                st.error = true;
-            }
-            st.pending = None;
+    if let Some((i, kind)) = generate.clone().filter(|(i, _)| st.visuals.get(*i).is_some()) {
+        let key = (i, kind.clone());
+        let outcome = match kind.as_str() {
+            "ICON" => app.session.execute("visual.searchIcons", json!({"query": st.draft, "limit": 4})).map(|v| {
+                let hits: Vec<IconHit> = v["results"]
+                    .as_array()
+                    .map(|a| {
+                        a.iter()
+                            .map(|r| IconHit {
+                                name: r["name"].as_str().unwrap_or("").to_string(),
+                                svg: r["svg"].as_str().unwrap_or("").to_string(),
+                                shapes: r["shapes"].as_u64().unwrap_or(0) as usize,
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let n = hits.len();
+                st.page.insert(i, 0);
+                st.icons.insert(i, hits);
+                st.status = tlf!("{n} icons found. Nothing was added.", n = n).to_string();
+                st.error = false;
+            }),
+            "STOCK_IMAGE" | "STOCK_VIDEO" => app.session.execute("visual.searchStock", json!({"type": kind, "query": st.draft, "limit": 4})).map(|v| {
+                let hits: Vec<Hit> = v["results"]
+                    .as_array()
+                    .map(|a| {
+                        a.iter()
+                            .map(|r| Hit {
+                                kind: kind.clone(),
+                                title: r["title"].as_str().unwrap_or("").to_string(),
+                                provider: r["provider"].as_str().unwrap_or("").to_string(),
+                                url: r["url"].as_str().unwrap_or("").to_string(),
+                                license: r["license"].as_str().unwrap_or("").to_string(),
+                                license_url: r["licenseUrl"].as_str().unwrap_or("").to_string(),
+                                creator: r["creator"].as_str().unwrap_or("").to_string(),
+                                source_url: r["sourceUrl"].as_str().unwrap_or("").to_string(),
+                                ..Default::default()
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let n = hits.len();
+                st.hit_page.insert(key.clone(), 0);
+                st.hits.insert(key.clone(), hits);
+                st.status = tlf!("{n} results found. Nothing was added.", n = n).to_string();
+                st.error = false;
+            }),
+            "AI_IMAGE" => app.session.execute("visual.generateAiImage", json!({"prompt": st.draft})).map(|v| {
+                let hit = Hit {
+                    kind: kind.clone(),
+                    title: v["prompt"].as_str().unwrap_or("").to_string(),
+                    provider: "Pollinations · free, rate-limited per IP".to_string(),
+                    url: v["url"].as_str().unwrap_or("").to_string(),
+                    prompt: v["prompt"].as_str().unwrap_or("").to_string(),
+                    ..Default::default()
+                };
+                st.hit_page.insert(key.clone(), 0);
+                st.hits.insert(key.clone(), vec![hit]);
+                st.status = tl!("Prompt ready. Nothing was generated yet.").to_string();
+                st.error = false;
+            }),
+            _ => Ok(()),
+        };
+        if let Err(e) = outcome {
+            st.status = e.to_string();
+            st.error = true;
         }
+        st.pending = None;
     }
 
     if let Some((i, kind)) = add.clone() {
