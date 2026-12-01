@@ -203,7 +203,7 @@ fn icon_carousel(ui: &mut egui::Ui, hits: &[IconHit], pos: f32) -> egui::Respons
             centre = r;
         }
     }
-    ui.interact(centre, ui.id().with("visuals-icon-centre"), egui::Sense::click())
+    ui.interact(centre, ui.scope_id().with("visuals-icon-centre"), egui::Sense::click())
 }
 
 /// Draw the dialog while it is open.
