@@ -72,6 +72,7 @@ pub mod sync;
 pub mod transcript;
 pub mod trim;
 pub mod updater;
+pub mod visual_plan;
 pub mod voiceover;
 
 use std::sync::Arc;
