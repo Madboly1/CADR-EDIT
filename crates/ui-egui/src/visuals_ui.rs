@@ -442,7 +442,11 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         let outcome: filmcraft_engine::Result<Value> = match kind.as_str() {
             "ICON" => {
                 let svg = st.icons.get(&i).and_then(|h| h.get(page)).map(|h| h.svg.clone()).unwrap_or_default();
-                app.session.execute("graphics.addSvgLayers", json!({"svg": svg}))
+                // The icon lands where the scene sits, for as long as the scene lasts.
+                let end = st.visuals.get(i).map_or(0.0, |v| v.end);
+                let len = if end > start { end - start } else { 5.0 };
+                let at = app.session.sequence_rate().tick_of(start);
+                app.session.execute("graphics.addSvgLayers", json!({"svg": svg, "seconds": len, "time": at.0}))
             }
             _ => {
                 let hit = st.hits.get(&key).and_then(|h| h.get(page)).cloned();
@@ -457,18 +461,29 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         };
         match outcome {
             Ok(v) => match v["item"].as_u64() {
-                Some(item) => match app.session.execute("timeline.place", json!({"item": item, "seconds": start})) {
-                    Ok(_) => {
-                        st.status = tl!("Added to the timeline.").to_string();
-                        st.error = false;
+                Some(item) => {
+                    // The scene's own window: the visual is cut to the length of what was said there.
+                    let end = st.visuals.get(i).map_or(0.0, |v| v.end);
+                    match app.session.execute("visual.placeOnTimeline", json!({"item": item, "start": start, "end": end})) {
+                        Ok(placed) => {
+                            let track = placed["track"].as_str().unwrap_or("").to_string();
+                            st.status = if end > start {
+                                tlf!("Added to {track} ({from} - {to})", track = track, from = fmt_time(start), to = fmt_time(end)).to_string()
+                            } else {
+                                tlf!("Added to {track}", track = track).to_string()
+                            };
+                            st.error = false;
+                        }
+                        Err(e) => {
+                            st.status = format!("{}: {e}", tl!("Added to the project, but not to the timeline"));
+                            st.error = true;
+                        }
                     }
-                    Err(e) => {
-                        st.status = format!("{}: {e}", tl!("Added to the project, but not to the timeline"));
-                        st.error = true;
-                    }
-                },
+                }
                 None => {
-                    st.status = tl!("Added to the project.").to_string();
+                    // Icons come back as a graphic clip already on the timeline, not as a project item.
+                    let on_timeline = v["clip"].as_u64().is_some();
+                    st.status = if on_timeline { tl!("Added to the timeline.").to_string() } else { tl!("Added to the project.").to_string() };
                     st.error = false;
                 }
             },
