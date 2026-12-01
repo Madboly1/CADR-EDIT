@@ -52,7 +52,7 @@ pub fn open(app: &mut FilmcraftApp, target_clip: Option<u64>) {
     s.target_clip = target_clip;
 }
 
-fn flatten(doc: &SvgDoc) -> Vec<(Vec<[f32; 2]>, Color32)> {
+pub(crate) fn flatten(doc: &SvgDoc) -> Vec<(Vec<[f32; 2]>, Color32)> {
     let mut out = Vec::new();
     for sh in &doc.shapes {
         let c = sh.fill.or(sh.stroke).map_or(Color32::GRAY, |c| Color32::from_rgb(c[0], c[1], c[2]));
@@ -83,7 +83,7 @@ fn flatten(doc: &SvgDoc) -> Vec<(Vec<[f32; 2]>, Color32)> {
 }
 
 /// Draw the previewed shapes (outlines in their fill colour) into a square area.
-fn draw_preview(ui: &mut egui::Ui, svg: &str) -> egui::Response {
+pub(crate) fn draw_preview(ui: &mut egui::Ui, svg: &str) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(260.0, 160.0), egui::Sense::hover());
     ui.painter().rect_filled(rect, 4.0, Color32::from_gray(24));
     if let Ok(doc) = filmcraft_text::svg::parse(svg)
