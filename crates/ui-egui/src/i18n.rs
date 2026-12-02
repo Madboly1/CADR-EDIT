@@ -483,10 +483,7 @@ fn unescape_tsv(s: &str) -> String {
 /// ones, so they can be exported and later folded into `ar.tsv`.
 pub fn user_catalog_tsv(lang: Language) -> String {
     let mut rows: Vec<(String, String, &'static str)> = USER.with(|u| {
-        u.borrow()
-            .get(lang.code())
-            .map(|m| m.values().flatten().map(|e| (e.context.clone(), e.source.clone(), e.text)).collect())
-            .unwrap_or_default()
+        u.borrow().get(lang.code()).map(|m| m.values().flatten().map(|e| (e.context.clone(), e.source.clone(), e.text)).collect()).unwrap_or_default()
     });
     rows.sort_by(|a, b| (a.0.as_str(), a.1.as_str()).cmp(&(b.0.as_str(), b.1.as_str())));
     let mut out = String::from("# Your own translations for this language. Columns, separated by a TAB:  context <TAB> source <TAB> translation\n");
