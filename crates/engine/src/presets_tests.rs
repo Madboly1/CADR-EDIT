@@ -109,6 +109,15 @@ fn save_without_keyframes_keeps_the_value_at_the_playhead() {
     s.execute("effects.setParam", json!({"clip": a.0, "effect": "gaussian_blur", "param": "blurriness", "value": 0.0, "time": (ia.start + secs(2.0)).0}))
         .unwrap();
     s.set_playhead(ia.start + secs(1.0));
+    // The playhead value is whatever the param's easing gives at that time; keyframes created from the UI default to Auto Bezier.
+    let at_playhead = {
+        let src = item(&s, a);
+        let mt = src.source_time_at(s.playhead());
+        match src.effects.iter().find(|e| e.effect == "gaussian_blur").unwrap().param("blurriness").unwrap().value_at(mt) {
+            ParamValue::Float(f) => f,
+            other => panic!("blurriness is not a float: {other:?}"),
+        }
+    };
     let bi = item(&s, a).effects.iter().position(|e| e.effect == "gaussian_blur").unwrap();
     s.execute("presets.save", json!({"name": "half blur", "keyframes": "none", "effects": [bi]})).unwrap();
     let l = s.execute("presets.list", json!({})).unwrap();
@@ -119,7 +128,7 @@ fn save_without_keyframes_keeps_the_value_at_the_playhead() {
     let v = e.param("blurriness").unwrap();
     assert!(!v.is_animated());
     let ParamValue::Float(x) = v.value else { panic!() };
-    assert!((x - 20.0).abs() < 1.0, "value at the playhead: {x}");
+    assert!((x - at_playhead).abs() < 1e-6, "value at the playhead: {x} vs {at_playhead}");
 }
 
 #[test]
