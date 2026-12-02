@@ -797,7 +797,10 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
         let tri = crate::rtl::mirror(r, Rect::from_center_size(pos2(x + 5.0, r.center().y), vec2(14.0, 14.0)));
         icons::paint(ui.painter(), tri.shrink(2.0), if open { Icon::ChevronDown } else { Icon::ChevronRight }, t.text_dim);
         icons::paint(ui.painter(), crate::rtl::mirror(r, Rect::from_center_size(pos2(x + 20.0, r.center().y), vec2(14.0, 14.0))), Icon::Folder, BIN_COLOR);
-        let name_r = crate::rtl::mirror(r, Rect::from_min_max(pos2(x + 30.0, r.min.y + 2.0), pos2((r.min.x + LEAD + lc.cols[0].width - 4.0).max(x + 80.0), r.max.y - 2.0)));
+        let name_r = crate::rtl::mirror(
+            r,
+            Rect::from_min_max(pos2(x + 30.0, r.min.y + 2.0), pos2((r.min.x + LEAD + lc.cols[0].width - 4.0).max(x + 80.0), r.max.y - 2.0)),
+        );
         if !rename_field(app, ui, name_r, None, Some(b.id.0), &v.prefix) {
             let name_at = pos2(if rtl { name_r.max.x - 2.0 } else { name_r.min.x + 2.0 }, r.center().y);
             ui.painter().with_clip_rect(name_r).text(name_at, crate::rtl::anchor(Align2::LEFT_CENTER), &b.name, Tokens::ui(lc.font), t.text);
@@ -859,7 +862,12 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
             thumb(app, ui, th, &it, None);
             icon_x = if rtl { th.min.x - 4.0 } else { th.max.x + 4.0 };
         }
-        icons::paint(ui.painter(), crate::rtl::mirror(r, Rect::from_center_size(pos2(icon_x + 7.0, r.center().y), vec2(14.0, 14.0))), item_icon(&it.kind), t.icon);
+        icons::paint(
+            ui.painter(),
+            crate::rtl::mirror(r, Rect::from_center_size(pos2(icon_x + 7.0, r.center().y), vec2(14.0, 14.0))),
+            item_icon(&it.kind),
+            t.icon,
+        );
         let name_r = crate::rtl::mirror(r, Rect::from_min_max(pos2(icon_x + 18.0, r.min.y + 2.0), pos2(x + name_w - 4.0, r.max.y - 2.0)));
         let badge = media_badge(app, &it);
         if !rename_field(app, ui, name_r, Some(id.0), None, &v.prefix) {
@@ -891,7 +899,13 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
                     2.0,
                     label_color(app, it.label, it.custom_label_color),
                 );
-                p.text(pos2(cell_x(22.0), cr.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), crate::i18n::t(&it.label_value()), Tokens::ui(lc.font - 0.5), t.text_dim);
+                p.text(
+                    pos2(cell_x(22.0), cr.center().y),
+                    crate::rtl::anchor(Align2::LEFT_CENTER),
+                    crate::i18n::t(&it.label_value()),
+                    Tokens::ui(lc.font - 0.5),
+                    t.text_dim,
+                );
             } else {
                 let (text, _) = pp::cell(&app.session.project, &it, &c.name);
                 let text = if c.name == "Media Type" { crate::i18n::t(&text).to_string() } else { text };
