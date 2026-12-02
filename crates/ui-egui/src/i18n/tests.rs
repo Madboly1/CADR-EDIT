@@ -1001,6 +1001,7 @@ fn his_own_translation_wins_and_can_be_cleared() {
 #[test]
 fn his_own_catalog_round_trips_through_its_file() {
     let (ctx, source) = ("Kadr test context", "Kadr test key, round trip");
+    set_current(Language::Ar);
     set_user_entry(Language::Ar, Some(ctx), source, "نص\tبسطر\nجديد");
     let file = user_catalog_tsv(Language::Ar);
     assert!(file.contains("Kadr test context\tKadr test key, round trip\t"), "{file}");
@@ -1010,6 +1011,7 @@ fn his_own_catalog_round_trips_through_its_file() {
     load_user_catalog(Language::Ar, &file);
     assert_eq!(tr_ctx(ctx, source), "نص\tبسطر\nجديد");
     set_user_entry(Language::Ar, Some(ctx), source, "");
+    set_current(Language::En);
 }
 
 /// A panel's draw records the keys it looked up, and nothing is collected while it is not drawing.
