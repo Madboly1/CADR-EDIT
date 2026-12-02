@@ -206,6 +206,8 @@ fn responsive_time_protects_intro_and_outro_when_trimmed() {
         let e = it.effects.iter_mut().find(|e| e.effect == "graphic_text").unwrap();
         let p = e.params.get_mut("opacity").unwrap();
         p.toggle_animation(si);
+        // this test is about timing, not easing: keep the ramps straight
+        p.keyframes[0].interp = filmcraft_project::Interpolation::Linear;
         p.set_at(si, ParamValue::Float(0.0));
         for (t, v) in [(si + sec(1.0), 100.0), (si + d - sec(1.0), 100.0), (si + d, 0.0)] {
             p.set_at(t, ParamValue::Float(v));
