@@ -154,13 +154,19 @@ pub struct Keyframe {
     pub in_influence: f64,
 }
 
-fn default_influence() -> f64 {
-    1.0 / 3.0
+/// The influence every handle starts with: a 33% ease, which is also what Easy Ease sets.
+pub const DEFAULT_INFLUENCE: f64 = 1.0 / 3.0;
+
+pub fn default_influence() -> f64 {
+    DEFAULT_INFLUENCE
 }
 
 impl Keyframe {
+    /// A keyframe at `time` with `value`. New keyframes smooth by default (`AutoBezier`), so a move
+    /// between two of them is a curve and not a straight line until the user asks for `Linear`;
+    /// keyframes already saved in a project keep the interpolation they were saved with.
     pub fn new(time: Tick, value: ParamValue) -> Self {
-        Self { time, value, interp: Interpolation::Linear, out_influence: default_influence(), in_influence: default_influence() }
+        Self { time, value, interp: Interpolation::AutoBezier, out_influence: default_influence(), in_influence: default_influence() }
     }
 }
 
@@ -197,7 +203,13 @@ impl Param {
         match self.keyframes.binary_search_by_key(&t, |k| k.time) {
             Ok(i) => self.keyframes[i].value = value,
             Err(i) => {
-                let interp = i.checked_sub(1).and_then(|j| self.keyframes.get(j)).map(|k| k.interp).unwrap_or_default();
+                // A keyframe added next to others inherits theirs (so a Linear move stays Linear);
+                // one added before the first key takes the default new-keyframe interpolation.
+                let interp = i
+                    .checked_sub(1)
+                    .and_then(|j| self.keyframes.get(j))
+                    .map(|k| k.interp)
+                    .unwrap_or(Interpolation::AutoBezier);
                 let mut k = Keyframe::new(t, value);
                 k.interp = interp;
                 self.keyframes.insert(i, k);
@@ -423,10 +435,29 @@ mod tests {
         p.toggle_animation(Tick(100));
         p.keyframes[0].interp = Interpolation::Hold;
         p.set_at(Tick(0), ParamValue::Float(5.0));
-        assert_eq!(p.keyframes[0].interp, Interpolation::Linear);
+        assert_eq!(p.keyframes[0].interp, Interpolation::AutoBezier);
         assert_eq!(p.keyframes[1].interp, Interpolation::Hold);
         p.set_at(Tick(200), ParamValue::Float(7.0));
         assert_eq!(p.keyframes[2].interp, Interpolation::Hold);
+    }
+
+    /// New keyframes smooth by default; a project saved with Linear keeps it on load, and a
+    /// keyframe added beside Linear ones inherits Linear rather than turning the move into a curve.
+    #[test]
+    fn new_keyframes_default_to_auto_bezier_and_saved_ones_keep_theirs() {
+        let mut p = Param::new(ParamValue::Float(0.0));
+        p.toggle_animation(Tick(0));
+        assert_eq!(p.keyframes[0].interp, Interpolation::AutoBezier);
+        p.set_at(Tick(100), ParamValue::Float(10.0));
+        assert_eq!(p.keyframes[1].interp, Interpolation::AutoBezier);
+        let saved = serde_json::to_string(&p).unwrap();
+        let loaded: Param = serde_json::from_str(&saved).unwrap();
+        assert_eq!(loaded, p);
+        let old = saved.replace("AutoBezier", "Linear");
+        let mut loaded: Param = serde_json::from_str(&old).unwrap();
+        assert!(loaded.keyframes.iter().all(|k| k.interp == Interpolation::Linear));
+        loaded.set_at(Tick(200), ParamValue::Float(20.0));
+        assert!(loaded.keyframes.iter().all(|k| k.interp == Interpolation::Linear));
     }
 
     #[test]
