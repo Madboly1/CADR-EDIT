@@ -779,8 +779,8 @@ fn background_menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, v: &View, bin: Opt
 #[allow(clippy::too_many_arguments)]
 fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, filter: &str, row: &mut usize, actions: &mut Actions, v: &View, lc: &ListCtx) {
     let t = app.tokens;
-    // A right-to-left panel indents from the right edge, so a bin's tree grows leftwards.
-    let rtl = crate::rtl::panel_is_rtl();
+    // A right-to-left panel indents from the right edge, so a bin's tree grows leftwards; each
+    // placement below picks its side with `crate::rtl::pick`.
     let (bins, items) = pp::bin_children(&app.session.project, bin, &app.session.prefs.project_panel.view.sort);
     for bid in bins {
         let Some(b) = app.session.project.root.find_bin(bid).cloned() else { continue };
@@ -802,7 +802,7 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
             Rect::from_min_max(pos2(x + 30.0, r.min.y + 2.0), pos2((r.min.x + LEAD + lc.cols[0].width - 4.0).max(x + 80.0), r.max.y - 2.0)),
         );
         if !rename_field(app, ui, name_r, None, Some(b.id.0), &v.prefix) {
-            let name_at = pos2(if rtl { name_r.max.x - 2.0 } else { name_r.min.x + 2.0 }, r.center().y);
+            let name_at = pos2(crate::rtl::pick(name_r.min.x + 2.0, name_r.max.x - 2.0), r.center().y);
             ui.painter().with_clip_rect(name_r).text(name_at, crate::rtl::anchor(Align2::LEFT_CENTER), &b.name, Tokens::ui(lc.font), t.text);
         }
         app.auto.add(&format!("{}.bin.{}", v.prefix, b.id.0), r.intersect(ui.clip_rect()), &b.name);
@@ -812,7 +812,7 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
             crate::panels::start_drag_bin(ui, b.id.0);
         }
         if resp.clicked() {
-            let on_tri = resp.interact_pointer_pos().is_some_and(|p| if rtl { p.x > r.max.x - (x - r.min.x) - 12.0 } else { p.x < x + 12.0 });
+            let on_tri = resp.interact_pointer_pos().is_some_and(|p| crate::rtl::pick(p.x < x + 12.0, p.x > r.max.x - (x - r.min.x) - 12.0));
             if on_tri || app.ui.project_panel.selected_bin == Some(b.id.0) && !resp.double_clicked() {
                 if open {
                     app.ui.expanded_bins.retain(|x| *x != b.id.0);
@@ -860,7 +860,7 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
         if lc.thumbs {
             let th = crate::rtl::mirror(r, Rect::from_min_size(pos2(nx, r.min.y + 3.0), vec2((lc.row_h - 6.0) * 16.0 / 9.0, lc.row_h - 6.0)));
             thumb(app, ui, th, &it, None);
-            icon_x = if rtl { th.min.x - 4.0 } else { th.max.x + 4.0 };
+            icon_x = crate::rtl::pick(th.max.x + 4.0, th.min.x - 4.0);
         }
         icons::paint(
             ui.painter(),
@@ -874,24 +874,24 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
             let (text_r, badges) = name_room(&badge, name_r);
             // a name cut short ends in "…" and shows in full on hover, as on the cards
             let color = if badge.offline { OFFLINE } else { t.text };
-            let room = if rtl { name_r.max.x - text_r.min.x - 2.0 } else { text_r.max.x - name_r.min.x - 2.0 };
+            let room = crate::rtl::pick(text_r.max.x - name_r.min.x - 2.0, name_r.max.x - text_r.min.x - 2.0);
             let g = elided_name(ui, &it.name, Tokens::ui(lc.font), color, room);
             let elided = g.elided;
-            let at = pos2(if rtl { name_r.max.x - 2.0 - g.size().x } else { name_r.min.x + 2.0 }, r.center().y - g.size().y / 2.0);
+            let at = pos2(crate::rtl::pick(name_r.min.x + 2.0, name_r.max.x - 2.0 - g.size().x), r.center().y - g.size().y / 2.0);
             let end = at.x + g.size().x;
             ui.painter().with_clip_rect(text_r).galley(at, g, color);
             if elided && ui.rect_contains_pointer(text_r) {
                 resp.clone().on_hover_text(&it.name);
             }
             if badges {
-                let badge_at = if rtl { pos2(at.x - 6.0, r.center().y) } else { pos2(end.min(text_r.max.x) + 6.0, r.center().y) };
+                let badge_at = crate::rtl::pick(pos2(end.min(text_r.max.x) + 6.0, r.center().y), pos2(at.x - 6.0, r.center().y));
                 paint_badges(app, ui, &badge, badge_at, &v.prefix, id);
             }
         }
         x += name_w;
         for c in lc.cols.iter().skip(1) {
             let cr = crate::rtl::mirror(r, Rect::from_min_size(pos2(x, r.min.y), vec2(c.width, r.height())));
-            let cell_x = |inset: f32| if rtl { cr.max.x - inset } else { cr.min.x + inset };
+            let cell_x = |inset: f32| crate::rtl::pick(cr.min.x + inset, cr.max.x - inset);
             let p = ui.painter().with_clip_rect(cr.shrink2(vec2(2.0, 0.0)).intersect(ui.clip_rect()));
             if c.name == "Label" {
                 p.rect_filled(
