@@ -29,6 +29,8 @@ impl FilmcraftApp {
         let workspaces =
             session.prefs_path.as_ref().and_then(|p| p.parent()).map(|d| dock::WorkspacePrefs::load(&d.join(dock::WORKSPACES_FILE))).unwrap_or_default();
         let language = i18n::Language::parse(&session.prefs.general.interface_language).unwrap_or_default();
+        // His own Arabic, saved beside preferences.json, layered over the shipped catalog.
+        crate::i18n_editor::load(session.prefs_path.as_deref());
         let ime_document_epoch = session.document_epoch;
         let ime_active_sequence = session.state.active_sequence;
         Self {
@@ -410,6 +412,9 @@ impl FilmcraftApp {
         }
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::visuals_ui::show(self, ui.ctx()))).is_err() {
             self.ui.visuals = Default::default();
+        }
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::i18n_editor::show(self, ui.ctx()))).is_err() {
+            self.ui.i18n_editor.open = false;
         }
         self.last_ui_time = self.now();
         if !self.synthetic.is_empty() || self.synthetic_pending_step.is_some() {
