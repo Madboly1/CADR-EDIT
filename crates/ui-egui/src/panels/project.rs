@@ -1106,4 +1106,4 @@ pub fn commit_rename(app: &mut FilmcraftApp) {
 /// Is `kind` a sequence (double-click opens it in the Timeline)?
 pub fn is_sequence(kind: &ItemKind) -> bool {
     matches!(kind, ItemKind::Sequence(_))
-    }
+}
