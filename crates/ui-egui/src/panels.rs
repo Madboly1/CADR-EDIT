@@ -138,7 +138,13 @@ pub fn eta_suffix(job: &serde_json::Value) -> String {
     job["etaSeconds"].as_f64().and_then(|s| std::time::Duration::try_from_secs_f64(s).ok()).map(left_text).unwrap_or_default()
 }
 
+/// Draw one panel, in that panel's own language when it has one set.
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: Rect) {
+    let language = app.ui.language_for(p);
+    crate::i18n::with_language(language, || show_panel(app, ui, p, rect));
+}
+
+fn show_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: Rect) {
     match p {
         PanelKind::Program if !app.session.state.edit_points.is_empty() => trim_monitor::show(app, ui, rect),
         PanelKind::Program => monitor::show(app, ui, rect, monitor::Which::Program),
