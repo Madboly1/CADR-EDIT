@@ -451,6 +451,13 @@ pub struct UiState {
     pub custom_label_color: Option<crate::panels::custom_colors::Draft>,
     #[serde(default)]
     pub language: crate::i18n::Language,
+    /// Panels drawn in a language of their own: only the overrides are stored, keyed by
+    /// `PanelKind::id()`. A panel with no entry follows `language`.
+    #[serde(default)]
+    pub panel_language: std::collections::BTreeMap<String, crate::i18n::Language>,
+    /// The panel language editor: which panel's strings it lists, and its own chrome state.
+    #[serde(default)]
+    pub i18n_editor: crate::i18n_editor::EditorState,
     pub tool: Tool,
     pub mode: Mode,
     pub workspace: String,
@@ -1026,6 +1033,8 @@ impl Default for UiState {
             palette_manager: None,
             custom_label_color: None,
             language: crate::i18n::Language::default(),
+            panel_language: std::collections::BTreeMap::new(),
+            i18n_editor: Default::default(),
             tool: Tool::Selection,
             mode: Mode::Edit,
             workspace: "Editing".into(),
@@ -1102,6 +1111,25 @@ impl Default for UiState {
             fullscreen_program: false,
             cinema_was_fullscreen: false,
             cinema_prev_focus: None,
+        }
+    }
+}
+
+impl UiState {
+    /// The language `panel` draws in: its own when it has one set, else the interface language.
+    pub fn language_for(&self, panel: PanelKind) -> crate::i18n::Language {
+        self.panel_language.get(&panel.id()).copied().unwrap_or(self.language)
+    }
+
+    /// Give `panel` a language of its own, or with `None` put it back on the interface language.
+    pub fn set_panel_language(&mut self, panel: PanelKind, language: Option<crate::i18n::Language>) {
+        match language {
+            Some(l) if l != self.language => {
+                self.panel_language.insert(panel.id(), l);
+            }
+            _ => {
+                self.panel_language.remove(&panel.id());
+            }
         }
     }
 }
