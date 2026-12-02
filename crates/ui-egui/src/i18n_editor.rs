@@ -127,10 +127,10 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     chosen = Some(Language::En);
                 }
             });
-            if chosen != app.ui.panel_language.get(&panel_id).copied() {
-                if let Some(p) = st.panel {
-                    app.ui.set_panel_language(p, chosen);
-                }
+            if chosen != app.ui.panel_language.get(&panel_id).copied()
+                && let Some(p) = st.panel
+            {
+                app.ui.set_panel_language(p, chosen);
             }
             ui.separator();
             ui.label(RichText::new(tl!("Type the Arabic for each string. Leave a box empty to keep the shipped text.")).small().color(egui::Color32::GRAY));
