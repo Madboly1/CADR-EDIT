@@ -162,11 +162,13 @@ pub fn default_influence() -> f64 {
 }
 
 impl Keyframe {
-    /// A keyframe at `time` with `value`. New keyframes smooth by default (`AutoBezier`), so a move
-    /// between two of them is a curve and not a straight line until the user asks for `Linear`;
-    /// keyframes already saved in a project keep the interpolation they were saved with.
+    /// A keyframe at `time` with `value`, `Linear` unless the caller says otherwise: importers,
+    /// presets, templates and the mixer build keyframes with this and keep the interpolation they
+    /// mean to store, so nothing they bring in changes shape. The two paths a user adds a keyframe
+    /// through, the stopwatch ([`Param::toggle_animation`]) and the keyframe button
+    /// ([`Param::add_keyframe`]), ask for `AutoBezier` themselves.
     pub fn new(time: Tick, value: ParamValue) -> Self {
-        Self { time, value, interp: Interpolation::AutoBezier, out_influence: default_influence(), in_influence: default_influence() }
+        Self { time, value, interp: Interpolation::Linear, out_influence: default_influence(), in_influence: default_influence() }
     }
 }
 
@@ -203,9 +205,8 @@ impl Param {
         match self.keyframes.binary_search_by_key(&t, |k| k.time) {
             Ok(i) => self.keyframes[i].value = value,
             Err(i) => {
-                // A keyframe added next to others inherits theirs (so a Linear move stays Linear);
-                // one added before the first key takes the default new-keyframe interpolation.
-                let interp = i.checked_sub(1).and_then(|j| self.keyframes.get(j)).map(|k| k.interp).unwrap_or(Interpolation::AutoBezier);
+                // A keyframe added next to others inherits theirs, so the move keeps the shape it has.
+                let interp = i.checked_sub(1).and_then(|j| self.keyframes.get(j)).map(|k| k.interp).unwrap_or_default();
                 let mut k = Keyframe::new(t, value);
                 k.interp = interp;
                 self.keyframes.insert(i, k);
@@ -216,7 +217,10 @@ impl Param {
     /// Toggle animation (the stopwatch): on → one keyframe at `t` with the current value; off → keep value at `t`.
     pub fn toggle_animation(&mut self, t: Tick) {
         if self.keyframes.is_empty() {
-            self.keyframes.push(Keyframe::new(t, self.value.clone()));
+            // The first keyframe of a new animation smooths by default.
+            let mut k = Keyframe::new(t, self.value.clone());
+            k.interp = Interpolation::AutoBezier;
+            self.keyframes.push(k);
         } else {
             self.value = self.value_at(t);
             self.keyframes.clear();
@@ -228,7 +232,12 @@ impl Param {
         if self.keyframes.is_empty() {
             self.value = v.clone();
         }
+        let existed = self.keyframes.iter().any(|k| k.time == t);
         self.set_at_force(t, v);
+        // A keyframe the user adds smooths by default; one already at that time keeps what it has.
+        if !existed && let Some(k) = self.keyframes.iter_mut().find(|k| k.time == t) {
+            k.interp = Interpolation::AutoBezier;
+        }
     }
 
     /// Add or replace a keyframe at `t` (the parameter becomes animated).
@@ -431,7 +440,7 @@ mod tests {
         p.toggle_animation(Tick(100));
         p.keyframes[0].interp = Interpolation::Hold;
         p.set_at(Tick(0), ParamValue::Float(5.0));
-        assert_eq!(p.keyframes[0].interp, Interpolation::AutoBezier);
+        assert_eq!(p.keyframes[0].interp, Interpolation::Linear);
         assert_eq!(p.keyframes[1].interp, Interpolation::Hold);
         p.set_at(Tick(200), ParamValue::Float(7.0));
         assert_eq!(p.keyframes[2].interp, Interpolation::Hold);
