@@ -1464,4 +1464,4 @@ mod search_tests {
         assert!(!name_matches(name, "comedy manager laughing"));
         assert!(!name_matches("Comedy club", "comedy manager"));
     }
-            }
+}
