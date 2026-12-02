@@ -439,27 +439,27 @@ impl FilmcraftApp {
 /// The panel's own language, as a tag in its top-right corner: the way into this panel's language
 /// and into the Arabic for the strings it shows.
 fn language_tag(content: &mut FilmContent<'_>, ui: &mut egui::Ui, panel: PanelKind, rect: Rect) {
-        let t = content.tokens;
-        let app = &mut *content.app;
-        let language = app.ui.language_for(panel);
-        let own = language != app.ui.language;
-        let label = if language == i18n::Language::Ar { "AR" } else { "EN" };
-        let tag = Rect::from_min_size(egui::pos2(rect.right() - 34.0, rect.top() + 4.0), egui::vec2(30.0, 16.0));
-        let mut chip = ui.new_child(egui::UiBuilder::new().max_rect(tag).layout(egui::Layout::left_to_right(egui::Align::Center)));
-        let (fill, ink) = if own { (t.focus, egui::Color32::from_rgb(0x12, 0x12, 0x12)) } else { (t.tab_bg, t.text_dim) };
-        let widgets = &mut chip.visuals_mut().widgets;
-        for w in [&mut widgets.inactive, &mut widgets.hovered, &mut widgets.active] {
-            w.weak_bg_fill = fill;
-            w.bg_fill = fill;
-            w.bg_stroke = Stroke::new(1.0, if own { t.focus } else { t.text_dim });
-            w.fg_stroke.color = ink;
-        }
-        let r = chip.add(egui::Button::new(egui::RichText::new(label).size(10.0)));
-        app.auto.add(&format!("panel.language.{}", panel.id()), tag, "Panel language");
-        if r.on_hover_text("Panel language").clicked() {
-            crate::i18n_editor::open(app, panel);
-        }
+    let t = content.tokens;
+    let app = &mut *content.app;
+    let language = app.ui.language_for(panel);
+    let own = language != app.ui.language;
+    let label = if language == i18n::Language::Ar { "AR" } else { "EN" };
+    let tag = Rect::from_min_size(egui::pos2(rect.right() - 34.0, rect.top() + 4.0), egui::vec2(30.0, 16.0));
+    let mut chip = ui.new_child(egui::UiBuilder::new().max_rect(tag).layout(egui::Layout::left_to_right(egui::Align::Center)));
+    let (fill, ink) = if own { (t.focus, egui::Color32::from_rgb(0x12, 0x12, 0x12)) } else { (t.tab_bg, t.text_dim) };
+    let widgets = &mut chip.visuals_mut().widgets;
+    for w in [&mut widgets.inactive, &mut widgets.hovered, &mut widgets.active] {
+        w.weak_bg_fill = fill;
+        w.bg_fill = fill;
+        w.bg_stroke = Stroke::new(1.0, if own { t.focus } else { t.text_dim });
+        w.fg_stroke.color = ink;
     }
+    let r = chip.add(egui::Button::new(egui::RichText::new(label).size(10.0)));
+    app.auto.add(&format!("panel.language.{}", panel.id()), tag, "Panel language");
+    if r.on_hover_text("Panel language").clicked() {
+        crate::i18n_editor::open(app, panel);
+    }
+}
 
 /// A split path as `a`/`b` per level (first/second child).
 fn path_id(path: &[bool]) -> String {
