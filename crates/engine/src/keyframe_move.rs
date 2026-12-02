@@ -241,9 +241,10 @@ mod tests {
         let (mut s, keys) = fixture();
         let project = s.project.clone();
         let undo = s.history.undo.len();
+        let unlisted = values(&s, &keys[0])[1].interp;
         s.execute(SET, json!({"keyframes":[keys[0],keys[2]],"interpolation":"hold"})).unwrap();
         let interps = |s: &Session, key: &Value| values(s, key).iter().map(|k| k.interp).collect::<Vec<_>>();
-        assert_eq!(interps(&s, &keys[0]), [Interpolation::Hold, Interpolation::Linear], "the unlisted Scale key stays linear");
+        assert_eq!(interps(&s, &keys[0]), [Interpolation::Hold, unlisted], "the unlisted Scale key is left alone");
         assert_eq!(interps(&s, &keys[2]), [Interpolation::Hold]);
         assert_eq!(s.history.undo.len(), undo + 1);
         s.undo();
@@ -273,7 +274,6 @@ mod tests {
         const SET: &str = "effects.setInterpolation";
         let (mut s, keys) = fixture();
         let project = s.project.clone();
-        let undo = s.history.undo.len();
         s.edit_sequence("test handles", |q, _, _| {
             let it = q.find_item_mut(ClipId(keys[0]["clip"].as_u64().unwrap())).unwrap().1;
             let p = it.effects[keys[0]["effect"].as_u64().unwrap() as usize].params.get_mut("scale").unwrap();
@@ -282,11 +282,12 @@ mod tests {
             Ok(())
         })
         .unwrap();
+        let undo = s.history.undo.len();
         s.execute(SET, json!({"keyframes":[keys[0],keys[2]],"interpolation":"easyease"})).unwrap();
         let scale = values(&s, &keys[0]);
         assert_eq!(scale[0].interp, Interpolation::Bezier);
         assert_eq!((scale[0].out_influence, scale[0].in_influence), (1.0 / 3.0, 1.0 / 3.0));
-        assert_eq!(scale[1].interp, Interpolation::AutoBezier, "the unlisted Scale key keeps the new-keyframe default");
+        assert_eq!(scale[1].interp, Interpolation::AutoBezier, "the unlisted Scale key keeps the interpolation the button gave it");
         assert_eq!(values(&s, &keys[2])[0].interp, Interpolation::Bezier);
         assert_eq!(s.history.undo.len(), undo + 1, "Easy Ease on a selection is one undo step");
 
