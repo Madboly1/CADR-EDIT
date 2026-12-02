@@ -36,18 +36,20 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let shown = crate::i18n::t(tab);
         let text_w = tab_text_width(ui.painter(), shown);
         let w = text_w + 16.0;
-        let r = Rect::from_min_size(pos2(x, rect.min.y + 4.0), vec2(w, 24.0));
+        // In an Arabic panel the strip starts at the right edge, and each label reads from the right.
+        let r = crate::rtl::mirror(rect, Rect::from_min_size(pos2(x, rect.min.y + 4.0), vec2(w, 24.0)));
         let resp = ui.interact(r, egui::Id::unique(("text-tab", tab)), Sense::click());
         let active = app.ui.text_tab == tab;
+        let (text_x, underline) = if crate::rtl::panel_is_rtl() { (r.max.x, (r.max.x - text_w, r.max.x)) } else { (r.min.x, (r.min.x, r.min.x + text_w)) };
         ui.painter().text(
-            pos2(r.min.x, r.center().y),
-            Align2::LEFT_CENTER,
+            pos2(text_x, r.center().y),
+            crate::rtl::anchor(Align2::LEFT_CENTER),
             shown,
             if active { Tokens::semibold(12.5) } else { Tokens::ui(12.5) },
             if active { t.text } else { t.text_dim },
         );
         if active {
-            ui.painter().line_segment([pos2(r.min.x, r.max.y), pos2(r.min.x + text_w, r.max.y)], Stroke::new(2.0, t.text));
+            ui.painter().line_segment([pos2(underline.0, r.max.y), pos2(underline.1, r.max.y)], Stroke::new(2.0, t.text));
         }
         app.auto.add(&format!("text.tab.{tab}"), r, tab);
         if resp.clicked() {
@@ -77,6 +79,8 @@ fn tool_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, icon: Icon, i
 
 fn captions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
+    // An Arabic panel lays its toolbar out from the right edge, the way the text reads.
+    let rtl = crate::rtl::panel_is_rtl();
     let project = app.session.project.clone();
     let Some(seq) = app.session.state.active_sequence.and_then(|id| project.sequence(id)) else {
         crate::dock::placeholder(ui, rect, &t, tl!("Open a sequence to work with captions"));
@@ -127,11 +131,13 @@ fn captions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 
     // ---- toolbar: search, track picker, add / split / merge / delete
     let bar = Rect::from_min_size(rect.min + vec2(10.0, 2.0), vec2(rect.width() - 20.0, 26.0));
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(bar.min, vec2(170.0f32.min(bar.width() * 0.4), 24.0))));
-    let sresp = crate::widgets::search_field(&mut child, &mut app.ui.caption_search, tl!("Search"), 170.0f32.min(bar.width() * 0.4), &t);
+    let search_w = 170.0f32.min(bar.width() * 0.4);
+    let search = crate::rtl::mirror(rect, Rect::from_min_size(bar.min, vec2(search_w, 24.0)));
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(search));
+    let sresp = crate::widgets::search_field(&mut child, &mut app.ui.caption_search, tl!("Search"), search_w, &t);
     app.auto.add("text.captions.search", sresp.rect, "Search captions");
     let mut x = bar.min.x + 180.0f32.min(bar.width() * 0.4 + 10.0);
-    let picker = Rect::from_min_size(pos2(x, bar.min.y + 1.0), vec2(130.0, 22.0));
+    let picker = crate::rtl::mirror(rect, Rect::from_min_size(pos2(x, bar.min.y + 1.0), vec2(130.0, 22.0)));
     let label = format!("C{} · {}", track_idx + 1, track.name);
     let presp = crate::widgets::dropdown_text(ui, picker, &label, &t, egui::Id::unique("text-cap-track-picker"));
     app.auto.add("text.captions.track", picker, "Caption track");
@@ -148,7 +154,7 @@ fn captions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             }
         }
     });
-    x = picker.max.x + 8.0;
+    x = if rtl { picker.min.x - 32.0 } else { picker.max.x + 8.0 };
     let ph = app.session.playhead();
     let any_sel = !sel.is_empty();
     let under = track.caption_at(ph).filter(|c| c.start < ph).map(|c| c.id);
@@ -167,18 +173,19 @@ fn captions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         (Icon::Export, "text.captions.export", "Export captions…", !track.captions.is_empty(), "captions.export", json!({"track": track.id.0})),
     ];
     for (icon, id, label, enabled, cmd, params) in tools {
-        let r = Rect::from_min_size(pos2(x, bar.min.y), vec2(24.0, 24.0));
-        if r.max.x > rect.max.x {
+        let r = crate::rtl::mirror(rect, Rect::from_min_size(pos2(x, bar.min.y), vec2(24.0, 24.0)));
+        if (rtl && r.min.x < rect.min.x) || (!rtl && r.max.x > rect.max.x) {
             break;
         }
         if tool_button(app, ui, r, icon, id, label, enabled) {
             actions.push((cmd.into(), params));
         }
-        x += 28.0;
+        x += if rtl { -28.0 } else { 28.0 };
     }
     let gem_w = 72.0;
-    if x + gem_w <= bar.max.x {
-        let r = Rect::from_min_size(pos2(x + 4.0, bar.min.y + 1.0), vec2(gem_w, 22.0));
+    if (rtl && x - gem_w >= bar.min.x) || (!rtl && x + gem_w <= bar.max.x) {
+        let gx = if rtl { x - gem_w + 4.0 } else { x + 4.0 };
+        let r = crate::rtl::mirror(rect, Rect::from_min_size(pos2(gx, bar.min.y + 1.0), vec2(gem_w, 22.0)));
         let resp = ui.interact(r, egui::Id::unique("text-captions-gemini"), Sense::click());
         ui.painter().rect_filled(r, 4.0, if resp.hovered() { t.hover } else { t.field_bg });
         ui.painter().text(r.center(), Align2::CENTER_CENTER, tl!("Gemini AI"), Tokens::semibold(11.5), t.text);
@@ -238,7 +245,7 @@ fn captions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             };
             let frame = egui::Frame::NONE.fill(fill).inner_margin(egui::Margin::symmetric(6, 4)).corner_radius(3.0);
             let fr = frame.show(ui, |ui| {
-                ui.horizontal_top(|ui| {
+                crate::rtl::row(ui, |ui| {
                     ui.vertical(|ui| {
                         ui.set_width(92.0);
                         let num = ui.add(egui::Button::new(egui::RichText::new(format!("{}", n + 1)).size(11.0).color(t.text_dim)).frame(false));
@@ -838,4 +845,4 @@ mod tests {
             assert!(*width > chars * 7.0 * 1.5, "{label}: {width} px");
         }
     }
-}
+                }
