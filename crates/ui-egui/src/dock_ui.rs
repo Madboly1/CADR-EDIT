@@ -30,6 +30,10 @@ fn bodies_id() -> egui::Id {
 /// Width of the ≡ panel menu button at the end of each tab strip.
 const MENU_W: f32 = 26.0;
 
+/// Width of the panel's language tag, in the tab strip just left of the ≡ menu button. It lives
+/// there, not over the panel body, so it never covers the panel's own controls.
+const TAG_W: f32 = 30.0;
+
 pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id == "window.dockAction" {
         return Some((|| {
@@ -436,27 +440,24 @@ impl FilmcraftApp {
     }
 }
 
-/// The panel's own language, as a tag in its top-right corner: the way into this panel's language
-/// and into the Arabic for the strings it shows.
-fn language_tag(content: &mut FilmContent<'_>, ui: &mut egui::Ui, panel: PanelKind, rect: Rect) {
+/// The panel's language, as a tag in its tab strip just left of the ≡ menu: `AR` when it is Arabic
+/// and `EN` otherwise, filled when it does not follow the window's language. Clicking it opens the
+/// window that edits this panel's strings. It stays in the header so it covers no panel control,
+/// and it carries `panel.language.<id>` for automation.
+fn language_tag(content: &mut FilmContent<'_>, ui: &mut egui::Ui, panel: PanelKind, tag: Rect) {
     let t = content.tokens;
     let app = &mut *content.app;
     let language = app.ui.language_for(panel);
     let own = language != app.ui.language;
     let label = if language == i18n::Language::Ar { "AR" } else { "EN" };
-    let tag = Rect::from_min_size(egui::pos2(rect.right() - 34.0, rect.top() + 4.0), egui::vec2(30.0, 16.0));
-    let mut chip = ui.new_child(egui::UiBuilder::new().max_rect(tag).layout(egui::Layout::left_to_right(egui::Align::Center)));
+    let rect = Rect::from_center_size(tag.center(), vec2((TAG_W - 6.0).max(0.0), 14.0));
+    let response = ui.interact(rect, egui::Id::unique(("panel-language", panel.id())), Sense::click());
     let (fill, ink) = if own { (t.focus, egui::Color32::from_rgb(0x12, 0x12, 0x12)) } else { (t.tab_bg, t.text_dim) };
-    let widgets = &mut chip.visuals_mut().widgets;
-    for w in [&mut widgets.inactive, &mut widgets.hovered, &mut widgets.active] {
-        w.weak_bg_fill = fill;
-        w.bg_fill = fill;
-        w.bg_stroke = Stroke::new(1.0, if own { t.focus } else { t.text_dim });
-        w.fg_stroke.color = ink;
-    }
-    let r = chip.add(egui::Button::new(egui::RichText::new(label).size(10.0)));
-    app.auto.add(&format!("panel.language.{}", panel.id()), tag, "Panel language");
-    if r.on_hover_text("Panel language").clicked() {
+    ui.painter().rect_filled(rect, 3.0, fill);
+    ui.painter().rect_stroke(rect, 3.0, Stroke::new(1.0, if own { t.focus } else { t.text_dim }), StrokeKind::Inside);
+    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, label, Tokens::semibold(9.5), ink);
+    app.auto.add_response(&format!("panel.language.{}", panel.id()), &response, "Panel language");
+    if response.on_hover_text("Panel language").clicked() {
         crate::i18n_editor::open(app, panel);
     }
 }
@@ -548,7 +549,6 @@ impl DockContent<PanelKind> for FilmContent<'_> {
         if self.app.ui.focused == *panel {
             ui.painter().rect_stroke(frame, 0.0, Stroke::new(1.0, t.focus), StrokeKind::Inside);
         }
-        language_tag(self, ui, *panel, rect);
     }
 
     /// A native floating window drew its last body: its end-of-pass IME check, for the Program
@@ -613,7 +613,8 @@ impl DockContent<PanelKind> for FilmContent<'_> {
     /// The sequence tabs take at most two thirds of the strip, so the group's own tabs keep room;
     /// past that they scroll into their » list.
     fn group_header_width(&self, _panels: &[PanelKind], active: &PanelKind, _floating: bool, strip_width: f32) -> f32 {
-        if *active == PanelKind::Timeline && !self.seqs.open.is_empty() { (self.seq_width + MENU_W).min(strip_width * 2.0 / 3.0).max(MENU_W) } else { MENU_W }
+        let base = MENU_W + TAG_W;
+        if *active == PanelKind::Timeline && !self.seqs.open.is_empty() { (self.seq_width + base).min(strip_width * 2.0 / 3.0).max(base) } else { base }
     }
 
     /// The ≡ panel menu of the group's shown panel; for the Timeline, its sequence tabs first.
@@ -629,6 +630,8 @@ impl DockContent<PanelKind> for FilmContent<'_> {
             }
             self.seq_actions.extend(actions);
         }
+        let tag = Rect::from_min_max(egui::pos2((menu.min.x - TAG_W).max(header.min.x), header.min.y), egui::pos2(menu.min.x, header.max.y));
+        language_tag(self, ui, *active, tag);
         let rect = Rect::from_center_size(menu.center(), vec2(18.0, 18.0));
         let response = ui.interact(rect, egui::Id::unique(("panel-menu-button", active.id())), Sense::click());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, response.enabled(), "panel menu"));
