@@ -1008,6 +1008,18 @@ fn keyframe_menu(
             }
         }
     }
+    // Easy Ease is an action, not a state: it sets a Bezier with both handles back at 33%, so it is
+    // never the checked row. Its linear counterpart is the Linear row above, which also keeps the
+    // selection and the undo step.
+    ui.separator();
+    let response = crate::menus::checked_entry(ui, tl!("Easy Ease"), true, None);
+    app.auto.add("effectControls.keyframeMenu.easyease", response.rect, "Easy Ease");
+    if response.clicked() {
+        let mut params = interpolated.clone();
+        params["interpolation"] = json!("easyease");
+        actions.push(("effects.setInterpolation".into(), params));
+        ui.close();
+    }
 }
 
 /// Color Grading panel: edits (or adds) the Color Grading effect on the selected clip, grouped by section.
