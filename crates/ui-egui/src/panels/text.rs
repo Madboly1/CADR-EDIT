@@ -845,4 +845,4 @@ mod tests {
             assert!(*width > chars * 7.0 * 1.5, "{label}: {width} px");
         }
     }
-                }
+}
