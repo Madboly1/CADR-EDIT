@@ -1063,7 +1063,7 @@ name = "craft-audio"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2#b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2"
 dependencies = [
- "craft-media",
+ "craft-media 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2)",
  "log",
  "rayon",
  "symphonia 0.6.1",
@@ -1131,6 +1131,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-media"
+version = "0.1.0"
+source = "git+https://github.com/Madboly1/craft-libs?rev=da6ba151e89f43e3ce0a05dfdf300f581a0279bf#da6ba151e89f43e3ce0a05dfdf300f581a0279bf"
+
+[[package]]
 name = "craft-timeline"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=47107f660191de2f0b425569506f4daa4faadac9#47107f660191de2f0b425569506f4daa4faadac9"
@@ -1189,9 +1194,9 @@ dependencies = [
 [[package]]
 name = "craft-video"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2#b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2"
+source = "git+https://github.com/Madboly1/craft-libs?rev=da6ba151e89f43e3ce0a05dfdf300f581a0279bf#da6ba151e89f43e3ce0a05dfdf300f581a0279bf"
 dependencies = [
- "craft-media",
+ "craft-media 0.1.0 (git+https://github.com/Madboly1/craft-libs?rev=da6ba151e89f43e3ce0a05dfdf300f581a0279bf)",
  "rayon",
  "thiserror 2.0.21",
 ]
@@ -2005,7 +2010,7 @@ dependencies = [
 name = "filmcraft-bitstream"
 version = "0.20.2"
 dependencies = [
- "craft-media",
+ "craft-media 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2)",
 ]
 
 [[package]]
@@ -2027,7 +2032,7 @@ version = "0.20.2"
 name = "filmcraft-cli"
 version = "0.20.2"
 dependencies = [
- "craft-media",
+ "craft-media 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2)",
  "filmcraft-automation",
  "filmcraft-codecs",
  "filmcraft-engine",
@@ -2050,7 +2055,7 @@ version = "0.20.2"
 dependencies = [
  "craft-audio",
  "craft-jpeg",
- "craft-media",
+ "craft-media 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2)",
  "craft-video",
  "filmcraft-bitstream",
  "filmcraft-color",
@@ -2120,7 +2125,7 @@ dependencies = [
  "base64",
  "chrono",
  "craft-docpath",
- "craft-media",
+ "craft-media 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2)",
  "filmcraft-audio-dsp",
  "filmcraft-captions",
  "filmcraft-codecs",
@@ -2160,7 +2165,7 @@ name = "filmcraft-export"
 version = "0.20.2"
 dependencies = [
  "craft-audio",
- "craft-media",
+ "craft-media 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2)",
  "craft-video",
  "filmcraft-audio-dsp",
  "filmcraft-codecs",
@@ -2287,7 +2292,7 @@ dependencies = [
 name = "filmcraft-isobmff"
 version = "0.20.2"
 dependencies = [
- "craft-media",
+ "craft-media 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2)",
  "filmcraft-testkit",
  "proptest",
  "serde_json",
@@ -2297,7 +2302,7 @@ dependencies = [
 name = "filmcraft-matroska"
 version = "0.20.2"
 dependencies = [
- "craft-media",
+ "craft-media 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b577b219e96a1aa8cba5ed2966c6b32ea9cfc7b2)",
  "filmcraft-testkit",
  "serde_json",
 ]
