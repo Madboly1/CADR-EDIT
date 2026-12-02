@@ -3,7 +3,7 @@
 //! itself is a UI concern.
 use std::collections::{BTreeMap, HashSet};
 
-use filmcraft_project::{ClipId, Keyframe, Param, Sequence, TrackItem};
+use filmcraft_project::{ClipId, Interpolation, Keyframe, Param, Sequence, TrackItem};
 use filmcraft_time::Tick;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -109,6 +109,16 @@ pub(crate) fn move_many(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({"delta":delta,"keyframes":keys}))
 }
 
+/// The `interpolation` parameter, plus whether it asks for Easy Ease: a Bezier whose two handles
+/// sit back at the default 33% influence, Premiere's one-click ease. The linear counterpart is
+/// just `linear`. It defers to `crate::commands::interpolation_p` for every other name.
+fn interpolation_action(p: &Value) -> (Interpolation, bool) {
+    match p.get("interpolation").and_then(Value::as_str).unwrap_or("linear").to_ascii_lowercase().as_str() {
+        "easyease" => (Interpolation::Bezier, true),
+        _ => (crate::commands::interpolation_p(p), false),
+    }
+}
+
 /// `effects.setInterpolation` given a `keyframes` list: every listed key changes in one undo step,
 /// so a menu applies to the whole selection (#1916).
 pub(crate) fn interpolate_many(s: &mut Session, p: &Value) -> Result<Value> {
@@ -118,7 +128,7 @@ pub(crate) fn interpolate_many(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(SET, "keyframe count must be between 1 and 4096"));
     }
     let keys: Vec<Key> = serde_json::from_value(Value::Array(raw.clone())).map_err(|_| bad(SET, "invalid keyframe reference"))?;
-    let (kind, easy) = crate::commands::interpolation_action(p);
+    let (kind, easy) = interpolation_action(p);
     let label = if easy { "Easy Ease" } else { "Keyframe Interpolation" };
     s.edit_sequence(label, |sequence, _, _| {
         for key in &keys {
