@@ -622,15 +622,16 @@ impl DockContent<PanelKind> for FilmContent<'_> {
         let t = self.tokens;
         let header = ui.max_rect();
         let menu = Rect::from_min_max(egui::pos2((header.max.x - MENU_W).max(header.min.x), header.min.y), header.max);
+        // the language tag's band, between the tabs and the ≡ menu
+        let tag = Rect::from_min_max(egui::pos2((menu.min.x - TAG_W).max(header.min.x), header.min.y), egui::pos2(menu.min.x, header.max.y));
         if *active == PanelKind::Timeline && !self.seqs.open.is_empty() {
-            let strip = Rect::from_min_max(header.min, egui::pos2(menu.min.x, header.max.y));
+            let strip = Rect::from_min_max(header.min, egui::pos2(tag.min.x, header.max.y));
             let actions = dock::sequence_tabs(ui, strip, &self.seqs, &t, &mut self.app.auto);
             if actions.iter().any(|a| matches!(a, SeqAction::Menu(..))) {
                 self.seq_menu_viewport = ui.ctx().viewport_id();
             }
             self.seq_actions.extend(actions);
         }
-        let tag = Rect::from_min_max(egui::pos2((menu.min.x - TAG_W).max(header.min.x), header.min.y), egui::pos2(menu.min.x, header.max.y));
         language_tag(self, ui, *active, tag);
         let rect = Rect::from_center_size(menu.center(), vec2(18.0, 18.0));
         let response = ui.interact(rect, egui::Id::unique(("panel-menu-button", active.id())), Sense::click());
