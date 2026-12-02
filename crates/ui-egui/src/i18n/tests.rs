@@ -961,3 +961,67 @@ fn display_guard_catches_retired_marks_without_banning_descriptive_terms() {
         assert_eq!(retired_feature_label(label), None, "{label}");
     }
 }
+
+/// A panel draws in its own language and the window's language comes back afterwards.
+#[test]
+fn a_panel_language_is_scoped_and_restored() {
+    set_current(Language::En);
+    let (entries, _) = catalog::parse_entries(include_str!("ar.tsv"));
+    let Some((_, en, ar)) = entries.into_iter().find(|(ctx, en, ar)| ctx.is_empty() && en != ar) else { return };
+    let inside = with_language(Language::Ar, || t(&en).to_string());
+    assert_eq!(inside, ar);
+    assert_eq!((current(), t(&en)), (Language::En, en.as_str()));
+}
+
+/// A panel that panics while drawing still leaves the window's language in place.
+#[test]
+fn a_panel_language_is_restored_when_the_draw_panics() {
+    set_current(Language::En);
+    let r = std::panic::catch_unwind(|| with_language(Language::Ar, || -> u8 { panic!("a panel broke") }));
+    assert!(r.is_err());
+    assert_eq!(current(), Language::En);
+}
+
+/// What he types wins over the shipped catalog, and clearing it brings the shipped text back.
+#[test]
+fn his_own_translation_wins_and_can_be_cleared() {
+    let source = "Kadr test key, his own translation";
+    set_current(Language::Ar);
+    assert_eq!(t(source), source);
+    set_user_entry(Language::Ar, None, source, "مفتاح تجريبي");
+    assert_eq!(t(source), "مفتاح تجريبي");
+    assert_eq!(user_entry(Language::Ar, None, source), Some("مفتاح تجريبي"));
+    set_user_entry(Language::Ar, None, source, "");
+    assert_eq!((t(source), user_entry(Language::Ar, None, source)), (source, None));
+    set_current(Language::En);
+}
+
+/// His catalog goes to a file in the shipped format and comes back the same, tabs and newlines
+/// included.
+#[test]
+fn his_own_catalog_round_trips_through_its_file() {
+    let (ctx, source) = ("Kadr test context", "Kadr test key, round trip");
+    set_user_entry(Language::Ar, Some(ctx), source, "نص\tبسطر\nجديد");
+    let file = user_catalog_tsv(Language::Ar);
+    assert!(file.contains("Kadr test context\tKadr test key, round trip\t"), "{file}");
+    assert_eq!(file.lines().count(), 2, "{file}");
+    set_user_entry(Language::Ar, Some(ctx), source, "");
+    assert_eq!(tr_ctx(ctx, source), source);
+    load_user_catalog(Language::Ar, &file);
+    assert_eq!(tr_ctx(ctx, source), "نص\tبسطر\nجديد");
+    set_user_entry(Language::Ar, Some(ctx), source, "");
+}
+
+/// A panel's draw records the keys it looked up, and nothing is collected while it is not drawing.
+#[test]
+fn a_panel_draw_records_the_keys_it_looked_up() {
+    set_current(Language::En);
+    start_recording();
+    t("Kadr recorded key one");
+    tr_ctx("Kadr somewhere", "Kadr recorded key two");
+    let rows = stop_recording();
+    assert!(rows.contains(&(String::new(), "Kadr recorded key one".to_string())), "{rows:?}");
+    assert!(rows.contains(&("Kadr somewhere".to_string(), "Kadr recorded key two".to_string())), "{rows:?}");
+    t("Kadr not recorded");
+    assert!(recorded().is_empty());
+}
