@@ -205,11 +205,7 @@ impl Param {
             Err(i) => {
                 // A keyframe added next to others inherits theirs (so a Linear move stays Linear);
                 // one added before the first key takes the default new-keyframe interpolation.
-                let interp = i
-                    .checked_sub(1)
-                    .and_then(|j| self.keyframes.get(j))
-                    .map(|k| k.interp)
-                    .unwrap_or(Interpolation::AutoBezier);
+                let interp = i.checked_sub(1).and_then(|j| self.keyframes.get(j)).map(|k| k.interp).unwrap_or(Interpolation::AutoBezier);
                 let mut k = Keyframe::new(t, value);
                 k.interp = interp;
                 self.keyframes.insert(i, k);
