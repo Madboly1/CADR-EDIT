@@ -13,9 +13,9 @@ use std::path::{Path, PathBuf};
 
 use egui::RichText;
 
+use crate::FilmcraftApp;
 use crate::dock::PanelKind;
 use crate::i18n::{self, Language};
-use crate::FilmcraftApp;
 
 /// The language this editor writes.
 pub const EDIT_LANGUAGE: Language = Language::Ar;
@@ -100,89 +100,95 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let panel_id = st.panel.map(|p| p.id()).unwrap_or_default();
     let (mut close, mut save_now, mut copy) = (false, false, false);
 
-    egui::Window::new(tl!("Arabic for this panel")).id(egui::Id::unique("i18n-editor")).collapsible(false).resizable(true).default_width(600.0).default_height(540.0).show(ctx, |ui| {
-        let dialog = ui.max_rect();
-        app.auto.add("i18n.dialog", dialog, tl!("Arabic for this panel"));
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(panel_title.clone()).strong());
-            ui.label(RichText::new(format!("({})", tl!("this panel only"))).small().color(egui::Color32::GRAY));
-        });
-        let interface = app.ui.language;
-        let mut chosen = app.ui.panel_language.get(&panel_id).copied();
-        ui.horizontal(|ui| {
-            ui.label(tl!("Language:"));
-            if ui.selectable_label(chosen.is_none(), format!("{} ({})", interface.name(), tl!("follows the window"))).clicked() {
-                chosen = None;
-            }
-            if ui.selectable_label(chosen == Some(Language::Ar), Language::Ar.name()).clicked() {
-                chosen = Some(Language::Ar);
-            }
-            if ui.selectable_label(chosen == Some(Language::En), Language::En.name()).clicked() {
-                chosen = Some(Language::En);
-            }
-        });
-        if chosen != app.ui.panel_language.get(&panel_id).copied() {
-            if let Some(p) = st.panel {
-                app.ui.set_panel_language(p, chosen);
-            }
-        }
-        ui.separator();
-        ui.label(RichText::new(tl!("Type the Arabic for each string. Leave a box empty to keep the shipped text.")).small().color(egui::Color32::GRAY));
-        ui.horizontal(|ui| {
-            ui.label(tl!("Find"));
-            let r = ui.add(egui::TextEdit::singleline(&mut st.filter).desired_width(200.0));
-            app.auto.add_response("i18n.find", &r, tl!("Find"));
-            let r = ui.button(tl!("Save"));
-            app.auto.add_response("i18n.save", &r, tl!("Save"));
-            save_now = r.clicked();
-            let r = ui.button(tl!("Copy the file path"));
-            app.auto.add_response("i18n.copy", &r, tl!("Copy the file path"));
-            copy = r.clicked();
-            if ui.button(tl!("Close")).clicked() {
-                close = true;
-            }
-        });
-        ui.separator();
-        let filter = st.filter.trim().to_lowercase();
-        egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
-            if rows.is_empty() {
-                ui.label(RichText::new(tl!("Draw the panel once with this window open and its strings appear here.")).color(egui::Color32::GRAY));
-            }
-            let mut shown = 0usize;
-            for row in &rows {
-                if !filter.is_empty() && !row.source.to_lowercase().contains(&filter) && !row.context.to_lowercase().contains(&filter) {
-                    continue;
+    egui::Window::new(tl!("Arabic for this panel"))
+        .id(egui::Id::unique("i18n-editor"))
+        .collapsible(false)
+        .resizable(true)
+        .default_width(600.0)
+        .default_height(540.0)
+        .show(ctx, |ui| {
+            let dialog = ui.max_rect();
+            app.auto.add("i18n.dialog", dialog, tl!("Arabic for this panel"));
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(panel_title.clone()).strong());
+                ui.label(RichText::new(format!("({})", tl!("this panel only"))).small().color(egui::Color32::GRAY));
+            });
+            let interface = app.ui.language;
+            let mut chosen = app.ui.panel_language.get(&panel_id).copied();
+            ui.horizontal(|ui| {
+                ui.label(tl!("Language:"));
+                if ui.selectable_label(chosen.is_none(), format!("{} ({})", interface.name(), tl!("follows the window"))).clicked() {
+                    chosen = None;
                 }
-                shown += 1;
-                let context = if row.context.is_empty() { None } else { Some(row.context.as_str()) };
-                let mut text = i18n::user_entry(EDIT_LANGUAGE, context, &row.source).unwrap_or_default().to_string();
-                ui.horizontal(|ui| {
-                    ui.allocate_ui_with_layout(egui::vec2(250.0, 34.0), egui::Layout::top_down(egui::Align::LEFT), |ui| {
-                        ui.label(RichText::new(&row.source).small());
-                        if !row.context.is_empty() {
-                            ui.label(RichText::new(&row.context).small().color(egui::Color32::GRAY));
+                if ui.selectable_label(chosen == Some(Language::Ar), Language::Ar.name()).clicked() {
+                    chosen = Some(Language::Ar);
+                }
+                if ui.selectable_label(chosen == Some(Language::En), Language::En.name()).clicked() {
+                    chosen = Some(Language::En);
+                }
+            });
+            if chosen != app.ui.panel_language.get(&panel_id).copied() {
+                if let Some(p) = st.panel {
+                    app.ui.set_panel_language(p, chosen);
+                }
+            }
+            ui.separator();
+            ui.label(RichText::new(tl!("Type the Arabic for each string. Leave a box empty to keep the shipped text.")).small().color(egui::Color32::GRAY));
+            ui.horizontal(|ui| {
+                ui.label(tl!("Find"));
+                let r = ui.add(egui::TextEdit::singleline(&mut st.filter).desired_width(200.0));
+                app.auto.add_response("i18n.find", &r, tl!("Find"));
+                let r = ui.button(tl!("Save"));
+                app.auto.add_response("i18n.save", &r, tl!("Save"));
+                save_now = r.clicked();
+                let r = ui.button(tl!("Copy the file path"));
+                app.auto.add_response("i18n.copy", &r, tl!("Copy the file path"));
+                copy = r.clicked();
+                if ui.button(tl!("Close")).clicked() {
+                    close = true;
+                }
+            });
+            ui.separator();
+            let filter = st.filter.trim().to_lowercase();
+            egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
+                if rows.is_empty() {
+                    ui.label(RichText::new(tl!("Draw the panel once with this window open and its strings appear here.")).color(egui::Color32::GRAY));
+                }
+                let mut shown = 0usize;
+                for row in &rows {
+                    if !filter.is_empty() && !row.source.to_lowercase().contains(&filter) && !row.context.to_lowercase().contains(&filter) {
+                        continue;
+                    }
+                    shown += 1;
+                    let context = if row.context.is_empty() { None } else { Some(row.context.as_str()) };
+                    let mut text = i18n::user_entry(EDIT_LANGUAGE, context, &row.source).unwrap_or_default().to_string();
+                    ui.horizontal(|ui| {
+                        ui.allocate_ui_with_layout(egui::vec2(250.0, 34.0), egui::Layout::top_down(egui::Align::LEFT), |ui| {
+                            ui.label(RichText::new(&row.source).small());
+                            if !row.context.is_empty() {
+                                ui.label(RichText::new(&row.context).small().color(egui::Color32::GRAY));
+                            }
+                        });
+                        let hint = i18n::shipped(EDIT_LANGUAGE, context, &row.source).unwrap_or(&row.source).to_string();
+                        let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(300.0).hint_text(hint));
+                        if r.changed() {
+                            i18n::set_user_entry(EDIT_LANGUAGE, context, &row.source, &text);
                         }
                     });
-                    let hint = i18n::shipped(EDIT_LANGUAGE, context, &row.source).unwrap_or(&row.source).to_string();
-                    let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(300.0).hint_text(hint));
-                    if r.changed() {
-                        i18n::set_user_entry(EDIT_LANGUAGE, context, &row.source, &text);
-                    }
-                });
-                ui.separator();
-            }
-            if !rows.is_empty() && shown == 0 {
-                ui.label(RichText::new(tl!("Nothing matches.")).color(egui::Color32::GRAY));
-            }
+                    ui.separator();
+                }
+                if !rows.is_empty() && shown == 0 {
+                    ui.label(RichText::new(tl!("Nothing matches.")).color(egui::Color32::GRAY));
+                }
+            });
+            ui.separator();
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("{}: {}", tl!("Translated"), i18n::user_entry_count(EDIT_LANGUAGE))).small());
+                if !st.status.is_empty() {
+                    ui.label(RichText::new(&st.status).small().color(egui::Color32::GRAY));
+                }
+            });
         });
-        ui.separator();
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("{}: {}", tl!("Translated"), i18n::user_entry_count(EDIT_LANGUAGE))).small());
-            if !st.status.is_empty() {
-                ui.label(RichText::new(&st.status).small().color(egui::Color32::GRAY));
-            }
-        });
-    });
 
     if save_now || copy {
         match save(app) {
