@@ -1015,7 +1015,9 @@ fn keyframe_menu(
     let response = crate::menus::checked_entry(ui, tl!("Easy Ease"), true, None);
     app.auto.add("effectControls.keyframeMenu.easyease", response.rect, "Easy Ease");
     if response.clicked() {
-        let mut params = interpolated.clone();
+        // Easy Ease resets both handles, so it always goes through the keyframe-list form, even for
+        // the single point a graph click names: the one-key form has no handles to reset.
+        let mut params = if interpolated.get("keyframes").is_some() { interpolated.clone() } else { json!({"keyframes":[target]}) };
         params["interpolation"] = json!("easyease");
         actions.push(("effects.setInterpolation".into(), params));
         ui.close();
