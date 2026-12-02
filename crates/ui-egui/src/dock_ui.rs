@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::dock::{self, LayoutExt as _, PanelKind, SeqAction, SeqTabs};
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
-use crate::{FilmcraftApp, panels};
+use crate::{FilmcraftApp, i18n, panels};
 
 /// The dock area's egui id; `DockArea::hit_rects` and `float_space` read by it.
 pub fn area_id() -> egui::Id {
@@ -436,6 +436,31 @@ impl FilmcraftApp {
     }
 }
 
+/// The panel's own language, as a tag in its top-right corner: the way into this panel's language
+/// and into the Arabic for the strings it shows.
+fn language_tag(content: &mut FilmContent<'_>, ui: &mut egui::Ui, panel: PanelKind, rect: Rect) {
+        let t = content.tokens;
+        let app = &mut *content.app;
+        let language = app.ui.language_for(panel);
+        let own = language != app.ui.language;
+        let label = if language == i18n::Language::Ar { "AR" } else { "EN" };
+        let tag = Rect::from_min_size(egui::pos2(rect.right() - 34.0, rect.top() + 4.0), egui::vec2(30.0, 16.0));
+        let mut chip = ui.new_child(egui::UiBuilder::new().max_rect(tag).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        let (fill, ink) = if own { (t.focus, egui::Color32::from_rgb(0x12, 0x12, 0x12)) } else { (t.tab_bg, t.text_dim) };
+        let widgets = &mut chip.visuals_mut().widgets;
+        for w in [&mut widgets.inactive, &mut widgets.hovered, &mut widgets.active] {
+            w.weak_bg_fill = fill;
+            w.bg_fill = fill;
+            w.bg_stroke = Stroke::new(1.0, if own { t.focus } else { t.text_dim });
+            w.fg_stroke.color = ink;
+        }
+        let r = chip.add(egui::Button::new(egui::RichText::new(label).size(10.0)));
+        app.auto.add(&format!("panel.language.{}", panel.id()), tag, "Panel language");
+        if r.on_hover_text("Panel language").clicked() {
+            crate::i18n_editor::open(app, panel);
+        }
+    }
+
 /// A split path as `a`/`b` per level (first/second child).
 fn path_id(path: &[bool]) -> String {
     path.iter().map(|second| if *second { 'b' } else { 'a' }).collect()
@@ -501,7 +526,16 @@ impl DockContent<PanelKind> for FilmContent<'_> {
         self.app.auto.add(&format!("panel.{}", panel.id()), rect, panel.title());
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt(("panel", panel.id())));
         child.set_clip_rect(rect.intersect(ui.clip_rect()));
+        // The language window lists what the panel it is open for looks up, so that draw records it.
+        let recording = self.app.ui.i18n_editor.is_recording(*panel);
+        if recording {
+            i18n::start_recording();
+        }
         panels::show(self.app, &mut child, *panel, rect);
+        if recording {
+            let rows = i18n::stop_recording();
+            self.app.ui.i18n_editor.set_rows(rows);
+        }
         // FilmCraft's drag payload lives in context data, not egui's drag-and-drop, so craft-ui
         // routes it to the native window under the pointer only when asked, each frame.
         if panels::dragging(ui.ctx()) {
@@ -514,6 +548,7 @@ impl DockContent<PanelKind> for FilmContent<'_> {
         if self.app.ui.focused == *panel {
             ui.painter().rect_stroke(frame, 0.0, Stroke::new(1.0, t.focus), StrokeKind::Inside);
         }
+        language_tag(self, ui, *panel, rect);
     }
 
     /// A native floating window drew its last body: its end-of-pass IME check, for the Program
