@@ -300,24 +300,35 @@ impl H264Decoder {
         let threads = Self::threads_now();
         Self { avcc: Vec::new(), dec: craft_video::h264::decode::Decoder::with_threads(threads), length_size: 0, draft: false, threads }
     }
+    /// A decoded picture as a frame: `Yuv8` for an 8-bit picture, `Yuv16` for a picture with a
+    /// component deeper than 8 bits (High 10, High 4:2:2), with the chroma layout the stream codes
+    /// (4:2:2 chroma is full height). The 8-bit 4:2:0 path is unchanged: same planes, same labels.
     fn convert(p: craft_video::h264::decode::Picture) -> DecodedFrame {
         use std::sync::Arc;
         let draft = p.draft;
         let (w, h) = (p.width as usize, p.height as usize);
         let (cw, ch) = (p.chroma_width as usize, p.chroma_height as usize);
-        let y = tight_plane(p.y, p.y_stride, w, h);
-        let u = tight_plane(p.u, p.uv_stride, cw, ch);
-        let v = tight_plane(p.v, p.uv_stride, cw, ch);
+        let (ys, uvs) = (p.y_stride, p.uv_stride);
+        let chroma = if p.chroma422 { filmcraft_frame::Chroma::C422 } else { filmcraft_frame::Chroma::C420 };
+        let deep = p.is_deep();
+        let bits = u32::from(p.bit_depth);
+        let data = if deep {
+            filmcraft_frame::PixelData::Yuv16 {
+                planes: [Arc::new(tight_plane(p.y16, ys, w, h)), Arc::new(tight_plane(p.u16, uvs, cw, ch)), Arc::new(tight_plane(p.v16, uvs, cw, ch))],
+                chroma,
+                bits,
+                alpha: None,
+            }
+        } else {
+            filmcraft_frame::PixelData::Yuv8 {
+                planes: [Arc::new(tight_plane(p.y, ys, w, h)), Arc::new(tight_plane(p.u, uvs, cw, ch)), Arc::new(tight_plane(p.v, uvs, cw, ch))],
+                chroma,
+                alpha: None,
+            }
+        };
         let color = vui_color(p.width, p.height, p.color.primaries, p.color.matrix, p.color.transfer, p.color.full_range);
         let par = sar_par(p.sar);
-        let frame = VideoFrame {
-            width: p.width,
-            height: p.height,
-            data: filmcraft_frame::PixelData::Yuv8 { planes: [Arc::new(y), Arc::new(u), Arc::new(v)], chroma: filmcraft_frame::Chroma::C420, alpha: None },
-            color,
-            par,
-            pts: filmcraft_time::Tick::ZERO,
-        };
+        let frame = VideoFrame { width: p.width, height: p.height, data, color, par, pts: filmcraft_time::Tick::ZERO };
         DecodedFrame { pts: p.pts, frame, draft }
     }
 }
