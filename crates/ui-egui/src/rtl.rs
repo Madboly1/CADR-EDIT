@@ -269,6 +269,12 @@ pub(crate) fn mirror(frame: Rect, r: Rect) -> Rect {
     Rect::from_min_max(pos2(frame.min.x + frame.max.x - r.max.x, r.min.y), pos2(frame.min.x + frame.max.x - r.min.x, r.max.y))
 }
 
+/// The value for this panel's direction: `ltr` normally, `rtl` in a right-to-left panel. Panels
+/// call this instead of branching on the direction themselves, so their own complexity stays put.
+pub(crate) fn pick<T>(ltr: T, rtl: T) -> T {
+    if panel_is_rtl() { rtl } else { ltr }
+}
+
 /// A row of items: left to right normally, right to left in a right-to-left panel.
 pub(crate) fn row<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
     if panel_is_rtl() { ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), f) } else { ui.horizontal_top(f) }
