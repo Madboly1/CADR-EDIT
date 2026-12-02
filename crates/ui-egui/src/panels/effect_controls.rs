@@ -316,12 +316,12 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                     app.auto.add(&format!("effectControls.addedEffects.{which}"), line, "Added effects");
                 }
                 // only the arrow twirls the effect open or shut; the rest of the header selects it
-                let tw = Rect::from_center_size(pos2(r.min.x + 10.0, r.center().y), vec2(10.0, 10.0));
+                let tw = Rect::from_center_size(pos2(if rtl { r.max.x - 10.0 } else { r.min.x + 10.0 }, r.center().y), vec2(10.0, 10.0));
                 icons::paint(bui.painter(), tw, if open { Icon::ChevronDown } else { Icon::ChevronRight }, t.text_dim);
                 let twresp = bui.interact(tw.expand(3.0), egui::Id::unique(("fx-twirl", clip.0, idx)), Sense::click());
                 app.auto.add(&format!("effectControls.effect.{}.twirl", e.effect), tw, "twirl");
                 // fx enable toggle
-                let fxr = Rect::from_center_size(pos2(r.min.x + 28.0, r.center().y), vec2(18.0, 14.0));
+                let fxr = Rect::from_center_size(pos2(if rtl { r.max.x - 28.0 } else { r.min.x + 28.0 }, r.center().y), vec2(18.0, 14.0));
                 let fxresp = bui.interact(fxr, egui::Id::unique(("fxen", clip.0, idx)), Sense::click());
                 bui.painter().text(fxr.center(), Align2::CENTER_CENTER, "fx", Tokens::semibold(10.5), if e.enabled { t.text } else { t.text_faint });
                 if !e.enabled {
@@ -331,9 +331,14 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                     actions.push(("effects.toggleEnabled".into(), json!({"clip": clip.0, "index": idx})));
                 }
                 // (the reset button sits at the row's right end)
-                row_label(bui, pos2(r.min.x + 42.0, r.center().y), crate::i18n::t(def.name), r.max.x - 26.0 - (r.min.x + 42.0), Tokens::ui(12.0), t.text);
+                let label_w = r.max.x - 26.0 - (r.min.x + 42.0);
+                if rtl {
+                    row_label_right(bui, pos2(r.max.x - 42.0, r.center().y), crate::i18n::t(def.name), label_w, Tokens::ui(12.0), t.text);
+                } else {
+                    row_label(bui, pos2(r.min.x + 42.0, r.center().y), crate::i18n::t(def.name), label_w, Tokens::ui(12.0), t.text);
+                }
                 // reset button
-                let rr = Rect::from_center_size(pos2(r.max.x - 14.0, r.center().y), vec2(16.0, 16.0));
+                let rr = Rect::from_center_size(pos2(if rtl { r.min.x + 14.0 } else { r.max.x - 14.0 }, r.center().y), vec2(16.0, 16.0));
                 let rresp = bui.interact(rr, egui::Id::unique(("fxreset", clip.0, idx)), Sense::click()).on_hover_text(tl!("Reset Effect"));
                 icons::paint(bui.painter(), rr.shrink(2.0), Icon::Reset, if rresp.hovered() { t.text } else { t.text_dim });
                 if rresp.clicked() {
@@ -460,6 +465,18 @@ pub(crate) fn row_label(ui: &egui::Ui, left_center: Pos2, text: &str, max_w: f32
     job.wrap.overflow_character = Some('…');
     let g = ui.fonts_mut(|f| f.layout_job(job));
     ui.painter().galley(pos2(left_center.x, left_center.y - g.size().y / 2.0), g, color);
+}
+
+/// A row's label drawn from `right_center` leftwards, for a right-to-left panel: the text ends at
+/// that x and is cut off with "…" at its left end.
+pub(crate) fn row_label_right(ui: &egui::Ui, right_center: Pos2, text: &str, max_w: f32, font: egui::FontId, color: Color32) {
+    let mut job = egui::text::LayoutJob::single_section(text.to_owned(), egui::TextFormat::simple(font, color));
+    job.wrap.max_width = max_w.max(0.0);
+    job.wrap.max_rows = 1;
+    job.wrap.break_anywhere = true;
+    job.wrap.overflow_character = Some('…');
+    let g = ui.fonts_mut(|f| f.layout_job(job));
+    ui.painter().galley(pos2(right_center.x - g.size().x, right_center.y - g.size().y / 2.0), g, color);
 }
 
 /// Make a dropdown or a checkbox in a row fit inside the row, centred between its row lines.
@@ -688,12 +705,13 @@ pub(crate) fn param_row(
     if row.clicked() {
         actions.push(("effects.select".into(), json!({"clip": clip.0, "effect": idx})));
     }
-    let mut x = r.min.x + 26.0;
+    let rtl = crate::rtl::panel_is_rtl();
+    let mut x = if rtl { r.max.x - 26.0 } else { r.min.x + 26.0 };
     // twirl-down for the value/velocity graphs (animated scalar and point params)
     if param.is_animated() && graphable(&param.value) {
         let key = graph_key(clip, idx, pkey);
         let open = app.ui.expanded_fx.contains(&key);
-        let tw = Rect::from_center_size(pos2(r.min.x + 12.0, r.center().y), vec2(12.0, 12.0));
+        let tw = Rect::from_center_size(pos2(if rtl { r.max.x - 12.0 } else { r.min.x + 12.0 }, r.center().y), vec2(12.0, 12.0));
         let tresp = ui.interact(tw.expand(2.0), egui::Id::unique(("twirl", clip.0, idx, pkey)), Sense::click()).on_hover_text(tl!("Show graphs"));
         icons::paint(ui.painter(), tw, if open { Icon::ChevronDown } else { Icon::ChevronRight }, t.text_dim);
         app.auto.add(&format!("effectControls.{}.{}.graphs", e.effect, pkey), tw, "Show graphs");
@@ -714,13 +732,18 @@ pub(crate) fn param_row(
         }
         app.auto.add(&format!("effectControls.{}.{}.stopwatch", e.effect, pkey), sw, "Toggle animation");
     }
-    x += 14.0;
-    let vx = r.min.x + (r.width() * 0.5).max(150.0);
-    row_label(ui, pos2(x, r.center().y), crate::i18n::t(pd.label), vx - 6.0 - x, Tokens::ui(12.0), t.text);
+    x += if rtl { -14.0 } else { 14.0 };
+    let vx = if rtl { r.max.x - (r.width() * 0.5).max(150.0) } else { r.min.x + (r.width() * 0.5).max(150.0) };
+    if rtl {
+        row_label_right(ui, pos2(x, r.center().y), crate::i18n::t(pd.label), x - vx - 6.0, Tokens::ui(12.0), t.text);
+    } else {
+        row_label(ui, pos2(x, r.center().y), crate::i18n::t(pd.label), vx - 6.0 - x, Tokens::ui(12.0), t.text);
+    }
     // double-clicking a property's name resets it, as the reset button at the row's end does (a
     // click on the value itself starts typing, so the name is the double-click target)
     if mask.is_none() {
-        let name = Rect::from_min_max(pos2(x, r.min.y), pos2(vx - 6.0, r.max.y));
+        let name =
+            if rtl { Rect::from_min_max(pos2(vx + 6.0, r.min.y), pos2(x, r.max.y)) } else { Rect::from_min_max(pos2(x, r.min.y), pos2(vx - 6.0, r.max.y)) };
         // the instance index tells two copies of one effect apart; only the visible part of a row
         // scrolled partly out of view is registered
         let shown = name.intersect(ui.clip_rect());
@@ -734,7 +757,11 @@ pub(crate) fn param_row(
     let value = param.value_at(mt);
     let mut vui = ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(Rect::from_min_max(pos2(vx, r.min.y + 1.0), pos2(r.max.x - 26.0, r.max.y - 1.0)))
+            .max_rect(if rtl {
+                Rect::from_min_max(pos2(r.min.x + 26.0, r.min.y + 1.0), pos2(vx, r.max.y - 1.0))
+            } else {
+                Rect::from_min_max(pos2(vx, r.min.y + 1.0), pos2(r.max.x - 26.0, r.max.y - 1.0))
+            })
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
     let id = egui::Id::unique(("pv", clip.0, idx, pkey));
