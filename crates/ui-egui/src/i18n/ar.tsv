@@ -10,7 +10,11 @@
 	API Key: Configured	مفتاح API: تم الإعداد
 	Add	إضافة
 	Advanced: model and filler words	إعدادات متقدمة: الموديل وكلمات الحشو
+	Applies to the clips selected in the timeline.	يُطبَّق على المقاطع المحددة في التايم لاين.
 	Apply Cut	قص السكتات تلقائيًا
+	Apply to Selected Clips	تطبيق على المقاطع المحددة
+	Arabic	العربية
+	Auto-detect	تلقائي
 	Bring your own Gemini API key in Settings ▸ Media Analysis & Transcription. On this platform, your key is kept for this session only (in memory, never written to disk) and never logged.	استخدم مفتاح Gemini API الخاص بك من الإعدادات ▸ تحليل الوسائط والتفريغ النصي. على هذا النظام يُحفظ المفتاح لهذه الجلسة فقط (في الذاكرة ولا يُكتب على القرص) ولا يتم تسجيله.
 	Bring your own Gemini API key in Settings ▸ Media Analysis & Transcription. Your key is protected by the OS credential store and never logged.	استخدم مفتاح Gemini API الخاص بك من الإعدادات ▸ تحليل الوسائط والتفريغ النصي. المفتاح محمي بمخزن بيانات الاعتماد في النظام ولا يتم تسجيله.
 	Caption style	ستايل الكابشن
@@ -18,26 +22,55 @@
 	Custom filler word	كلمة حشو مخصصة
 	Cut settings	إعدادات القص
 	Detect Silences	كشف السكتات
+	Detects the quiet parts and cuts them out of the selected clips.	يكشف السكتات ويقصّها من المقاطع المحددة.
+	Direction	الاتجاه
+	Ease In	تسارع للداخل
+	Ease Out	تسارع للخارج
+	Easing	التسارع
+	English	الإنجليزية
+	Fade In	ظهور تدريجي
+	French	الفرنسية
 	Gemini Captions (BYOK)	الكابشن الذكي (Gemini)
 	Generate Captions	توليد الكابشن بالذكاء الاصطناعي
 	Generated SRT captions will appear here. You can edit text or timings before importing onto the timeline.	سيظهر ملف SRT المولّد هنا. تقدر تعدّل النص أو التوقيت قبل الإضافة للتايم لاين.
+	German	الألمانية
+	Hindi	الهندية
 	Import to Timeline	إضافة للتايم لاين
 	Language	اللغة
+	Length	المدة
+	Linear	خطي
 	Min silence	أقل مدة للسكتة
 	Model	الموديل
+	Motion Presets	قوالب الحركة
 	No silent ranges found at these settings.	لا توجد سكتات بهذه الإعدادات.
 	No transcript in this sequence.	لا يوجد نص في هذا السيكوينس.
 	Open a sequence to detect and cut silences	افتح سيكوينس لكشف السكتات وقصها
 	Original	الأصل
 	Padding	هامش
+	Podcast	بودكاست
+	Pop	نبضة
+	Reads the audio and proposes B-roll, icons and image moments.	يقرأ الصوت ويقترح لقطات B-roll وأيقونات وصورًا.
+	Reels / Shorts	ريلز / شورتس
 	Remove filler words	إزالة كلمات الحشو
+	Russian	الروسية
 	SRT Preview (editable)	معاينة SRT (قابلة للتعديل)
 	Set API Key…	ضبط مفتاح API…
+	Silence Cut	قص السكتات
+	Slide In	انزلاق للداخل
+	Slide Up	انزلاق لأعلى
+	Slow Zoom	تقريب بطيء
+	Smooth	ناعم
+	Spanish	الإسبانية
+	Spin In	دوران للداخل
 	Threshold	حد الصوت
 	Translate to	ترجمة إلى
 	Translate	ترجمة
 	Translation	الترجمة
+	Turkish	التركية
+	Turns the sequence audio into editable captions.	يحوّل صوت السيكوينس إلى كابشن قابل للتعديل.
+	Urdu	الأردية
 	Word-by-word captions	كابشن كلمة بكلمة
+	YouTube	يوتيوب
 	← Captions	← الكابشن
 	Default Arabic fillers: {list}	كلمات الحشو العربية الافتراضية: {list}
 	Generated {lines} lines ({words} words). Edit SRT below before importing.	تم توليد {lines} سطر ({words} كلمة). عدّل ملف SRT بالأسفل قبل الإضافة.
