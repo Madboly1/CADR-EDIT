@@ -16,7 +16,7 @@ use serde_json::json;
 use crate::FilmcraftApp;
 use crate::theme::Tokens;
 
-const SOURCE_LANGUAGES: &[(&str, &str)] = &[
+pub(crate) const SOURCE_LANGUAGES: &[(&str, &str)] = &[
     ("auto", "Auto-detect"),
     ("ar", "Arabic"),
     ("en", "English"),
@@ -119,7 +119,7 @@ fn translation_iso(name: &str) -> &'static str {
     TRANSLATION_LANGUAGES.iter().find(|(n, _, _)| *n == name).map_or("en", |(_, iso, _)| *iso)
 }
 
-fn card_frame(t: &Tokens) -> Frame {
+pub(crate) fn card_frame(t: &Tokens) -> Frame {
     Frame::new().fill(t.app_bg).stroke(Stroke::new(1.0, t.separator)).corner_radius(CornerRadius::same(4)).inner_margin(Margin::same(8))
 }
 
@@ -127,7 +127,7 @@ fn card_frame(t: &Tokens) -> Frame {
 const GO_GREEN: Color32 = Color32::from_rgb(0x10, 0xb9, 0x81);
 
 /// A full-width, tall, rounded action button (the CADR CUT panel's big orange button style).
-fn big_button(ui: &mut Ui, label: &str, fill: Color32, enabled: bool, off_fill: Color32) -> egui::Response {
+pub(crate) fn big_button(ui: &mut Ui, label: &str, fill: Color32, enabled: bool, off_fill: Color32) -> egui::Response {
     let w = ui.available_width();
     big_button_w(ui, label, fill, enabled, off_fill, w)
 }
@@ -418,35 +418,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
         }
 
         if generate_clicked {
-            let params = json!({
-                "model": app.session.prefs.media_analysis.gemini_model,
-                "language": app.ui.text_ai.language,
-                "wordByWord": app.ui.text_ai.word_by_word,
-                "removeFillers": app.ui.text_ai.remove_fillers,
-                "customFillers": app.session.prefs.media_analysis.custom_fillers,
-            });
-            match app.session.execute("gemini.generateCaptions", params) {
-                Ok(v) => {
-                    let raw_lines: Vec<TimedLine> = serde_json::from_value(v.get("rawLines").cloned().unwrap_or_else(|| v["lines"].clone())).unwrap_or_default();
-                    let raw_words: Vec<TimedWord> = serde_json::from_value(v.get("rawWords").cloned().unwrap_or_else(|| v["words"].clone())).unwrap_or_default();
-                    let hits = v["fillerHits"].as_array().map_or(0, Vec::len);
-                    let srt = v["srt"].as_str().unwrap_or("").to_string();
-                    let line_count = v["lines"].as_array().map_or(0, Vec::len);
-                    let word_count = v["words"].as_array().map_or(0, Vec::len);
-                    app.ui.text_ai.raw_lines = raw_lines;
-                    app.ui.text_ai.raw_words = raw_words;
-                    app.ui.text_ai.filler_hits = hits;
-                    app.ui.text_ai.srt_original = srt;
-                    app.ui.text_ai.srt_translated.clear();
-                    app.ui.text_ai.show_translated = false;
-                    app.ui.text_ai.gemini_error = false;
-                    app.ui.text_ai.gemini_status = tlf!("Generated {lines} lines ({words} words). Edit SRT below before importing.", lines = line_count, words = word_count);
-                }
-                Err(e) => {
-                    app.ui.text_ai.gemini_error = true;
-                    app.ui.text_ai.gemini_status = e.to_string();
-                }
-            }
+            generate_captions(app);
         }
 
         if translate_clicked {
@@ -492,9 +464,114 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
     });
 }
 
+/// Run Gemini caption generation with the settings the captions UI shares, and store the
+/// result in it. The Text panel's Gemini screen and the AI panel both call this.
+pub(crate) fn generate_captions(app: &mut FilmcraftApp) {
+    let params = json!({
+        "model": app.session.prefs.media_analysis.gemini_model,
+        "language": app.ui.text_ai.language,
+        "wordByWord": app.ui.text_ai.word_by_word,
+        "removeFillers": app.ui.text_ai.remove_fillers,
+        "customFillers": app.session.prefs.media_analysis.custom_fillers,
+    });
+    match app.session.execute("gemini.generateCaptions", params) {
+        Ok(v) => {
+            let raw_lines: Vec<TimedLine> = serde_json::from_value(v.get("rawLines").cloned().unwrap_or_else(|| v["lines"].clone())).unwrap_or_default();
+            let raw_words: Vec<TimedWord> = serde_json::from_value(v.get("rawWords").cloned().unwrap_or_else(|| v["words"].clone())).unwrap_or_default();
+            let hits = v["fillerHits"].as_array().map_or(0, Vec::len);
+            let srt = v["srt"].as_str().unwrap_or("").to_string();
+            let line_count = v["lines"].as_array().map_or(0, Vec::len);
+            let word_count = v["words"].as_array().map_or(0, Vec::len);
+            app.ui.text_ai.raw_lines = raw_lines;
+            app.ui.text_ai.raw_words = raw_words;
+            app.ui.text_ai.filler_hits = hits;
+            app.ui.text_ai.srt_original = srt;
+            app.ui.text_ai.srt_translated.clear();
+            app.ui.text_ai.show_translated = false;
+            app.ui.text_ai.gemini_error = false;
+            app.ui.text_ai.gemini_status =
+                tlf!("Generated {lines} lines ({words} words). Edit SRT below before importing.", lines = line_count, words = word_count);
+        }
+        Err(e) => {
+            app.ui.text_ai.gemini_error = true;
+            app.ui.text_ai.gemini_status = e.to_string();
+        }
+    }
+}
+
+/// Detect the silent ranges at the shared silence settings, for the preview list.
+/// The Text panel's Silence tab and the AI panel both call this.
+pub(crate) fn detect_silences(app: &mut FilmcraftApp) {
+    let params = json!({
+        "thresholdDb": app.ui.text_ai.threshold_db,
+        "minSilenceSeconds": app.ui.text_ai.min_silence_s,
+        "paddingSeconds": app.ui.text_ai.padding_s,
+    });
+    match app.session.execute("silence.detect", params) {
+        Ok(v) => {
+            let mut list = Vec::new();
+            if let Some(arr) = v["ranges"].as_array() {
+                for item in arr {
+                    let start = item["start"].as_i64().unwrap_or(0);
+                    let end = item["end"].as_i64().unwrap_or(0);
+                    if end > start {
+                        list.push(SilencePreviewRange {
+                            start,
+                            end,
+                            start_sec: item["startSec"].as_f64().unwrap_or(0.0),
+                            end_sec: item["endSec"].as_f64().unwrap_or(0.0),
+                            duration_sec: item["durationSec"].as_f64().unwrap_or(0.0),
+                            included: true,
+                        });
+                    }
+                }
+            }
+            let total_s = v["totalSeconds"].as_f64().unwrap_or(0.0);
+            let count = list.len();
+            app.ui.text_ai.silence_ranges = list;
+            app.ui.text_ai.silence_error = false;
+            app.ui.text_ai.silence_status = if count == 0 {
+                tl!("No silent ranges found at these settings.").into()
+            } else {
+                tlf!("Preview: {count} silent range(s) ({secs} s total). Non-destructive until applied.", count = count, secs = format!("{total_s:.2}"))
+            };
+        }
+        Err(e) => {
+            app.ui.text_ai.silence_error = true;
+            app.ui.text_ai.silence_status = e.to_string();
+        }
+    }
+}
+
+/// Drop the silence preview without touching the timeline.
+pub(crate) fn clear_silence_preview(app: &mut FilmcraftApp) {
+    app.ui.text_ai.silence_ranges.clear();
+    app.ui.text_ai.silence_error = false;
+    app.ui.text_ai.silence_status.clear();
+}
+
+/// Cut the previewed silent ranges out of the sequence.
+pub(crate) fn apply_silence_cut(app: &mut FilmcraftApp) {
+    let chosen: Vec<serde_json::Value> = app.ui.text_ai.silence_ranges.iter().filter(|r| r.included).map(|r| json!({"start": r.start, "end": r.end})).collect();
+    match app.session.execute("silence.apply", json!({"ranges": chosen})) {
+        Ok(v) => {
+            let removed = v["removed"].as_u64().unwrap_or(0);
+            let secs = v["seconds"].as_f64().unwrap_or(0.0);
+            app.ui.text_ai.silence_ranges.clear();
+            app.ui.text_ai.silence_error = false;
+            app.ui.text_ai.silence_status =
+                tlf!("Removed {removed} silent range(s) ({secs} s) with A/V sync preserved. Undo anytime.", removed = removed, secs = format!("{secs:.2}"));
+        }
+        Err(e) => {
+            app.ui.text_ai.silence_error = true;
+            app.ui.text_ai.silence_status = e.to_string();
+        }
+    }
+}
+
 /// Silence cut presets from the CADR CUT plugin: (id, label, min silence s, threshold dB, margin s).
 /// The margin is the average of CUT's "before" and "after" margins (Kadr has one padding value).
-const SILENCE_PRESETS: [(&str, &str, f64, f64, f64); 3] =
+pub(crate) const SILENCE_PRESETS: [(&str, &str, f64, f64, f64); 3] =
     [("yt", "YouTube", 0.45, -30.0, 0.09), ("pod", "Podcast", 0.70, -35.0, 0.135), ("sh", "Reels / Shorts", 0.25, -28.0, 0.045)];
 
 /// Render the Silence Cutting tab inside the Text panel, in the same order as the CADR CUT
@@ -605,73 +682,15 @@ pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
         });
 
         if detect_clicked {
-            let params = json!({
-                "thresholdDb": app.ui.text_ai.threshold_db,
-                "minSilenceSeconds": app.ui.text_ai.min_silence_s,
-                "paddingSeconds": app.ui.text_ai.padding_s,
-            });
-            match app.session.execute("silence.detect", params) {
-                Ok(v) => {
-                    let mut list = Vec::new();
-                    if let Some(arr) = v["ranges"].as_array() {
-                        for item in arr {
-                            let start = item["start"].as_i64().unwrap_or(0);
-                            let end = item["end"].as_i64().unwrap_or(0);
-                            if end > start {
-                                list.push(SilencePreviewRange {
-                                    start,
-                                    end,
-                                    start_sec: item["startSec"].as_f64().unwrap_or(0.0),
-                                    end_sec: item["endSec"].as_f64().unwrap_or(0.0),
-                                    duration_sec: item["durationSec"].as_f64().unwrap_or(0.0),
-                                    included: true,
-                                });
-                            }
-                        }
-                    }
-                    let total_s = v["totalSeconds"].as_f64().unwrap_or(0.0);
-                    let count = list.len();
-                    app.ui.text_ai.silence_ranges = list;
-                    app.ui.text_ai.silence_error = false;
-                    app.ui.text_ai.silence_status = if count == 0 {
-                        tl!("No silent ranges found at these settings.").into()
-                    } else {
-                        tlf!("Preview: {count} silent range(s) ({secs} s total). Non-destructive until applied.", count = count, secs = format!("{total_s:.2}"))
-                    };
-                }
-                Err(e) => {
-                    app.ui.text_ai.silence_error = true;
-                    app.ui.text_ai.silence_status = e.to_string();
-                }
-            }
+            detect_silences(app);
         }
 
         if clear_clicked {
-            app.ui.text_ai.silence_ranges.clear();
-            app.ui.text_ai.silence_error = false;
-            app.ui.text_ai.silence_status.clear();
+            clear_silence_preview(app);
         }
 
         if apply_clicked {
-            let chosen: Vec<serde_json::Value> =
-                app.ui.text_ai.silence_ranges.iter().filter(|r| r.included).map(|r| json!({"start": r.start, "end": r.end})).collect();
-            match app.session.execute("silence.apply", json!({"ranges": chosen})) {
-                Ok(v) => {
-                    let removed = v["removed"].as_u64().unwrap_or(0);
-                    let secs = v["seconds"].as_f64().unwrap_or(0.0);
-                    app.ui.text_ai.silence_ranges.clear();
-                    app.ui.text_ai.silence_error = false;
-                    app.ui.text_ai.silence_status = tlf!(
-                        "Removed {removed} silent range(s) ({secs} s) with A/V sync preserved. Undo anytime.",
-                        removed = removed,
-                        secs = format!("{secs:.2}")
-                    );
-                }
-                Err(e) => {
-                    app.ui.text_ai.silence_error = true;
-                    app.ui.text_ai.silence_status = e.to_string();
-                }
-            }
+            apply_silence_cut(app);
         }
 
         if !app.ui.text_ai.silence_status.is_empty() {
