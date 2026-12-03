@@ -12,15 +12,15 @@ use serde_json::json;
 use crate::FilmcraftApp;
 use crate::theme::Tokens;
 
-const KINDS: &[(&str, &str)] =
+pub(crate) const KINDS: &[(&str, &str)] =
     &[("fadeIn", "Fade In"), ("slideUp", "Slide Up"), ("slideIn", "Slide In"), ("pop", "Pop"), ("slowZoom", "Slow Zoom"), ("spinIn", "Spin In")];
 
-const EASINGS: &[(&str, &str)] = &[("easeOut", "Ease Out"), ("easeIn", "Ease In"), ("smooth", "Smooth"), ("linear", "Linear")];
+pub(crate) const EASINGS: &[(&str, &str)] = &[("easeOut", "Ease Out"), ("easeIn", "Ease In"), ("smooth", "Smooth"), ("linear", "Linear")];
 
-const DIRECTIONS: &[(&str, &str)] = &[("up", "↑"), ("down", "↓"), ("left", "←"), ("right", "→")];
+pub(crate) const DIRECTIONS: &[(&str, &str)] = &[("up", "↑"), ("down", "↓"), ("left", "←"), ("right", "→")];
 
 /// The directions a kind understands (none for kinds without a direction).
-fn directions(kind: &str) -> &'static [&'static str] {
+pub(crate) fn directions(kind: &str) -> &'static [&'static str] {
     match kind {
         "slideUp" | "slideIn" => &["up", "down", "left", "right"],
         "spinIn" => &["left", "right"],
@@ -101,12 +101,22 @@ pub fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     ui.add_space(6.0);
     ui.separator();
     if apply {
-        let r = app
-            .session
-            .execute("motion.applyPreset", json!({"kind": kind, "duration": f64::from(app.ui.motion_secs), "easing": app.ui.motion_easing, "direction": dir}));
-        app.ui.status = match r {
-            Ok(_) => crate::i18n::t("Motion preset applied").to_string(),
-            Err(e) => e.to_string(),
-        };
+        apply_selected(app);
     }
+}
+
+/// Apply the preset the shared motion settings select to the selected clips, and say how it went.
+/// The Effects panel's card and the AI panel's Motion Presets card both call this.
+pub(crate) fn apply_selected(app: &mut FilmcraftApp) {
+    let kind = app.ui.motion_kind.clone();
+    let dirs = directions(&kind);
+    let dir =
+        app.ui.motion_dir.clone().filter(|d| dirs.contains(&d.as_str())).unwrap_or_else(|| filmcraft_engine::presets::motion_default_dir(&kind).to_string());
+    let r = app
+        .session
+        .execute("motion.applyPreset", json!({"kind": kind, "duration": f64::from(app.ui.motion_secs), "easing": app.ui.motion_easing, "direction": dir}));
+    app.ui.status = match r {
+        Ok(_) => crate::i18n::t("Motion preset applied").to_string(),
+        Err(e) => e.to_string(),
+    };
 }
