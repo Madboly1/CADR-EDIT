@@ -78,12 +78,17 @@ jobs:
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
+      - name: Build date
+        shell: pwsh
+        run: |
+          $date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          "FILMCRAFT_BUILD_DATE=$date" >> $env:GITHUB_ENV
+
       - name: Build and package Windows x64
         shell: pwsh
         env:
           FILMCRAFT_VERSION: ${{ steps.version.outputs.version }}
           FILMCRAFT_BUILD_SHA: ${{ github.sha }}
-          FILMCRAFT_BUILD_DATE: ${{ github.run_started_at }}
         run: |
           $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
           pwsh packaging/windows/package.ps1 -Arch x64
