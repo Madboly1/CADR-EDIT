@@ -1,0 +1,8 @@
+asset:        land_50m.json
+title:        Natural Earth 1:50m land polygons, simplified for the Map panel
+author:       Natural Earth (naturalearthdata.com), a collaboration of NACIS and many volunteers
+source:       https://naciscdn.org/naturalearth/50m/physical/ne_50m_land.zip (dataset ne_50m_land, version 4.1.0)
+license:      LicenseRef-Public-Domain
+license-file: https://www.naturalearthdata.com/about/terms-of-use/
+added:        2026-12-04 by Madboly1
+notes:        Public domain, no attribution required, commercial use and modification allowed. Simplified with Douglas-Peucker at 0.08 degrees and rounded to 2 decimals by assets/map/build_map_data.py; the shapefile's own VERSION.txt is copied into the JSON.
