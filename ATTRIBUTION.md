@@ -66,13 +66,16 @@ iconography, images or other Adobe assets; open licences only; every asset attri
 Bundled vector data for the Map panel's basemap (`assets/map/`, format and regeneration in its README).
 Public domain, no attribution required, commercial use and modification allowed; recorded here anyway.
 The JSON files are data, not images, so `cargo xtask assets` does not scan them, and each still has a
-`<file>.attribution` sidecar.
+`<file>.attribution` sidecar. Land, lakes, rivers and places; Natural Earth's own Arabic place names
+come with the data, with a short corrections table in the build script.
 
 | Asset | Author | Source | Licence |
 |---|---|---|---|
 | `assets/map/land_50m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_50m_land`, version 4.1.0, [naturalearthdata.com](https://naciscdn.org/naturalearth/50m/physical/ne_50m_land.zip); simplified by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
 | `assets/map/land_110m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_110m_land`, version 4.1.0, [naturalearthdata.com](https://naciscdn.org/naturalearth/110m/physical/ne_110m_land.zip); rounded by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
-| `assets/map/places_50m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_50m_populated_places`, version 5.1.2, [naturalearthdata.com](https://naciscdn.org/naturalearth/50m/cultural/ne_50m_populated_places.zip); fields reduced by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
+| `assets/map/places_50m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_50m_populated_places` and, for Egyptian cities, `ne_10m_populated_places`, both version 5.1.2 ([50m](https://naciscdn.org/naturalearth/50m/cultural/ne_50m_populated_places.zip), [10m](https://naciscdn.org/naturalearth/10m/cultural/ne_10m_populated_places.zip)); fields reduced and Arabic names corrected by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
+| `assets/map/lakes_50m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_50m_lakes`, version 5.0.0, [naturalearthdata.com](https://naciscdn.org/naturalearth/50m/physical/ne_50m_lakes.zip); simplified by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
+| `assets/map/rivers_50m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_50m_rivers_lake_centerlines`, version 5.0.0, [naturalearthdata.com](https://naciscdn.org/naturalearth/50m/physical/ne_50m_rivers_lake_centerlines.zip); simplified by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
 
 ## Golden test images
 
