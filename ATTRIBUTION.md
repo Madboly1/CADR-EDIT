@@ -12,6 +12,7 @@ iconography, images or other Adobe assets; open licences only; every asset attri
 | `crates/codecs/tests/fixtures/mjpeg-avi1-baseline.jpg` | libjpeg-turbo contributors | `testorig.jpg` from [libjpeg-turbo 3.0.0 testimages](https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.0.0/testimages) | IJG License (`README.ijg` in the source distribution) |
 | `crates/codecs/tests/fixtures/mjpeg-cmyk.jpg` | craft-libs contributors | Original CMYK test fixture from [craft-libs prepress tests](https://github.com/storytold/craft-libs/tree/24a472717/crates/prepress/tests/fixtures) | MIT OR Apache-2.0 (craft-libs) |
 | `crates/codecs/tests/fixtures/mjpeg-progressive-huffman.jpg` | libjpeg-turbo contributors; FilmCraft contributors | Derived from `testorig.jpg` in [libjpeg-turbo 3.0.0 testimages](https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.0.0/testimages), decoded by FFmpeg and re-encoded with libjpeg-turbo `cjpeg -progressive -quality 88` | IJG License (`README.ijg` in the source distribution) |
+| `crates/ui-egui/src/i18n/ar.tsv` | FilmCraft contributors | Original work: clean-room Arabic interface translations | MIT OR Apache-2.0 |
 | `crates/ui-egui/src/i18n/sv.tsv` | FilmCraft contributors | Original work: clean-room Swedish interface translations | MIT OR Apache-2.0 |
 | `crates/ui-egui/src/i18n/it.tsv` | FilmCraft contributors | Original work: clean-room Italian interface translations | MIT OR Apache-2.0 |
 | `crates/ui-egui/src/i18n/tr.tsv` | FilmCraft contributors | Original work: clean-room Turkish interface translations | MIT OR Apache-2.0 |
@@ -40,6 +41,7 @@ iconography, images or other Adobe assets; open licences only; every asset attri
 | `docs/images/filmcraft-scopes.png` | FilmCraft contributors | Original work: FilmCraft UI crop (scopes of a Charade (1963) frame, public domain) | MIT OR Apache-2.0 |
 | `docs/images/filmcraft-effects.png` | FilmCraft contributors | Original work: FilmCraft screenshot crop; NASA Earth Views (US Government work, public domain) | MIT OR Apache-2.0; footage public domain |
 | `docs/images/filmcraft-timeline.png` | FilmCraft contributors | Original work: FilmCraft UI crop; thumbnails from Night of the Living Dead (1968) and Carnival of Souls (1962), CC0 Chopin waveform | MIT OR Apache-2.0; film frames public domain |
+| `assets/app-icon/cadr-studio.svg` | Madboly / CADR Studio | Original work: CADR Studio app icon (open-C frame with orange play triangle); canonical vector | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
 | `assets/app-icon/filmcraft.svg` | Brandon Thomas (FilmCraft owner) | Original work: FilmCraft app icon (owl with ear tufts), drawn by the owner in ArtCraft and vectorised; canonical vector | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
 | `packaging/macos/dmg/background.svg` | @XusBadia | Original work: FilmCraft macOS DMG window background, derived from the FilmCraft app icon (`assets/app-icon/filmcraft.svg`); rendered to `background.tiff` by `packaging/macos/dmg/generate.py` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
 | `packaging/macos/dmg/background.tiff` | @XusBadia | Rendered from `packaging/macos/dmg/background.svg` by `packaging/macos/dmg/generate.py` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
@@ -58,6 +60,22 @@ iconography, images or other Adobe assets; open licences only; every asset attri
 | `assets/app-icon/hicolor/512x512/apps/ai.storyteller.filmcraft.png` | Brandon Thomas (FilmCraft owner) | Original work: FilmCraft app icon (owl with ear tufts), drawn by the owner in ArtCraft and vectorised; Linux hicolor theme 512 px | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
 | `assets/app-icon/hicolor/scalable/apps/ai.storyteller.filmcraft.svg` | Brandon Thomas (FilmCraft owner) | Original work: FilmCraft app icon (owl with ear tufts), drawn by the owner in ArtCraft and vectorised; Linux hicolor theme scalable | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
 | `apps/filmcraft-web/web/favicon.png` | Brandon Thomas (FilmCraft owner) | Original work: FilmCraft app icon (owl with ear tufts), drawn by the owner in ArtCraft and vectorised; 128 px | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
+
+## Map data
+
+Bundled vector data for the Map panel's basemap (`assets/map/`, format and regeneration in its README).
+Public domain, no attribution required, commercial use and modification allowed; recorded here anyway.
+The JSON files are data, not images, so `cargo xtask assets` does not scan them, and each still has a
+`<file>.attribution` sidecar. Land, lakes, rivers and places; Natural Earth's own Arabic place names
+come with the data, with a short corrections table in the build script.
+
+| Asset | Author | Source | Licence |
+|---|---|---|---|
+| `assets/map/land_50m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_50m_land`, version 4.1.0, [naturalearthdata.com](https://naciscdn.org/naturalearth/50m/physical/ne_50m_land.zip); simplified by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
+| `assets/map/land_110m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_110m_land`, version 4.1.0, [naturalearthdata.com](https://naciscdn.org/naturalearth/110m/physical/ne_110m_land.zip); rounded by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
+| `assets/map/places_50m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_50m_populated_places` and, for Egyptian cities, `ne_10m_populated_places`, both version 5.1.2 ([50m](https://naciscdn.org/naturalearth/50m/cultural/ne_50m_populated_places.zip), [10m](https://naciscdn.org/naturalearth/10m/cultural/ne_10m_populated_places.zip)); fields reduced and Arabic names corrected by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
+| `assets/map/lakes_50m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_50m_lakes`, version 5.0.0, [naturalearthdata.com](https://naciscdn.org/naturalearth/50m/physical/ne_50m_lakes.zip); simplified by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
+| `assets/map/rivers_50m.json` | Natural Earth (a collaboration of NACIS and many volunteers) | `ne_50m_rivers_lake_centerlines`, version 5.0.0, [naturalearthdata.com](https://naciscdn.org/naturalearth/50m/physical/ne_50m_rivers_lake_centerlines.zip); simplified by `assets/map/build_map_data.py` | `LicenseRef-Public-Domain` ([terms of use](https://www.naturalearthdata.com/about/terms-of-use/)) |
 
 ## Golden test images
 

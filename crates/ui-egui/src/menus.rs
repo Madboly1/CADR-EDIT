@@ -27,6 +27,7 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("window.floatPanel", "Undock Panel", [], None),
     uic!("window.closePanel", "Close Panel", [], None),
     uic!("app.language.english", "English", ["Edit", "Language"], None),
+    uic!("app.language.arabic", "العربية", ["Edit", "Language"], None),
     // Alphabetical by the language's own name after English; Cyrillic, then CJK names follow
     // the Latin ones. Settings ▸ General ▸ Interface Language lists them the same way.
     uic!("app.language.indonesian", "Bahasa Indonesia", ["Edit", "Language"], None),
@@ -144,18 +145,14 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("tool.zoom", "Zoom Tool", [], Some("Z")),
     uic!("tool.type", "Type Tool", [], Some("T")),
     uic!("tool.verticalType", "Vertical Type Tool", [], None),
+    uic!("mode.home", "Home", ["File"], None),
     uic!("mode.import", "Import", [], None),
     uic!("mode.edit", "Edit", [], None),
     uic!("mode.export", "Export", ["File", "Export"], Some("Cmd+M")),
-    uic!("help.discord", "Join the ArtCraft Discord…", ["Help"], None),
-    uic!("help.website", "ArtCraft Website", ["Help"], None),
-    uic!("help.appPage", "FilmCraft on getartcraft.com", ["Help"], None),
-    uic!("help.github", "FilmCraft on GitHub", ["Help"], None),
-    uic!("help.reportIssue", "Report an Issue…", ["Help"], None),
     uic!("help.revealLogFiles", "Reveal Log Files…", ["Help"], None),
     uic!("help.systemCompatibilityReport", "System Compatibility Report…", ["Help"], None),
     uic!("app.checkForUpdates", "Check for Updates…", ["Help"], None),
-    uic!("app.about", "About FilmCraft", ["Help"], None),
+    uic!("app.about", "About CADR Studio", ["Help"], None),
     uic!("app.keyboardShortcuts", "Keyboard Shortcuts…", ["Edit"], Some("Cmd+Alt+K")),
     uic!("app.settings.general", "General…", ["Edit", "Preferences"], Some("Cmd+,")),
     uic!("app.settings.appearance", "Appearance…", ["Edit", "Preferences"], None),
@@ -242,6 +239,7 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
     if matches!(
         id,
         "app.language.english"
+            | "app.language.arabic"
             | "app.language.japanese"
             | "app.language.spanish"
             | "app.language.portuguese"
@@ -288,6 +286,7 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
             "app.language.polish" => crate::i18n::Language::Pl,
             "app.language.swedish" => crate::i18n::Language::Sv,
             "app.language.turkish" => crate::i18n::Language::Tr,
+            "app.language.arabic" => crate::i18n::Language::Ar,
             _ => crate::i18n::Language::En,
         };
         // The preference is updated in memory before it is written, so a failed write (read-only
@@ -494,7 +493,7 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
             let zoom = app.reset_ui_zoom(ctx);
             return Ok(json!({"zoom": zoom}));
         }
-        "mode.import" => {
+        "mode.home" | "mode.import" => {
             app.ui.mode = Mode::Import;
             return Ok(Value::Null);
         }
@@ -513,12 +512,6 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
         "app.about" => {
             app.dialog = Some(crate::Dialog::About);
             return Ok(Value::Null);
-        }
-        id if crate::links::url_for(id).is_some() => {
-            let url = crate::links::url_for(id).unwrap_or_default();
-            crate::links::open(app, ctx, url);
-            app.ui.status = tlf!("Opened {url}", url);
-            return Ok(json!({"url": url}));
         }
         "help.shortcuts" | "app.keyboardShortcuts" => {
             crate::panels::shortcuts_dialog::open(app);
@@ -680,6 +673,11 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
         let path = save_path.or_else(|| app.session.path.clone());
         if let Some(path) = path {
             saved_status(app, id, &path);
+        }
+        if matches!(id, "file.open" | "file.newProject" | "file.openDemoProject") && app.ui.mode == Mode::Import {
+            app.ui.mode = Mode::Edit;
+        } else if matches!(id, "file.closeProject" | "file.closeAllProjects") {
+            app.ui.mode = Mode::Import;
         }
     }
     if r.is_ok() && matches!(id, "playhead.start" | "playhead.end") {
@@ -930,7 +928,7 @@ pub const MENUS: [&str; 9] = ["File", "Edit", "Clip", "Sequence", "Markers", "Gr
 /// Labels only the native macOS app menu shows, with no command in the menu tree behind them: the
 /// Settings submenu and the predefined Hide, Hide Others and Quit items. They are translated through
 /// the catalogs like menu labels (`apps/filmcraft/src/native_menu.rs`).
-pub const NATIVE_APP_MENU: [&str; 4] = ["Settings", "Hide FilmCraft", "Hide Others", "Quit FilmCraft"];
+pub const NATIVE_APP_MENU: [&str; 4] = ["Settings", "Hide CADR Studio", "Hide Others", "Quit CADR Studio"];
 
 pub fn menu_items(app: &FilmcraftApp) -> Vec<MenuItem> {
     let mut v = menu_items_for(&app.session);
@@ -954,6 +952,7 @@ pub fn menu_items(app: &FilmcraftApp) -> Vec<MenuItem> {
             "app.language.polish" => it.checked = Some(app.ui.language == crate::i18n::Language::Pl),
             "app.language.swedish" => it.checked = Some(app.ui.language == crate::i18n::Language::Sv),
             "app.language.turkish" => it.checked = Some(app.ui.language == crate::i18n::Language::Tr),
+            "app.language.arabic" => it.checked = Some(app.ui.language == crate::i18n::Language::Ar),
             _ => {}
         }
         if let Some(on) = engine_toggle(&app.session, &it.id) {
@@ -1059,6 +1058,14 @@ pub fn menu_items_for(session: &filmcraft_engine::Session) -> Vec<MenuItem> {
             enabled: true,
             checked: None,
         });
+    }
+    // Place File ▸ Home at the top of File, alongside New / Open Project / Open Recent.
+    if let Some(home_idx) = out.iter().position(|it| it.id == "mode.home")
+        && let Some(first_file) = out.iter().position(|it| it.path.first().map(String::as_str) == Some("File"))
+        && home_idx > first_file
+    {
+        let home = out.remove(home_idx);
+        out.insert(first_file, home);
     }
     out
 }

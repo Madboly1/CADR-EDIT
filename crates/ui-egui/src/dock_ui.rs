@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::dock::{self, LayoutExt as _, PanelKind, SeqAction, SeqTabs};
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
-use crate::{FilmcraftApp, panels};
+use crate::{FilmcraftApp, i18n, panels};
 
 /// The dock area's egui id; `DockArea::hit_rects` and `float_space` read by it.
 pub fn area_id() -> egui::Id {
@@ -29,6 +29,10 @@ fn bodies_id() -> egui::Id {
 
 /// Width of the ≡ panel menu button at the end of each tab strip.
 const MENU_W: f32 = 26.0;
+
+/// Width of the panel's language tag, in the tab strip just left of the ≡ menu button. It lives
+/// there, not over the panel body, so it never covers the panel's own controls.
+const TAG_W: f32 = 30.0;
 
 pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id == "window.dockAction" {
@@ -223,7 +227,7 @@ impl FilmcraftApp {
     /// the dock area blocks its native windows meanwhile.
     fn modal_open(&self, ctx: &egui::Context) -> bool {
         matches!(self.dialog, Some(crate::Dialog::Preferences | crate::Dialog::Recovery | crate::Dialog::RevertConfirm))
-            || self.ui.clip_dialog.as_ref().is_some_and(|dialog| matches!(dialog.command.as_str(), "app.quit" | "file.closeProject" | "file.open"))
+            || self.ui.clip_dialog.as_ref().is_some_and(|dialog| crate::panels::clip_dialogs::is_save_prompt(&dialog.command))
             || self.native_dialog_open()
             || ctx.memory(|memory| memory.top_modal_layer().is_some())
     }
@@ -436,6 +440,28 @@ impl FilmcraftApp {
     }
 }
 
+/// The panel's language, as a tag in its tab strip just left of the ≡ menu: `AR` when it is Arabic
+/// and `EN` otherwise, filled when it does not follow the window's language. Clicking it opens the
+/// window that edits this panel's strings. It stays in the header so it covers no panel control,
+/// and it carries `panel.language.<id>` for automation.
+fn language_tag(content: &mut FilmContent<'_>, ui: &mut egui::Ui, panel: PanelKind, tag: Rect) {
+    let t = content.tokens;
+    let app = &mut *content.app;
+    let language = app.ui.language_for(panel);
+    let own = language != app.ui.language;
+    let label = if language == i18n::Language::Ar { "AR" } else { "EN" };
+    let rect = Rect::from_center_size(tag.center(), vec2((TAG_W - 6.0).max(0.0), 14.0));
+    let response = ui.interact(rect, egui::Id::unique(("panel-language", panel.id())), Sense::click());
+    let (fill, ink) = if own { (t.focus, egui::Color32::from_rgb(0x12, 0x12, 0x12)) } else { (t.tab_bg, t.text_dim) };
+    ui.painter().rect_filled(rect, 3.0, fill);
+    ui.painter().rect_stroke(rect, 3.0, Stroke::new(1.0, if own { t.focus } else { t.text_dim }), StrokeKind::Inside);
+    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, label, Tokens::semibold(9.5), ink);
+    app.auto.add_response(&format!("panel.language.{}", panel.id()), &response, "Panel language");
+    if response.on_hover_text("Panel language").clicked() {
+        crate::i18n_editor::open(app, panel);
+    }
+}
+
 /// A split path as `a`/`b` per level (first/second child).
 fn path_id(path: &[bool]) -> String {
     path.iter().map(|second| if *second { 'b' } else { 'a' }).collect()
@@ -501,7 +527,16 @@ impl DockContent<PanelKind> for FilmContent<'_> {
         self.app.auto.add(&format!("panel.{}", panel.id()), rect, panel.title());
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt(("panel", panel.id())));
         child.set_clip_rect(rect.intersect(ui.clip_rect()));
+        // The language window lists what the panel it is open for looks up, so that draw records it.
+        let recording = self.app.ui.i18n_editor.is_recording(*panel);
+        if recording {
+            i18n::start_recording();
+        }
         panels::show(self.app, &mut child, *panel, rect);
+        if recording {
+            let rows = i18n::stop_recording();
+            self.app.ui.i18n_editor.set_rows(rows);
+        }
         // FilmCraft's drag payload lives in context data, not egui's drag-and-drop, so craft-ui
         // routes it to the native window under the pointer only when asked, each frame.
         if panels::dragging(ui.ctx()) {
@@ -578,7 +613,8 @@ impl DockContent<PanelKind> for FilmContent<'_> {
     /// The sequence tabs take at most two thirds of the strip, so the group's own tabs keep room;
     /// past that they scroll into their » list.
     fn group_header_width(&self, _panels: &[PanelKind], active: &PanelKind, _floating: bool, strip_width: f32) -> f32 {
-        if *active == PanelKind::Timeline && !self.seqs.open.is_empty() { (self.seq_width + MENU_W).min(strip_width * 2.0 / 3.0).max(MENU_W) } else { MENU_W }
+        let base = MENU_W + TAG_W;
+        if *active == PanelKind::Timeline && !self.seqs.open.is_empty() { (self.seq_width + base).min(strip_width * 2.0 / 3.0).max(base) } else { base }
     }
 
     /// The ≡ panel menu of the group's shown panel; for the Timeline, its sequence tabs first.
@@ -586,14 +622,17 @@ impl DockContent<PanelKind> for FilmContent<'_> {
         let t = self.tokens;
         let header = ui.max_rect();
         let menu = Rect::from_min_max(egui::pos2((header.max.x - MENU_W).max(header.min.x), header.min.y), header.max);
+        // the language tag's band, between the tabs and the ≡ menu
+        let tag = Rect::from_min_max(egui::pos2((menu.min.x - TAG_W).max(header.min.x), header.min.y), egui::pos2(menu.min.x, header.max.y));
         if *active == PanelKind::Timeline && !self.seqs.open.is_empty() {
-            let strip = Rect::from_min_max(header.min, egui::pos2(menu.min.x, header.max.y));
+            let strip = Rect::from_min_max(header.min, egui::pos2(tag.min.x, header.max.y));
             let actions = dock::sequence_tabs(ui, strip, &self.seqs, &t, &mut self.app.auto);
             if actions.iter().any(|a| matches!(a, SeqAction::Menu(..))) {
                 self.seq_menu_viewport = ui.ctx().viewport_id();
             }
             self.seq_actions.extend(actions);
         }
+        language_tag(self, ui, *active, tag);
         let rect = Rect::from_center_size(menu.center(), vec2(18.0, 18.0));
         let response = ui.interact(rect, egui::Id::unique(("panel-menu-button", active.id())), Sense::click());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, response.enabled(), "panel menu"));

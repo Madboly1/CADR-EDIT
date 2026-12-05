@@ -36,6 +36,7 @@ pub enum PanelKind {
     TextToSpeech,
     Properties,
     Text,
+    Ai,
     Events,
     Progress,
     ReferenceMonitor,
@@ -44,7 +45,7 @@ pub enum PanelKind {
 }
 
 impl PanelKind {
-    pub const ALL: [PanelKind; 28] = [
+    pub const ALL: [PanelKind; 29] = [
         PanelKind::Project,
         PanelKind::MediaBrowser,
         PanelKind::Libraries,
@@ -68,6 +69,7 @@ impl PanelKind {
         PanelKind::TextToSpeech,
         PanelKind::Properties,
         PanelKind::Text,
+        PanelKind::Ai,
         PanelKind::Events,
         PanelKind::Progress,
         PanelKind::ReferenceMonitor,
@@ -99,6 +101,7 @@ impl PanelKind {
             PanelKind::TextToSpeech => "Text to Speech",
             PanelKind::Properties => "Properties",
             PanelKind::Text => "Text",
+            PanelKind::Ai => "AI",
             PanelKind::Events => "Events",
             PanelKind::Progress => "Progress",
             PanelKind::ReferenceMonitor => "Reference Monitor",
@@ -199,22 +202,67 @@ impl WorkspacePrefs {
         use std::io::Read as _;
         // Preferences are untrusted; bound reading before JSON can allocate from it.
         const MAX_BYTES: u64 = 4 * 1024 * 1024;
-        let Some(bytes) = std::fs::File::open(path).ok().and_then(|file| {
+        let read = |candidate: &std::path::Path| {
             let mut bytes = Vec::new();
-            file.take(MAX_BYTES + 1).read_to_end(&mut bytes).ok()?;
-            (bytes.len() as u64 <= MAX_BYTES).then_some(bytes)
-        }) else {
-            return Self::default();
+            std::fs::File::open(candidate).ok()?.take(MAX_BYTES + 1).read_to_end(&mut bytes).ok()?;
+            (bytes.len() as u64 <= MAX_BYTES).then(|| serde_json::from_slice::<Self>(&bytes).ok()).flatten()
         };
-        serde_json::from_slice(&bytes).unwrap_or_default()
+
+        if let Some(prefs) = read(path) {
+            return prefs;
+        }
+
+        // A previous save may have been interrupted after the old file was moved aside.
+        // Recover the last known-good copy instead of silently starting with default layouts.
+        let backup = path.with_extension("json.bak");
+        if let Some(prefs) = read(&backup) {
+            if path.exists() {
+                let _ = std::fs::remove_file(path);
+            }
+            let _ = std::fs::rename(&backup, path);
+            return prefs;
+        }
+        Self::default()
     }
     pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
         if let Some(d) = path.parent() {
             std::fs::create_dir_all(d)?;
         }
-        let tmp = path.with_extension("json.tmp");
+        // Keep the temporary file beside the destination so the final rename stays on the
+        // same filesystem. Include the process id to avoid collisions with another app instance.
+        let mut tmp_name = path.file_name().unwrap_or_default().to_os_string();
+        tmp_name.push(format!(".{}.tmp", std::process::id()));
+        let tmp = path.with_file_name(tmp_name);
         std::fs::write(&tmp, serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?)?;
-        std::fs::rename(tmp, path)
+
+        match std::fs::rename(&tmp, path) {
+            Ok(()) => Ok(()),
+            Err(_) if path.exists() => {
+                // Windows does not replace an existing destination with std::fs::rename.
+                // Move the old file aside first, and restore it if installing the new file fails.
+                let backup = path.with_extension("json.bak");
+                // Keep a prior backup if the destination has already disappeared (crash recovery).
+                if backup.exists() {
+                    std::fs::remove_file(&backup)?;
+                }
+                std::fs::rename(path, &backup)?;
+                match std::fs::rename(&tmp, path) {
+                    Ok(()) => {
+                        let _ = std::fs::remove_file(backup);
+                        Ok(())
+                    }
+                    Err(error) => {
+                        let _ = std::fs::rename(&backup, path);
+                        let _ = std::fs::remove_file(&tmp);
+                        Err(error)
+                    }
+                }
+            }
+            Err(error) => {
+                let _ = std::fs::remove_file(&tmp);
+                Err(error)
+            }
+        }
     }
 }
 
@@ -820,6 +868,47 @@ pub fn placeholder(ui: &mut egui::Ui, rect: Rect, t: &Tokens, text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn workspace_preferences_recover_backup_after_interrupted_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("workspaces.json");
+        let backup = dir.path().join("workspaces.json.bak");
+        let saved = WorkspacePrefs { current: "Color".into(), ..Default::default() };
+        std::fs::write(&backup, serde_json::to_vec(&saved).unwrap()).unwrap();
+
+        assert_eq!(WorkspacePrefs::load(&path), saved);
+        assert!(path.exists(), "the recovered preferences should be restored");
+        assert!(!backup.exists(), "the backup should be consumed after recovery");
+    }
+
+    #[test]
+    fn workspace_preferences_recover_backup_when_current_file_is_corrupt() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("workspaces.json");
+        let backup = dir.path().join("workspaces.json.bak");
+        let saved = WorkspacePrefs { current: "Assembly".into(), ..Default::default() };
+        std::fs::write(&path, b"{not valid json").unwrap();
+        std::fs::write(&backup, serde_json::to_vec(&saved).unwrap()).unwrap();
+
+        assert_eq!(WorkspacePrefs::load(&path), saved);
+        assert_eq!(WorkspacePrefs::load(&path), saved);
+        assert!(!backup.exists(), "the recovered backup should be moved into place");
+    }
+
+    #[test]
+    fn workspace_preferences_can_be_saved_over_an_existing_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("workspaces.json");
+
+        let first = WorkspacePrefs { current: "Editing".into(), ..Default::default() };
+        first.save(&path).unwrap();
+        assert_eq!(WorkspacePrefs::load(&path), first);
+
+        let second = WorkspacePrefs { current: "Color".into(), ..Default::default() };
+        second.save(&path).unwrap();
+        assert_eq!(WorkspacePrefs::load(&path), second);
+    }
 
     #[test]
     fn vertical_workspace_gives_program_the_full_height() {

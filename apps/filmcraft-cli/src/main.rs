@@ -62,7 +62,7 @@ fn stdout_failed(e: std::io::Error) {
 }
 
 const HELP: &str = "\
-filmcraft-cli: drive FilmCraft from the shell (headless engine, or the live app with --bridge)
+filmcraft-cli: drive CADR Studio from the shell (headless engine, or the live app with --bridge)
 
 USAGE
   filmcraft-cli [OPTIONS] <SUBCOMMAND> [ARGS]
@@ -109,7 +109,7 @@ OPTIONS
                                 project take turns, so each edits what the last one saved
   --save-as <p.fcproj>          save the project to this path when done
   --bridge <127.0.0.1:PORT>     send commands to the running app (`filmcraft --control PORT`)
-  --data-dir <dir>              FilmCraft data directory for user export presets (headless;
+  --data-dir <dir>              CADR Studio data directory for user export presets (headless;
                                 default: the app's data directory)
   --keep-going                  `run`: report failing lines and continue
   --compact                     one-line JSON output
@@ -319,6 +319,11 @@ async fn cli() {
         return;
     }
     register_hardware_decoders();
+    // Windows: the engine secret store encrypts through DPAPI. The FFI lives in
+    // filmcraft-platform (the one crate allowed `unsafe`), injected from this shell because the
+    // engine (L4) must not depend on platform (L5).
+    #[cfg(target_os = "windows")]
+    filmcraft_engine::secret_store::register_dpapi_backend(filmcraft_platform::dpapi::protect, filmcraft_platform::dpapi::unprotect);
     register_gpu_frame_renderer();
     let Some(cmd) = a.pos(0) else { usage("missing subcommand") };
     match cmd {

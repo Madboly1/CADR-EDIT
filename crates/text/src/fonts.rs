@@ -6,9 +6,11 @@
 //! [`resolve`] maps a family + style name (as stored in projects) to a face and the synthetic
 //! bold/italic needed when the family lacks that style. Unknown families fall back to Inter.
 
+use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock, PoisonError, RwLock};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 use skrifa::instance::{LocationRef, Size};
 use skrifa::{FontRef, MetadataProvider};
@@ -302,6 +304,19 @@ impl Face {
         }
         text.chars().all(|c| self.has_char(c))
     }
+    /// Whether the face covers `c`, reading a face whose file is not loaded yet into a temporary
+    /// buffer that is dropped afterwards. Like [`Face::covers_text`], probing every system face
+    /// therefore does not keep every font file in memory; the face that answers is read again for
+    /// real when its text is shaped.
+    pub(crate) fn covers_probe(&self, c: char) -> bool {
+        if let (FaceData::File(p), None) = (&self.info.data, self.bytes.get()) {
+            let Ok(data) = std::fs::read(p) else { return false };
+            let Ok(font) = FontRef::from_index(&data, self.info.index) else { return false };
+            return font.charmap().map(c).is_some_and(|g| g.to_u32() != 0);
+        }
+        self.has_char(c)
+    }
+
     /// Height of the glyph's vertical origin above its baseline, in pixels.
     /// OpenType VORG takes precedence; TrueType uses the ink top plus vmtx's top bearing.
     pub(crate) fn vertical_origin(&self, gid: u32, px: f32) -> Option<f32> {
@@ -584,13 +599,65 @@ pub fn fallback_for(c: char, prefer: FaceId) -> FaceId {
             return f.id;
         }
     }
-    for f in faces.iter().filter(|f| f.info.origin != "bundled" && f.bytes.get().is_some()) {
-        if f.has_char(c) {
+    // A registered face whose file is already in memory costs nothing to check.
+    if let Some(f) = faces.iter().find(|f| f.info.origin != "bundled" && f.bytes.get().is_some() && f.has_char(c)) {
+        return f.id;
+    }
+    // Then the platform's text families by name, so a fallback for a complex script lands on a
+    // face with good shaping (Segoe UI on Windows, Geeza Pro on macOS, DejaVu on Linux) instead of
+    // whichever decorative face the folder scan happened to list first.
+    for name in PREFERRED_FALLBACK {
+        if let Some(f) = faces.iter().find(|f| f.info.family.eq_ignore_ascii_case(name) && f.covers_probe(c)) {
             return f.id;
         }
     }
-    prefer
+    // Then any other registered face. A system face's file is not read at scan time, so it can
+    // only be chosen by reading it once here, into a buffer that is dropped straight away: before
+    // this, a face whose file had not been read yet could never be chosen, so a title in Inter
+    // drew every Arabic letter as .notdef (#395).
+    let memo = FALLBACK_ANSWERS.get_or_init(Default::default);
+    if let Some(&id) = memo.lock().unwrap_or_else(PoisonError::into_inner).get(&(prefer, c)) {
+        return id;
+    }
+    let last = LAST_FALLBACK.load(Ordering::Relaxed);
+    let mut found = (last != 0).then(|| last - 1).and_then(|i| faces.get(i)).filter(|f| f.covers_probe(c)).map(|f| f.id);
+    if found.is_none() {
+        found = faces.iter().filter(|f| f.info.origin != "bundled").find(|f| f.covers_probe(c)).map(|f| f.id);
+    }
+    let Some(id) = found else { return prefer };
+    LAST_FALLBACK.store(id + 1, Ordering::Relaxed);
+    let mut m = memo.lock().unwrap_or_else(PoisonError::into_inner);
+    if m.len() > 4096 {
+        m.clear();
+    }
+    m.insert((prefer, c), id);
+    id
 }
+
+/// Families tried before any other when a character needs a fallback face: the platform's text
+/// families, which carry shaping for the complex scripts the bundled faces do not cover.
+const PREFERRED_FALLBACK: &[&str] = &[
+    "Segoe UI",
+    "Arial",
+    "Tahoma",
+    "Geeza Pro",
+    "Helvetica",
+    "Dubai",
+    "Noto Sans Arabic",
+    "Noto Naskh Arabic",
+    "Noto Sans",
+    "DejaVu Sans",
+    "Liberation Sans",
+    "FreeSans",
+];
+
+/// The face that last answered [`fallback_for`] for a character no other face covered (0 = none):
+/// one script usually resolves to one face, so the next letter of that script probes that face
+/// first instead of rescanning the database.
+static LAST_FALLBACK: AtomicUsize = AtomicUsize::new(0);
+
+/// Answers already worked out by [`fallback_for`], keyed by `(preferred face, character)`.
+static FALLBACK_ANSWERS: OnceLock<Mutex<HashMap<(FaceId, char), FaceId>>> = OnceLock::new();
 
 #[cfg(test)]
 mod tests {
@@ -708,6 +775,41 @@ mod tests {
         if let Some(expected) = expected {
             assert!(DirectorySource::system().dirs.contains(&expected), "{expected:?}");
         }
+    }
+
+    #[test]
+    fn probing_one_character_does_not_keep_a_system_file() {
+        let path = std::env::temp_dir().join(format!("filmcraft-probe-{}.ttf", std::process::id()));
+        std::fs::write(&path, INTER_REGULAR).expect("write temp font");
+        let info = FaceInfo {
+            family: "Inter".into(),
+            style: "Regular".into(),
+            weight: 400,
+            italic: false,
+            index: 0,
+            data: FaceData::File(path.clone()),
+            origin: "system",
+        };
+        let f = Face { id: 0, info, bytes: OnceLock::new(), shaper: OnceLock::new() };
+        assert!(f.covers_probe('A'));
+        assert!(!f.covers_probe('\u{645}'));
+        assert!(f.bytes.get().is_none(), "a probe must not cache the file");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    /// #395: the fallback used to skip every face whose file had not been read yet, so a title in
+    /// Inter could never reach the Arabic font installed beside it.
+    #[test]
+    fn a_system_face_that_covers_arabic_is_chosen_without_being_loaded_first() {
+        scan_system();
+        let inter = resolve(DEFAULT_FAMILY, "Regular").face;
+        if !all_faces().iter().any(|f| f.info.origin == "system" && f.covers_probe('\u{645}')) {
+            eprintln!("skipped: no installed font covers Arabic");
+            return;
+        }
+        let id = fallback_for('\u{645}', inter);
+        assert_ne!(id, inter);
+        assert!(face(id).has_char('\u{645}'), "{}", face(id).info.family);
     }
 
     #[test]

@@ -1,0 +1,131 @@
+# Arabic (ar) catalog. Columns, separated by a TAB:  context <TAB> source <TAB> translation
+#
+# Format as in es.tsv. First batch: the Captions and Silence panels (wording follows the CADR CUT
+# panels, Egyptian-friendly editing terms such as كابشن, تايم لاين, سيكوينس), plus a few feature
+# labels. Untranslated strings show in English. The interface layout is not mirrored.
+#
+# Clean-room: every entry was written from the plain meaning of the English text. No proprietary
+# localisation resource, string table or product UI was consulted or copied.
+
+	API Key: Configured	مفتاح API: تم الإعداد
+	Add	إضافة
+	Advanced: model and filler words	إعدادات متقدمة: الموديل وكلمات الحشو
+	Applies to the clips selected in the timeline.	يُطبَّق على المقاطع المحددة في التايم لاين.
+	Apply Cut	قص السكتات تلقائيًا
+	Apply to Selected Clips	تطبيق على المقاطع المحددة
+	Arabic	العربية
+	Auto-detect	تلقائي
+	Bring your own Gemini API key in Settings ▸ Media Analysis & Transcription. On this platform, your key is kept for this session only (in memory, never written to disk) and never logged.	استخدم مفتاح Gemini API الخاص بك من الإعدادات ▸ تحليل الوسائط والتفريغ النصي. على هذا النظام يُحفظ المفتاح لهذه الجلسة فقط (في الذاكرة ولا يُكتب على القرص) ولا يتم تسجيله.
+	Bring your own Gemini API key in Settings ▸ Media Analysis & Transcription. Your key is protected by the OS credential store and never logged.	استخدم مفتاح Gemini API الخاص بك من الإعدادات ▸ تحليل الوسائط والتفريغ النصي. المفتاح محمي بمخزن بيانات الاعتماد في النظام ولا يتم تسجيله.
+	Caption style	ستايل الكابشن
+	Clear Preview	مسح المعاينة
+	Custom filler word	كلمة حشو مخصصة
+	Cut settings	إعدادات القص
+	Detect Silences	كشف السكتات
+	Detects the quiet parts and cuts them out of the selected clips.	يكشف السكتات ويقصّها من المقاطع المحددة.
+	Direction	الاتجاه
+	Ease In	تسارع للداخل
+	Ease Out	تسارع للخارج
+	Easing	التسارع
+	English	الإنجليزية
+	Fade In	ظهور تدريجي
+	French	الفرنسية
+	Gemini Captions (BYOK)	الكابشن الذكي (Gemini)
+	Generate Captions	توليد الكابشن بالذكاء الاصطناعي
+	Generated SRT captions will appear here. You can edit text or timings before importing onto the timeline.	سيظهر ملف SRT المولّد هنا. تقدر تعدّل النص أو التوقيت قبل الإضافة للتايم لاين.
+	German	الألمانية
+	Hindi	الهندية
+	Import to Timeline	إضافة للتايم لاين
+	Language	اللغة
+	Length	المدة
+	Linear	خطي
+	Min silence	أقل مدة للسكتة
+	Model	الموديل
+	Motion Presets	قوالب الحركة
+	No silent ranges found at these settings.	لا توجد سكتات بهذه الإعدادات.
+	No transcript in this sequence.	لا يوجد نص في هذا السيكوينس.
+	Open a sequence to detect and cut silences	افتح سيكوينس لكشف السكتات وقصها
+	Original	الأصل
+	Padding	هامش
+	Podcast	بودكاست
+	Pop	نبضة
+	Reads the audio and proposes B-roll, icons and image moments.	يقرأ الصوت ويقترح لقطات B-roll وأيقونات وصورًا.
+	Reels / Shorts	ريلز / شورتس
+	Remove filler words	إزالة كلمات الحشو
+	Russian	الروسية
+	SRT Preview (editable)	معاينة SRT (قابلة للتعديل)
+	Set API Key…	ضبط مفتاح API…
+	Silence Cut	قص السكتات
+	Slide In	انزلاق للداخل
+	Slide Up	انزلاق لأعلى
+	Slow Zoom	تقريب بطيء
+	Smooth	ناعم
+	Spanish	الإسبانية
+	Spin In	دوران للداخل
+	Threshold	حد الصوت
+	Translate to	ترجمة إلى
+	Translate	ترجمة
+	Translation	الترجمة
+	Turkish	التركية
+	Turns the sequence audio into editable captions.	يحوّل صوت السيكوينس إلى كابشن قابل للتعديل.
+	Urdu	الأردية
+	Word-by-word captions	كابشن كلمة بكلمة
+	YouTube	يوتيوب
+	← Captions	← الكابشن
+	Default Arabic fillers: {list}	كلمات الحشو العربية الافتراضية: {list}
+	Generated {lines} lines ({words} words). Edit SRT below before importing.	تم توليد {lines} سطر ({words} كلمة). عدّل ملف SRT بالأسفل قبل الإضافة.
+	Imported {cues} caption(s) onto timeline.	تمت إضافة {cues} كابشن على التايم لاين.
+	Preview: {count} silent range(s) ({secs} s total). Non-destructive until applied.	معاينة: {count} سكتة (إجمالي {secs} ثانية). لا يتم أي تغيير حتى يتم التطبيق.
+	Translated {cues} cues to {lang}.	تمت ترجمة {cues} سطر إلى {lang}.
+	{count} filler hit(s) detected	تم رصد {count} كلمة حشو
+	Color Grading	تدريج الألوان
+	Video Scopes	مقاييس الفيديو
+	Captions	الكابشن
+	Silence	السكتات
+	Graphics	الجرافيك
+	Transcript	النص
+	List Color Grading Presets	عرض بريسيتات تدريج الألوان
+	Apply Color Grading Preset	تطبيق بريسيت تدريج الألوان
+	Color Grading Preset Thumbnails	صور مصغّرة لبريسيتات تدريج الألوان
+	Toggle Color Grading Section	إظهار/إخفاء قسم تدريج الألوان
+	Color Grading Section	قسم تدريج الألوان
+	Read Video Scopes	قراءة مقاييس الفيديو
+	Color Grading Presets	بريسيتات تدريج الألوان
+	Add Color Grading to clip	إضافة تدريج الألوان للكليب
+	For color management parameters, go to the Settings tab in the Color Grading panel.	لإعدادات إدارة الألوان، افتح تبويب الإعدادات في بانل تدريج الألوان.
+	Ultra Key	Ultra Key
+	Warp Stabilizer	Warp Stabilizer
+	Morph Cut	Morph Cut
+	Enable External Video Output	تفعيل خرج الفيديو الخارجي
+	Visuals (AI)	العناصر البصرية (AI)
+	Visuals (AI)…	العناصر البصرية (AI)…
+	Analyzing sends the selected audio to Google (Gemini) with your own key. On unpaid use Google may keep and review inputs. Do not use private or client material.	التحليل يرسل الصوت المحدد إلى Google (Gemini) بمفتاحك الخاص. في الاستخدام المجاني قد تحتفظ Google بالمدخلات وتراجعها. لا تستخدم مواد خاصة أو تخص عملاء.
+	I understand the selected audio goes to Google	أفهم أن الصوت المحدد سيُرسل إلى Google
+	Analyze selected audio	تحليل الصوت المحدد
+	Add your Gemini key first: Settings ▸ Media Analysis & Transcription.	أضف مفتاح Gemini أولًا: الإعدادات ▸ تحليل الوسائط والتفريغ النصي.
+	{n} scenes from {s} of audio	{n} مشهد من {s} من الصوت
+	{n} visual opportunities found. Nothing was added.	تم العثور على {n} فرصة بصرية. لم تتم إضافة أي شيء.
+	No icons matched. Regenerate or try another type.	لا توجد أيقونات مطابقة. جرّب نوعًا آخر.
+	Add as editable layers	إضافة كطبقات قابلة للتعديل
+	Preview only, nothing is added yet.	معاينة فقط، لم تتم الإضافة بعد.
+	Added {n} editable layers.	تمت إضافة {n} طبقة قابلة للتعديل.
+	Preview	معاينة
+	Close	إغلاق
+	Nothing found for this scene. Try another type.	لا توجد نتائج لهذا المشهد. جرّب نوعًا آخر.
+	Add to the timeline	إضافة إلى الخط الزمني
+	Map frame ready. Nothing was added yet.	إطار الخريطة جاهز. لم تتم الإضافة بعد.
+	Prompt ready. Nothing was generated yet.	الوصف جاهز. لم يتم توليد أي شيء بعد.
+	Added to the timeline.	تمت الإضافة إلى الخط الزمني.
+	Added to the project.	تمت الإضافة إلى المشروع.
+	Added to the project, but not to the timeline	تمت الإضافة إلى المشروع، لكن ليس إلى الخط الزمني
+	Added to {track} ({from} - {to})	تمت الإضافة إلى {track} ({from} - {to})
+	Added to {track}	تمت الإضافة إلى {track}
+	{n} icons found. Nothing was added.	تم العثور على {n} أيقونة. لم تتم إضافة أي شيء.
+	{n} results found. Nothing was added.	تم العثور على {n} نتيجة. لم تتم إضافة أي شيء.
+	Cancel	إلغاء
+	AI-generated image (Pollinations, free, rate-limited)	صورة مولّدة بالذكاء الاصطناعي (Pollinations، مجاني، بعدد طلبات محدود)
+	Credit unknown: check the source page before publishing	الكريدت غير معروف: راجع صفحة المصدر قبل النشر
+	Credit: {c}	الكريدت: {c}
+	This text goes to {p}. Edit it if you want, then send.	النص ده هيتبعت لـ {p}. عدّله لو عايز، وبعدين ابعت.
+	Send to {p}	ابعت لـ {p}
+	Map frames are off: no free tile source allows this use yet.	إطارات الخريطة متوقفة: مفيش مصدر بلاطات مجاني بيسمح بالاستخدام ده لحد الآن.
