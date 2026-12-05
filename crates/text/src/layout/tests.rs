@@ -82,6 +82,30 @@ fn newlines_make_paragraphs_and_leading_adds() {
 }
 
 #[test]
+fn the_bundled_arabic_faces_draw_arabic_on_a_machine_without_one() {
+    // #395: Cairo, Tajawal, Almarai and Amiri are compiled in (assets/fonts), so an Arabic title
+    // shapes headless and on a machine with no Arabic font installed. Glyph id 0 is .notdef: a run
+    // made of boxes fails here.
+    for family in ["Cairo", "Tajawal", "Almarai", "Amiri"] {
+        let style = TextStyle { family: family.to_string(), style: "Regular".into(), ..st(48.0) };
+        let l = layout_uncached("شارع ٩ محمد محمود — CADR 2026", &style, &ParagraphStyle::default());
+        assert!(!l.glyphs.is_empty(), "{family}: no glyphs");
+        assert!(l.glyphs.iter().all(|g| g.id != 0), "{family}: .notdef in the run");
+    }
+}
+
+#[test]
+fn a_latin_family_still_reaches_a_bundled_arabic_face() {
+    // Inter has no Arabic: the title keeps its family for Latin and falls back for the Arabic run,
+    // and the fallback finds a bundled face even when no system Arabic font is installed.
+    let l = layout_uncached("شارع ٩ محمد محمود", &st(48.0), &ParagraphStyle::default());
+    assert!(!l.glyphs.is_empty());
+    assert!(l.glyphs.iter().all(|g| g.id != 0), ".notdef in the Arabic run");
+    let families: Vec<String> = l.glyphs.iter().map(|g| fonts::face(g.face).info.family.clone()).collect();
+    assert!(families.iter().any(|f| ["Cairo", "Tajawal", "Almarai", "Amiri"].contains(&f.as_str())), "no bundled Arabic face: {families:?}");
+}
+
+#[test]
 fn japanese_vertical_titles_with_an_installed_font() {
     // Japanese glyphs come from the craft-fonts (built with CRAFT_FONTS_DIR) or a system font:
     // skip where neither is present. `covers_text` probes a face without keeping its file:
