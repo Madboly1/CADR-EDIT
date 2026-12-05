@@ -49,6 +49,32 @@ jobs:
       - name: Workspace tests
         run: cargo nextest run --workspace --lib --bins --tests --no-fail-fast
 
+
+      # The job log is not reachable from outside, but the run page is: the summary lists every
+      # failing test with its assertion message.
+      - name: Name the failures
+        if: always()
+        run: |
+          python3 - "$GITHUB_STEP_SUMMARY" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          try:
+              root = ET.parse("junit.xml").getroot()
+          except Exception as exc:
+              open(sys.argv[1], "a").write(f"junit.xml unreadable: {exc}\n")
+              raise SystemExit(0)
+          failed = []
+          for case in root.iter("testcase"):
+              bad = case.find("failure")
+              if bad is None:
+                  bad = case.find("error")
+              if bad is not None:
+                  failed.append((case.get("classname", ""), case.get("name", ""), (bad.get("message") or "").strip()[:500]))
+          out = [f"## {len(failed)} failing test(s)", ""]
+          for cls, name, msg in failed:
+              out += [f"### `{cls}::{name}`", "", "```", msg, "```", ""]
+          open(sys.argv[1], "a").write("\n".join(out) + "\n")
+          PY
+
       - name: Upload the JUnit report
         if: always()
         uses: actions/upload-artifact@v4
