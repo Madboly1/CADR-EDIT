@@ -25,6 +25,12 @@ pub static INTER_BOLD: &[u8] = include_bytes!("../../../assets/fonts/Inter-Bold.
 pub static INTER_ITALIC: &[u8] = include_bytes!("../../../assets/fonts/Inter-Italic.ttf");
 pub static JETBRAINS_MONO_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/JetBrainsMono-Regular.ttf");
 pub static NOTO_SERIF_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/NotoSerif-Regular.ttf");
+/// Arabic faces (#395): a title in Arabic shapes without an installed Arabic font. Cairo,
+/// Tajawal and Almarai are the sans choices; Amiri is the serif (Naskh) one.
+pub static CAIRO: &[u8] = include_bytes!("../../../assets/fonts/Cairo-Variable.ttf");
+pub static TAJAWAL_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/Tajawal-Regular.ttf");
+pub static ALMARAI_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/Almarai-Regular.ttf");
+pub static AMIRI_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/Amiri-Regular.ttf");
 
 /// A font from the optional craft-fonts build input (empty unless built with `CRAFT_FONTS_DIR`; see
 /// `build.rs` and storytold/craft-fonts `docs/integration.md`).
@@ -397,7 +403,19 @@ fn db() -> &'static RwLock<Db> {
         };
         let fallback = Arc::new(Face { id: 0, info, bytes: OnceLock::new(), shaper: OnceLock::new() });
         let mut db = Db { faces: Vec::new(), fallback, scanned: false };
-        for b in [INTER_REGULAR, INTER_MEDIUM, INTER_SEMIBOLD, INTER_BOLD, INTER_ITALIC, JETBRAINS_MONO_REGULAR, NOTO_SERIF_REGULAR] {
+        for b in [
+            INTER_REGULAR,
+            INTER_MEDIUM,
+            INTER_SEMIBOLD,
+            INTER_BOLD,
+            INTER_ITALIC,
+            JETBRAINS_MONO_REGULAR,
+            NOTO_SERIF_REGULAR,
+            CAIRO,
+            TAJAWAL_REGULAR,
+            ALMARAI_REGULAR,
+            AMIRI_REGULAR,
+        ] {
             for n in read_faces_bytes(b) {
                 push(&mut db, info_from(n, FaceData::Static(b), "bundled"));
             }
@@ -649,6 +667,12 @@ const PREFERRED_FALLBACK: &[&str] = &[
     "DejaVu Sans",
     "Liberation Sans",
     "FreeSans",
+    // Bundled (#395): a machine with no Arabic font installed still draws an Arabic title. Kept
+    // after the system faces so an installed Segoe UI or Geeza Pro still wins where it exists.
+    "Cairo",
+    "Tajawal",
+    "Almarai",
+    "Amiri",
 ];
 
 /// The face that last answered [`fallback_for`] for a character no other face covered (0 = none):
@@ -662,6 +686,17 @@ static FALLBACK_ANSWERS: OnceLock<Mutex<HashMap<(FaceId, char), FaceId>>> = Once
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The four bundled Arabic faces (#395) are ordinary families: the title font picker lists them
+    /// without any extra code.
+    #[test]
+    fn the_bundled_arabic_families_are_listed() {
+        let fams = families();
+        for f in ["Cairo", "Tajawal", "Almarai", "Amiri"] {
+            let listed = fams.iter().any(|(name, styles)| name == f && styles.iter().any(|s| s == "Regular"));
+            assert!(listed, "{f} is not listed in families()");
+        }
+    }
 
     #[test]
     fn bundled_families_and_resolution() {
