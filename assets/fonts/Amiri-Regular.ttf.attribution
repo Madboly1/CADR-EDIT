@@ -1,0 +1,8 @@
+asset:        Amiri-Regular.ttf
+title:        Amiri Regular — Arabic serif (Naskh)
+author:       The Amiri Project Authors
+source:       https://github.com/google/fonts/tree/main/ofl/amiri
+license:      OFL-1.1
+license-file: assets/fonts/OFL-Amiri.txt
+added:        2026-12-06 by Instinct (agent) for Mohamed Madboly
+notes:        Unmodified font file, bundled via include_bytes! in the text engine (crates/text/src/fonts.rs) so Arabic titles shape without relying on installed system fonts.
