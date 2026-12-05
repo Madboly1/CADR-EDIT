@@ -2037,6 +2037,7 @@ dependencies = [
  "filmcraft-project",
  "filmcraft-render",
  "filmcraft-testkit",
+ "filmcraft-text",
  "filmcraft-time",
  "serde_json",
  "tempfile",
