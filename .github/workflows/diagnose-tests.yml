@@ -47,7 +47,11 @@ jobs:
 
       # The gate's command, verbatim.
       - name: Workspace tests
-        run: cargo nextest run --workspace --lib --bins --tests --no-fail-fast
+        # `tee` keeps nextest's own report (it names every failing test) where the summary step can
+        # reach it; `pipefail` keeps the step's status exactly nextest's, as the gate has it.
+        run: |
+          set -o pipefail
+          cargo nextest run --workspace --lib --bins --tests --no-fail-fast 2>&1 | tee nextest.log
 
 
       # The job log is not reachable from outside, but the run page is: the summary lists every
@@ -69,9 +73,14 @@ jobs:
                   bad = case.find("error")
               if bad is not None:
                   failed.append((case.get("classname", ""), case.get("name", ""), (bad.get("message") or "").strip()[:500]))
+          try:
+              tail = open("nextest.log", errors="replace").read()[-6000:]
+          except OSError:
+              tail = "(no nextest.log)"
           out = [f"## {len(failed)} failing test(s)", ""]
           for cls, name, msg in failed:
               out += [f"### `{cls}::{name}`", "", "```", msg, "```", ""]
+          out += ["## nextest output (tail)", "", "```", tail, "```", ""]
           open(sys.argv[1], "a").write("\n".join(out) + "\n")
           PY
 
