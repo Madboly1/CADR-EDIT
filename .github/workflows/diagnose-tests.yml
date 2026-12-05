@@ -1,0 +1,50 @@
+name: Diagnose tests
+
+# Diagnostic only. The gate is the shared workflow in storytold/craft-common-actions and its log
+# is not reachable from outside, so when a test fails there this workflow runs the same nextest
+# command and keeps the JUnit report (`.config/nextest.toml`, profile.default.junit) as an
+# artifact that names every failing test. It never replaces the gate: no filter, no skip, no
+# `continue-on-error`, and the test step fails the job exactly like the gate does.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagnose-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nextest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: nextest
+        run: cargo install cargo-nextest --locked --version 0.9.150
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcb1-dev libxcursor-dev libxrandr-dev libxi-dev libfontconfig1-dev \
+            libfreetype-dev mesa-vulkan-drivers libasound2-dev
+
+      # The gate's command, verbatim.
+      - name: Workspace tests
+        run: cargo nextest run --workspace --lib --bins --tests --no-fail-fast
+
+      - name: Upload the JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit
+          path: junit.xml
+          if-no-files-found: error
