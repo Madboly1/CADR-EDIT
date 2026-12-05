@@ -325,6 +325,9 @@ async fn cli() {
     #[cfg(target_os = "windows")]
     filmcraft_engine::secret_store::register_dpapi_backend(filmcraft_platform::dpapi::protect, filmcraft_platform::dpapi::unprotect);
     register_gpu_frame_renderer();
+    // Headless has no UI startup to list the installed fonts, so titles in a script (Arabic, CJK,
+    // any family a project names) would fall back to the bundled faces alone. Scan here, once.
+    filmcraft_text::fonts::scan_system();
     let Some(cmd) = a.pos(0) else { usage("missing subcommand") };
     match cmd {
         "help" | "-h" => out!("{HELP}"),
