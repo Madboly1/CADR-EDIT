@@ -7,6 +7,14 @@ name: Diagnose tests
 # `continue-on-error`, and the test step fails the job exactly like the gate does.
 on:
   workflow_dispatch:
+  # A workflow that exists only on a branch is not listed for dispatch: GitHub indexes the Actions
+  # sidebar from the default branch. The pull request trigger is what actually runs it here; the
+  # path filter keeps it to the text engine and its own files.
+  pull_request:
+    paths:
+      - "crates/text/**"
+      - ".config/nextest.toml"
+      - ".github/workflows/diagnose-tests.yml"
 
 permissions:
   contents: read
