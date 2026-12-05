@@ -258,6 +258,22 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
   [export README](../crates/export/README.md). No readiness estimate changes.
 - **Estimate:** 60–110 h. Doc: [file-format-parity.md](file-format-parity.md).
 
+## G14a. A text box with box_width runs right from the layer position instead of centring on it
+
+- **Have:** A text layer wraps at `box_width` using the shaped advance widths, so Arabic and Latin
+  break the same way, and RTL shaping, bidi order and Arabic line breaking are correct.
+- **Missing:** The box itself is anchored at the layer position and extends to the right, so a box
+  placed at the horizontal centre of the frame hangs off the right edge. Measured on a 1080x1920
+  canvas, layer position (540, 960), align centre, size 96, Cairo, with a long Arabic line:
+  without `box_width` the ink spans x=0..1079 (off both edges, the default of any text layer);
+  with `box_width=900` it wraps to several lines but spans x=550..1079. Normal one-line titles stay
+  inside at the same settings (x=133..942 and x=71..1004).
+- **Proposal:** Treat the layer position as the box centre when `box_width` is set (box spans
+  position.x - width/2 .. position.x + width/2), which is how a centre-aligned single line already
+  behaves. Left alone on purpose while Arabic titles were fixed (#395): it changes the placement of
+  every existing Latin text box too.
+- **Estimate:** 4-8 h with tests.
+
 ## G14. Localization: 3 of the 12 key languages missing (Hindi, Arabic, Vietnamese)
 
 - **Have:** Spanish, Japanese, Simplified Chinese, French (#498, #804), Portuguese (Brazil) (#859,
