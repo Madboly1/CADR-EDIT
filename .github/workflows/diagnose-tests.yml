@@ -62,9 +62,20 @@ jobs:
           python3 - "$GITHUB_STEP_SUMMARY" <<'PY'
           import sys, xml.etree.ElementTree as ET
           try:
+              tail = open("nextest.log", errors="replace").read()[-12000:]
+          except OSError:
+              tail = "(no nextest.log)"
+          # nextest's own report names the failing tests; keep those lines even when the JUnit
+          # file is missing, so the summary always names what failed.
+          named = [l for l in tail.splitlines() if l.startswith("FAIL ") or l.startswith("    FAIL ") or " FAIL " in l]
+          out = ["## failing tests (from nextest.log)", ""]
+          out += ["```"] + (named[:60] or ["(no FAIL lines in the tail)"]) + ["```", ""]
+          try:
               root = ET.parse("junit.xml").getroot()
           except Exception as exc:
-              open(sys.argv[1], "a").write(f"junit.xml unreadable: {exc}\n")
+              out += [f"junit.xml unreadable: {exc}", ""]
+              out += ["## nextest output (tail)", "", "```", tail, "```", ""]
+              open(sys.argv[1], "a").write("\n".join(out) + "\n")
               raise SystemExit(0)
           failed = []
           for case in root.iter("testcase"):
@@ -73,10 +84,6 @@ jobs:
                   bad = case.find("error")
               if bad is not None:
                   failed.append((case.get("classname", ""), case.get("name", ""), (bad.get("message") or "").strip()[:500]))
-          try:
-              tail = open("nextest.log", errors="replace").read()[-6000:]
-          except OSError:
-              tail = "(no nextest.log)"
           out = [f"## {len(failed)} failing test(s)", ""]
           for cls, name, msg in failed:
               out += [f"### `{cls}::{name}`", "", "```", msg, "```", ""]
