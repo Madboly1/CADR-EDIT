@@ -93,7 +93,16 @@ struct Shot {
 
 impl Shot {
     fn new(w: f32, h: f32) -> Self {
+        Self::in_language(w, h, None)
+    }
+
+    /// The panel as the user draws it: the interface language is the app's, and the Arabic render
+    /// is the one he actually reads.
+    fn in_language(w: f32, h: f32, language: Option<filmcraft_ui_egui::i18n::Language>) -> Self {
         let mut app = app();
+        if let Some(l) = language {
+            app.ui.language = l;
+        }
         invoke(&mut app, "window.panel.Map");
         let dir = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from);
         let mut b = Harness::builder().with_size(egui::vec2(w, h)).with_max_steps(10_000);
@@ -133,4 +142,10 @@ fn the_map_panel_renders() {
 
     let mut tall = Shot::new(1100.0, 1500.0);
     tall.snapshot("map-panel");
+
+    // The same two, in Arabic: the interface language he reads, and the strings the panel carries.
+    let mut ar_docked = Shot::in_language(1440.0, 900.0, Some(filmcraft_ui_egui::i18n::Language::Ar));
+    ar_docked.snapshot("map-panel-docked-ar");
+    let mut ar = Shot::in_language(1100.0, 1500.0, Some(filmcraft_ui_egui::i18n::Language::Ar));
+    ar.snapshot("map-panel-ar");
 }
