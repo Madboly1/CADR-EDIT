@@ -270,7 +270,7 @@ pub(crate) fn tick(app: &mut FilmcraftApp, ctx: &egui::Context) {
             // The previous start may have tried to apply an update and failed silently: say so
             // in the existing updater dialog instead of just offering the update again.
             if let Some(why) = filmcraft_engine::updater::take_last_update_failure() {
-                rt.status = UpdateStatus::Failed(format!("the last update was not applied ({why})"));
+                rt.status = UpdateStatus::Failed(crate::i18n::fmt(crate::i18n::t("The last update was not applied ({why})"), &[("why", why.as_str())]));
                 rt.dialog_open = true;
             } else {
                 spawn_check(rt, ctx);
@@ -393,22 +393,22 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
     let mut action = ModalAction::None;
     let test_channel = app.updates_rt.test_channel;
     let latest_text = match status {
-        UpdateStatus::Idle | UpdateStatus::Checking => "Checking…".to_string(),
+        UpdateStatus::Idle | UpdateStatus::Checking => crate::i18n::t("Checking…").to_string(),
         UpdateStatus::UpToDate { latest } if test_channel => latest.clone(),
         UpdateStatus::UpToDate { latest } => format!("v{latest}"),
         UpdateStatus::Available(r) | UpdateStatus::Downloading { release: r } | UpdateStatus::ReadyToInstall { release: r, .. } => r.tag_name.clone(),
-        UpdateStatus::Failed(_) => "Unavailable".to_string(),
+        UpdateStatus::Failed(_) => crate::i18n::t("Unavailable").to_string(),
     };
 
     egui::Grid::new("cadr-update-versions").num_columns(2).spacing([14.0, 4.0]).show(ui, |ui| {
-        ui.label(egui::RichText::new("Current Version:").color(t.text_dim));
+        ui.label(egui::RichText::new(crate::i18n::t("Current Version:")).color(t.text_dim));
         let current = match filmcraft_engine::updater::build_commit() {
             Some(c) if test_channel => format!("v{CURRENT_VERSION} (build {})", c.chars().take(8).collect::<String>()),
             _ => format!("v{CURRENT_VERSION}"),
         };
         ui.label(egui::RichText::new(current).strong().color(t.text));
         ui.end_row();
-        let latest_label = if test_channel { "Latest Test Build:" } else { "Latest Version:" };
+        let latest_label = if test_channel { crate::i18n::t("Latest Test Build:") } else { crate::i18n::t("Latest Version:") };
         ui.label(egui::RichText::new(latest_label).color(t.text_dim));
         ui.label(egui::RichText::new(latest_text).strong().color(t.text));
         ui.end_row();
@@ -417,9 +417,9 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
 
     let busy = matches!(status, UpdateStatus::Checking | UpdateStatus::Downloading { .. });
     let mut want_test = test_channel;
-    let cb = ui.add_enabled(!busy, egui::Checkbox::new(&mut want_test, "Include test builds (public GitHub pre-releases)"));
-    app.auto.add("updates.testChannel", cb.rect, "Include test builds");
-    ui.label(egui::RichText::new("Off by default. When off, only normal releases are checked.").small().color(t.text_dim));
+    let cb = ui.add_enabled(!busy, egui::Checkbox::new(&mut want_test, crate::i18n::t("Include test builds (public GitHub pre-releases)")));
+    app.auto.add("updates.testChannel", cb.rect, crate::i18n::t("Include test builds"));
+    ui.label(egui::RichText::new(crate::i18n::t("Off by default. When off, only normal releases are checked.")).small().color(t.text_dim));
     if want_test != test_channel {
         action = ModalAction::SetTestChannel(want_test);
     }
@@ -429,7 +429,7 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
         UpdateStatus::Idle | UpdateStatus::Checking => {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label("Checking Madboly1/CADR-EDIT on GitHub Releases…");
+                ui.label(crate::i18n::t("Checking Madboly1/CADR-EDIT on GitHub Releases…"));
             });
             ui.add_space(10.0);
             if ui.button(tl!("Close")).clicked() {
@@ -437,10 +437,10 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
             }
         }
         UpdateStatus::UpToDate { .. } => {
-            ui.label(egui::RichText::new("CADR Studio is up to date.").color(t.text));
+            ui.label(egui::RichText::new(crate::i18n::t("CADR Studio is up to date.")).color(t.text));
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                if ui.button("Check Again").clicked() {
+                if ui.button(crate::i18n::t("Check Again")).clicked() {
                     action = ModalAction::CheckAgain;
                 }
                 if ui.button(tl!("OK")).clicked() {
@@ -452,19 +452,19 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
             draw_release_notes(ui, t, release);
             if test_channel {
                 ui.label(
-                    egui::RichText::new("Test builds are unfinished and public. The installer is verified (SHA-256) before it runs.").small().color(t.text_dim),
+                    egui::RichText::new(crate::i18n::t("Test builds are unfinished and public. The installer is verified (SHA-256) before it runs.")).small().color(t.text_dim),
                 );
             }
             ui.add_space(12.0);
             ui.horizontal(|ui| {
                 if release.download_url.is_some() || release.msi_download_url.is_some() {
-                    let btn = accent_button(ui, t, "Download & Restart to Update");
-                    app.auto.add("updates.downloadAndRestart", btn.rect, "Download & Restart to Update");
+                    let btn = accent_button(ui, t, crate::i18n::t("Download & Restart to Update"));
+                    app.auto.add("updates.downloadAndRestart", btn.rect, crate::i18n::t("Download & Restart to Update"));
                     if btn.clicked() {
                         action = ModalAction::StartDownload(Box::new(release.clone()));
                     }
                 }
-                if ui.button("View on GitHub").clicked() {
+                if ui.button(crate::i18n::t("View on GitHub")).clicked() {
                     action = ModalAction::OpenUrl(release.html_url.clone());
                 }
                 if ui.button(tl!("Close")).clicked() {
@@ -476,7 +476,12 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
             draw_release_notes(ui, t, release);
             ui.add_space(8.0);
             let frac = if progress.total > 0 { (progress.downloaded as f32 / progress.total as f32).clamp(0.0, 1.0) } else { 0.0 };
-            let label = format!("Downloading {} ({:.1} / {:.1} MB)…", release.tag_name, progress.downloaded as f64 / 1e6, progress.total as f64 / 1e6);
+            let done_mb = format!("{:.1}", progress.downloaded as f64 / 1e6);
+            let total_mb = format!("{:.1}", progress.total as f64 / 1e6);
+            let label = crate::i18n::fmt(
+                crate::i18n::t("Downloading {tag} ({done} / {total} MB)…"),
+                &[("tag", release.tag_name.as_str()), ("done", done_mb.as_str()), ("total", total_mb.as_str())],
+            );
             ui.add(egui::ProgressBar::new(frac).show_percentage().text(label));
             ui.add_space(10.0);
             if ui.button(tl!("Cancel")).clicked() {
@@ -488,18 +493,24 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
             ui.add_space(8.0);
             if dirty {
                 ui.label(
-                    egui::RichText::new("You have unsaved project changes. Save your work before restarting, or restart now to install the update.")
+                    egui::RichText::new(crate::i18n::t("You have unsaved project changes. Save your work before restarting, or restart now to install the update."))
                         .color(Color32::from_rgb(0xf0, 0xb8, 0x40)),
                 );
             } else {
-                ui.label("Update downloaded and verified. Ready to restart and install.");
+                ui.label(crate::i18n::t("Update downloaded and verified. Ready to restart and install."));
             }
             ui.add_space(10.0);
             ui.horizontal(|ui| {
-                let btn = accent_button(ui, t, "Restart to Update");
-                app.auto.add("updates.restartNow", btn.rect, "Restart to Update");
-                if btn.clicked() {
-                    action = ModalAction::InstallNow(staged_path.clone());
+                // With unsaved work the install stays shut: replacing the app closes it, and his edits
+                // go with it. The moment he saves, the button comes alive.
+                if dirty {
+                    let _ = ui.add_enabled(false, egui::Button::new(crate::i18n::t("Restart to Update")));
+                } else {
+                    let btn = accent_button(ui, t, crate::i18n::t("Restart to Update"));
+                    app.auto.add("updates.restartNow", btn.rect, crate::i18n::t("Restart to Update"));
+                    if btn.clicked() {
+                        action = ModalAction::InstallNow(staged_path.clone());
+                    }
                 }
                 if ui.button(tl!("Cancel")).clicked() {
                     action = ModalAction::Close;
@@ -507,10 +518,10 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
             });
         }
         UpdateStatus::Failed(err) => {
-            ui.label(egui::RichText::new(format!("Update failed: {err}")).color(Color32::from_rgb(0xe8, 0x64, 0x64)));
+            ui.label(egui::RichText::new(crate::i18n::fmt(crate::i18n::t("Update failed: {err}"), &[("err", err.as_str())])).color(Color32::from_rgb(0xe8, 0x64, 0x64)));
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                if ui.button("Check Again").clicked() {
+                if ui.button(crate::i18n::t("Check Again")).clicked() {
                     action = ModalAction::CheckAgain;
                 }
                 if ui.button(tl!("Close")).clicked() {
@@ -524,9 +535,9 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
 
 #[cfg(not(target_arch = "wasm32"))]
 fn draw_release_notes(ui: &mut egui::Ui, t: &Tokens, release: &ReleaseInfo) {
-    ui.label(egui::RichText::new("Release Notes").strong().color(t.text));
+    ui.label(egui::RichText::new(crate::i18n::t("Release Notes")).strong().color(t.text));
     ui.add_space(4.0);
-    let notes = if release.release_notes.is_empty() { "No release notes provided." } else { release.release_notes.as_str() };
+    let notes = if release.release_notes.is_empty() { crate::i18n::t("No release notes provided.") } else { release.release_notes.as_str() };
     egui::Frame::group(ui.style()).fill(t.panel_bg).stroke(Stroke::new(1.0, t.separator)).show(ui, |ui| {
         egui::ScrollArea::vertical().id_salt("cadr-update-notes").max_height(170.0).show(ui, |ui| {
             ui.set_min_width(390.0);
