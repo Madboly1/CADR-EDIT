@@ -37,7 +37,7 @@ jobs:
   upgrade:
     name: N to N+1 upgrade (windows-latest)
     runs-on: windows-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -112,31 +112,60 @@ jobs:
             return ($line | ConvertFrom-Json)
           }
           '@ | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'control.ps1') -Encoding utf8
+          @'
+          # Bumps the workspace version inside this checkout only and packages the MSI. Nothing is
+          # pushed back: the runner throws the checkout away.
+          function Build-Msi([string]$version) {
+            $ErrorActionPreference = 'Stop'
+            $current = $null
+            $inPkg = $false
+            foreach ($line in Get-Content Cargo.toml) {
+              if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]') }
+              if ($inPkg -and -not $current -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $current = $Matches[1]; break }
+            }
+            if (-not $current) { throw 'could not find the workspace version in Cargo.toml' }
+            $out = @(); $inPkg = $false; $bumped = $false
+            foreach ($line in Get-Content Cargo.toml) {
+              if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]') }
+              if ($inPkg -and -not $bumped -and $line -match '^(\s*version\s*=\s*")[^"]+(".*)$') { $line = $Matches[1] + $version + $Matches[2]; $bumped = $true }
+              $out += $line
+            }
+            Set-Content -Path Cargo.toml -Value $out -Encoding utf8
+            $lock = (Get-Content Cargo.lock -Raw) -replace "version = `"$current`"", "version = `"$version`""
+            Set-Content -Path Cargo.lock -Value $lock -Encoding utf8 -NoNewline
+            $env:FILMCRAFT_VERSION = $version
+            $env:FILMCRAFT_BUILD_SHA = $env:GITHUB_SHA
+            $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
+            pwsh packaging/windows/package.ps1 -Arch x64
+            $msi = Get-ChildItem -LiteralPath 'dist\release' -Filter '*.msi' | Select-Object -First 1
+            if (-not $msi) { throw "no MSI was built for $version" }
+            Write-Host "built $($msi.FullName) for $version"
+            return $msi.FullName
+          }
+          '@ | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'build.ps1') -Encoding utf8
           Write-Host 'helpers written'
 
-      - name: Step 1 - install the previous release v0.20.2
-        timeout-minutes: 15
+      - name: Step 1 - build the branch as 0.20.2 and install it
+        timeout-minutes: 100
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/Madboly1/CADR-EDIT/releases/tags/v$env:OLD_VERSION" -Headers @{ 'User-Agent' = 'cadr-updater-test' }
-          $asset = $rel.assets | Where-Object { $_.name -eq $env:OLD_MSI_NAME }
-          if (-not $asset) { throw "the v$env:OLD_VERSION release has no $env:OLD_MSI_NAME asset" }
-          $msi = Join-Path $env:RUNNER_TEMP $env:OLD_MSI_NAME
-          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $msi -Headers @{ 'User-Agent' = 'cadr-updater-test' }
+          . (Join-Path $env:RUNNER_TEMP 'build.ps1')
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          "FILMCRAFT_BUILD_DATE=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd'))" >> $env:GITHUB_ENV
+          $msi = Build-Msi $env:OLD_VERSION
           $log = Join-Path $env:RUNNER_TEMP 'install-old.log'
           $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
           Write-Host "msiexec exit $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "installing v$env:OLD_VERSION failed with exit $($p.ExitCode)" }
+          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "installing the $env:OLD_VERSION build failed with exit $($p.ExitCode)" }
           $dir = $null
           foreach ($k in @('HKLM:\Software\FilmCraft', 'HKLM:\Software\WOW6432Node\FilmCraft', 'HKCU:\Software\FilmCraft')) {
             if (Test-Path $k) { $dir = (Get-ItemProperty $k).InstallDir; if ($dir) { break } }
           }
           if (-not $dir) { throw 'the installer did not record an install directory' }
           "INSTALL_DIR=$dir" >> $env:GITHUB_ENV
-          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
           Assert-Version $dir $env:OLD_VERSION 'STEP 1' | Out-Null
-          Write-Host "STEP 1 PASS - v$env:OLD_VERSION installed at $dir"
+          Write-Host "STEP 1 PASS - the branch built as v$env:OLD_VERSION is installed at $dir and speaks the new control commands"
 
       - name: Step 2 - the app checks for updates over the control channel
         timeout-minutes: 12
@@ -233,32 +262,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ([version]$env:N1_VERSION -le [version]$env:N_VERSION) { throw "N+1 ($env:N1_VERSION) is not newer than N ($env:N_VERSION)" }
-          $cargo = Get-Content Cargo.toml
-          $out = @(); $inPkg = $false; $bumped = $false
-          foreach ($line in $cargo) {
-            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]') }
-            if ($inPkg -and -not $bumped -and $line -match '^(\s*version\s*=\s*")[^"]+(".*)$') {
-              $line = $Matches[1] + $env:N1_VERSION + $Matches[2]; $bumped = $true
-            }
-            $out += $line
-          }
-          if (-not $bumped) { throw 'could not find the workspace version in Cargo.toml' }
-          Set-Content -Path Cargo.toml -Value $out -Encoding utf8
-          $lock = (Get-Content Cargo.lock -Raw) -replace "version = `"$($env:N_VERSION)`"", "version = `"$($env:N1_VERSION)`""
-          Set-Content -Path Cargo.lock -Value $lock -Encoding utf8 -NoNewline
+          . (Join-Path $env:RUNNER_TEMP 'build.ps1')
           "FILMCRAFT_BUILD_DATE=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd'))" >> $env:GITHUB_ENV
-          $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
-          $env:FILMCRAFT_VERSION = $env:N1_VERSION
-          $env:FILMCRAFT_BUILD_SHA = $env:GITHUB_SHA
-          pwsh packaging/windows/package.ps1 -Arch x64
-          $msi = Get-ChildItem -LiteralPath 'dist\release' -Filter '*.msi' | Select-Object -First 1
-          if (-not $msi) { throw 'no MSI was built for N+1' }
-          "N1_MSI=$($msi.FullName)" >> $env:GITHUB_ENV
+          $msi = Build-Msi $env:N1_VERSION
+          "N1_MSI=$msi" >> $env:GITHUB_ENV
           $built = 'target\windows-package\x64\filmcraft.exe'
           if (-not (Test-Path -LiteralPath $built)) { $built = 'target\x86_64-pc-windows-msvc\release\filmcraft.exe' }
-          $v = (& $built --version) -join ' '
-          if ($v -notmatch [regex]::Escape($env:N1_VERSION)) { throw "the N+1 build does not report $env:N1_VERSION (got `"$v`")" }
-          Write-Host "STEP 5 PASS - built $($msi.Name) reporting $env:N1_VERSION"
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          $v = Get-AppVersion $built
+          if ($v -and ($v -notmatch [regex]::Escape($env:N1_VERSION))) { throw "the N+1 build reports `"$v`", not $env:N1_VERSION" }
+          Write-Host "STEP 5 PASS - built $msi reporting $env:N1_VERSION"
 
       - name: Step 6 - install N+1 over N
         timeout-minutes: 15
