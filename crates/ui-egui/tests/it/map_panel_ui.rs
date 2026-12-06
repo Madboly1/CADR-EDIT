@@ -93,16 +93,7 @@ struct Shot {
 
 impl Shot {
     fn new(w: f32, h: f32) -> Self {
-        Self::in_language(w, h, None)
-    }
-
-    /// The panel as the user draws it: the interface language is the app's, and the Arabic render
-    /// is the one he actually reads.
-    fn in_language(w: f32, h: f32, language: Option<filmcraft_ui_egui::i18n::Language>) -> Self {
         let mut app = app();
-        if let Some(l) = language {
-            app.ui.language = l;
-        }
         invoke(&mut app, "window.panel.Map");
         let dir = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from);
         let mut b = Harness::builder().with_size(egui::vec2(w, h)).with_max_steps(10_000);
@@ -115,6 +106,17 @@ impl Shot {
             s.harness.step();
         }
         s
+    }
+
+    /// Switch the interface language the way the user does, through the menu command: the app
+    /// loads its saved preferences on the first frame, so setting the field before that frame is
+    /// overwritten and the render stays English.
+    fn set_language(&mut self, id: &str) {
+        let ctx = self.harness.ctx.clone();
+        filmcraft_ui_egui::menus::invoke(self.harness.state_mut(), &ctx, id, json!({})).unwrap();
+        for _ in 0..4 {
+            self.harness.step();
+        }
     }
 
     fn snapshot(&mut self, name: &str) {
@@ -144,8 +146,10 @@ fn the_map_panel_renders() {
     tall.snapshot("map-panel");
 
     // The same two, in Arabic: the interface language he reads, and the strings the panel carries.
-    let mut ar_docked = Shot::in_language(1440.0, 900.0, Some(filmcraft_ui_egui::i18n::Language::Ar));
+    let mut ar_docked = Shot::new(1440.0, 900.0);
+    ar_docked.set_language("app.language.arabic");
     ar_docked.snapshot("map-panel-docked-ar");
-    let mut ar = Shot::in_language(1100.0, 1500.0, Some(filmcraft_ui_egui::i18n::Language::Ar));
+    let mut ar = Shot::new(1100.0, 1500.0);
+    ar.set_language("app.language.arabic");
     ar.snapshot("map-panel-ar");
 }
