@@ -314,24 +314,8 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         return;
     }
 
-    // Automatically launch self-replace once a download completes if no unsaved edits exist.
-    #[cfg(not(target_arch = "wasm32"))]
-    if !app.session.is_dirty()
-        && let UpdateStatus::ReadyToInstall { staged_path, .. } = &app.updates_rt.status
-    {
-        let staged = staged_path.clone();
-        match filmcraft_engine::updater::launch_windows_self_replace(&staged) {
-            Ok(()) => {
-                app.updates_rt.pending_close = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                return;
-            }
-            Err(e) => {
-                app.updates_rt.status = UpdateStatus::Failed(e);
-            }
-        }
-    }
-
+    // Installing is the modal's own button and nothing else. A finished download stages the package
+    // and stops there: he sees the version it is going to and clicks when he is ready.
     if !app.updates_rt.dialog_open {
         return;
     }
