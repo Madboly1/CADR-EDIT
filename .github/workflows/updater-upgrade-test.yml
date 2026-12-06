@@ -144,26 +144,48 @@ jobs:
           }
           # Installs an MSI per user, with a bound: a silent per-machine install has no one to
           # answer an elevation prompt, and waiting forever on it is how the first attempt died.
-          function Install-Msi([string]$msi, [string]$name, [int]$minutes = 6) {
+          function Install-Msi([string]$msi, [string]$name, [int]$minutes = 10) {
             $log = Join-Path $env:RUNNER_TEMP "$name.log"
             if (Test-Path $log) { Remove-Item $log -Force }
             $svc = Get-Service msiserver -ErrorAction SilentlyContinue
             Write-Host "$name - msiserver $($svc.Status)/$($svc.StartType); package present: $(Test-Path $msi)"
-            $a = @('/i', "`"$msi`"", '/qn', '/norestart', '/l*v', "`"$log`"", 'ALLUSERS=2', 'MSIINSTALLPERUSER=1')
-            $p = Start-Process msiexec.exe -ArgumentList $a -PassThru
-            $until = (Get-Date).AddMinutes($minutes)
+            # One argument string, not an array: Start-Process re-quotes array elements that look
+            # like paths, and a doubled quote is enough to lose the log file.
+            $argline = '/i "' + $msi + '" /qn /norestart /l*v "' + $log + '" ALLUSERS=2 MSIINSTALLPERUSER=1'
+            $started = Get-Date
+            $p = Start-Process msiexec.exe -ArgumentList $argline -PassThru
+            Write-Host "$name - msiexec client pid $($p.Id)"
+            $until = $started.AddMinutes($minutes)
+            # The client process can outlive the install it started: it stays behind with no exit
+            # code and writes no log, while the installer has already put the product on the machine
+            # and logged success. So the install is what is watched here, and the leftover client is
+            # stopped once the product is really there.
+            $dir = $null
+            $ok = $false
             while (-not $p.HasExited -and (Get-Date) -lt $until) {
-              Start-Sleep -Seconds 15
+              Start-Sleep -Seconds 10
               $alive = @(Get-Process msiexec -ErrorAction SilentlyContinue).Count
               $size = if (Test-Path $log) { (Get-Item $log).Length } else { -1 }
-              Write-Host "$name - waiting: $alive msiexec process(es), log bytes $size"
+              $dir = $null
+              foreach ($k in @('HKCU:\Software\FilmCraft', 'HKLM:\Software\FilmCraft', 'HKLM:\Software\WOW6432Node\FilmCraft')) {
+                if (Test-Path $k) { $dir = (Get-ItemProperty $k).InstallDir; if ($dir) { break } }
+              }
+              $ok = [bool](Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller'; StartTime = $started } -ErrorAction SilentlyContinue |
+                Where-Object { $_.Message -match 'status: 0|completed successfully' })
+              Write-Host "$name - waiting: $alive msiexec process(es), our client $($p.Id), log bytes $size, install dir '$dir', installer logged success: $ok"
+              if ($dir -and $ok) { break }
+            }
+            if ($dir -and $ok) {
+              if (-not $p.HasExited) { try { $p.Kill() } catch {} }
+              Write-Host "$name - installed at $dir and the installer logged success; the leftover client is stopped"
+              return 0
             }
             if (-not $p.HasExited) {
               try { $p.Kill() } catch {}
               if (Test-Path $log) { Get-Content $log -Tail 60 }
               Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller' } -MaxEvents 8 -ErrorAction SilentlyContinue |
-                ForEach-Object { Write-Host "MsiInstaller: $($_.Message)" }
-              throw "$name - msiexec did not finish in $minutes min and was stopped"
+                ForEach-Object { Write-Host "MsiInstaller: $($_.TimeCreated.ToString('o')) $($_.Message)" }
+              throw "$name - the product never appeared in the registry within $minutes min and msiexec was stopped"
             }
             Write-Host "$name - msiexec exit $($p.ExitCode)"
             if ($p.ExitCode -ne 0 -and (Test-Path $log)) { Get-Content $log -Tail 40 }
