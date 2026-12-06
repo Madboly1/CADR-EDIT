@@ -79,10 +79,7 @@ pub const NILE: &[(f64, f64)] = &[
 pub const LAKE_NASSER: &[(f64, f64)] = &[(32.90, 22.60), (32.95, 23.20), (32.88, 23.80), (32.90, 24.10)];
 
 /// The delta: the Rosetta branch west, the Damietta branch east.
-pub const NILE_BRANCHES: [&[(f64, f64)]; 2] = [
-    &[(31.23, 31.05), (30.90, 31.30), (30.40, 31.45)],
-    &[(31.23, 31.05), (31.50, 31.30), (31.80, 31.50)],
-];
+pub const NILE_BRANCHES: [&[(f64, f64)]; 2] = [&[(31.23, 31.05), (30.90, 31.30), (30.40, 31.45)], &[(31.23, 31.05), (31.50, 31.30), (31.80, 31.50)]];
 
 /// A city the search knows and the map labels. `name` is the English source the catalogs
 /// translate, so an Arabic interface labels القاهرة.
