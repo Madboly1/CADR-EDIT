@@ -335,10 +335,7 @@ pub fn track_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let (off, sb_h) = strip_scroll(app, ui, body, x0, total, avail, "mixer");
     // strips never get shorter than their controls plus a usable fader: scroll vertically instead
     let need = 4.0 + if app.ui.mixer_fx_open { 10.0 * SLOT_H + 10.0 } else { 0.0 } + 112.0 + 26.0 + 24.0 + 6.0 + 170.0 + 42.0;
-    let clip = Rect::from_min_max(
-        pos2(crate::rtl::pick(x0, body.min.x + 8.0), body.min.y),
-        pos2(crate::rtl::pick(body.max.x - 8.0, x0), body.max.y - sb_h),
-    );
+    let clip = Rect::from_min_max(pos2(crate::rtl::pick(x0, body.min.x + 8.0), body.min.y), pos2(crate::rtl::pick(body.max.x - 8.0, x0), body.max.y - sb_h));
     let voff_id = egui::Id::unique("mixer-vscroll");
     let max_voff = (need - (clip.height() - 4.0)).max(0.0);
     let mut voff: f32 = ui.data(|d| d.get_temp(voff_id)).unwrap_or(0.0);
@@ -399,10 +396,8 @@ fn strip_scroll(app: &mut FilmcraftApp, ui: &egui::Ui, body: Rect, x0: f32, tota
     }
     off = off.clamp(0.0, max_off);
     if max_off > 0.0 {
-        let bar = Rect::from_min_max(
-            pos2(crate::rtl::pick(x0, body.min.x + 4.0), body.max.y - 10.0),
-            pos2(crate::rtl::pick(body.max.x - 4.0, x0), body.max.y - 2.0),
-        );
+        let bar =
+            Rect::from_min_max(pos2(crate::rtl::pick(x0, body.min.x + 4.0), body.max.y - 10.0), pos2(crate::rtl::pick(body.max.x - 4.0, x0), body.max.y - 2.0));
         ui.painter().rect_filled(bar, 4.0, t.field_bg);
         let kw = (bar.width() * avail / total).max(20.0);
         let kx = crate::rtl::pick(bar.min.x + (bar.width() - kw) * off / max_off, bar.max.x - kw - (bar.width() - kw) * off / max_off);
@@ -784,10 +779,8 @@ fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId, s
         }
         // meters with their own scale (0 … −54 dB)
         let nch = filmcraft_render::mixer::width_of(tr.channels);
-        let mrect = Rect::from_min_max(
-            pos2(crate::rtl::pick(x + 46.0, sr.max.x - 70.0), area.min.y),
-            pos2(crate::rtl::pick(x + 70.0, sr.max.x - 46.0), area.max.y),
-        );
+        let mrect =
+            Rect::from_min_max(pos2(crate::rtl::pick(x + 46.0, sr.max.x - 70.0), area.min.y), pos2(crate::rtl::pick(x + 70.0, sr.max.x - 46.0), area.max.y));
         let nshow = if meter.is_empty() { nch } else { meter.len() };
         draw_meters(ui, mrect, meter, nshow, &t);
         app.auto.add(&format!("{ap}.meter"), mrect, &format!("Meter {} dB", meter_text(meter, nshow)));
@@ -824,12 +817,16 @@ fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId, s
         small_text(ui, nr.center(), Align2::CENTER_CENTER, tl!("Mix"), 12.0, t.text);
     } else {
         small_text(ui, pos2(crate::rtl::pick(nr.min.x + 6.0, nr.max.x - 6.0), nr.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), &label, 12.0, t.text);
-        let name_rect = Rect::from_min_max(
-            pos2(crate::rtl::pick(nr.min.x + 26.0, nr.min.x), nr.min.y),
-            pos2(crate::rtl::pick(nr.max.x, nr.max.x - 26.0), nr.max.y),
-        );
+        let name_rect =
+            Rect::from_min_max(pos2(crate::rtl::pick(nr.min.x + 26.0, nr.min.x), nr.min.y), pos2(crate::rtl::pick(nr.max.x, nr.max.x - 26.0), nr.max.y));
         let name = ui.painter().with_clip_rect(name_rect.intersect(ui.clip_rect()));
-        name.text(pos2(crate::rtl::pick(nr.min.x + 30.0, nr.max.x - 30.0), nr.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), &tr.name, Tokens::ui(12.0), t.text);
+        name.text(
+            pos2(crate::rtl::pick(nr.min.x + 30.0, nr.max.x - 30.0), nr.center().y),
+            crate::rtl::anchor(Align2::LEFT_CENTER),
+            &tr.name,
+            Tokens::ui(12.0),
+            t.text,
+        );
     }
     app.auto.add(&format!("{ap}.name"), nr, &tr.name);
 }
@@ -1051,10 +1048,7 @@ pub fn clip_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let n = seq.audio_tracks.len();
     let sw = (avail / n.max(1) as f32 - 2.0).clamp(CLIP_STRIP_MIN_W, STRIP_W);
     let (off, sb_h) = strip_scroll(app, ui, rect, x0, n as f32 * (sw + 2.0), avail, "clipMixer");
-    let view = Rect::from_min_max(
-        pos2(crate::rtl::pick(x0, rect.min.x + 2.0), rect.min.y),
-        pos2(crate::rtl::pick(rect.max.x - 2.0, x0), rect.max.y - sb_h),
-    );
+    let view = Rect::from_min_max(pos2(crate::rtl::pick(x0, rect.min.x + 2.0), rect.min.y), pos2(crate::rtl::pick(rect.max.x - 2.0, x0), rect.max.y - sb_h));
     let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(view));
     cui.set_clip_rect(view.intersect(ui.clip_rect()));
     let ui = &mut cui;
@@ -1161,7 +1155,14 @@ pub fn clip_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let ypos = |db: f64| track.max.y - db_to_pos(db) * track.height();
             for d in SCALE {
                 let s = if d <= FADER_MIN_DB { "-∞".to_string() } else { format!("{}", d as i32) };
-                small_text(ui, pos2(crate::rtl::pick(sr.min.x + 26.0, sr.max.x - 26.0), ypos(d)), crate::rtl::anchor(Align2::RIGHT_CENTER), &s, 9.0, t.text_dim);
+                small_text(
+                    ui,
+                    pos2(crate::rtl::pick(sr.min.x + 26.0, sr.max.x - 26.0), ypos(d)),
+                    crate::rtl::anchor(Align2::RIGHT_CENTER),
+                    &s,
+                    9.0,
+                    t.text_dim,
+                );
             }
             ui.painter().rect_filled(track, 2.0, t.control_well);
             let cy = ypos(vol);
