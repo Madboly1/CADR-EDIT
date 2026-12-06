@@ -43,38 +43,15 @@ jobs:
           FILMCRAFT_UI_SNAPSHOT_DIR: ${{ github.workspace }}/ui-snapshots
         run: cargo test --locked -p filmcraft-ui-egui --test it selection_visuals -- --nocapture
 
-      - name: Put the images in the summary
+      - name: Print the images so they can be read from the log
         if: always()
         run: |
-          python3 - <<'PY'
-          import base64, glob, os, subprocess
-
-          shots = sorted(glob.glob('ui-snapshots/*.png'))
-          summary = os.environ['GITHUB_STEP_SUMMARY']
-          if not shots:
-              with open(summary, 'a') as f:
-                  f.write('No image was written. The Render step above says why.\n')
-              raise SystemExit(0)
-
-          # A job summary holds 1 MiB. Base64 costs a third more, so a set of PNGs that would not
-          # fit is re-encoded as full-size JPEG first: same pixels, same dimensions, smaller file.
-          total = sum(os.path.getsize(p) for p in shots)
-          if total * 4 // 3 > 820_000:
-              os.makedirs('ui-preview', exist_ok=True)
-              for p in shots:
-                  out = 'ui-preview/' + os.path.splitext(os.path.basename(p))[0] + '.jpg'
-                  subprocess.run(['convert', p, '-quality', '92', out], check=True)
-              shots = sorted(glob.glob('ui-preview/*.jpg'))
-              kind = 'JPEG previews of the PNGs in the artifact'
-          else:
-              kind = 'PNG'
-
-          with open(summary, 'a') as f:
-              f.write('## Selection states\n\n' + kind + '\n\n')
-              for p in shots:
-                  data = base64.b64encode(open(p, 'rb').read()).decode()
-                  f.write('BEGIN ' + os.path.basename(p) + '\n\n```\n' + data + '\n```\n\nEND ' + os.path.basename(p) + '\n\n')
-          PY
+          for f in ui-snapshots/*.png; do
+            [ -e "$f" ] || continue
+            echo "IMAGE-BEGIN $(basename "$f")"
+            base64 -w 3000 "$f"
+            echo "IMAGE-END $(basename "$f")"
+          done
 
       - name: Upload the images
         if: always()
