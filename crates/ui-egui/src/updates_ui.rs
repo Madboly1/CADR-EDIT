@@ -389,7 +389,15 @@ fn show_native_modal(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn draw_modal_body(app: &mut FilmcraftApp, ctx: &egui::Context, ui: &mut egui::Ui, t: &Tokens, status: &UpdateStatus, progress: DownloadProgress, dirty: bool) -> ModalAction {
+fn draw_modal_body(
+    app: &mut FilmcraftApp,
+    ctx: &egui::Context,
+    ui: &mut egui::Ui,
+    t: &Tokens,
+    status: &UpdateStatus,
+    progress: DownloadProgress,
+    dirty: bool,
+) -> ModalAction {
     let mut action = ModalAction::None;
     let test_channel = app.updates_rt.test_channel;
     let latest_text = match status {
@@ -452,7 +460,9 @@ fn draw_modal_body(app: &mut FilmcraftApp, ctx: &egui::Context, ui: &mut egui::U
             draw_release_notes(ui, t, release);
             if test_channel {
                 ui.label(
-                    egui::RichText::new(crate::i18n::t("Test builds are unfinished and public. The installer is verified (SHA-256) before it runs.")).small().color(t.text_dim),
+                    egui::RichText::new(crate::i18n::t("Test builds are unfinished and public. The installer is verified (SHA-256) before it runs."))
+                        .small()
+                        .color(t.text_dim),
                 );
             }
             ui.add_space(12.0);
@@ -497,8 +507,10 @@ fn draw_modal_body(app: &mut FilmcraftApp, ctx: &egui::Context, ui: &mut egui::U
                 // actually cleared the changes lets the install start. A save that fails or is
                 // cancelled installs nothing and says why.
                 ui.label(
-                    egui::RichText::new(crate::i18n::t("You have unsaved project changes. Save your work before restarting, or restart now to install the update."))
-                        .color(Color32::from_rgb(0xf0, 0xb8, 0x40)),
+                    egui::RichText::new(crate::i18n::t(
+                        "You have unsaved project changes. Save your work before restarting, or restart now to install the update.",
+                    ))
+                    .color(Color32::from_rgb(0xf0, 0xb8, 0x40)),
                 );
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
@@ -535,7 +547,10 @@ fn draw_modal_body(app: &mut FilmcraftApp, ctx: &egui::Context, ui: &mut egui::U
             }
         }
         UpdateStatus::Failed(err) => {
-            ui.label(egui::RichText::new(crate::i18n::fmt(crate::i18n::t("Update failed: {err}"), &[("err", err.as_str())])).color(Color32::from_rgb(0xe8, 0x64, 0x64)));
+            ui.label(
+                egui::RichText::new(crate::i18n::fmt(crate::i18n::t("Update failed: {err}"), &[("err", err.as_str())]))
+                    .color(Color32::from_rgb(0xe8, 0x64, 0x64)),
+            );
             ui.add_space(12.0);
             ui.horizontal(|ui| {
                 if ui.button(crate::i18n::t("Check Again")).clicked() {
