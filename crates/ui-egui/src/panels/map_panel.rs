@@ -19,6 +19,8 @@
 use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
+use filmcraft_project::map::{self, CITIES, FIT_ZOOM, Keyframe, LAKE_NASSER, MAINLAND, MAX_ZOOM, MIN_ZOOM, NILE, NILE_BRANCHES, Projection, SINAI, MapTheme};
+
 use crate::FilmcraftApp;
 use crate::theme::Tokens;
 
@@ -28,171 +30,8 @@ const PAD: f32 = 12.0;
 const GAP: f32 = 8.0;
 /// The canvas never gets shorter than this, so the map stays readable in a short panel.
 const CANVAS_MIN_H: f32 = 230.0;
-/// The zoom at which the whole country fits the canvas width: the design's 6.4.
-const FIT_ZOOM: f32 = 6.4;
-/// Degrees of longitude the canvas shows at [`FIT_ZOOM`].
-const FIT_SPAN_DEG: f64 = 14.0;
-const MIN_ZOOM: f32 = 4.0;
-const MAX_ZOOM: f32 = 12.0;
 /// A city label and the marker chip are drawn at this size.
 const LABEL_SIZE: f32 = 10.0;
-
-/// Egypt west of Suez: (longitude, latitude), clockwise from Sallum on the Mediterranean.
-const MAINLAND: &[(f64, f64)] = &[
-    (25.15, 31.60),
-    (26.50, 31.35),
-    (28.00, 30.95),
-    (29.50, 31.05),
-    (30.50, 31.40),
-    (31.50, 31.55),
-    (32.05, 31.25),
-    (32.35, 31.27),
-    (32.30, 30.60),
-    (32.55, 29.95),
-    (32.90, 29.00),
-    (33.50, 28.20),
-    (34.00, 27.50),
-    (34.50, 26.50),
-    (35.00, 25.50),
-    (35.60, 24.50),
-    (36.00, 23.90),
-    (36.90, 22.00),
-    (25.00, 22.00),
-    (25.00, 25.00),
-    (25.15, 29.00),
-];
-
-/// Sinai, across the canal and the two gulfs.
-const SINAI: &[(f64, f64)] = &[
-    (32.55, 29.95),
-    (33.20, 28.50),
-    (33.80, 27.90),
-    (34.00, 27.70),
-    (34.45, 28.10),
-    (34.60, 28.90),
-    (34.95, 29.50),
-    (34.90, 30.00),
-    (34.50, 30.50),
-    (34.25, 31.10),
-    (33.50, 31.10),
-    (32.90, 31.20),
-    (32.55, 31.20),
-];
-
-/// The Nile, Aswan to the delta apex at Cairo.
-const NILE: &[(f64, f64)] = &[
-    (32.90, 24.10),
-    (32.85, 25.00),
-    (32.70, 26.00),
-    (32.60, 26.90),
-    (32.40, 27.50),
-    (31.90, 28.30),
-    (31.50, 29.00),
-    (31.25, 29.60),
-    (31.00, 30.20),
-    (31.20, 30.60),
-    (31.05, 30.95),
-    (31.23, 31.05),
-];
-
-/// Lake Nasser behind the High Dam.
-const LAKE_NASSER: &[(f64, f64)] = &[(32.90, 22.60), (32.95, 23.20), (32.88, 23.80), (32.90, 24.10)];
-
-/// The delta: the Rosetta branch west, the Damietta branch east.
-const NILE_BRANCHES: [&[(f64, f64)]; 2] = [
-    &[(31.23, 31.05), (30.90, 31.30), (30.40, 31.45)],
-    &[(31.23, 31.05), (31.50, 31.30), (31.80, 31.50)],
-];
-
-/// A city the search knows and the map labels. `name` is the English source the catalogs
-/// translate, so an Arabic interface labels القاهرة.
-struct City {
-    name: &'static str,
-    lon: f64,
-    lat: f64,
-}
-
-const CITIES: &[City] = &[
-    City { name: "Cairo", lon: 31.2480, lat: 30.0519 },
-    City { name: "Alexandria", lon: 29.9480, lat: 31.2020 },
-    City { name: "Port Said", lon: 32.3019, lat: 31.2653 },
-    City { name: "Ismailia", lon: 32.2715, lat: 30.5965 },
-    City { name: "Suez", lon: 32.5498, lat: 29.9668 },
-    City { name: "Luxor", lon: 32.6396, lat: 25.6872 },
-    City { name: "Aswan", lon: 32.8998, lat: 24.0889 },
-];
-
-/// How the map turns latitude into a vertical position.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Projection {
-    #[default]
-    Mercator,
-    Equidistant,
-}
-
-impl Projection {
-    const ALL: [Projection; 2] = [Projection::Mercator, Projection::Equidistant];
-
-    fn id(self) -> &'static str {
-        match self {
-            Projection::Mercator => "mercator",
-            Projection::Equidistant => "equidistant",
-        }
-    }
-
-    fn title(self) -> &'static str {
-        match self {
-            Projection::Mercator => "Mercator",
-            Projection::Equidistant => "Equidistant",
-        }
-    }
-}
-
-/// The map's colouring. All three are drawn from the same geometry.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum MapTheme {
-    #[default]
-    Dark,
-    Light,
-    Schematic,
-}
-
-impl MapTheme {
-    const ALL: [MapTheme; 3] = [MapTheme::Dark, MapTheme::Light, MapTheme::Schematic];
-
-    fn id(self) -> &'static str {
-        match self {
-            MapTheme::Dark => "dark",
-            MapTheme::Light => "light",
-            MapTheme::Schematic => "schematic",
-        }
-    }
-
-    fn title(self) -> &'static str {
-        match self {
-            MapTheme::Dark => "Dark",
-            MapTheme::Light => "Light",
-            MapTheme::Schematic => "Schematic",
-        }
-    }
-}
-
-/// One animation keyframe: where the map is looking at that moment of the sequence.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Keyframe {
-    /// Seconds into the layer.
-    pub at: f32,
-    pub center: [f64; 2],
-    pub zoom: f32,
-}
-
-impl Keyframe {
-    fn timecode(&self) -> String {
-        let s = self.at.round().max(0.0) as u32;
-        format!("{:02}:{:02}", s / 60, s % 60)
-    }
-}
-
 /// The map panel's state: the view, the marker, the route, the style and the keyframes.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MapState {
@@ -267,64 +106,33 @@ impl Default for MapState {
     }
 }
 
-/// Mercator northing in degrees, so latitude and longitude share one scale.
-fn mercator(lat: f64) -> f64 {
-    let r = lat.clamp(-85.0, 85.0).to_radians();
-    (std::f64::consts::FRAC_PI_4 + r / 2.0).tan().ln().to_degrees()
-}
-
-fn inverse_mercator(y: f64) -> f64 {
-    let r = y.to_radians();
-    (2.0 * r.exp().atan() - std::f64::consts::FRAC_PI_2).to_degrees()
-}
-
-/// Where the map is looking: the canvas rect, the centre and the zoom, turned into pixels.
+/// Where the map is looking: the canvas rect on top of the shared map view.
 struct View {
     rect: Rect,
-    center: [f64; 2],
-    zoom: f32,
-    projection: Projection,
+    map: map::View,
 }
 
 impl View {
     fn new(rect: Rect, st: &MapState) -> Self {
-        Self { rect, center: st.center, zoom: st.zoom, projection: st.projection }
+        Self { rect, map: map::View::new(rect.width(), rect.height(), st.center, st.zoom, st.projection) }
     }
 
-    /// Pixels per degree of longitude: the country fits the canvas at [`FIT_ZOOM`] and every
-    /// zoom step doubles the scale.
     fn ppd(&self) -> f64 {
-        (self.rect.width().max(1.0) as f64 / FIT_SPAN_DEG) * 2f64.powf((self.zoom - FIT_ZOOM) as f64)
-    }
-
-    fn y_of(&self, lat: f64) -> f64 {
-        match self.projection {
-            Projection::Mercator => mercator(lat),
-            Projection::Equidistant => lat,
-        }
+        self.map.ppd()
     }
 
     fn to_screen(&self, lon: f64, lat: f64) -> egui::Pos2 {
-        let ppd = self.ppd();
-        let x = self.rect.center().x as f64 + (lon - self.center[0]) * ppd;
-        let y = self.rect.center().y as f64 - (self.y_of(lat) - self.y_of(self.center[1])) * ppd;
-        pos2(x as f32, y as f32)
+        let [x, y] = self.map.to_px(lon, lat);
+        self.rect.min + vec2(x, y)
     }
 
     fn to_lonlat(&self, p: egui::Pos2) -> [f64; 2] {
-        let ppd = self.ppd();
-        let lon = self.center[0] + (p.x as f64 - self.rect.center().x as f64) / ppd;
-        let y = self.y_of(self.center[1]) - (p.y as f64 - self.rect.center().y as f64) / ppd;
-        let lat = match self.projection {
-            Projection::Mercator => inverse_mercator(y),
-            Projection::Equidistant => y,
-        };
-        [lon, lat]
+        self.map.to_lonlat(p.x - self.rect.min.x, p.y - self.rect.min.y)
     }
 
     /// Kilometres one pixel covers, for the scale bar.
     fn km_per_px(&self) -> f64 {
-        111.32 * self.center[1].to_radians().cos() / self.ppd()
+        self.map.km_per_px()
     }
 }
 
@@ -1007,7 +815,44 @@ fn animation(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     });
 }
 
-/// Reset, and the button that will put the map on the timeline.
+/// What the panel hands the map layer: the view, the marker, the route, the styles, the
+/// keyframes, the labels in the interface's language and the theme's colours.
+fn layer_params(app: &FilmcraftApp, t: &Tokens) -> serde_json::Value {
+    use serde_json::json;
+    let st = &app.ui.map;
+    let pal = palette(st.theme, t);
+    let rgba = |c: Color32| [c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0, c.a() as f32 / 255.0];
+    let labels: Vec<serde_json::Value> = if st.show_labels {
+        CITIES.iter().map(|c| json!({"text": crate::i18n::t(c.name), "at": [c.lon, c.lat]})).collect()
+    } else {
+        Vec::new()
+    };
+    let keyframes: Vec<serde_json::Value> = st.keyframes.iter().map(|k| json!({"at": k.at, "center": k.center, "zoom": k.zoom})).collect();
+    json!({
+        "center": st.center,
+        "zoom": st.zoom,
+        "projection": st.projection.id(),
+        "marker": st.marker,
+        "markerName": st.marker_name,
+        "route": st.route,
+        "routeWidth": st.route_width,
+        "routeDashed": st.route_dashed,
+        "routeArrow": st.route_arrow,
+        "routeColor": rgba(ROUTE_COLORS[st.route_color.min(ROUTE_COLORS.len() - 1)].1),
+        "keyframes": keyframes,
+        "labels": labels,
+        "colors": {
+            "sea": rgba(pal.sea),
+            "land": rgba(pal.land),
+            "coast": rgba(pal.coast),
+            "nile": rgba(pal.nile),
+            "label": rgba(pal.label),
+            "chip": rgba(pal.chip),
+        },
+    })
+}
+
+/// Reset, and the button that puts the map on the timeline.
 fn footer(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     ui.horizontal(|ui| {
         let reset = ui.add(egui::Button::new(RichText::new(tl!("Reset")).size(11.0)).min_size(vec2(78.0, 34.0)));
@@ -1018,17 +863,25 @@ fn footer(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             app.ui.map.status = status;
         }
         let w = ui.available_width();
+        let can = app.session.active_sequence().is_some();
         let create = ui.add_enabled(
-            false,
+            can,
             egui::Button::new(RichText::new(tl!("Create map layer")).size(13.0).strong().color(Color32::WHITE))
                 .fill(t.accent)
                 .corner_radius(CornerRadius::same(6))
                 .min_size(vec2(w, 34.0)),
         );
         app.auto.add("map.createLayer", create.rect, "Create map layer");
+        if create.clicked() {
+            let params = layer_params(app, t);
+            match crate::menus::invoke(app, ui.ctx(), "map.createLayer", params) {
+                Ok(_) => app.ui.map.status = tl!("Map layer added to the timeline").to_string(),
+                Err(e) => app.ui.map.status = format!("{}: {e}", tl!("The map layer was not added")),
+            }
+        }
     });
     ui.label(
-        RichText::new(tl!("The layer needs the map renderer, which is not built yet."))
+        RichText::new(tl!("The layer is placed at the playhead and animates through the four keyframes."))
             .size(10.0)
             .color(t.text_faint),
     );
