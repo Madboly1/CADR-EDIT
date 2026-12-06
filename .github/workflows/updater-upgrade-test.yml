@@ -160,7 +160,7 @@ jobs:
             $log = Join-Path $env:RUNNER_TEMP "$name.log"
             if (Test-Path $log) { Remove-Item $log -Force }
             $svc = Get-Service msiserver -ErrorAction SilentlyContinue
-            Write-Host "$name - msiserver $($svc.Status)/$($svc.StartType); package present: $(Test-Path $msi)"
+            Write-Host "$name - msiserver $($svc.Status)/$($svc.StartType); package present: $(Test-Path $msi), literal: $(Test-Path -LiteralPath $msi); path: $msi"
             # One argument string, not an array: Start-Process re-quotes array elements that look
             # like paths, and a doubled quote is enough to lose the log file.
             # Per machine, explicitly. With ALLUSERS=2 the installer ran as the service account and
@@ -169,8 +169,11 @@ jobs:
             # so ALLUSERS=1 installs where the package says and writes the keys the steps read.
             $argline = '/i "' + $msi + '" /qn /norestart /l*v "' + $log + '" ALLUSERS=1'
             $started = Get-Date
+            Write-Host "$name - command: msiexec.exe $argline"
             $p = Start-Process msiexec.exe -ArgumentList $argline -PassThru
-            Write-Host "$name - msiexec client pid $($p.Id)"
+            Start-Sleep -Seconds 2
+            Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)" -ErrorAction SilentlyContinue |
+              ForEach-Object { Write-Host "$name - the client was really started as: $($_.CommandLine)" }
             $until = $started.AddMinutes($minutes)
             # The client process can outlive the install it started: it stays behind with no exit
             # code and writes no log, while the installer has already put the product on the machine
@@ -192,9 +195,17 @@ jobs:
               foreach ($k in @('HKLM:\Software\Microsoft\Windows\CurrentVersion\App Paths\filmcraft.exe', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\filmcraft.exe')) {
                 if (Test-Path $k) { $exe = (Get-ItemProperty $k).'(default)'; if ($exe) { break } }
               }
+              # Where the package can put the app, whichever scope the install resolves to.
+              $cands = @(
+                (Join-Path $env:ProgramFiles 'CADR\CADR Studio\filmcraft.exe'),
+                (Join-Path ${env:ProgramFiles(x86)} 'CADR\CADR Studio\filmcraft.exe'),
+                (Join-Path $env:LOCALAPPDATA 'Programs\CADR\CADR Studio\filmcraft.exe')
+              )
+              $onDisk = $cands | Where-Object { Test-Path $_ } | Select-Object -First 1
+              if (-not $exe -and $onDisk) { $exe = $onDisk; if (-not $dir) { $dir = Split-Path $onDisk -Parent } }
               $ok = [bool]$exe
               $where = if ($exe) { "filmcraft.exe at '$exe'" } else { 'not registered yet' }
-              Write-Host "$name - waiting: $alive msiexec process(es), our client $($p.Id), log bytes $size, install dir '$dir', product: $where"
+              Write-Host "$name - waiting: $alive msiexec process(es), our client $($p.Id), log bytes $size, install dir '$dir', on disk '$onDisk', product: $where"
               if ($ok) { break }
             }
             if ($ok) {
@@ -203,6 +214,12 @@ jobs:
               return 0
             }
             if (-not $p.HasExited) {
+              Get-CimInstance Win32_Process -Filter "Name='msiexec.exe'" -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host "$name - msiexec still running as: $($_.CommandLine)" }
+              foreach ($c in @((Join-Path $env:ProgramFiles 'CADR\CADR Studio'), (Join-Path ${env:ProgramFiles(x86)} 'CADR\CADR Studio'), (Join-Path $env:LOCALAPPDATA 'Programs\CADR\CADR Studio'))) {
+                Write-Host "$name - $c exists: $(Test-Path $c)"
+                if (Test-Path $c) { Get-ChildItem $c -ErrorAction SilentlyContinue | Select-Object -First 12 | ForEach-Object { Write-Host "$name -   $($_.Name) $($_.Length)" } }
+              }
               try { $p.Kill() } catch {}
               if (Test-Path $log) { Get-Content $log -Tail 60 }
               Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller' } -MaxEvents 8 -ErrorAction SilentlyContinue |
