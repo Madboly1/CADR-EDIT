@@ -47,15 +47,8 @@ impl Shot {
     /// next to the chosen tab and the plain ones. Returns the panel it hovered, if the layout has
     /// another panel on screen at all.
     fn hover_another_tab(&mut self, active: &str) -> Option<String> {
-        let candidates: Vec<(String, [f32; 4])> = self
-            .harness
-            .state()
-            .auto
-            .query("panel.tab.")
-            .into_iter()
-            .filter(|e| e.id != active)
-            .map(|e| (e.id.clone(), e.rect))
-            .collect();
+        let candidates: Vec<(String, [f32; 4])> =
+            self.harness.state().auto.query("panel.tab.").into_iter().filter(|e| e.id != active).map(|e| (e.id.clone(), e.rect)).collect();
         let (id, r) = candidates.first().cloned()?;
         self.harness.hover_at(egui::pos2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0));
         self.frames(3);
