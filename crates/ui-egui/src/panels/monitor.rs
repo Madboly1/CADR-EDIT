@@ -457,7 +457,9 @@ fn controls_row(
     // ---- controls row: timecode | zoom | res | wrench | duration
     let row1 = Rect::from_min_size(pos2(rect.min.x + 14.0, rect.max.y - controls_h + 2.0), vec2(rect.width() - 28.0, 26.0));
     let tc = format_time(time, rate, drop_frame, time_display, 48000);
-    let tc_rect = Rect::from_min_size(row1.min, vec2(110.0, row1.height()));
+    // The timecode takes the row's reading edge: its left in English, its right in Arabic.
+    let tc_x = crate::rtl::pick(row1.min.x, row1.max.x - 110.0);
+    let tc_rect = Rect::from_min_size(pos2(tc_x, row1.min.y), vec2(110.0, row1.height()));
     let min = if which == Which::Program { Tick::ZERO } else { origin };
     match crate::widgets::timecode_field(ui, egui::Id::unique((prefix, "timecode")), tc_rect, &tc, time, min, rate, drop_frame, time_display, t.timecode) {
         Some(Ok(to)) => {
@@ -470,15 +472,21 @@ fn controls_row(
         None => {}
     }
     app.auto.add(&format!("{prefix}.timecode"), tc_rect, &tc);
-    ui.painter().text(pos2(row1.max.x, row1.center().y), Align2::RIGHT_CENTER, dur_tc, Tokens::timecode(), t.text_dim);
+    ui.painter().text(
+        pos2(crate::rtl::pick(row1.max.x, row1.min.x), row1.center().y),
+        crate::rtl::anchor(Align2::RIGHT_CENTER),
+        dur_tc,
+        Tokens::timecode(),
+        t.text_dim,
+    );
     // At compact widths, timecodes and view settings need separate rows.
     let settings_y = row1.min.y + if stacked_controls { 26.0 } else { 0.0 };
     let zoom_x = if stacked_controls && which == Which::Source && !separate_source_drag {
-        row1.min.x
+        crate::rtl::pick(row1.min.x, row1.max.x - 70.0)
     } else if stacked_controls {
         row1.center().x - 83.0
     } else {
-        row1.min.x + 116.0
+        crate::rtl::pick(row1.min.x + 116.0, row1.max.x - 186.0)
     };
     let zr = Rect::from_min_size(pos2(zoom_x, settings_y), vec2(70.0, 24.0));
     let zoom_label = match mv.zoom {
@@ -490,15 +498,16 @@ fn controls_row(
     monitor_view::zoom_menu(app, &zresp, which);
     let res = mv.res;
     let resolution_x = if stacked_controls && which == Which::Source && !separate_source_drag {
-        row1.max.x - 90.0
+        crate::rtl::pick(row1.max.x - 90.0, row1.min.x + 28.0)
     } else if stacked_controls {
-        zr.max.x + 6.0
+        crate::rtl::pick(zr.max.x + 6.0, zr.min.x - 68.0)
     } else {
-        row1.max.x - 196.0
+        crate::rtl::pick(row1.max.x - 196.0, row1.min.x + 134.0)
     };
     let rr = Rect::from_min_size(pos2(resolution_x, settings_y), vec2(62.0, 24.0));
-    if which == Which::Source && rr.min.x > zr.max.x + 12.0 {
-        crate::panels::source_drag::controls(app, ui, Rect::from_min_max(pos2(zr.max.x + 6.0, settings_y), pos2(rr.min.x - 6.0, settings_y + 24.0)));
+    if which == Which::Source && crate::rtl::pick(rr.min.x > zr.max.x + 12.0, zr.min.x > rr.max.x + 12.0) {
+        let (lo, hi) = crate::rtl::pick((zr.max.x + 6.0, rr.min.x - 6.0), (rr.max.x + 6.0, zr.min.x - 6.0));
+        crate::panels::source_drag::controls(app, ui, Rect::from_min_max(pos2(lo, settings_y), pos2(hi, settings_y + 24.0)));
     }
     if separate_source_drag {
         crate::panels::source_drag::controls(app, ui, Rect::from_min_size(pos2(row1.center().x - 52.0, settings_y + 26.0), vec2(104.0, 24.0)));
@@ -512,7 +521,7 @@ fn controls_row(
             }
         }
     });
-    let wr = Rect::from_min_size(pos2(rr.max.x + 6.0, settings_y + 1.0), vec2(22.0, 22.0));
+    let wr = Rect::from_min_size(pos2(crate::rtl::pick(rr.max.x + 6.0, rr.min.x - 28.0), settings_y + 1.0), vec2(22.0, 22.0));
     let wresp = ui.interact(wr, egui::Id::unique((prefix, "wrench")), Sense::click());
     icons::paint(ui.painter(), wr.shrink(4.0), Icon::Wrench, if wresp.hovered() { t.tab_text_active } else { t.icon });
     app.auto.add(&format!("{prefix}.settings"), wr, "Settings");
@@ -1124,7 +1133,7 @@ fn transport(app: &mut FilmcraftApp, ui: &mut egui::Ui, row: Rect, which: Which)
     if row.width() >= 30.0 {
         // Keep the existing button-editor affordance only when it has its own space.
         // Customize this monitor's transport separately from the other monitor.
-        let r = Rect::from_min_size(pos2(row.max.x - 30.0, row.min.y + 5.0), vec2(22.0, 22.0));
+        let r = Rect::from_min_size(pos2(crate::rtl::pick(row.max.x - 30.0, row.min.x + 8.0), row.min.y + 5.0), vec2(22.0, 22.0));
         let resp = ui.interact(r, egui::Id::unique((prefix, "btn-editor")), Sense::click()).on_hover_text(tl!("Button Editor"));
         app.auto.add(&format!("{prefix}.transport.editor"), r, "Button Editor");
         icons::paint(ui.painter(), r.shrink(5.0), Icon::Plus, if resp.hovered() { t.tab_text_active } else { t.text_dim });
@@ -1178,14 +1187,16 @@ fn transport(app: &mut FilmcraftApp, ui: &mut egui::Ui, row: Rect, which: Which)
     };
     let pitch = TRANSPORT_BUTTON + gap;
     let total = fit.shown.len() as f32 * pitch - gap + if fit.overflow.is_empty() { 0.0 } else { pitch };
-    let mut x = row.center().x - 15.0 - total.max(TRANSPORT_BUTTON) / 2.0;
+    // Right to left in an Arabic panel: the first button keeps the block's outer edge.
+    let rtl = crate::rtl::panel_is_rtl();
+    let mut x = if rtl { row.center().x - 15.0 + total.max(TRANSPORT_BUTTON) / 2.0 - TRANSPORT_BUTTON } else { row.center().x - 15.0 - total.max(TRANSPORT_BUTTON) / 2.0 };
     for (index, _) in &fit.shown {
         let Some((icon, command, label)) = buttons.get(*index) else { continue };
         let rect = Rect::from_min_size(pos2(x, row.min.y + 2.0), vec2(TRANSPORT_BUTTON, TRANSPORT_BUTTON));
         if transport_button(app, ui, rect, prefix, *icon, command, label) {
             invoke_transport(app, ui.ctx(), which, command);
         }
-        x += pitch;
+        x += if rtl { -pitch } else { pitch };
     }
     if !fit.overflow.is_empty() {
         let rect = Rect::from_min_size(pos2(x, row.min.y + 2.0), vec2(TRANSPORT_BUTTON, TRANSPORT_BUTTON));
