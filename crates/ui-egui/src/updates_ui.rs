@@ -151,6 +151,69 @@ pub(crate) fn check(app: &mut FilmcraftApp) -> Result<Value, String> {
     Ok(Value::Null)
 }
 
+/// The updater's state as JSON, for the control protocol. Reading it installs nothing.
+pub(crate) fn state_json(app: &FilmcraftApp) -> Value {
+    let (phase, version) = match &app.updates_rt.status {
+        UpdateStatus::Idle => ("idle", Value::Null),
+        UpdateStatus::Checking => ("checking", Value::Null),
+        UpdateStatus::UpToDate { latest } => ("up-to-date", Value::from(latest.clone())),
+        UpdateStatus::Available(r) => ("available", Value::from(r.version.clone())),
+        UpdateStatus::Downloading { release } => ("downloading", Value::from(release.version.clone())),
+        UpdateStatus::ReadyToInstall { release, .. } => ("ready", Value::from(release.version.clone())),
+        UpdateStatus::Failed(why) => ("failed", Value::from(why.clone())),
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let (downloaded, total) = {
+        let p = app.updates_rt.progress.lock().unwrap_or_else(PoisonError::into_inner);
+        (p.downloaded, p.total)
+    };
+    #[cfg(target_arch = "wasm32")]
+    let (downloaded, total) = (0u64, 0u64);
+    serde_json::json!({
+        "phase": phase,
+        "version": version,
+        "downloaded": downloaded,
+        "total": total,
+        "cancelRequested": app.updates_rt.cancel_download.load(Ordering::Relaxed),
+        "installsOnlyOnClick": true,
+    })
+}
+
+/// Start downloading the release already on offer. This never installs anything: applying the
+/// update stays the user's click in the modal.
+pub(crate) fn start_download(app: &mut FilmcraftApp) -> Result<Value, String> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = app;
+        Err("the web build does not download updates".to_string())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if matches!(app.updates_rt.status, UpdateStatus::Downloading { .. }) {
+            return Err("a download is already running".to_string());
+        }
+        let release = match &app.updates_rt.status {
+            UpdateStatus::Available(r) => Some(r.clone()),
+            UpdateStatus::ReadyToInstall { release, .. } => Some(release.clone()),
+            _ => None,
+        };
+        let Some(release) = release else {
+            return Err("no update is on offer to download".to_string());
+        };
+        let Some(ctx) = app.updates_rt.repaint.clone() else {
+            return Err("the updater is not running yet".to_string());
+        };
+        spawn_download(&mut app.updates_rt, release, &ctx);
+        Ok(state_json(app))
+    }
+}
+
+/// Cancel a running download. Nothing staged is applied, so the app he already has keeps working.
+pub(crate) fn cancel_download(app: &mut FilmcraftApp) -> Result<Value, String> {
+    app.updates_rt.cancel_download.store(true, Ordering::Relaxed);
+    Ok(state_json(app))
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn spawn_check(rt: &mut Runtime, ctx: &egui::Context) {
     rt.status = UpdateStatus::Checking;
