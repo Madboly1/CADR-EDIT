@@ -355,3 +355,5 @@ jobs:
             ${{ runner.temp }}/*.log
           if-no-files-found: warn
           retention-days: 7
+
+# Re-run against the head that removed the silent install and put the dialog in Arabic (2026-12-06).
