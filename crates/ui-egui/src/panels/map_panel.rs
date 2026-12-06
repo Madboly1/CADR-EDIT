@@ -489,7 +489,9 @@ fn canvas(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     let w = ui.available_width();
     // A share of what the panel has, not a fixed height: the cards under the map have to stay
     // reachable in a short column, and the map still has to be big enough to read.
-    let h = (w * 0.66).min(ui.available_height() * 0.52).max(CANVAS_MIN_H * 0.75);
+    // The country is about 11.9° wide by 11.2° tall in northings, so a canvas at this ratio
+    // shows all of it at the fit zoom without leaving a band of empty sea.
+    let h = (w * 0.78).min(ui.available_height() * 0.55).max(CANVAS_MIN_H * 0.75);
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click_and_drag());
     {
         let st = &mut app.ui.map;
