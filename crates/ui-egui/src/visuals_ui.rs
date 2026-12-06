@@ -297,28 +297,28 @@ pub(crate) fn show_in_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
 
                     // The exact text that would leave, editable, with the service named.
                     if let Some((pi, pk)) = pending.clone().filter(|(pi, _)| *pi == i) {
-                            ui.add_space(4.0);
-                            ui.label(
-                                RichText::new(tlf!("This text goes to {p}. Edit it if you want, then send.", p = provider_name(&pk)))
-                                    .small()
-                                    .color(Color32::from_rgb(0xe0, 0xa0, 0x30)),
-                            );
-                            let r = ui.add(egui::TextEdit::multiline(&mut draft).desired_rows(2).desired_width(f32::INFINITY));
-                            app.auto.add_response("visuals.sendText", &r, "Text that will be sent");
-                            ui.horizontal(|ui| {
-                                let can_send = !draft.trim().is_empty();
-                                let send = ui.add_enabled(can_send, egui::Button::new(tlf!("Send to {p}", p = provider_name(&pk))));
-                                if i == 0 {
-                                    app.auto.add_response("visuals.send", &send, "Send");
-                                }
-                                if send.clicked() && can_send {
-                                    generate = Some((pi, pk.clone()));
-                                }
-                                let cancel = ui.button(tl!("Cancel"));
-                                if cancel.clicked() {
-                                    pending = None;
-                                }
-                            });
+                        ui.add_space(4.0);
+                        ui.label(
+                            RichText::new(tlf!("This text goes to {p}. Edit it if you want, then send.", p = provider_name(&pk)))
+                                .small()
+                                .color(Color32::from_rgb(0xe0, 0xa0, 0x30)),
+                        );
+                        let r = ui.add(egui::TextEdit::multiline(&mut draft).desired_rows(2).desired_width(f32::INFINITY));
+                        app.auto.add_response("visuals.sendText", &r, "Text that will be sent");
+                        ui.horizontal(|ui| {
+                            let can_send = !draft.trim().is_empty();
+                            let send = ui.add_enabled(can_send, egui::Button::new(tlf!("Send to {p}", p = provider_name(&pk))));
+                            if i == 0 {
+                                app.auto.add_response("visuals.send", &send, "Send");
+                            }
+                            if send.clicked() && can_send {
+                                generate = Some((pi, pk.clone()));
+                            }
+                            let cancel = ui.button(tl!("Cancel"));
+                            if cancel.clicked() {
+                                pending = None;
+                            }
+                        });
                     }
 
                     // Icon results: an SVG preview per candidate, the one type that previews here.
