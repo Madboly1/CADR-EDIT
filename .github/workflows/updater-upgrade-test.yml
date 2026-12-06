@@ -356,4 +356,4 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-# Re-run against the head that removed the silent install and put the dialog in Arabic (2026-12-06).
+# Second re-run: the dialog now saves before it installs (2026-12-06).
