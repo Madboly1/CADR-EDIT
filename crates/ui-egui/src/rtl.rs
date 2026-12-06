@@ -300,21 +300,20 @@ pub(crate) fn anchor(a: egui::Align2) -> egui::Align2 {
 #[derive(Clone, Copy)]
 pub(crate) struct Column {
     edge: f32,
-    w: f32,
     rtl: bool,
 }
 
 impl Column {
-    /// The column of width `w` at `rect`'s header edge.
-    pub(crate) fn new(rect: Rect, w: f32) -> Self {
+    /// The column at `rect`'s header edge.
+    pub(crate) fn new(rect: Rect) -> Self {
         let rtl = panel_is_rtl();
-        Self { edge: if rtl { rect.max.x } else { rect.min.x }, w, rtl }
+        Self { edge: if rtl { rect.max.x } else { rect.min.x }, rtl }
     }
 
     /// The column whose band is `band`, already on its side of the panel.
     pub(crate) fn at(band: Rect) -> Self {
         let rtl = panel_is_rtl();
-        Self { edge: if rtl { band.max.x } else { band.min.x }, w: band.width(), rtl }
+        Self { edge: if rtl { band.max.x } else { band.min.x }, rtl }
     }
 
     /// The screen x of the local offset `a`.
