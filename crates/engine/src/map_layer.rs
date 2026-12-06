@@ -13,9 +13,7 @@
 
 use filmcraft_geom::Vec2;
 use filmcraft_project::graphic::{new_shape_layer, new_text_layer};
-use filmcraft_project::map::{
-    self, CITIES, FIT_ZOOM, Keyframe, LAKE_NASSER, MAINLAND, NILE, NILE_BRANCHES, Projection, SINAI,
-};
+use filmcraft_project::map::{self, CITIES, FIT_ZOOM, Keyframe, LAKE_NASSER, MAINLAND, NILE, NILE_BRANCHES, Projection, SINAI};
 use filmcraft_project::{EffectInstance, ParamValue};
 use filmcraft_time::{FrameRate, Tick};
 use serde_json::{Value, json};
@@ -126,14 +124,17 @@ impl Spec {
                     .collect()
             })
             .unwrap_or_else(|| CITIES.iter().map(|c| (c.name.to_string(), [c.lon, c.lat])).collect());
-        let colors = p.get("colors").map(|c| Colors {
-            sea: c.get("sea").and_then(rgba).unwrap_or(Colors::default().sea),
-            land: c.get("land").and_then(rgba).unwrap_or(Colors::default().land),
-            coast: c.get("coast").and_then(rgba).unwrap_or(Colors::default().coast),
-            nile: c.get("nile").and_then(rgba).unwrap_or(Colors::default().nile),
-            label: c.get("label").and_then(rgba).unwrap_or(Colors::default().label),
-            chip: c.get("chip").and_then(rgba).unwrap_or(Colors::default().chip),
-        }).unwrap_or_default();
+        let colors = p
+            .get("colors")
+            .map(|c| Colors {
+                sea: c.get("sea").and_then(rgba).unwrap_or(Colors::default().sea),
+                land: c.get("land").and_then(rgba).unwrap_or(Colors::default().land),
+                coast: c.get("coast").and_then(rgba).unwrap_or(Colors::default().coast),
+                nile: c.get("nile").and_then(rgba).unwrap_or(Colors::default().nile),
+                label: c.get("label").and_then(rgba).unwrap_or(Colors::default().label),
+                chip: c.get("chip").and_then(rgba).unwrap_or(Colors::default().chip),
+            })
+            .unwrap_or_default();
         if !(map::MIN_ZOOM..=map::MAX_ZOOM).contains(&zoom) {
             return Err(format!("zoom {zoom} is outside {}..{}", map::MIN_ZOOM, map::MAX_ZOOM));
         }
@@ -296,10 +297,7 @@ fn animate(e: &mut EffectInstance, p0: [f32; 2], base_size: Option<f64>, spec: &
             .iter()
             .map(|k| {
                 let s = 2f32.powf(k.zoom - base.zoom);
-                let shift = [
-                    ((base.center[0] - k.center[0]) * ppd0) as f32,
-                    (-(v0.y_of(base.center[1]) - v0.y_of(k.center[1])) * ppd0) as f32,
-                ];
+                let shift = [((base.center[0] - k.center[0]) * ppd0) as f32, (-(v0.y_of(base.center[1]) - v0.y_of(k.center[1])) * ppd0) as f32];
                 (rate.snap(Tick::from_seconds_f64(k.at as f64)), Move { s, shift })
             })
             .collect()
@@ -393,7 +391,9 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
     let m = px(spec.marker[0], spec.marker[1]);
     out.push(ellipse("Marker", m, 18.0 * k, spec.colors.chip));
     out.push(ellipse("Marker dot", m, 9.0 * k, spec.route_color));
-    if let Some(e) = polygon("Marker point", vec![[m[0] - 6.0 * k, m[1] + 5.0 * k], [m[0] + 6.0 * k, m[1] + 5.0 * k], [m[0], m[1] + 17.0 * k]], spec.colors.chip, None) {
+    if let Some(e) =
+        polygon("Marker point", vec![[m[0] - 6.0 * k, m[1] + 5.0 * k], [m[0] + 6.0 * k, m[1] + 5.0 * k], [m[0], m[1] + 17.0 * k]], spec.colors.chip, None)
+    {
         out.push(e);
     }
 
@@ -409,10 +409,14 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
 
     // one animation for every layer, so the whole map pans and zooms together
     for e in &mut out {
-        let p0 = e.params.get("position").and_then(|p| match p.value {
-            ParamValue::Vec2(v) => Some([v.x as f32, v.y as f32]),
-            _ => None,
-        }).unwrap_or([0.0, 0.0]);
+        let p0 = e
+            .params
+            .get("position")
+            .and_then(|p| match p.value {
+                ParamValue::Vec2(v) => Some([v.x as f32, v.y as f32]),
+                _ => None,
+            })
+            .unwrap_or([0.0, 0.0]);
         let is_text = e.effect == filmcraft_project::graphic::TEXT_LAYER;
         let base_size = is_text.then(|| match e.params.get("size").map(|p| p.value.clone()) {
             Some(ParamValue::Float(f)) => f,
