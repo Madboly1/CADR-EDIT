@@ -187,3 +187,29 @@
 	Suez	السويس
 	Luxor	الأقصر
 	Aswan	أسوان
+
+# The in-app updater dialog.
+	CADR Studio Updates	تحديثات CADR Studio
+	Update check is not supported in the web browser.	التحقق من التحديثات مش مدعوم في المتصفح.
+	Checking…	بيتحقق…
+	Unavailable	غير متاح
+	Current Version:	النسخة الحالية:
+	Latest Version:	أحدث نسخة:
+	Latest Test Build:	أحدث نسخة تجريبية:
+	Include test builds (public GitHub pre-releases)	تضمين النسخ التجريبية (الإصدارات التجريبية العلنية على GitHub)
+	Include test builds	تضمين النسخ التجريبية
+	Off by default. When off, only normal releases are checked.	متوقف افتراضيًا. ولما يكون متوقف، بيتم التحقق من الإصدارات العادية بس.
+	Checking Madboly1/CADR-EDIT on GitHub Releases…	بيتم التحقق من Madboly1/CADR-EDIT على إصدارات GitHub…
+	CADR Studio is up to date.	CADR Studio محدّث لآخر نسخة.
+	Check Again	تحقق مرة أخرى
+	Test builds are unfinished and public. The installer is verified (SHA-256) before it runs.	النسخ التجريبية غير مكتملة وعلنية. بيتم التحقق من المثبّت (SHA-256) قبل تشغيله.
+	Download & Restart to Update	نزّل وأعد التشغيل للتحديث
+	View on GitHub	عرض على GitHub
+	Downloading {tag} ({done} / {total} MB)…	بيتم تنزيل {tag} ({done} / {total} ميجابايت)…
+	You have unsaved project changes. Save your work before restarting, or restart now to install the update.	عندك تغييرات في المشروع مش متحفظة. احفظ شغلك قبل إعادة التشغيل.
+	Update downloaded and verified. Ready to restart and install.	تم تنزيل التحديث والتحقق منه. جاهز لإعادة التشغيل والتثبيت.
+	Restart to Update	أعد التشغيل للتحديث
+	Update failed: {err}	فشل التحديث: {err}
+	The last update was not applied ({why})	التحديث الأخير ما اتطبقش ({why})
+	Release Notes	ملاحظات الإصدار
+	No release notes provided.	مفيش ملاحظات إصدار.
