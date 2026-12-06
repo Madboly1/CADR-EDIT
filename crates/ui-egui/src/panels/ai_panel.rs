@@ -97,7 +97,11 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
     // The Visuals (AI) flow is part of this panel, not a window of its own: the card switches the
     // panel to the flow and its back row brings the cards back.
     if app.ui.visuals.open {
-        crate::visuals_ui::show_in_panel(app, ui);
+        // Same inset as the cards get, so the flow's back row does not sit flush against the
+        // panel edge and clip its own glyphs.
+        let body = rect.shrink(PAD);
+        let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(body).id_salt("ai-panel-visuals"));
+        crate::visuals_ui::show_in_panel(app, &mut inner);
         return;
     }
     let t = app.tokens;
