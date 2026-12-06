@@ -229,17 +229,3 @@ fn dump_frame(img: &filmcraft_render::Image) {
         i = end;
     }
 }
-
-/// Scaffolding for looking at the exported picture: the frame the clip draws at its start (the
-/// first keyframe) and four seconds in (the keyframe the panel opens on), as hex lines.
-#[test]
-fn dump_the_opening_frame_and_the_panel_view() {
-    let mut s = session();
-    s.execute("playhead.set", json!({"frame": 96})).unwrap();
-    s.execute("map.createLayer", panel_state()).unwrap();
-    println!("MAPFRAME-T0");
-    dump_frame(&frame(&s, s.playhead()));
-    s.execute("playhead.set", json!({"frame": 192})).unwrap();
-    println!("MAPFRAME-T4");
-    dump_frame(&frame(&s, s.playhead()));
-}
