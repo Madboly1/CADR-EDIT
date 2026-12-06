@@ -377,8 +377,10 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
             let len = (dx * dx + dy * dy).sqrt().max(1e-6);
             let (ux, uy) = (dx / len, dy / len);
             let (head, half) = (14.0 * k, 7.0 * k);
-            let tip = [b[0] + ux * head, b[1] + uy * head];
-            let tri = vec![tip, [b[0] - uy * half, b[1] + ux * half], [b[0] + uy * half, b[1] - ux * half]];
+            // The tip sits on the route's last point, the way the panel draws it, so the head lands
+            // on the marker instead of poking out past it.
+            let base = [b[0] - ux * head, b[1] - uy * head];
+            let tri = vec![*b, [base[0] - uy * half, base[1] + ux * half], [base[0] + uy * half, base[1] - ux * half]];
             if let Some(e) = polygon("Route arrow", tri, spec.route_color, None) {
                 out.push(e);
             }
