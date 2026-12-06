@@ -659,6 +659,9 @@ pub struct UiState {
     /// Transient UI state for Gemini BYOK Captions and Silence Cutting in the Text panel.
     #[serde(skip)]
     pub text_ai: crate::panels::text_ai::TextAiState,
+    /// The Map panel: the view, the marker, the route and its keyframes.
+    #[serde(default)]
+    pub map: crate::panels::map_panel::MapState,
     /// The Image to editable shapes (AI) dialog.
     #[serde(skip)]
     pub image_svg: crate::image_to_svg_ui::ImageSvgState,
@@ -1106,6 +1109,7 @@ impl Default for UiState {
             project_panel: Default::default(),
             media_browser: Default::default(),
             text_ai: Default::default(),
+            map: Default::default(),
             image_svg: Default::default(),
             visuals: Default::default(),
             fullscreen_program: false,
