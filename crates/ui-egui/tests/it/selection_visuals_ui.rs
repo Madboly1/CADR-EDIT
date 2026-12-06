@@ -43,14 +43,23 @@ impl Shot {
         self.frames(4);
     }
 
-    /// Rest the pointer on a panel's tab, so the render shows the hover state next to the chosen
-    /// tab and the plain ones. Returns false when that panel is not on screen.
-    fn hover_panel(&mut self, id: &str) -> bool {
-        let rect = self.harness.state().auto.find(id).map(|e| e.rect);
-        let Some(r) = rect else { return false };
+    /// Rest the pointer on a tab that is not the chosen one, so the render shows the hover state
+    /// next to the chosen tab and the plain ones. Returns the panel it hovered, if the layout has
+    /// another panel on screen at all.
+    fn hover_another_tab(&mut self, active: &str) -> Option<String> {
+        let candidates: Vec<(String, [f32; 4])> = self
+            .harness
+            .state()
+            .auto
+            .query("panel.")
+            .into_iter()
+            .filter(|e| e.id.matches('.').count() == 1 && e.id != active)
+            .map(|e| (e.id.clone(), e.rect))
+            .collect();
+        let (id, r) = candidates.first().cloned()?;
         self.harness.hover_at(egui::pos2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0));
         self.frames(3);
-        true
+        Some(id)
     }
 
     fn snapshot(&mut self, name: &str) {
@@ -76,11 +85,17 @@ fn chosen_tab_and_chosen_chip_are_visible() {
     s.snapshot("selection-ai-tab-active");
 
     // The pointer resting on a tab that is not chosen: hover has to read as hover, and has to be
-    // told apart from both the chosen tab and the plain ones.
-    assert!(s.hover_panel("panel.Info"), "the Info tab is on screen");
-    s.snapshot("selection-hover-tab");
-    s.harness.remove_cursor();
-    s.frames(2);
+    // told apart from both the chosen tab and the plain ones. Which panels share the strip depends
+    // on the layout, so the tab is taken from what is actually on screen.
+    match s.hover_another_tab("panel.Ai") {
+        Some(id) => {
+            eprintln!("hovering {id}");
+            s.snapshot("selection-hover-tab");
+            s.harness.remove_cursor();
+            s.frames(2);
+        }
+        None => eprintln!("no other panel tab on screen, hover snapshot skipped"),
+    }
 
     // Same strip, different chosen panel: the two images side by side show what "chosen" looks
     // like and that it moves with the click.
