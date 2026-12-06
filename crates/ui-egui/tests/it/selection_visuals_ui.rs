@@ -51,9 +51,9 @@ impl Shot {
             .harness
             .state()
             .auto
-            .query("panel.")
+            .query("panel.tab.")
             .into_iter()
-            .filter(|e| e.id.matches('.').count() == 1 && e.id != active)
+            .filter(|e| e.id != active)
             .map(|e| (e.id.clone(), e.rect))
             .collect();
         let (id, r) = candidates.first().cloned()?;
@@ -87,7 +87,7 @@ fn chosen_tab_and_chosen_chip_are_visible() {
     // The pointer resting on a tab that is not chosen: hover has to read as hover, and has to be
     // told apart from both the chosen tab and the plain ones. Which panels share the strip depends
     // on the layout, so the tab is taken from what is actually on screen.
-    match s.hover_another_tab("panel.Ai") {
+    match s.hover_another_tab("panel.tab.Ai") {
         Some(id) => {
             eprintln!("hovering {id}");
             s.snapshot("selection-hover-tab");
