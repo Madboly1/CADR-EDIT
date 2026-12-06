@@ -177,7 +177,9 @@
 	Create map layer	إنشاء طبقة خريطة
 	Reset	إعادة ضبط
 	Map reset	تم إعادة ضبط الخريطة
-	The layer needs the map renderer, which is not built yet.	الطبقة محتاجة الريندرر، ولسه مش مبني.
+	The layer is placed at the playhead and animates through the four keyframes.	الطبقة بتتحط عند رأس التشغيل وبتتحرك مع الكي فريمات الأربعة.
+	Map layer added to the timeline	تمت إضافة طبقة الخريطة على التايم لاين
+	The map layer was not added	طبقة الخريطة ما اتضافتش
 	Cairo	القاهرة
 	Alexandria	الإسكندرية
 	Port Said	بورسعيد
