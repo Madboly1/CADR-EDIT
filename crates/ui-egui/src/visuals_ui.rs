@@ -24,6 +24,7 @@ use filmcraft_engine::visual_plan::VisualItem;
 use serde_json::{Value, json};
 
 use crate::FilmcraftApp;
+use crate::dock::PanelKind;
 
 /// One fetched icon candidate (validated SVG from `visual.searchIcons`).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -93,9 +94,12 @@ pub struct Slide {
 /// How long one slide takes (the plugin's 560 ms transform transition).
 const SLIDE_SECONDS: f64 = 0.56;
 
-/// Open the dialog (from the Text panel, next to Generate Captions).
+/// Show the flow in the AI panel: the panel switches from its cards to this, no window involved.
+/// Reached from the AI panel's Visuals card and from the Text panel's Visuals button.
 pub fn open(app: &mut FilmcraftApp) {
     app.ui.visuals.open = true;
+    app.show_panel(PanelKind::Ai);
+    app.ui.focused = PanelKind::Ai;
 }
 
 /// `mm:ss.s` for the card header.
@@ -206,14 +210,16 @@ fn icon_carousel(ui: &mut egui::Ui, hits: &[IconHit], pos: f32) -> egui::Respons
     ui.interact(centre, ui.scope_id().with("visuals-icon-centre"), egui::Sense::click())
 }
 
-/// Draw the dialog while it is open.
-pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
+/// Draw the flow inside the AI panel's body while it is open.
+pub(crate) fn show_in_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     if !app.ui.visuals.open {
         return;
     }
+    let ctx = ui.ctx().clone();
+    let t = app.tokens;
     let mut st = std::mem::take(&mut app.ui.visuals);
     let configured = app.session.secrets.is_configured(GEMINI_API_KEY);
-    let (mut analyze, mut close) = (false, false);
+    let mut analyze = false;
     let mut generate: Option<(usize, String)> = None;
     let mut page_step: Option<(usize, String, i64)> = None;
     let mut add: Option<(usize, String)> = None;
@@ -222,9 +228,16 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let mut pending = st.pending.clone();
     let mut draft = st.draft.clone();
 
-    let title = tl!("Visuals (AI)");
-    egui::Window::new(title).id(egui::Id::unique("visuals-dialog")).collapsible(false).resizable(true).default_width(460.0).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
-        ui.set_max_width(520.0);
+    ui.horizontal(|ui| {
+        let back = ui.add(egui::Button::new(RichText::new(format!("\u{2039} {}", crate::i18n::t("AI actions"))).size(11.5)).frame(false));
+        app.auto.add_response("visuals.close", &back, "AI actions");
+        if back.clicked() {
+            app.ui.visuals.open = false;
+        }
+        ui.label(RichText::new(crate::i18n::t("Visuals (AI)")).size(12.0).strong().color(t.text));
+    });
+    ui.add_space(4.0);
+    {
         ui.label(
             RichText::new(tl!("Analyzing sends the selected audio to Google (Gemini) with your own key. On unpaid use Google may keep and review inputs. Do not use private or client material."))
                 .color(Color32::from_rgb(0xe0, 0xa0, 0x30)),
@@ -246,7 +259,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         });
         ui.add_space(6.0);
 
-        egui::ScrollArea::vertical().max_height(430.0).show(ui, |ui| {
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             for (i, item) in st.visuals.iter().enumerate() {
                 egui::Frame::group(ui.style()).show(ui, |ui| {
                     ui.set_max_width(490.0);
@@ -332,7 +345,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                                 }
                                 ui.label(RichText::new(&hits[page].name).color(Color32::GRAY));
                             });
-                            let pos = carousel_pos(ctx, st.slide, page);
+                            let pos = carousel_pos(&ctx, st.slide, page);
                             let r = icon_carousel(ui, hits, pos);
                             if i == 0 {
                                 app.auto.add_response("visuals.preview", &r, tl!("Preview"));
@@ -409,10 +422,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             let color = if st.error { Color32::from_rgb(0xe0, 0x60, 0x60) } else { Color32::GRAY };
             ui.label(RichText::new(&st.status).color(color));
         }
-        let r = ui.button(tl!("Close"));
-        app.auto.add_response("visuals.close", &r, tl!("Close"));
-        close = r.clicked();
-    });
+    }
 
     st.pending = pending;
     st.draft = draft;
@@ -592,8 +602,5 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         }
     }
 
-    if close {
-        st.open = false;
-    }
     app.ui.visuals = st;
 }
