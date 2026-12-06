@@ -94,6 +94,12 @@ impl Card {
 }
 
 pub fn show(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
+    // The Visuals (AI) flow is part of this panel, not a window of its own: the card switches the
+    // panel to the flow and its back row brings the cards back.
+    if app.ui.visuals.open {
+        crate::visuals_ui::show_in_panel(app, ui);
+        return;
+    }
     let t = app.tokens;
     let body = rect.shrink(PAD);
     if body.width() >= TWO_COLUMNS {
