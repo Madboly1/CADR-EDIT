@@ -316,10 +316,8 @@ fn animate(e: &mut EffectInstance, p0: [f32; 2], base_size: Option<f64>, spec: &
         if let Some(p) = e.params.get_mut("scale") {
             p.put_keyframe(t, ParamValue::Float((s * 100.0) as f64));
         }
-        if let Some(size) = base_size {
-            if let Some(p) = e.params.get_mut("size") {
-                p.put_keyframe(t, ParamValue::Float(size / s.max(0.01) as f64));
-            }
+        if let (Some(size), Some(p)) = (base_size, e.params.get_mut("size")) {
+            p.put_keyframe(t, ParamValue::Float(size / s.max(0.01) as f64));
         }
     }
 }
@@ -372,17 +370,17 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
         } else if let Some(e) = polygon("Route", ribbon(&route, w), spec.route_color, None) {
             out.push(e);
         }
-        if spec.route_arrow {
-            if let (Some(&a), Some(&b)) = (route.iter().rev().nth(1), route.last()) {
-                let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-                let len = (dx * dx + dy * dy).sqrt().max(1e-6);
-                let (ux, uy) = (dx / len, dy / len);
-                let (head, half) = (14.0 * k, 7.0 * k);
-                let tip = [b[0] + ux * head, b[1] + uy * head];
-                let tri = vec![tip, [b[0] - uy * half, b[1] + ux * half], [b[0] + uy * half, b[1] - ux * half]];
-                if let Some(e) = polygon("Route arrow", tri, spec.route_color, None) {
-                    out.push(e);
-                }
+        if spec.route_arrow
+            && let (Some(&a), Some(&b)) = (route.iter().rev().nth(1), route.last())
+        {
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let len = (dx * dx + dy * dy).sqrt().max(1e-6);
+            let (ux, uy) = (dx / len, dy / len);
+            let (head, half) = (14.0 * k, 7.0 * k);
+            let tip = [b[0] + ux * head, b[1] + uy * head];
+            let tri = vec![tip, [b[0] - uy * half, b[1] + ux * half], [b[0] + uy * half, b[1] - ux * half]];
+            if let Some(e) = polygon("Route arrow", tri, spec.route_color, None) {
+                out.push(e);
             }
         }
     }
