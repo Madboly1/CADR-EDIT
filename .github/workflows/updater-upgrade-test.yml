@@ -142,6 +142,22 @@ jobs:
             Write-Host "built $($msi.FullName) for $version"
             return $msi.FullName
           }
+          # Installs an MSI per user, with a bound: a silent per-machine install has no one to
+          # answer an elevation prompt, and waiting forever on it is how the first attempt died.
+          function Install-Msi([string]$msi, [string]$name, [int]$minutes = 6) {
+            $log = Join-Path $env:RUNNER_TEMP "$name.log"
+            if (Test-Path $log) { Remove-Item $log -Force }
+            $a = @('/i', "`"$msi`"", '/qn', '/norestart', '/l*v', "`"$log`"", 'ALLUSERS=2', 'MSIINSTALLPERUSER=1')
+            $p = Start-Process msiexec.exe -ArgumentList $a -PassThru
+            if (-not $p.WaitForExit($minutes * 60000)) {
+              try { $p.Kill() } catch {}
+              if (Test-Path $log) { Get-Content $log -Tail 40 }
+              throw "$name - msiexec did not finish in $minutes min and was stopped"
+            }
+            Write-Host "$name - msiexec exit $($p.ExitCode)"
+            if ($p.ExitCode -ne 0 -and (Test-Path $log)) { Get-Content $log -Tail 40 }
+            return $p.ExitCode
+          }
           '@ | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'build.ps1') -Encoding utf8
           Write-Host 'helpers written'
 
@@ -154,10 +170,8 @@ jobs:
           . (Join-Path $env:RUNNER_TEMP 'version.ps1')
           "FILMCRAFT_BUILD_DATE=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd'))" >> $env:GITHUB_ENV
           $msi = Build-Msi $env:OLD_VERSION
-          $log = Join-Path $env:RUNNER_TEMP 'install-old.log'
-          $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
-          Write-Host "msiexec exit $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "installing the $env:OLD_VERSION build failed with exit $($p.ExitCode)" }
+          $code = Install-Msi $msi 'install-old'
+          if ($code -ne 0) { throw "installing the $env:OLD_VERSION build failed with exit $code" }
           $dir = $null
           foreach ($k in @('HKLM:\Software\FilmCraft', 'HKLM:\Software\WOW6432Node\FilmCraft', 'HKCU:\Software\FilmCraft')) {
             if (Test-Path $k) { $dir = (Get-ItemProperty $k).InstallDir; if ($dir) { break } }
@@ -230,10 +244,8 @@ jobs:
           if (-not $asset) { throw "the v$env:N_VERSION release has no $env:N_MSI_NAME asset" }
           $msi = Join-Path $env:RUNNER_TEMP $env:N_MSI_NAME
           Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $msi -Headers @{ 'User-Agent' = 'cadr-updater-test' }
-          $log = Join-Path $env:RUNNER_TEMP 'install-N.log'
-          $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
-          Write-Host "msiexec exit $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "installing v$env:N_VERSION failed with exit $($p.ExitCode)" }
+          $code = Install-Msi $msi 'install-N'
+          if ($code -ne 0) { throw "installing v$env:N_VERSION failed with exit $code" }
           . (Join-Path $env:RUNNER_TEMP 'version.ps1')
           Assert-Version $env:INSTALL_DIR $env:N_VERSION 'STEP 4' | Out-Null
           $cli = Join-Path $env:INSTALL_DIR 'filmcraft-cli.exe'
@@ -278,10 +290,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $log = Join-Path $env:RUNNER_TEMP 'install-N1.log'
-          $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$env:N1_MSI`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
-          Write-Host "msiexec exit $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "the N+1 upgrade failed with exit $($p.ExitCode)" }
+          $code = Install-Msi $env:N1_MSI 'install-N1'
+          if ($code -ne 0) { throw "the N+1 upgrade failed with exit $code" }
           . (Join-Path $env:RUNNER_TEMP 'version.ps1')
           Assert-Version $env:INSTALL_DIR $env:N1_VERSION 'STEP 6 after the upgrade' | Out-Null
           $arp = Get-ChildItem 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
@@ -322,10 +332,8 @@ jobs:
           $keep = [int]($bytes.Length * 0.6)
           [System.IO.File]::WriteAllBytes($bad, $bytes[0..($keep - 1)])
           Write-Host "truncated to $keep of $($bytes.Length) bytes"
-          $log = Join-Path $env:RUNNER_TEMP 'install-bad.log'
-          $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$bad`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
-          Write-Host "msiexec exit on the corrupted package: $($p.ExitCode)"
-          if ($p.ExitCode -eq 0) { throw 'the corrupted package installed; it should have been refused' }
+          $code = Install-Msi $bad 'install-bad'
+          if ($code -eq 0) { throw 'the corrupted package installed; it should have been refused' }
           . (Join-Path $env:RUNNER_TEMP 'version.ps1')
           Assert-Version $env:INSTALL_DIR $env:N1_VERSION 'STEP 8 after the refused package' | Out-Null
           $now = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:PROJECT_FILE).Hash.ToLower()
@@ -355,5 +363,3 @@ jobs:
             ${{ runner.temp }}/*.log
           if-no-files-found: warn
           retention-days: 7
-
-# Second re-run: the dialog now saves before it installs (2026-12-06).
