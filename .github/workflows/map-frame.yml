@@ -3,6 +3,8 @@ name: Map frame dump (test scaffolding)
 # Prints the frame the map clip renders, as hex in the run log, so the exported picture can be
 # looked at without a desktop. It asserts nothing: the gate owns the assertions. Delete when the
 # map picture has been checked.
+#
+# Two frames: the clip's first frame, and the frame at 4 s, which is the keyframe the panel opens on.
 
 on:
   push:
