@@ -410,9 +410,6 @@ impl FilmcraftApp {
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::image_to_svg_ui::show(self, ui.ctx()))).is_err() {
             self.ui.image_svg = Default::default();
         }
-        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::visuals_ui::show(self, ui.ctx()))).is_err() {
-            self.ui.visuals = Default::default();
-        }
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::i18n_editor::show(self, ui.ctx()))).is_err() {
             self.ui.i18n_editor.open = false;
         }
