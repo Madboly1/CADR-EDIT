@@ -188,19 +188,13 @@ fn the_clip_survives_a_save_and_a_reload() {
     // frame has to carry the same picture, so the colours the map is drawn in are counted on both
     // sides and have to agree on a non-trivial amount of them.
     let content = |img: &filmcraft_render::Image| {
-        count(img, [0.235, 0.286, 0.376, 1.0], 0.02)
-            + count(img, [0.353, 0.627, 0.863, 1.0], 0.03)
-            + count(img, [0.949, 0.420, 0.227, 1.0], 0.03)
+        let mut n = count(img, [0.235, 0.286, 0.376, 1.0], 0.02);
+        n += count(img, [0.353, 0.627, 0.863, 1.0], 0.03);
+        n += count(img, [0.949, 0.420, 0.227, 1.0], 0.03);
+        n
     };
     let drawn_before = content(&before);
-    assert!(
-        drawn_before > 20_000,
-        "the saved clip draws the country, the Nile and the route: {drawn_before} pixels"
-    );
-    assert_eq!(
-        content(&after),
-        drawn_before,
-        "the reloaded clip draws the same picture, not an empty frame"
-    );
+    assert!(drawn_before > 20_000, "the saved clip draws the country: {drawn_before}");
+    assert_eq!(content(&after), drawn_before, "the reloaded clip draws the same picture");
     assert!(mean_diff(&before, &after) < 1e-4, "the reloaded clip draws the same frame");
 }
