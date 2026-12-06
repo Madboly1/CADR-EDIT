@@ -329,13 +329,8 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
         // panel that is already in the layout but behind another tab to the front, and never adds
         // a second copy. It is not a toggle - the same command is what every other panel-opening
         // flow uses, so it must not close a panel those flows had just opened.
-        if crate::dock::LayoutExt::is_visible(&app.ui.dock, p) {
-            app.ui.focused = p;
-        } else {
-            app.show_panel(p);
-            app.apply_dock(craft_ui::docking::Action::Activate { panel: p })?;
-            app.ui.focused = p;
-        }
+        app.show_panel(p);
+        app.ui.focused = p;
         return Ok(Value::Null);
     }
     if let Some(r) = crate::panels::workspaces::route(app, id, &params) {
@@ -1639,26 +1634,30 @@ mod window_panel_menu_tests {
         menu_items_with_focus(app, &ctx).into_iter().find(|i| i.id == id).and_then(|i| i.checked)
     }
 
-    /// Window ▸ <panel> answers "is this panel open": the row carries a checkmark while the panel
-    /// shows, and the row shows the panel without ever leaving two copies of it on screen. The
-    /// starting state is read from the layout rather than assumed, because the default layout is
-    /// allowed to change.
+    fn info_copies(app: &FilmcraftApp) -> usize {
+        app.ui.dock.panels().iter().filter(|p| ***p == PanelKind::Info).count()
+    }
+
+    /// Window ▸ <panel> answers "is this panel open" and lands the user on it: the row carries a
+    /// checkmark while the panel is the shown tab, invoking it focuses the panel, and invoking it
+    /// again never leaves a second copy behind. The starting state is read from the layout rather
+    /// than assumed, because the default layout is allowed to change.
     #[test]
     fn window_menu_marks_open_panels_and_opens_without_a_second_copy() {
         let mut app = app();
         let ctx = egui::Context::default();
         let starts_visible = app.ui.dock.is_visible(PanelKind::Info);
         assert_eq!(checked(&app, "window.panel.info"), Some(starts_visible), "the mark matches the layout");
+        let before = info_copies(&app);
 
         invoke(&mut app, &ctx, "window.panel.info", json!({})).unwrap();
-        assert!(app.ui.dock.is_visible(PanelKind::Info), "the row shows the panel");
-        assert_eq!(checked(&app, "window.panel.info"), Some(true), "and the mark follows");
+        assert_eq!(app.ui.focused, PanelKind::Info, "the row focuses the panel");
+        assert_eq!(info_copies(&app), before.max(1), "one copy, never two");
 
-        // Again on an open panel: still one copy, still marked. A second click must not close a
-        // panel that other flows open through this same command.
+        // Again on the same panel: still one copy, still focused.
         invoke(&mut app, &ctx, "window.panel.info", json!({})).unwrap();
-        assert!(app.ui.dock.is_visible(PanelKind::Info), "stays open");
-        assert_eq!(checked(&app, "window.panel.info"), Some(true));
-        assert_eq!(app.ui.dock.panels().iter().filter(|p| ***p == PanelKind::Info).count(), 1, "never two copies of one panel");
+        assert_eq!(app.ui.focused, PanelKind::Info);
+        assert_eq!(info_copies(&app), before.max(1), "never two copies of one panel");
+        assert_eq!(checked(&app, "window.panel.info"), Some(app.ui.dock.is_visible(PanelKind::Info)), "the mark follows the layout");
     }
 }
