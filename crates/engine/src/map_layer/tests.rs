@@ -106,10 +106,26 @@ fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
     let land = count(&img, [0.235, 0.286, 0.376, 1.0], 0.02);
     let nile = count(&img, [0.353, 0.627, 0.863, 1.0], 0.03);
     let route = count(&img, [0.949, 0.420, 0.227, 1.0], 0.03);
-    assert!(sea > 1000, "the sea fills the frame behind the country: {sea}");
+    // The design frames the delta, so at 6.4 the country fills the frame and water only shows where
+    // the view reaches it, along the right edge: the sea has to be drawn behind the land, and the
+    // land has to cover the frame rather than the other way round.
+    assert!(sea > 0, "the sea is drawn behind the country: {sea}");
+    assert!(land > sea * 100, "the country covers the frame, not the sea: {land} land, {sea} sea");
     assert!(land > 20_000, "Egypt is drawn: {land} land pixels");
     assert!(nile > 200, "the Nile is drawn: {nile} water pixels");
     assert!(route > 200, "the route is drawn: {route} route pixels");
+
+    // Point the same view out to sea and the water has to fill the frame: the sea layer is really
+    // there, not just a background that happens to be dark.
+    let mut offshore = panel_state();
+    offshore["center"] = json!([31.6, 31.7]);
+    let mut off = session();
+    let r2 = off.execute("map.createLayer", offshore).unwrap();
+    let clip2 = ClipId(r2["clip"].as_u64().unwrap());
+    let start2 = off.active_sequence().unwrap().find_item(clip2).unwrap().1.start;
+    let sea_frame = frame(&off, start2);
+    let sea2 = count(&sea_frame, [0.027, 0.047, 0.078, 1.0], 0.02);
+    assert!(sea2 > 100_000, "out to sea the water fills the frame: {sea2}");
 }
 
 #[test]
