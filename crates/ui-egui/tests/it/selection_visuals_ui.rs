@@ -43,6 +43,16 @@ impl Shot {
         self.frames(4);
     }
 
+    /// Rest the pointer on a panel's tab, so the render shows the hover state next to the chosen
+    /// tab and the plain ones. Returns false when that panel is not on screen.
+    fn hover_panel(&mut self, id: &str) -> bool {
+        let rect = self.harness.state().auto.find(id).map(|e| e.rect);
+        let Some(r) = rect else { return false };
+        self.harness.hover_at(egui::pos2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0));
+        self.frames(3);
+        true
+    }
+
     fn snapshot(&mut self, name: &str) {
         let Some(dir) = self.dir.clone() else { return };
         self.frames(3);
@@ -64,6 +74,13 @@ fn chosen_tab_and_chosen_chip_are_visible() {
     let mut s = Shot::new();
     s.invoke("window.panel.ai");
     s.snapshot("selection-ai-tab-active");
+
+    // The pointer resting on a tab that is not chosen: hover has to read as hover, and has to be
+    // told apart from both the chosen tab and the plain ones.
+    assert!(s.hover_panel("panel.Info"), "the Info tab is on screen");
+    s.snapshot("selection-hover-tab");
+    s.harness.remove_cursor();
+    s.frames(2);
 
     // Same strip, different chosen panel: the two images side by side show what "chosen" looks
     // like and that it moves with the click.
