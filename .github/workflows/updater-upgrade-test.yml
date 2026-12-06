@@ -147,11 +147,22 @@ jobs:
           function Install-Msi([string]$msi, [string]$name, [int]$minutes = 6) {
             $log = Join-Path $env:RUNNER_TEMP "$name.log"
             if (Test-Path $log) { Remove-Item $log -Force }
+            $svc = Get-Service msiserver -ErrorAction SilentlyContinue
+            Write-Host "$name - msiserver $($svc.Status)/$($svc.StartType); package present: $(Test-Path $msi)"
             $a = @('/i', "`"$msi`"", '/qn', '/norestart', '/l*v', "`"$log`"", 'ALLUSERS=2', 'MSIINSTALLPERUSER=1')
             $p = Start-Process msiexec.exe -ArgumentList $a -PassThru
-            if (-not $p.WaitForExit($minutes * 60000)) {
+            $until = (Get-Date).AddMinutes($minutes)
+            while (-not $p.HasExited -and (Get-Date) -lt $until) {
+              Start-Sleep -Seconds 15
+              $alive = @(Get-Process msiexec -ErrorAction SilentlyContinue).Count
+              $size = if (Test-Path $log) { (Get-Item $log).Length } else { -1 }
+              Write-Host "$name - waiting: $alive msiexec process(es), log bytes $size"
+            }
+            if (-not $p.HasExited) {
               try { $p.Kill() } catch {}
-              if (Test-Path $log) { Get-Content $log -Tail 40 }
+              if (Test-Path $log) { Get-Content $log -Tail 60 }
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller' } -MaxEvents 8 -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host "MsiInstaller: $($_.Message)" }
               throw "$name - msiexec did not finish in $minutes min and was stopped"
             }
             Write-Host "$name - msiexec exit $($p.ExitCode)"
