@@ -1654,19 +1654,23 @@ mod window_panel_menu_tests {
     fn window_menu_marks_open_panels_and_opens_without_a_second_copy() {
         let mut app = app();
         let ctx = egui::Context::default();
+        // The menu ids are the panel's own name, so take the id from the panel instead of writing
+        // it out: `id()` is the Debug name ("Info"), and a lower-case literal would look up an
+        // item that does not exist and read as "no mark" rather than as a broken test.
+        let id = format!("window.panel.{}", PanelKind::Info.id());
         let starts_visible = app.ui.dock.is_visible(PanelKind::Info);
-        assert_eq!(checked(&app, "window.panel.info"), Some(starts_visible), "the mark matches the layout");
+        assert_eq!(checked(&app, &id), Some(starts_visible), "the mark matches the layout");
         let before = info_copies(&app);
 
-        invoke(&mut app, &ctx, "window.panel.info", json!({})).unwrap();
+        invoke(&mut app, &ctx, &id, json!({})).unwrap();
         assert_eq!(app.ui.focused, PanelKind::Info, "the row focuses the panel");
         assert_eq!(info_copies(&app), before.max(1), "one copy, never two");
 
         // Again on the same panel: still one copy, still focused.
-        invoke(&mut app, &ctx, "window.panel.info", json!({})).unwrap();
+        invoke(&mut app, &ctx, &id, json!({})).unwrap();
         assert_eq!(app.ui.focused, PanelKind::Info);
         assert_eq!(info_copies(&app), before.max(1), "never two copies of one panel");
-        assert_eq!(checked(&app, "window.panel.info"), Some(app.ui.dock.is_visible(PanelKind::Info)), "the mark follows the layout");
+        assert_eq!(checked(&app, &id), Some(app.ui.dock.is_visible(PanelKind::Info)), "the mark follows the layout");
     }
 
     /// The case the user started from: the panel is in the layout but behind another tab of its
