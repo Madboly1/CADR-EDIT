@@ -329,7 +329,15 @@ pub fn timecode_field(
         return None;
     }
     let resp = ui.interact(rect, id, Sense::click_and_drag());
-    ui.painter().text(pos2(rect.min.x, rect.center().y), Align2::LEFT_CENTER, text, Tokens::timecode(), color);
+    // A right-to-left panel puts the readout against the field's right edge, so it lines up with
+    // the panel edge it sits against.
+    ui.painter().text(
+        pos2(crate::rtl::pick(rect.min.x, rect.max.x), rect.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        text,
+        Tokens::timecode(),
+        color,
+    );
     // (frame at the press, frames dragged so far, where the pointer was pressed)
     let drag_id = id.with("drag");
     let mult = if ui.input(|i| i.modifiers.shift) { 10.0 } else { 1.0 };
