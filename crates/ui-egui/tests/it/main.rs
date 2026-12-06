@@ -65,6 +65,7 @@ mod scripted;
 mod scrub_stop_ui;
 mod scrub_stream_ui;
 mod selection_highlight_ui;
+mod selection_visuals_ui;
 mod sequence_tabs_ui;
 mod sequence_ui;
 mod settings_menus_ui;
