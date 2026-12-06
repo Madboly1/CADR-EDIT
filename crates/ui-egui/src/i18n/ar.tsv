@@ -129,3 +129,59 @@
 	This text goes to {p}. Edit it if you want, then send.	النص ده هيتبعت لـ {p}. عدّله لو عايز، وبعدين ابعت.
 	Send to {p}	ابعت لـ {p}
 	Map frames are off: no free tile source allows this use yet.	إطارات الخريطة متوقفة: مفيش مصدر بلاطات مجاني بيسمح بالاستخدام ده لحد الآن.
+
+# The Map panel: the offline map of Egypt, its marker, route, style and keyframes.
+	Map	الخريطة
+	Search a city or coordinates	ابحث عن مدينة أو إحداثيات
+	No city matches that search.	مفيش مدينة بالبحث ده.
+	Coordinates	إحداثيات
+	Marker	العلامة
+	Drag on the map to move it	اسحب على الخريطة لتحريكها
+	Latitude	خط العرض
+	Longitude	خط الطول
+	Snap to the nearest city	التصاق بأقرب مدينة
+	Name	الاسم
+	Remove	إزالة
+	Add marker	إضافة علامة
+	Marker removed	تم حذف العلامة
+	Marker at {name}	علامة عند {name}
+	the centre	المركز
+	Route	المسار
+	{n} points · {km} km	{n} نقاط · {km} كم
+	Draw route	ارسم مسار
+	Add point	إضافة نقطة
+	Clear	مسح
+	Width	العرض
+	Colour	اللون
+	Dashed	متقطع
+	Arrow	سهم
+	Map style	ستايل الخريطة
+	Embedded data, no internet	بيانات مدمجة، بدون إنترنت
+	Projection	الإسقاط
+	Mercator	ميكروتور
+	Equidistant	متساوي
+	Theme	التيم
+	Dark	داكن
+	Light	فاتح
+	Schematic	مخطط
+	Layers	الطبقات
+	Water	مياه
+	Labels	أسماء
+	Borders	حدود
+	Animation	الأنيميشن
+	Keyframes at {times}	كيفرمات عند {times}
+	Centre	المركز
+	Zoom	تكبير
+	Zoom {level}	تكبير {level}
+	{km} km	{km} كم
+	Create map layer	إنشاء طبقة خريطة
+	Reset	إعادة ضبط
+	Map reset	تم إعادة ضبط الخريطة
+	The layer needs the map renderer, which is not built yet.	الطبقة محتاجة الريندرر، ولسه مش مبني.
+	Cairo	القاهرة
+	Alexandria	الإسكندرية
+	Port Said	بورسعيد
+	Ismailia	الإسماعيلية
+	Suez	السويس
+	Luxor	الأقصر
+	Aswan	أسوان
