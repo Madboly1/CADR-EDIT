@@ -33,7 +33,15 @@ fn panel_state() -> serde_json::Value {
             {"at": 4.0, "center": [30.8160, 30.4840], "zoom": 6.7},
             {"at": 6.0, "center": [30.60, 30.70], "zoom": 6.8}
         ],
-        "labels": [{"text": "Cairo", "at": [31.2480, 30.0519]}, {"text": "Aswan", "at": [32.8998, 24.0889]}],
+        "labels": [
+            {"text": "Cairo", "at": [31.2480, 30.0519]},
+            {"text": "Alexandria", "at": [29.9480, 31.2020]},
+            {"text": "Port Said", "at": [32.3019, 31.2653]},
+            {"text": "Ismailia", "at": [32.2715, 30.5965]},
+            {"text": "Suez", "at": [32.5498, 29.9668]},
+            {"text": "Luxor", "at": [32.6396, 25.6872]},
+            {"text": "Aswan", "at": [32.8998, 24.0889]}
+        ],
         "colors": {
             "sea": [0.027, 0.047, 0.078, 1.0],
             "land": [0.235, 0.286, 0.376, 1.0],
@@ -228,4 +236,36 @@ fn dump_frame(img: &filmcraft_render::Image) {
         println!("MAPFRAME {}", &hex[i..end]);
         i = end;
     }
+}
+
+/// Print a full-resolution crop as hex, so a label that is small in a downsampled frame can be read
+/// at the size the frame actually has.
+fn dump_crop(img: &filmcraft_render::Image, x0: usize, y0: usize, w: usize, h: usize) {
+    let rgba = img.to_rgba8();
+    let mut hex = String::with_capacity(w * h * 6);
+    for y in y0..(y0 + h).min(img.h) {
+        for x in x0..(x0 + w).min(img.w) {
+            let i = (y * img.w + x) * 4;
+            for c in 0..3 {
+                hex.push_str(&format!("{:02x}", rgba[i + c]));
+            }
+        }
+    }
+    let mut i = 0;
+    while i < hex.len() {
+        let end = (i + 50000).min(hex.len());
+        println!("MAPFRAME {}", &hex[i..end]);
+        i = end;
+    }
+}
+
+/// Scaffolding: the delta at the frame's own resolution, so the city labels can be read.
+#[test]
+fn dump_the_delta_at_full_resolution() {
+    let mut s = session();
+    s.execute("playhead.set", json!({"frame": 96})).unwrap();
+    s.execute("map.createLayer", panel_state()).unwrap();
+    let img = frame(&s, s.playhead());
+    println!("MAPFRAME-CROP");
+    dump_crop(&img, 400, 150, 480, 300);
 }
