@@ -317,6 +317,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:RUNNER_TEMP 'build.ps1')
           $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/Madboly1/CADR-EDIT/releases/tags/v$env:N_VERSION" -Headers @{ 'User-Agent' = 'cadr-updater-test' }
           $asset = $rel.assets | Where-Object { $_.name -eq $env:N_MSI_NAME }
           if (-not $asset) { throw "the v$env:N_VERSION release has no $env:N_MSI_NAME asset" }
@@ -368,6 +369,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:RUNNER_TEMP 'build.ps1')
           $code = Install-Msi $env:N1_MSI 'install-N1'
           if ($code -ne 0) { throw "the N+1 upgrade failed with exit $code" }
           . (Join-Path $env:RUNNER_TEMP 'version.ps1')
@@ -405,6 +407,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:RUNNER_TEMP 'build.ps1')
           $bad = Join-Path $env:RUNNER_TEMP 'corrupt-n1.msi'
           $bytes = [System.IO.File]::ReadAllBytes($env:N1_MSI)
           $keep = [int]($bytes.Length * 0.6)
