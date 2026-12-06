@@ -143,8 +143,26 @@ jobs:
               $out += $line
             }
             Set-Content -Path Cargo.toml -Value $out -Encoding utf8
-            $lock = (Get-Content Cargo.lock -Raw) -replace "version = `"$current`"", "version = `"$version`""
-            Set-Content -Path Cargo.lock -Value $lock -Encoding utf8 -NoNewline
+            # Only the workspace packages' own entries. A plain text replace of the old version
+            # string also rewrites every third-party crate that happens to sit at that version -
+            # toml_edit 0.20.2 became 0.20.4 - and then --locked fails to resolve the graph.
+            $lockLines = Get-Content Cargo.lock
+            $lockOut = @()
+            $inPkg = $false
+            $pkg = ''
+            $changed = 0
+            foreach ($line in $lockLines) {
+              if ($line -match '^\[\[package\]\]') { $inPkg = $true; $pkg = ''; $lockOut += $line; continue }
+              if ($inPkg -and -not $pkg -and $line -match '^name = "([^"]+)"') { $pkg = $Matches[1]; $lockOut += $line; continue }
+              if ($inPkg -and ($pkg -like 'filmcraft*' -or $pkg -eq 'xtask') -and $line -match '^version = ') {
+                $line = 'version = "' + $version + '"'
+                $changed++
+                $pkg = ''
+              }
+              $lockOut += $line
+            }
+            Set-Content -Path Cargo.lock -Value $lockOut -Encoding utf8
+            Write-Host "lockfile: $changed workspace package version(s) set to $version"
             $env:FILMCRAFT_VERSION = $version
             $env:FILMCRAFT_BUILD_SHA = $env:GITHUB_SHA
             $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
