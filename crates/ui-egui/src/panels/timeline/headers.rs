@@ -47,7 +47,7 @@ pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequ
     // right-click on the empty part of the header column (above the top video track, below the last
     // audio track) offers the dialogs; each track's header, added after it, keeps its own menu
     // In an Arabic panel the whole column hangs from the panel's right edge.
-    let col = Column::new(rect, hw);
+    let col = Column::new(rect);
     let column = col.rect(0.0, hw, vclip.min.y, aclip.max.y);
     let column_resp = ui.interact(column, egui::Id::unique("hdr-column-menu"), Sense::click());
     column_resp.context_menu(|ui| track_column_menu(app, ui, &mut header_menu));
