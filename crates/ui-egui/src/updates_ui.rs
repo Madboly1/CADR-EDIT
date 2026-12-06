@@ -379,7 +379,7 @@ fn show_native_modal(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .default_pos(ctx.content_rect().center())
         .show(ctx, |ui| {
             ui.set_min_width(420.0);
-            action = draw_modal_body(app, ui, &t, &status, progress, dirty);
+            action = draw_modal_body(app, ctx, ui, &t, &status, progress, dirty);
         });
 
     if !open {
@@ -389,7 +389,7 @@ fn show_native_modal(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status: &UpdateStatus, progress: DownloadProgress, dirty: bool) -> ModalAction {
+fn draw_modal_body(app: &mut FilmcraftApp, ctx: &egui::Context, ui: &mut egui::Ui, t: &Tokens, status: &UpdateStatus, progress: DownloadProgress, dirty: bool) -> ModalAction {
     let mut action = ModalAction::None;
     let test_channel = app.updates_rt.test_channel;
     let latest_text = match status {
@@ -492,30 +492,47 @@ fn draw_modal_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens, status
             draw_release_notes(ui, t, release);
             ui.add_space(8.0);
             if dirty {
+                // Unsaved work: replacing the app closes it, so the install waits behind a real save.
+                // One click saves through the same command File > Save uses, and only a save that
+                // actually cleared the changes lets the install start. A save that fails or is
+                // cancelled installs nothing and says why.
                 ui.label(
                     egui::RichText::new(crate::i18n::t("You have unsaved project changes. Save your work before restarting, or restart now to install the update."))
                         .color(Color32::from_rgb(0xf0, 0xb8, 0x40)),
                 );
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    let btn = accent_button(ui, t, crate::i18n::t("Save and restart to update"));
+                    app.auto.add("updates.saveAndRestart", btn.rect, crate::i18n::t("Save and restart to update"));
+                    if btn.clicked() {
+                        if let Err(e) = crate::menus::invoke(app, ctx, "file.save", serde_json::json!({})) {
+                            app.ui.status = crate::i18n::fmt(
+                                crate::i18n::t("The project could not be saved, so the update was not installed: {err}"),
+                                &[("err", e.as_str())],
+                            );
+                        }
+                        if !app.session.is_dirty() {
+                            action = ModalAction::InstallNow(staged_path.clone());
+                        }
+                    }
+                    if ui.button(tl!("Close")).clicked() {
+                        action = ModalAction::Close;
+                    }
+                });
             } else {
                 ui.label(crate::i18n::t("Update downloaded and verified. Ready to restart and install."));
-            }
-            ui.add_space(10.0);
-            ui.horizontal(|ui| {
-                // With unsaved work the install stays shut: replacing the app closes it, and his edits
-                // go with it. The moment he saves, the button comes alive.
-                if dirty {
-                    let _ = ui.add_enabled(false, egui::Button::new(crate::i18n::t("Restart to Update")));
-                } else {
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
                     let btn = accent_button(ui, t, crate::i18n::t("Restart to Update"));
                     app.auto.add("updates.restartNow", btn.rect, crate::i18n::t("Restart to Update"));
                     if btn.clicked() {
                         action = ModalAction::InstallNow(staged_path.clone());
                     }
-                }
-                if ui.button(tl!("Cancel")).clicked() {
-                    action = ModalAction::Close;
-                }
-            });
+                    if ui.button(tl!("Cancel")).clicked() {
+                        action = ModalAction::Close;
+                    }
+                });
+            }
         }
         UpdateStatus::Failed(err) => {
             ui.label(egui::RichText::new(crate::i18n::fmt(crate::i18n::t("Update failed: {err}"), &[("err", err.as_str())])).color(Color32::from_rgb(0xe8, 0x64, 0x64)));
