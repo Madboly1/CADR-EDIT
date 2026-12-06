@@ -19,7 +19,7 @@
 use egui::{Align2, Color32, CornerRadius, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
-use filmcraft_project::map::{self, CITIES, FIT_ZOOM, Keyframe, LAKE_NASSER, MAINLAND, MAX_ZOOM, MIN_ZOOM, NILE, NILE_BRANCHES, Projection, SINAI, MapTheme};
+use filmcraft_project::map::{self, CITIES, FIT_ZOOM, Keyframe, LAKE_NASSER, MAINLAND, MAX_ZOOM, MIN_ZOOM, MapTheme, NILE, NILE_BRANCHES, Projection, SINAI};
 
 use crate::FilmcraftApp;
 use crate::theme::Tokens;
@@ -164,14 +164,7 @@ fn palette(theme: MapTheme, t: &Tokens) -> Palette {
             label: Color32::from_rgb(0x2A, 0x2F, 0x38),
             chip: Color32::from_rgb(0xF4, 0xF6, 0xF8),
         },
-        MapTheme::Schematic => Palette {
-            sea: t.panel_bg,
-            land: t.field_bg,
-            coast: t.separator,
-            nile: t.text_dim,
-            label: t.text,
-            chip: t.app_bg,
-        },
+        MapTheme::Schematic => Palette { sea: t.panel_bg, land: t.field_bg, coast: t.separator, nile: t.text_dim, label: t.text, chip: t.app_bg },
     }
 }
 
@@ -195,11 +188,13 @@ fn triangles(poly: &[egui::Pos2]) -> Vec<[egui::Pos2; 3]> {
     if pts.len() < 3 {
         return Vec::new();
     }
-    let area: f32 = (0..pts.len()).map(|i| {
-        let a = pts[i];
-        let b = pts[(i + 1) % pts.len()];
-        a.x * b.y - b.x * a.y
-    }).sum();
+    let area: f32 = (0..pts.len())
+        .map(|i| {
+            let a = pts[i];
+            let b = pts[(i + 1) % pts.len()];
+            a.x * b.y - b.x * a.y
+        })
+        .sum();
     if area < 0.0 {
         pts.reverse();
     }
@@ -347,11 +342,7 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
     let at = view.to_screen(st.marker[0], st.marker[1]);
     if rect.expand(40.0).contains(at) {
         p.circle_filled(pos2(at.x, at.y - 11.0), 6.5, t.accent);
-        p.add(egui::Shape::convex_polygon(
-            vec![pos2(at.x - 4.5, at.y - 8.0), pos2(at.x + 4.5, at.y - 8.0), pos2(at.x, at.y)],
-            t.accent,
-            Stroke::NONE,
-        ));
+        p.add(egui::Shape::convex_polygon(vec![pos2(at.x - 4.5, at.y - 8.0), pos2(at.x + 4.5, at.y - 8.0), pos2(at.x, at.y)], t.accent, Stroke::NONE));
         p.circle_filled(pos2(at.x, at.y - 11.0), 2.2, Color32::WHITE);
         if detail {
             chip(p, pos2(at.x, at.y + 9.0), Align2::CENTER_TOP, crate::i18n::t(&st.marker_name), pal.label, pal.chip, t.accent);
@@ -361,15 +352,7 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
     if !detail {
         return;
     }
-    chip(
-        p,
-        rect.left_top() + vec2(8.0, 8.0),
-        Align2::LEFT_TOP,
-        &tlf!("Zoom {level}", level = format!("{:.1}", st.zoom)),
-        pal.label,
-        pal.chip,
-        pal.coast,
-    );
+    chip(p, rect.left_top() + vec2(8.0, 8.0), Align2::LEFT_TOP, &tlf!("Zoom {level}", level = format!("{:.1}", st.zoom)), pal.label, pal.chip, pal.coast);
     chip(
         p,
         rect.right_top() + vec2(-8.0, 8.0),
@@ -464,17 +447,15 @@ impl MapState {
 
 /// One section of the panel: the recessed card the design puts every group of controls in.
 fn card(ui: &mut Ui, t: &Tokens, title: &str, add: impl FnOnce(&mut Ui)) {
-    egui::Frame::new()
-        .fill(t.field_bg)
-        .stroke(Stroke::new(1.0, t.separator))
-        .corner_radius(CornerRadius::same(4))
-        .inner_margin(egui::Margin::same(8))
-        .show(ui, |ui| {
+    egui::Frame::new().fill(t.field_bg).stroke(Stroke::new(1.0, t.separator)).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(8)).show(
+        ui,
+        |ui| {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing = vec2(6.0, 5.0);
             ui.label(RichText::new(title).size(11.0).strong().color(t.text_dim));
             add(ui);
-        });
+        },
+    );
 }
 
 /// A chip that reads as chosen without relying on colour alone: the chosen one is bold as well as
@@ -567,11 +548,7 @@ fn canvas(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
 fn search(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     let resp = {
         let st = &mut app.ui.map;
-        ui.add(
-            egui::TextEdit::singleline(&mut st.query)
-                .hint_text(tl!("Search a city or coordinates"))
-                .desired_width(f32::INFINITY),
-        )
+        ui.add(egui::TextEdit::singleline(&mut st.query).hint_text(tl!("Search a city or coordinates")).desired_width(f32::INFINITY))
     };
     app.auto.add_response("map.search", &resp, "Search a city or coordinates");
 
@@ -822,11 +799,8 @@ fn layer_params(app: &FilmcraftApp, t: &Tokens) -> serde_json::Value {
     let st = &app.ui.map;
     let pal = palette(st.theme, t);
     let rgba = |c: Color32| [c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0, c.a() as f32 / 255.0];
-    let labels: Vec<serde_json::Value> = if st.show_labels {
-        CITIES.iter().map(|c| json!({"text": crate::i18n::t(c.name), "at": [c.lon, c.lat]})).collect()
-    } else {
-        Vec::new()
-    };
+    let labels: Vec<serde_json::Value> =
+        if st.show_labels { CITIES.iter().map(|c| json!({"text": crate::i18n::t(c.name), "at": [c.lon, c.lat]})).collect() } else { Vec::new() };
     let keyframes: Vec<serde_json::Value> = st.keyframes.iter().map(|k| json!({"at": k.at, "center": k.center, "zoom": k.zoom})).collect();
     json!({
         "center": st.center,
@@ -880,9 +854,5 @@ fn footer(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             }
         }
     });
-    ui.label(
-        RichText::new(tl!("The layer is placed at the playhead and animates through the four keyframes."))
-            .size(10.0)
-            .color(t.text_faint),
-    );
+    ui.label(RichText::new(tl!("The layer is placed at the playhead and animates through the four keyframes.")).size(10.0).color(t.text_faint));
 }
