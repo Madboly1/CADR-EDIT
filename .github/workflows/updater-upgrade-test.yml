@@ -172,8 +172,13 @@ jobs:
             $build = & pwsh -NoProfile -File packaging/windows/package.ps1 -Arch x64 2>&1
             $build | ForEach-Object { Write-Host $_ }
             if ($LASTEXITCODE -ne 0) { throw "packaging failed with exit $LASTEXITCODE" }
-            $msi = Get-ChildItem -LiteralPath 'dist\release' -Filter '*.msi' | Select-Object -First 1
+            # The folder still holds the package from the earlier build in this job, so pick by
+            # version: taking the first file handed the upgrade step the 0.20.2 package and msiexec
+            # refused it as a downgrade (1603).
+            $msi = Get-ChildItem -LiteralPath 'dist\release' -Filter "*-$version-*.msi" | Select-Object -First 1
+            if (-not $msi) { $msi = Get-ChildItem -LiteralPath 'dist\release' -Filter '*.msi' | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }
             if (-not $msi) { throw "no MSI was built for $version" }
+            if ($msi.Name -notlike "*-$version-*") { throw "the newest package is $($msi.Name), which is not a $version build" }
             Write-Host "built $($msi.FullName) for $version"
             return $msi.FullName
           }
