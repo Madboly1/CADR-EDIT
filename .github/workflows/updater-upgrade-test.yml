@@ -148,7 +148,12 @@ jobs:
             $env:FILMCRAFT_VERSION = $version
             $env:FILMCRAFT_BUILD_SHA = $env:GITHUB_SHA
             $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
-            pwsh packaging/windows/package.ps1 -Arch x64
+            # The packaging script writes progress to stdout. Left loose, that output joins this
+            # function's return value, and the caller then handed msiexec a paragraph of build log
+            # where a package path belonged: it opened a dialog no one could see and sat there.
+            $build = & pwsh -NoProfile -File packaging/windows/package.ps1 -Arch x64 2>&1
+            $build | ForEach-Object { Write-Host $_ }
+            if ($LASTEXITCODE -ne 0) { throw "packaging failed with exit $LASTEXITCODE" }
             $msi = Get-ChildItem -LiteralPath 'dist\release' -Filter '*.msi' | Select-Object -First 1
             if (-not $msi) { throw "no MSI was built for $version" }
             Write-Host "built $($msi.FullName) for $version"
@@ -159,6 +164,7 @@ jobs:
           function Install-Msi([string]$msi, [string]$name, [int]$minutes = 25) {
             $log = Join-Path $env:RUNNER_TEMP "$name.log"
             if (Test-Path $log) { Remove-Item $log -Force }
+            if (-not (Test-Path -LiteralPath $msi)) { throw "$name - the package path is not a file: '$msi'" }
             $svc = Get-Service msiserver -ErrorAction SilentlyContinue
             Write-Host "$name - msiserver $($svc.Status)/$($svc.StartType); package present: $(Test-Path $msi), literal: $(Test-Path -LiteralPath $msi); path: $msi"
             # One argument string, not an array: Start-Process re-quotes array elements that look
