@@ -105,21 +105,24 @@ fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
     // What the frame actually holds, so a failure here names the colours on screen instead of only
     // saying that the expected ones are missing.
     {
-        let mut hist: std::collections::BTreeMap<[u8; 3], usize> = std::collections::BTreeMap::new();
+        let mut hist: std::collections::BTreeMap<[u8; 3], usize> =
+            std::collections::BTreeMap::new();
         for y in 0..img.h {
             for x in 0..img.w {
                 let p = img.get(x, y);
-                let key = [
-                    (p[0].clamp(0.0, 1.0) * 255.0) as u8,
-                    (p[1].clamp(0.0, 1.0) * 255.0) as u8,
-                    (p[2].clamp(0.0, 1.0) * 255.0) as u8,
-                ];
+                let key = [(p[0].clamp(0.0, 1.0) * 255.0) as u8, (p[1].clamp(0.0, 1.0) * 255.0) as u8, (p[2].clamp(0.0, 1.0) * 255.0) as u8];
                 *hist.entry(key).or_default() += 1;
             }
         }
         let mut top: Vec<([u8; 3], usize)> = hist.into_iter().collect();
         top.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
-        eprintln!("frame {}x{} colours, top 8 of {}: {:?}", img.w, img.h, top.len(), &top[..top.len().min(8)]);
+        eprintln!(
+            "frame {}x{} colours, top 8 of {}: {:?}",
+            img.w,
+            img.h,
+            top.len(),
+            &top[..top.len().min(8)]
+        );
     }
     let sea = count(&img, [0.027, 0.047, 0.078, 1.0], 0.02);
     let land = count(&img, [0.235, 0.286, 0.376, 1.0], 0.02);
@@ -183,5 +186,23 @@ fn the_clip_survives_a_save_and_a_reload() {
     assert!(filmcraft_project::graphic::layer_indices(&it.effects).len() >= 10, "every layer came back");
     assert!(it.effects.iter().any(|e| e.params.get("position").is_some_and(|p| p.is_animated())), "the animation came back");
     let after = frame(&back, start + Tick::from_seconds_f64(2.0));
+    // Byte equality on its own proves nothing: two blank frames are byte-identical. The reloaded
+    // frame has to carry the same picture, so the colours the map is drawn in are counted on both
+    // sides and have to agree on a non-trivial amount of them.
+    let content = |img: &filmcraft_render::Image| {
+        count(img, [0.235, 0.286, 0.376, 1.0], 0.02)
+            + count(img, [0.353, 0.627, 0.863, 1.0], 0.03)
+            + count(img, [0.949, 0.420, 0.227, 1.0], 0.03)
+    };
+    let drawn_before = content(&before);
+    assert!(
+        drawn_before > 20_000,
+        "the saved clip draws the country, the Nile and the route: {drawn_before} pixels"
+    );
+    assert_eq!(
+        content(&after),
+        drawn_before,
+        "the reloaded clip draws the same picture, not an empty frame"
+    );
     assert!(mean_diff(&before, &after) < 1e-4, "the reloaded clip draws the same frame");
 }
