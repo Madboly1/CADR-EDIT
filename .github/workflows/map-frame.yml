@@ -27,4 +27,4 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Render the map clip and print the frame
-        run: cargo test -p filmcraft-engine --lib map_layer::tests::dump_the_opening_frame -- --nocapture
+        run: cargo test -p filmcraft-engine --lib map_layer::tests::dump_the_delta_at_full_resolution -- --nocapture
