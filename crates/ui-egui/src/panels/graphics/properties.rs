@@ -464,6 +464,12 @@ fn layers_section(
                     actions.push((cmd.into(), p));
                 }
             }
+            let tip = tl!("Image to editable shapes (AI)…");
+            let r = letter_button(ui, "AI", tip, false, &t, Tokens::semibold(11.0));
+            autos.push(("graphics.imageToSvg".into(), r.rect, tip.into()));
+            if r.clicked() {
+                crate::image_to_svg_ui::open(app, Some(clip.0));
+            }
             ui.add_space(8.0);
             if let Some(l) = sel {
                 for (label, tip, to) in [("↑", tl!("Bring Forward"), "forward"), ("↓", tl!("Send Backward"), "backward")] {

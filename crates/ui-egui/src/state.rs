@@ -451,6 +451,13 @@ pub struct UiState {
     pub custom_label_color: Option<crate::panels::custom_colors::Draft>,
     #[serde(default)]
     pub language: crate::i18n::Language,
+    /// Panels drawn in a language of their own: only the overrides are stored, keyed by
+    /// `PanelKind::id()`. A panel with no entry follows `language`.
+    #[serde(default)]
+    pub panel_language: std::collections::BTreeMap<String, crate::i18n::Language>,
+    /// The panel language editor: which panel's strings it lists, and its own chrome state.
+    #[serde(default)]
+    pub i18n_editor: crate::i18n_editor::EditorState,
     pub tool: Tool,
     pub mode: Mode,
     pub workspace: String,
@@ -467,6 +474,11 @@ pub struct UiState {
     pub source: MonitorView,
     pub project_search: String,
     pub effects_search: String,
+    /// Motion presets card: chosen kind, length (s), easing and direction (None = the kind's default).
+    pub motion_kind: String,
+    pub motion_secs: f32,
+    pub motion_easing: String,
+    pub motion_dir: Option<String>,
     /// Expanded bins in the project list view.
     pub expanded_bins: Vec<u64>,
     /// Expanded folders in the Effects panel.
@@ -644,6 +656,18 @@ pub struct UiState {
     /// Media Browser view state (tree, path field, Edit Columns…). See `panels::media_browser`.
     #[serde(default)]
     pub media_browser: crate::panels::media_browser::MediaBrowserUi,
+    /// Transient UI state for Gemini BYOK Captions and Silence Cutting in the Text panel.
+    #[serde(skip)]
+    pub text_ai: crate::panels::text_ai::TextAiState,
+    /// The Map panel: the view, the marker, the route and its keyframes.
+    #[serde(default)]
+    pub map: crate::panels::map_panel::MapState,
+    /// The Image to editable shapes (AI) dialog.
+    #[serde(skip)]
+    pub image_svg: crate::image_to_svg_ui::ImageSvgState,
+    /// The Visuals (AI) dialog.
+    #[serde(skip)]
+    pub visuals: crate::visuals_ui::VisualsState,
 }
 
 /// An open Edit / Clip / File menu dialog: the engine command it runs on OK and the parameters
@@ -1012,6 +1036,8 @@ impl Default for UiState {
             palette_manager: None,
             custom_label_color: None,
             language: crate::i18n::Language::default(),
+            panel_language: std::collections::BTreeMap::new(),
+            i18n_editor: Default::default(),
             tool: Tool::Selection,
             mode: Mode::Edit,
             workspace: "Editing".into(),
@@ -1023,6 +1049,10 @@ impl Default for UiState {
             source: MonitorView::default(),
             project_search: String::new(),
             effects_search: String::new(),
+            motion_kind: "slideUp".into(),
+            motion_secs: 0.6,
+            motion_easing: "easeOut".into(),
+            motion_dir: None,
             expanded_bins: vec![],
             expanded_fx: vec!["Video Transitions".into(), "Video Transitions/Dissolve".into()],
             lumetri_grid_folder: None,
@@ -1078,9 +1108,32 @@ impl Default for UiState {
             keys: Default::default(),
             project_panel: Default::default(),
             media_browser: Default::default(),
+            text_ai: Default::default(),
+            map: Default::default(),
+            image_svg: Default::default(),
+            visuals: Default::default(),
             fullscreen_program: false,
             cinema_was_fullscreen: false,
             cinema_prev_focus: None,
+        }
+    }
+}
+
+impl UiState {
+    /// The language `panel` draws in: its own when it has one set, else the interface language.
+    pub fn language_for(&self, panel: PanelKind) -> crate::i18n::Language {
+        self.panel_language.get(&panel.id()).copied().unwrap_or(self.language)
+    }
+
+    /// Give `panel` a language of its own, or with `None` put it back on the interface language.
+    pub fn set_panel_language(&mut self, panel: PanelKind, language: Option<crate::i18n::Language>) {
+        match language {
+            Some(l) if l != self.language => {
+                self.panel_language.insert(panel.id(), l);
+            }
+            _ => {
+                self.panel_language.remove(&panel.id());
+            }
         }
     }
 }

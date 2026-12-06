@@ -21,6 +21,7 @@ pub mod mask;
 pub mod raster;
 pub mod render;
 pub mod sfnt;
+pub mod svg;
 
 pub use fonts::{FaceId, Resolved, families, picker_families, resolve};
 pub use layout::{Align, Caps, Glyph, Layout, Line, ParagraphStyle, StyleRun, TextStyle, layout, layout_rich, measure};

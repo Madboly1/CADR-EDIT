@@ -27,6 +27,7 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("window.floatPanel", "Undock Panel", [], None),
     uic!("window.closePanel", "Close Panel", [], None),
     uic!("app.language.english", "English", ["Edit", "Language"], None),
+    uic!("app.language.arabic", "العربية", ["Edit", "Language"], None),
     // Alphabetical by the language's own name after English; Cyrillic, then CJK names follow
     // the Latin ones. Settings ▸ General ▸ Interface Language lists them the same way.
     uic!("app.language.indonesian", "Bahasa Indonesia", ["Edit", "Language"], None),
@@ -144,18 +145,14 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("tool.zoom", "Zoom Tool", [], Some("Z")),
     uic!("tool.type", "Type Tool", [], Some("T")),
     uic!("tool.verticalType", "Vertical Type Tool", [], None),
+    uic!("mode.home", "Home", ["File"], None),
     uic!("mode.import", "Import", [], None),
     uic!("mode.edit", "Edit", [], None),
     uic!("mode.export", "Export", ["File", "Export"], Some("Cmd+M")),
-    uic!("help.discord", "Join the ArtCraft Discord…", ["Help"], None),
-    uic!("help.website", "ArtCraft Website", ["Help"], None),
-    uic!("help.appPage", "FilmCraft on getartcraft.com", ["Help"], None),
-    uic!("help.github", "FilmCraft on GitHub", ["Help"], None),
-    uic!("help.reportIssue", "Report an Issue…", ["Help"], None),
     uic!("help.revealLogFiles", "Reveal Log Files…", ["Help"], None),
     uic!("help.systemCompatibilityReport", "System Compatibility Report…", ["Help"], None),
     uic!("app.checkForUpdates", "Check for Updates…", ["Help"], None),
-    uic!("app.about", "About FilmCraft", ["Help"], None),
+    uic!("app.about", "About CADR Studio", ["Help"], None),
     uic!("app.keyboardShortcuts", "Keyboard Shortcuts…", ["Edit"], Some("Cmd+Alt+K")),
     uic!("app.settings.general", "General…", ["Edit", "Preferences"], Some("Cmd+,")),
     uic!("app.settings.appearance", "Appearance…", ["Edit", "Preferences"], None),
@@ -198,6 +195,13 @@ pub fn invoke(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Val
 
 pub(crate) fn menu_items_with_focus(app: &FilmcraftApp, ctx: &egui::Context) -> Vec<MenuItem> {
     let mut items = menu_items(app);
+    // Window ▸ <panel> carries a checkmark while that panel is on screen, so the menu answers
+    // "which panels do I have open" without the user hunting for them (#395).
+    for item in items.iter_mut().filter(|item| item.id.starts_with("window.panel.")) {
+        if let Some(p) = item.id.strip_prefix("window.panel.").and_then(PanelKind::from_name) {
+            item.checked = Some(crate::dock::LayoutExt::is_visible(&app.ui.dock, p));
+        }
+    }
     if text_field_window(ctx).is_some() {
         for item in items.iter_mut().filter(|item| edits_text(&item.id)) {
             item.enabled = true;
@@ -242,6 +246,7 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
     if matches!(
         id,
         "app.language.english"
+            | "app.language.arabic"
             | "app.language.japanese"
             | "app.language.spanish"
             | "app.language.portuguese"
@@ -288,6 +293,7 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
             "app.language.polish" => crate::i18n::Language::Pl,
             "app.language.swedish" => crate::i18n::Language::Sv,
             "app.language.turkish" => crate::i18n::Language::Tr,
+            "app.language.arabic" => crate::i18n::Language::Ar,
             _ => crate::i18n::Language::En,
         };
         // The preference is updated in memory before it is written, so a failed write (read-only
@@ -319,7 +325,20 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
     }
     if let Some(rest) = id.strip_prefix("window.panel.") {
         let p = PanelKind::from_name(rest).ok_or_else(|| format!("unknown panel `{rest}`"))?;
+        // The row lands the user on the one panel: it reveals a panel that is absent, brings a
+        // panel that is already in the layout but behind another tab to the front, and never adds
+        // a second copy. It is not a toggle - the same command is what every other panel-opening
+        // flow uses, so it must not close a panel those flows had just opened.
+        // A panel that is in the layout but behind another tab in its group has to come to the
+        // front, or the row looks like it did nothing. Activating is only done in that case: a
+        // panel that was just opened is already the front tab, and activating it again disturbs
+        // the docking behaviour other flows rely on.
+        let behind = crate::dock::LayoutExt::is_docked(&app.ui.dock, p) && !crate::dock::LayoutExt::is_visible(&app.ui.dock, p);
         app.show_panel(p);
+        if behind {
+            app.apply_dock(craft_ui::docking::Action::Activate { panel: p })?;
+        }
+        app.ui.focused = p;
         return Ok(Value::Null);
     }
     if let Some(r) = crate::panels::workspaces::route(app, id, &params) {
@@ -494,7 +513,7 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
             let zoom = app.reset_ui_zoom(ctx);
             return Ok(json!({"zoom": zoom}));
         }
-        "mode.import" => {
+        "mode.home" | "mode.import" => {
             app.ui.mode = Mode::Import;
             return Ok(Value::Null);
         }
@@ -513,12 +532,6 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
         "app.about" => {
             app.dialog = Some(crate::Dialog::About);
             return Ok(Value::Null);
-        }
-        id if crate::links::url_for(id).is_some() => {
-            let url = crate::links::url_for(id).unwrap_or_default();
-            crate::links::open(app, ctx, url);
-            app.ui.status = tlf!("Opened {url}", url);
-            return Ok(json!({"url": url}));
         }
         "help.shortcuts" | "app.keyboardShortcuts" => {
             crate::panels::shortcuts_dialog::open(app);
@@ -680,6 +693,11 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
         let path = save_path.or_else(|| app.session.path.clone());
         if let Some(path) = path {
             saved_status(app, id, &path);
+        }
+        if matches!(id, "file.open" | "file.newProject" | "file.openDemoProject") && app.ui.mode == Mode::Import {
+            app.ui.mode = Mode::Edit;
+        } else if matches!(id, "file.closeProject" | "file.closeAllProjects") {
+            app.ui.mode = Mode::Import;
         }
     }
     if r.is_ok() && matches!(id, "playhead.start" | "playhead.end") {
@@ -930,7 +948,7 @@ pub const MENUS: [&str; 9] = ["File", "Edit", "Clip", "Sequence", "Markers", "Gr
 /// Labels only the native macOS app menu shows, with no command in the menu tree behind them: the
 /// Settings submenu and the predefined Hide, Hide Others and Quit items. They are translated through
 /// the catalogs like menu labels (`apps/filmcraft/src/native_menu.rs`).
-pub const NATIVE_APP_MENU: [&str; 4] = ["Settings", "Hide FilmCraft", "Hide Others", "Quit FilmCraft"];
+pub const NATIVE_APP_MENU: [&str; 4] = ["Settings", "Hide CADR Studio", "Hide Others", "Quit CADR Studio"];
 
 pub fn menu_items(app: &FilmcraftApp) -> Vec<MenuItem> {
     let mut v = menu_items_for(&app.session);
@@ -954,6 +972,7 @@ pub fn menu_items(app: &FilmcraftApp) -> Vec<MenuItem> {
             "app.language.polish" => it.checked = Some(app.ui.language == crate::i18n::Language::Pl),
             "app.language.swedish" => it.checked = Some(app.ui.language == crate::i18n::Language::Sv),
             "app.language.turkish" => it.checked = Some(app.ui.language == crate::i18n::Language::Tr),
+            "app.language.arabic" => it.checked = Some(app.ui.language == crate::i18n::Language::Ar),
             _ => {}
         }
         if let Some(on) = engine_toggle(&app.session, &it.id) {
@@ -1059,6 +1078,14 @@ pub fn menu_items_for(session: &filmcraft_engine::Session) -> Vec<MenuItem> {
             enabled: true,
             checked: None,
         });
+    }
+    // Place File ▸ Home at the top of File, alongside New / Open Project / Open Recent.
+    if let Some(home_idx) = out.iter().position(|it| it.id == "mode.home")
+        && let Some(first_file) = out.iter().position(|it| it.path.first().map(String::as_str) == Some("File"))
+        && home_idx > first_file
+    {
+        let home = out.remove(home_idx);
+        out.insert(first_file, home);
     }
     out
 }
@@ -1598,5 +1625,73 @@ mod tests {
         harness.run_steps(4);
         assert!(harness.query_by_label_contains("Save All").is_none(), "File menu should close");
         assert!(harness.query_by_label_contains("Undo").is_some(), "Edit menu should open on hover");
+    }
+}
+
+#[cfg(test)]
+mod window_panel_menu_tests {
+    use super::*;
+    use crate::dock::{LayoutExt, PanelKind};
+
+    fn app() -> FilmcraftApp {
+        FilmcraftApp::new(filmcraft_engine::Session::default())
+    }
+
+    fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
+        let ctx = egui::Context::default();
+        menu_items_with_focus(app, &ctx).into_iter().find(|i| i.id == id).and_then(|i| i.checked)
+    }
+
+    fn info_copies(app: &FilmcraftApp) -> usize {
+        app.ui.dock.panels().iter().filter(|p| ***p == PanelKind::Info).count()
+    }
+
+    /// Window ▸ <panel> answers "is this panel open" and lands the user on it: the row carries a
+    /// checkmark while the panel is the shown tab, invoking it focuses the panel, and invoking it
+    /// again never leaves a second copy behind. The starting state is read from the layout rather
+    /// than assumed, because the default layout is allowed to change.
+    #[test]
+    fn window_menu_marks_open_panels_and_opens_without_a_second_copy() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        // The menu ids are the panel's own name, so take the id from the panel instead of writing
+        // it out: `id()` is the Debug name ("Info"), and a lower-case literal would look up an
+        // item that does not exist and read as "no mark" rather than as a broken test.
+        let id = format!("window.panel.{}", PanelKind::Info.id());
+        let starts_visible = app.ui.dock.is_visible(PanelKind::Info);
+        assert_eq!(checked(&app, &id), Some(starts_visible), "the mark matches the layout");
+        let before = info_copies(&app);
+
+        invoke(&mut app, &ctx, &id, json!({})).unwrap();
+        assert_eq!(app.ui.focused, PanelKind::Info, "the row focuses the panel");
+        assert_eq!(info_copies(&app), before.max(1), "one copy, never two");
+
+        // Again on the same panel: still one copy, still focused.
+        invoke(&mut app, &ctx, &id, json!({})).unwrap();
+        assert_eq!(app.ui.focused, PanelKind::Info);
+        assert_eq!(info_copies(&app), before.max(1), "never two copies of one panel");
+        assert_eq!(checked(&app, &id), Some(app.ui.dock.is_visible(PanelKind::Info)), "the mark follows the layout");
+    }
+
+    /// The case the user started from: the panel is in the layout but behind another tab of its
+    /// group, so the row has to bring it to the front - one copy, marked, nothing else moved.
+    #[test]
+    fn window_menu_brings_a_panel_that_is_behind_another_tab_to_the_front() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        // Find a panel that is docked but not the shown tab of its group.
+        let behind = PanelKind::ALL.into_iter().find(|p| app.ui.dock.is_docked(*p) && !app.ui.dock.is_visible(*p));
+        let Some(p) = behind else {
+            eprintln!("no docked panel behind another tab in this layout");
+            return;
+        };
+        let copies = app.ui.dock.panels().iter().filter(|q| ***q == p).count();
+        assert!(!app.ui.dock.is_visible(p), "starts behind another tab");
+        invoke(&mut app, &ctx, &format!("window.panel.{}", p.id()), json!({})).unwrap();
+        assert!(app.ui.dock.is_visible(p), "the row brings it to the front");
+        assert_eq!(app.ui.dock.panels().iter().filter(|q| ***q == p).count(), copies, "and adds no copy");
+        let ctx2 = egui::Context::default();
+        let item = menu_items_with_focus(&app, &ctx2).into_iter().find(|i| i.id == format!("window.panel.{}", p.id()));
+        assert_eq!(item.and_then(|i| i.checked), Some(true), "the mark follows");
     }
 }

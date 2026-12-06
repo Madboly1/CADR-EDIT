@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use filmcraft_geom::{Affine, Vec2};
-use filmcraft_project::{ClipId, EffectInstance, Keyframe, Mask, MaskPath, Param, ParamValue, TrackItem, TrackKind};
+use filmcraft_project::{ClipId, EffectInstance, Interpolation, Keyframe, Mask, MaskPath, Param, ParamValue, TrackItem, TrackKind};
 use filmcraft_time::{TICKS_PER_SECOND, Tick};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -547,7 +547,7 @@ pub fn parse_file_detailed(bytes: &[u8]) -> std::result::Result<crate::prfpset::
         return crate::prfpset::parse_prfpset(text);
     }
     if !trimmed.starts_with('{') {
-        return Err("not an effect preset file (expected Premiere XML or FilmCraft JSON)".into());
+        return Err("not an effect preset file (expected Premiere XML or CADR Studio JSON)".into());
     }
     let f: PresetFile = serde_json::from_str(text).map_err(|e| format!("not an effect preset file: {e}"))?;
     if f.format != FILE_FORMAT {
@@ -622,6 +622,45 @@ fn preset(name: &str, description: &str, keyframes: KeyframeMode, secs: f64, eff
     }
 }
 
+/// A keyframe that eases into its value.
+fn kf_ease(t_secs: f64, v: ParamValue) -> Keyframe {
+    let mut k = kf(t_secs, v);
+    k.interp = Interpolation::EaseOut;
+    k
+}
+
+/// The animation presets (folder "Motion" of the Presets bin): position, scale, rotation and
+/// opacity keyframes on the clip's own Motion and Opacity effects, so they stay editable in Effect
+/// Controls. Positions are for a 1920x1080 frame and scale with the target frame size.
+fn motion_presets() -> Vec<EffectPreset> {
+    let f = ParamValue::Float;
+    let at = |x: f64, y: f64| ParamValue::Vec2(Vec2::new(x, y));
+    let fade = |secs: f64| {
+        let mut o = effect("opacity", &[]);
+        animate(&mut o, "opacity", vec![kf(0.0, f(0.0)), kf_ease(secs, f(100.0))]);
+        o
+    };
+    let mut slide_up = effect("motion", &[]);
+    animate(&mut slide_up, "position", vec![kf(0.0, at(960.0, 840.0)), kf_ease(0.6, at(960.0, 540.0))]);
+    let mut slide_in = effect("motion", &[]);
+    animate(&mut slide_in, "position", vec![kf(0.0, at(360.0, 540.0)), kf_ease(0.6, at(960.0, 540.0))]);
+    let mut pop = effect("motion", &[]);
+    animate(&mut pop, "scale", vec![kf(0.0, f(0.0)), kf_ease(0.3, f(115.0)), kf_ease(0.5, f(100.0))]);
+    let mut zoom = effect("motion", &[]);
+    animate(&mut zoom, "scale", vec![kf(0.0, f(100.0)), kf(10.0, f(112.0))]);
+    let mut spin = effect("motion", &[]);
+    animate(&mut spin, "rotation", vec![kf(0.0, f(-180.0)), kf_ease(0.8, f(0.0))]);
+    animate(&mut spin, "scale", vec![kf(0.0, f(0.0)), kf_ease(0.8, f(100.0))]);
+    let a = KeyframeMode::AnchorToIn;
+    vec![
+        preset("Motion \u{25B8} Slide Up", "Rises from below while fading in over 0.6 s", a, 10.0, vec![slide_up, fade(0.6)]),
+        preset("Motion \u{25B8} Slide In", "Slides in from the left while fading in over 0.6 s", a, 10.0, vec![slide_in, fade(0.6)]),
+        preset("Motion \u{25B8} Pop", "Scales from 0 to 115 % and settles at 100 % with a quick fade", a, 10.0, vec![pop, fade(0.2)]),
+        preset("Motion \u{25B8} Slow Zoom", "Scale 100 % to 112 % across the whole clip", KeyframeMode::Scale, 10.0, vec![zoom]),
+        preset("Motion \u{25B8} Spin In", "Turns and grows in over 0.8 s while fading in", a, 10.0, vec![spin, fade(0.8)]),
+    ]
+}
+
 /// Presets that ship with FilmCraft (original work: parameter values chosen by us).
 pub fn builtin_presets() -> Vec<EffectPreset> {
     let f = ParamValue::Float;
@@ -650,7 +689,7 @@ pub fn builtin_presets() -> Vec<EffectPreset> {
         effect("tint", &[("black", ParamValue::Color([0.08, 0.04, 0.02, 1.0])), ("white", ParamValue::Color([1.0, 0.93, 0.8, 1.0])), ("amount", f(35.0))]);
     let mut pip = effect("motion", &[("scale", f(35.0)), ("position", ParamValue::Vec2(Vec2::new(1530.0, 270.0)))]);
     pip.enabled = true;
-    vec![
+    let mut all = vec![
         preset("Blur In", "Gaussian Blur from 60 to 0 over the first second", KeyframeMode::AnchorToIn, 10.0, vec![blur_in]),
         preset("Blur Out", "Gaussian Blur from 0 to 60 over the last second", KeyframeMode::AnchorToOut, 10.0, vec![blur_out]),
         preset("Fade In", "Opacity 0 → 100 % over the first second", KeyframeMode::AnchorToIn, 10.0, vec![fade_in]),
@@ -660,7 +699,9 @@ pub fn builtin_presets() -> Vec<EffectPreset> {
         preset("Spotlight", "Brightens inside a feathered circular mask", KeyframeMode::Scale, 10.0, vec![spotlight]),
         preset("Warm Tint", "Warm highlights, brown shadows", KeyframeMode::Scale, 10.0, vec![warm]),
         preset("PiP 35% Upper Right", "Picture-in-picture: 35 % scale in the upper right", KeyframeMode::Scale, 10.0, vec![pip]),
-    ]
+    ];
+    all.extend(motion_presets());
+    all
 }
 
 // ---------------------------------------------------------------- save / apply
@@ -797,6 +838,17 @@ pub fn instantiate(p: &EffectPreset, target: &TrackItem, size: (u32, u32)) -> Ve
 /// Keep `old`'s keyframes that lie outside the span `new` animates, so presets keyframing the same
 /// parameter at different times (Fade In, then Fade Out) add up instead of replacing each other.
 fn merge_keyframes(new: &mut EffectInstance, old: &EffectInstance) {
+    // Parameters the preset leaves at their default (compared as text: a point default is NaN) keep what the clip already has (Slide Up then
+    // Pop keeps the slide's Position keyframes; the preset only owns the parameters it sets).
+    let fresh = effect_instance(&new.effect);
+    for (id, p) in new.params.iter_mut() {
+        if p.keyframes.is_empty()
+            && fresh.params.get(id).is_some_and(|f| f.keyframes.is_empty() && format!("{:?}", f.value) == format!("{:?}", p.value))
+            && let Some(o) = old.params.get(id)
+        {
+            *p = o.clone();
+        }
+    }
     for (id, p) in new.params.iter_mut() {
         let (Some(first), Some(last)) = (p.keyframes.first().map(|k| k.time), p.keyframes.last().map(|k| k.time)) else { continue };
         let Some(o) = old.params.get(id) else { continue };
@@ -848,6 +900,14 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             true,
         ),
         spec("presets.apply", "Apply Preset", r#"{"preset":str,"clips":[id]?}"#, has_seq, apply, true),
+        spec(
+            "motion.applyPreset",
+            "Apply Motion Preset",
+            r#"{"kind":"fadeIn"|"slideUp"|"slideIn"|"pop"|"slowZoom"|"spinIn","duration":seconds? (0.1-5),"easing":"linear"|"easeOut"|"easeIn"|"smooth"?,"direction":"up"|"down"|"left"|"right"?,"clips":[id]?}"#,
+            has_seq,
+            apply_motion,
+            true,
+        ),
         spec("presets.delete", "Delete Preset", r#"{"name":str}"#, always, delete, true),
         spec("presets.rename", "Rename Preset", r#"{"name":str,"to":str}"#, always, rename, true),
         spec("presets.export", "Export Presets", r#"{"path":str,"names":[str]?}"#, always, export, false),
@@ -935,12 +995,17 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
 fn apply(s: &mut Session, p: &Value) -> Result<Value> {
     let name = str_p(p, "preset").or_else(|| str_p(p, "name")).ok_or_else(|| bad("presets.apply", "need `preset`"))?;
     let preset = s.presets.find(name).ok_or_else(|| bad("presets.apply", format!("no preset `{name}`")))?;
+    apply_preset(s, &preset, p, "presets.apply")
+}
+
+/// Put `preset` on the clips named by `p["clips"]` (default: the selection) as one undoable edit.
+fn apply_preset(s: &mut Session, preset: &EffectPreset, p: &Value, cmd: &str) -> Result<Value> {
     let clips: Vec<ClipId> = match p.get("clips").and_then(Value::as_array) {
         Some(a) => a.iter().filter_map(|v| v.as_u64().map(ClipId)).collect(),
         None => s.state.selection.clone(),
     };
     if clips.is_empty() {
-        return Err(bad("presets.apply", "select clips first"));
+        return Err(bad(cmd, "select clips first"));
     }
     let has_video = preset.effects.iter().any(|e| e.def().is_some_and(|d| d.kind != filmcraft_project::EffectKind::Audio));
     let has_audio = preset.effects.iter().any(|e| e.def().is_some_and(|d| d.kind == filmcraft_project::EffectKind::Audio));
@@ -958,7 +1023,7 @@ fn apply(s: &mut Session, p: &Value) -> Result<Value> {
             }
             for it in t.items.iter_mut().filter(|i| clips.contains(&i.id)) {
                 let size = sizes.iter().find(|(c, _)| *c == it.id).map(|x| x.1).unwrap_or(hd());
-                let fx: Vec<_> = instantiate(&preset, it, size)
+                let fx: Vec<_> = instantiate(preset, it, size)
                     .into_iter()
                     .filter(|e| e.def().is_some_and(|d| (d.kind == filmcraft_project::EffectKind::Audio) == is_audio_track))
                     .collect();
@@ -969,11 +1034,112 @@ fn apply(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
         if n == 0 {
-            return Err(bad("presets.apply", "the preset doesn't fit the selected clips (video/audio)"));
+            return Err(bad(cmd, "the preset doesn't fit the selected clips (video/audio)"));
         }
         Ok(n)
     })?;
     Ok(json!({"applied": n}))
+}
+
+/// Kinds of the Motion presets tab, in display order.
+pub const MOTION_KINDS: &[&str] = &["fadeIn", "slideUp", "slideIn", "pop", "slowZoom", "spinIn"];
+
+/// The keyframe interpolation a Motion preset's easing name stands for.
+pub fn motion_easing(name: &str) -> Option<Interpolation> {
+    match name {
+        "linear" => Some(Interpolation::Linear),
+        "easeOut" => Some(Interpolation::EaseOut),
+        "easeIn" => Some(Interpolation::EaseIn),
+        "smooth" => Some(Interpolation::AutoBezier),
+        _ => None,
+    }
+}
+
+/// A Motion tab preset built from its settings: `secs` is the animation length (ignored by Slow
+/// Zoom, which spans the clip), `dir` the way the element travels (slides), turns (spin: right is
+/// clockwise) or zooms (up is in). Keyframes sit on the clip's own Motion and Opacity effects.
+pub fn motion_preset(kind: &str, secs: f64, easing: Interpolation, dir: &str) -> Option<EffectPreset> {
+    let f = ParamValue::Float;
+    let at = |x: f64, y: f64| ParamValue::Vec2(Vec2::new(x, y));
+    let key = |t: f64, v: ParamValue| {
+        let mut k = kf(t, v);
+        k.interp = easing;
+        k
+    };
+    let fade = |len: f64| {
+        let mut o = effect("opacity", &[]);
+        animate(&mut o, "opacity", vec![kf(0.0, f(0.0)), key(len, f(100.0))]);
+        o
+    };
+    let a = KeyframeMode::AnchorToIn;
+    let name = format!("Motion preset {kind}");
+    Some(match kind {
+        "fadeIn" => preset(&name, "Fade in", a, 10.0, vec![fade(secs)]),
+        "slideUp" | "slideIn" => {
+            let (dx, dy) = match dir {
+                "up" => (0.0, 300.0),
+                "down" => (0.0, -300.0),
+                "left" => (400.0, 0.0),
+                "right" => (-400.0, 0.0),
+                _ => return None,
+            };
+            let mut m = effect("motion", &[]);
+            animate(&mut m, "position", vec![kf(0.0, at(960.0 + dx, 540.0 + dy)), key(secs, at(960.0, 540.0))]);
+            preset(&name, "Slide in with a fade", a, 10.0, vec![m, fade(secs)])
+        }
+        "pop" => {
+            let mut m = effect("motion", &[]);
+            animate(&mut m, "scale", vec![kf(0.0, f(0.0)), key(secs * 0.6, f(115.0)), key(secs, f(100.0))]);
+            preset(&name, "Pop in", a, 10.0, vec![m, fade((secs * 0.4).max(0.1))])
+        }
+        "slowZoom" => {
+            let (from, to) = match dir {
+                "up" => (100.0, 112.0),
+                "down" => (112.0, 100.0),
+                _ => return None,
+            };
+            let mut m = effect("motion", &[]);
+            animate(&mut m, "scale", vec![kf(0.0, f(from)), kf(10.0, f(to))]);
+            preset(&name, "Slow zoom", KeyframeMode::Scale, 10.0, vec![m])
+        }
+        "spinIn" => {
+            let from = match dir {
+                "right" => -180.0,
+                "left" => 180.0,
+                _ => return None,
+            };
+            let mut m = effect("motion", &[]);
+            animate(&mut m, "rotation", vec![kf(0.0, f(from)), key(secs, f(0.0))]);
+            animate(&mut m, "scale", vec![kf(0.0, f(0.0)), key(secs, f(100.0))]);
+            preset(&name, "Spin in", a, 10.0, vec![m, fade(secs)])
+        }
+        _ => return None,
+    })
+}
+
+/// Default travel direction of each kind.
+pub fn motion_default_dir(kind: &str) -> &'static str {
+    match kind {
+        "slideIn" | "spinIn" => "right",
+        _ => "up",
+    }
+}
+
+/// `motion.applyPreset`: build a Motion tab preset from its settings and apply it.
+fn apply_motion(s: &mut Session, p: &Value) -> Result<Value> {
+    let cmd = "motion.applyPreset";
+    let kind = str_p(p, "kind").ok_or_else(|| bad(cmd, "need `kind`"))?;
+    if !MOTION_KINDS.contains(&kind) {
+        return Err(bad(cmd, format!("unknown kind `{kind}`")));
+    }
+    let secs = crate::commands::f64_p(p, "duration").unwrap_or(0.6);
+    if !(0.1..=5.0).contains(&secs) {
+        return Err(bad(cmd, "`duration` must be between 0.1 and 5 seconds"));
+    }
+    let easing = motion_easing(str_p(p, "easing").unwrap_or("easeOut")).ok_or_else(|| bad(cmd, "unknown `easing`"))?;
+    let dir = str_p(p, "direction").unwrap_or(motion_default_dir(kind));
+    let preset = motion_preset(kind, secs, easing, dir).ok_or_else(|| bad(cmd, format!("`direction` {dir} does not fit {kind}")))?;
+    apply_preset(s, &preset, p, cmd)
 }
 
 /// Engine command handler to delete a user preset.

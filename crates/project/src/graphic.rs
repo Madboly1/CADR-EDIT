@@ -186,6 +186,7 @@ pub(crate) fn layer_defs() -> Vec<EffectDef> {
                 fl("sides", "Polygon Sides", 6.0, (3.0, 64.0), (3.0, 16.0), "", S),
                 fl("corner_radius", "Corner Radius", 0.0, (0.0, 10_000.0), (0.0, 200.0), "", S),
                 p("points", "Path Points", ParamKind::Curve { hue: false }, ParamValue::Curve(vec![]), false, S),
+                p("curve_handles", "Path Curve Handles", ParamKind::Curve { hue: false }, ParamValue::Curve(vec![]), false, S),
             ],
         ),
     ]
@@ -306,6 +307,10 @@ pub struct ShapeProps {
     pub corner_radius: f32,
     /// Path vertices in layer pixels (shape 3), closed.
     pub points: Vec<[f32; 2]>,
+    /// Optional curve handles for the path (shape 3). The edge from `points[i]` to the next point
+    /// (wrapping) is a cubic with control points `handles[2 * i]` and `handles[2 * i + 1]`. Edges
+    /// without a pair of handles stay straight, so a layer without handles reads as before.
+    pub handles: Vec<[f32; 2]>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -399,6 +404,7 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
                 sides: ff(e, "sides", t).round().clamp(3.0, 64.0) as u32,
                 corner_radius: ff(e, "corner_radius", t).max(0.0),
                 points: val(e, "points", t).as_curve().map(<[_]>::to_vec).unwrap_or_default(),
+                handles: val(e, "curve_handles", t).as_curve().map(<[_]>::to_vec).unwrap_or_default(),
             })
         }
         _ => return None,
@@ -515,7 +521,7 @@ pub fn new_vertical_text_layer(text: &str, position: Vec2, size: f64) -> EffectI
 /// Reset a layer's parameters to their defaults, keeping its content (name, text, shape kind,
 /// geometry and path) — Graphics ▸ Reset All Parameters.
 pub fn reset_layer_params(e: &mut EffectInstance) {
-    const KEEP: &[&str] = &["name", "text", "shape", "size", "sides", "points", "vertical", "box_width", "box_height"];
+    const KEEP: &[&str] = &["name", "text", "shape", "size", "sides", "points", "curve_handles", "vertical", "box_width", "box_height"];
     let Some(def) = crate::effect::find_effect(&e.effect) else { return };
     let mut fresh = def.instance();
     for k in KEEP {

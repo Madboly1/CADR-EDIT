@@ -15,6 +15,7 @@ impl FilmcraftApp {
                     .iter()
                     .chain(filmcraft_media::AUDIO_EXTENSIONS)
                     .chain(filmcraft_media::STILL_EXTENSIONS)
+                    .chain(filmcraft_media::TEMPLATE_EXTENSIONS)
                     .chain(&["srt", "vtt", "scc", "edl", "xml", "fcpxml", "otio", "aaf", "omf", "prfpset"])
                     .copied()
                     .collect();
@@ -70,7 +71,13 @@ impl FilmcraftApp {
                 if let Some(asked) = crate::panels::clip_dialogs::ask_before_open(app, &path) {
                     return asked;
                 }
-                app.session.execute("file.open", json!({"path": path})).map_err(|e| e.to_string())
+                let r = app.session.execute("file.open", json!({"path": path})).map_err(|e| e.to_string());
+                match &r {
+                    Ok(_) if app.ui.mode == crate::state::Mode::Import => app.ui.mode = crate::state::Mode::Edit,
+                    Err(e) => app.ui.status = e.clone(),
+                    _ => {}
+                }
+                r
             }),
             "graphics.newFromFile" => {
                 let exts: Vec<&str> = filmcraft_media::STILL_EXTENSIONS.iter().chain(filmcraft_media::VIDEO_EXTENSIONS).copied().collect();

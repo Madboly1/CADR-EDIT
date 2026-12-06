@@ -23,3 +23,9 @@ threads-required = "num-test-threads"
 [[profile.default.overrides]]
 filter = "package(filmcraft-ui-egui) and binary(play_ahead)"
 threads-required = "num-test-threads"
+
+# The JUnit report names every failing test. The gate writes it and ignores it; the
+# `Diagnose tests` workflow (workflow_dispatch) uploads it, so a failure whose log is not
+# reachable can still be named.
+[profile.default.junit]
+path = "junit.xml"

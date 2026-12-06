@@ -57,6 +57,8 @@ impl FilmcraftApp {
                 | PanelKind::LumetriScopes
                 | PanelKind::AudioTrackMixer
                 | PanelKind::Text
+                | PanelKind::Ai
+                | PanelKind::Map
                 | PanelKind::ReferenceMonitor
                 | PanelKind::Timecode => PanelKind::Source,
                 _ => PanelKind::Project,

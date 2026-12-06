@@ -297,6 +297,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 
 fn tab_strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, strip: Rect, docked: &[usize]) {
     let t = app.tokens;
+    // In an Arabic panel the strip runs from the right edge, the way the names read.
+    let rtl = crate::rtl::panel_is_rtl();
     ui.painter().line_segment([strip.left_bottom(), strip.right_bottom()], Stroke::new(1.0, t.separator));
     let mut x = strip.min.x + 6.0;
     let active = shown_inst(app);
@@ -309,7 +311,8 @@ fn tab_strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, strip: Rect, docked: &[u
     for (k, label) in entries {
         let g = ui.painter().layout_no_wrap(label.clone(), Tokens::ui(11.5), t.text);
         let w = g.size().x + if k.is_some() { 30.0 } else { 16.0 };
-        let r = Rect::from_min_size(pos2(x, strip.min.y + 2.0), vec2(w, strip.height() - 4.0));
+        let ltr = Rect::from_min_size(pos2(x, strip.min.y + 2.0), vec2(w, strip.height() - 4.0));
+        let r = crate::rtl::mirror(strip, ltr);
         let is_active = match (k, active) {
             (None, Inst::Main) => true,
             (Some(a), Inst::Tab(b)) => a == b,
@@ -321,12 +324,14 @@ fn tab_strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, strip: Rect, docked: &[u
         if is_active || resp.hovered() {
             ui.painter().rect_filled(r, 3.0, if is_active { t.pressed } else { t.hover });
         }
-        ui.painter().galley(pos2(r.min.x + 8.0, r.center().y - g.size().y / 2.0), g, if is_active { t.tab_text_active } else { t.tab_text });
+        let text_x = if rtl { r.max.x - 8.0 - g.size().x } else { r.min.x + 8.0 };
+        ui.painter().galley(pos2(text_x, r.center().y - g.size().y / 2.0), g, if is_active { t.tab_text_active } else { t.tab_text });
         if resp.clicked() {
             app.ui.project_panel.active_tab = k;
         }
         if let Some(k) = k {
-            let cr = Rect::from_center_size(pos2(r.max.x - 11.0, r.center().y), vec2(12.0, 12.0));
+            let close_x = if rtl { r.min.x + 11.0 } else { r.max.x - 11.0 };
+            let cr = Rect::from_center_size(pos2(close_x, r.center().y), vec2(12.0, 12.0));
             let cresp = ui.interact(cr, egui::Id::unique(("ptab-close", k)), Sense::click()).on_hover_text(tl!("Close"));
             app.auto.add(&format!("project.tab.{k}.close"), cr, "Close");
             icons::paint(ui.painter(), cr.shrink(2.0), Icon::Close, if cresp.hovered() { t.text } else { t.text_dim });
@@ -334,7 +339,7 @@ fn tab_strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, strip: Rect, docked: &[u
                 close = Some(k);
             }
         }
-        x = r.max.x + 4.0;
+        x = ltr.max.x + 4.0;
     }
     if let Some(k) = close {
         close_tab(app, k);

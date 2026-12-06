@@ -1052,3 +1052,38 @@ fn opening_a_clip_in_source_clears_another_panels_maximize() {
     assert_eq!(d.app().ui.keys.maximized, None, "the maximize is cleared so Source is visible");
     assert_eq!(d.app().ui.focused, PanelKind::Source);
 }
+
+/// The AI panel gathers the editor's AI actions in one place: four cards, each with its own
+/// primary button, and the Gemini cards say whether a key is set. The Text panel keeps its own
+/// copies of the same actions, so this is an additional way in, not a move.
+#[test]
+fn ai_panel_has_the_four_cards_and_their_actions() {
+    let mut d = Driver::demo();
+    d.ok("ui.menu.invoke", json!({"id": "window.panel.Ai"}));
+    d.frames(3);
+    assert!(d.has("panel.tab.Ai"), "the AI panel has no tab");
+    assert_eq!(d.ok("ui.inspect", json!({}))["ui"]["focused"], json!("Ai"));
+    for key in [
+        "ai.card.captions",
+        "ai.card.visuals",
+        "ai.card.silence",
+        "ai.card.motion",
+        "ai.captions.generate",
+        "ai.visuals.open",
+        "ai.silence.detect",
+        "ai.silence.clear",
+        "ai.silence.apply",
+        "ai.motion.apply",
+        "ai.captions.key",
+        "ai.visuals.key",
+        "ai.captions.language.ar",
+        "ai.motion.kind.fadeIn",
+        "ai.motion.easing.easeOut",
+    ] {
+        assert!(!d.ids(key).is_empty(), "ai panel: no {key}");
+    }
+    // the old ways in still work: the Text panel's Captions tab and Silence tab are untouched
+    d.ok("ui.menu.invoke", json!({"id": "window.panel.Text"}));
+    d.frames(3);
+    assert!(d.has("panel.tab.Text"));
+}

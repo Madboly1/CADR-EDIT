@@ -20,11 +20,17 @@ pub mod demo;
 pub mod doc_path;
 pub mod essential_sound;
 pub mod export_tools;
+pub mod gemini;
+#[cfg(test)]
+mod gemini_silence_tests;
 pub mod graphic_templates;
 pub mod graphics;
+pub mod iconify;
+pub mod image_to_svg;
 pub mod interchange;
 pub mod keyboard;
 mod keyframe_move;
+pub mod map_layer;
 mod marker_edit;
 mod marker_export;
 pub mod masks;
@@ -34,6 +40,9 @@ pub mod media_pool;
 mod media_queue;
 pub mod media_watch;
 pub mod mixer;
+pub mod mogrt;
+pub mod motion_builder;
+pub mod motion_recipe;
 pub mod multicam;
 pub mod narration;
 mod palette;
@@ -51,15 +60,21 @@ pub mod relink;
 pub mod remix;
 pub mod scene_detect;
 pub mod scopes;
+pub mod secret_store;
 pub mod sequence_extras;
 pub mod sequence_tools;
 pub mod settings;
 pub mod shortcut_presets;
 pub mod shortcuts;
+pub mod silence;
 pub mod source_monitor;
+pub mod svg_import;
 pub mod sync;
 pub mod transcript;
 pub mod trim;
+pub mod updater;
+pub mod visual_plan;
+pub mod visual_sources;
 pub mod voiceover;
 
 use std::sync::Arc;
@@ -568,6 +583,14 @@ pub struct Session {
     /// Speech recogniser for `transcript.generate` (None = the Whisper model named by the command,
     /// feature `whisper`). Hosts and tests install one here.
     pub transcriber: Option<Arc<dyn filmcraft_speech::Transcriber>>,
+    /// Encrypted at-rest secret store (e.g. BYOK Gemini API key; never serialized to preferences).
+    pub secrets: secret_store::SecretStore,
+    /// HTTP transport for Gemini BYOK requests (None = default `ureq` client; tests inject a mock).
+    pub gemini_transport: Option<Arc<dyn gemini::GeminiTransport>>,
+    /// HTTP transport for Iconify icon requests (None = default `ureq` client; tests inject a mock).
+    pub iconify_transport: Option<Arc<dyn iconify::IconifyTransport>>,
+    /// HTTP transport for the free visual sources (stock, maps, AI images); tests inject a mock.
+    pub visual_transport: Option<Arc<dyn visual_sources::VisualTransport>>,
     /// The Events panel log: failed commands, job results, auto-save errors, messages.
     pub log: panels::EventLog,
     /// Media Browser navigation (directory, back / forward history, selected files).
@@ -671,6 +694,10 @@ impl Session {
             export_queue: Default::default(),
             stepped: Vec::new(),
             transcriber: None,
+            secrets: secret_store::SecretStore::default(),
+            gemini_transport: None,
+            visual_transport: None,
+            iconify_transport: None,
             log: Default::default(),
             browser: Default::default(),
             exec_depth: 0,
@@ -721,6 +748,7 @@ impl Session {
         self.shortcuts.set_dir(&cfg.data_dir);
         self.presets.set_dir(&cfg.data_dir);
         self.export_presets.set_dir(&cfg.data_dir);
+        self.secrets.set_dir(cfg.data_dir.clone());
         self.prefs_path = Some(prefs_path);
         self.apply_media_cache();
         self.persistence = Some(autosave::Persistence::start(&cfg, self.prefs.auto_save.clone())?);

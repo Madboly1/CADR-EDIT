@@ -121,9 +121,26 @@ pub fn shape_path(s: &ShapeProps) -> filmcraft_text::Path {
                 .collect();
             filmcraft_text::Path::polygon(&pts)
         }
+        3 if s.points.len() >= 3 && s.handles.len() >= 2 => curved_path(&s.points, &s.handles),
         3 if s.points.len() >= 3 => filmcraft_text::Path::polygon(&s.points.iter().map(|p| (p[0], p[1])).collect::<Vec<_>>()),
         _ => filmcraft_text::Path::round_rect(-w, -h, w, h, s.corner_radius),
     }
+}
+
+/// A closed path through `points` whose edge `i` is a cubic with controls `handles[2i]`,
+/// `handles[2i + 1]` when both exist, else a straight line.
+fn curved_path(points: &[[f32; 2]], handles: &[[f32; 2]]) -> filmcraft_text::Path {
+    let mut path = filmcraft_text::Path::new();
+    path.move_to(points[0][0], points[0][1]);
+    for i in 0..points.len() {
+        let next = points[(i + 1) % points.len()];
+        match (handles.get(2 * i), handles.get(2 * i + 1)) {
+            (Some(a), Some(b)) => path.cubic_to(a[0], a[1], b[0], b[1], next[0], next[1]),
+            _ => path.line_to(next[0], next[1]),
+        }
+    }
+    path.close();
+    path
 }
 
 /// Content bounds `[x0, y0, x1, y1]` of a layer in layer pixels (text box or shape box).

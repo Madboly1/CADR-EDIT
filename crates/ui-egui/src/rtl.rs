@@ -252,3 +252,66 @@ mod tests {
         ctx.run_ui(egui::RawInput::default(), |_| {}).textures_delta.clear();
     }
 }
+
+/// Whether the panel being drawn is in a right-to-left language (the language set by
+/// `i18n::with_language` around the panel). Only Arabic is right-to-left today.
+pub(crate) fn panel_is_rtl() -> bool {
+    matches!(crate::i18n::current(), crate::i18n::Language::Ar)
+}
+
+/// `r` mirrored inside `frame` when the panel is right-to-left, else unchanged. Painted layouts
+/// place things from `frame.min.x`; this puts them from `frame.max.x` instead, keeping each
+/// item's size.
+pub(crate) fn mirror(frame: Rect, r: Rect) -> Rect {
+    if !panel_is_rtl() {
+        return r;
+    }
+    Rect::from_min_max(pos2(frame.min.x + frame.max.x - r.max.x, r.min.y), pos2(frame.min.x + frame.max.x - r.min.x, r.max.y))
+}
+
+/// The value for this panel's direction: `ltr` normally, `rtl` in a right-to-left panel. Panels
+/// call this instead of branching on the direction themselves, so their own complexity stays put.
+pub(crate) fn pick<T>(ltr: T, rtl: T) -> T {
+    if panel_is_rtl() { rtl } else { ltr }
+}
+
+/// A row of items: left to right normally, right to left in a right-to-left panel.
+pub(crate) fn row<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
+    if panel_is_rtl() { ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), f) } else { ui.horizontal_top(f) }
+}
+
+/// The anchor to draw text at: left and right swap in a right-to-left panel.
+pub(crate) fn anchor(a: egui::Align2) -> egui::Align2 {
+    if !panel_is_rtl() {
+        return a;
+    }
+    let x = match a.x() {
+        Align::Min => Align::Max,
+        Align::Max => Align::Min,
+        Align::Center => Align::Center,
+    };
+    egui::Align2([x, a.y()])
+}
+
+#[cfg(test)]
+mod mirror_tests {
+    use super::*;
+    use crate::i18n::{Language, with_language};
+
+    #[test]
+    fn mirroring_only_happens_in_a_right_to_left_panel() {
+        let frame = Rect::from_min_max(pos2(0.0, 0.0), pos2(100.0, 20.0));
+        let r = Rect::from_min_max(pos2(10.0, 2.0), pos2(30.0, 18.0));
+        assert_eq!(mirror(frame, r), r);
+        let m = with_language(Language::Ar, || mirror(frame, r));
+        assert_eq!((m.min.x, m.max.x, m.min.y, m.max.y), (70.0, 90.0, 2.0, 18.0));
+        assert_eq!(with_language(Language::Ar, || mirror(frame, mirror(frame, r))), r);
+    }
+
+    #[test]
+    fn anchors_swap_sides() {
+        assert_eq!(anchor(egui::Align2::LEFT_CENTER), egui::Align2::LEFT_CENTER);
+        assert_eq!(with_language(Language::Ar, || anchor(egui::Align2::LEFT_CENTER)), egui::Align2::RIGHT_CENTER);
+        assert_eq!(with_language(Language::Ar, || anchor(egui::Align2::CENTER_TOP)), egui::Align2::CENTER_TOP);
+    }
+}

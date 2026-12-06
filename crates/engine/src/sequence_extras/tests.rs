@@ -39,13 +39,13 @@ fn sequence_and_markers_menu_order_matches_premiere() {
         "sequence.showThroughEdits",
         "sequence.normalizeMixTrack",
         "sequence.makeSubsequence",
-        "sequence.transcribe",
         "sequence.simplify",
         "sequence.addTracks",
     ];
     for w in order.windows(2) {
         assert!(pos(&seq, w[0]) < pos(&seq, w[1]), "{} before {}: {seq:?}", w[0], w[1]);
     }
+    assert!(!seq.contains(&"sequence.transcribe"), "Transcribe Sequence has no menu item: the build has no speech-to-text");
     assert_eq!(pos(&seq, "trim.applyDefaultTransition"), pos(&seq, "sequence.applyAudioTransition") + 1);
     let spec = crate::commands::find("trim.applyDefaultTransition").unwrap();
     assert_eq!(spec.label, "Apply Default Transitions to Selection");

@@ -1,6 +1,7 @@
 //! Panel bodies. `show` dispatches on [`PanelKind`]; drag-and-drop between panels (project items,
 //! effects) is carried in egui temp data so the timeline/monitors can accept drops.
 
+pub mod ai_panel;
 pub mod audio_fx_editor;
 pub mod caption_export;
 pub mod clip_dialogs;
@@ -20,6 +21,7 @@ pub mod import_mode;
 pub mod interchange_export;
 pub mod keyboard;
 pub mod lumetri;
+pub mod map_panel;
 pub mod masks;
 pub mod media_browser;
 pub mod media_dialogs;
@@ -28,9 +30,11 @@ pub mod metadata;
 pub mod meters;
 pub mod misc;
 pub mod mixer;
+pub mod mogrt_inspector;
 pub mod monitor;
 pub mod monitor_view;
 pub mod motion_path;
+pub mod motion_presets;
 pub mod multicam;
 pub mod notes;
 pub mod panel_state;
@@ -45,6 +49,7 @@ pub mod sequence_settings;
 pub mod settings;
 pub mod shortcuts_dialog;
 pub mod text;
+pub mod text_ai;
 pub mod timecode;
 pub mod timeline;
 pub mod timeline_automation;
@@ -135,7 +140,13 @@ pub fn eta_suffix(job: &serde_json::Value) -> String {
     job["etaSeconds"].as_f64().and_then(|s| std::time::Duration::try_from_secs_f64(s).ok()).map(left_text).unwrap_or_default()
 }
 
+/// Draw one panel, in that panel's own language when it has one set.
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: Rect) {
+    let language = app.ui.language_for(p);
+    crate::i18n::with_language(language, || show_panel(app, ui, p, rect));
+}
+
+fn show_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: Rect) {
     match p {
         PanelKind::Program if !app.session.state.edit_points.is_empty() => trim_monitor::show(app, ui, rect),
         PanelKind::Program => monitor::show(app, ui, rect, monitor::Which::Program),
@@ -164,6 +175,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: Rect)
         PanelKind::Progress => events::progress(app, ui, rect),
         PanelKind::ReferenceMonitor => reference::show(app, ui, rect),
         PanelKind::Text => text::show(app, ui, rect),
+        PanelKind::Ai => ai_panel::show(app, ui, rect),
+        PanelKind::Map => map_panel::show(app, ui, rect),
         PanelKind::EssentialSound => essential_sound::show(app, ui, rect),
         PanelKind::TextToSpeech => tts::show(app, ui, rect),
         PanelKind::ProjectNotes => notes::show(app, ui, rect),

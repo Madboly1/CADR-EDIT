@@ -1,0 +1,472 @@
+name: Updater upgrade test (N to N+1, Windows runner)
+
+# Proves the in-app updater on a Windows runner instead of anyone's PC, and never installs
+# anything without a click: the control commands here can only check, start a download, cancel
+# one and report state. Applying an update stays the modal's own button.
+#
+# 1-3  install the previous release, let the app check for updates over the control channel, start
+#      the real download of the shipped MSI and cancel it: the install must be untouched.
+# 4-7  install the shipped release as N, leave a project and settings behind, build the pushed
+#      commit as N+1 (runner-only version bump, nothing pushed), install it over N, and assert the
+#      state survived and the new version reports itself.
+# 8-9  a corrupted package must be refused and leave the install untouched and launchable, and the
+#      updater's own checksum rules must hold on Windows.
+#
+# Branch only. No release, no tag, no signing secret, no write permission.
+on:
+  push:
+    branches: ["cadr/development"]
+    paths: [".github/workflows/updater-upgrade-test.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cadr-updater-upgrade-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OLD_VERSION: "0.20.2"
+  OLD_MSI_NAME: "filmcraft-0.20.2-windows-x64.msi"
+  N_VERSION: "0.20.3"
+  N_MSI_NAME: "filmcraft-0.20.3-windows-x64.msi"
+  N1_VERSION: "0.20.4"
+  CONTROL_PORT: "9876"
+
+jobs:
+  upgrade:
+    name: N to N+1 upgrade (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: cadr-updater-upgrade-windows-x64
+
+      - name: Install WiX 5
+        shell: pwsh
+        run: dotnet tool install --global wix --version 5.0.2
+
+      - name: Turn off the runner's real-time scan for the installs
+        shell: pwsh
+        run: |
+          # A silent install of this package took 9 minutes on one run and 25 on the next, and the
+          # install is what every step here waits on. Defender scanning every file the installer
+          # writes is the difference between those two, so it is off for this job only, on this
+          # throwaway runner, and the temp directory is excluded either way.
+          try { Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction Stop } catch { Write-Host "real-time scan: $($_.Exception.Message)" }
+          try { Add-MpPreference -ExclusionPath $env:RUNNER_TEMP -ErrorAction Stop } catch { Write-Host "temp exclusion: $($_.Exception.Message)" }
+          $s = Get-MpPreference
+          Write-Host "real-time disabled: $($s.DisableRealtimeMonitoring); exclusions: $($s.ExclusionPath -join ', ')"
+
+      - name: Helpers - a version reader and a control-channel client
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          function Get-AppVersion([string]$exe) {
+            $out = Join-Path $env:RUNNER_TEMP ("appver-" + [guid]::NewGuid().ToString('N') + ".txt")
+            $err = $out + ".err"
+            $p = Start-Process -FilePath $exe -ArgumentList '--version' -RedirectStandardOutput $out -RedirectStandardError $err -PassThru -WindowStyle Hidden
+            if (-not $p.WaitForExit(60000)) { try { $p.Kill() } catch {} ; Write-Host 'the app did not answer --version within 60 s'; return '' }
+            if (Test-Path $out) { return ((Get-Content $out -Raw) -replace "`r?`n", ' ').Trim() }
+            return ''
+          }
+          function Get-CliVersion([string]$cli) {
+            $out = Join-Path $env:RUNNER_TEMP ("cliver-" + [guid]::NewGuid().ToString('N') + ".txt")
+            Start-Process -FilePath $cli -ArgumentList 'version' -RedirectStandardOutput $out -Wait -WindowStyle Hidden | Out-Null
+            if (Test-Path $out) { return ((Get-Content $out -Raw) -replace "`r?`n", ' ').Trim() }
+            return ''
+          }
+          function Assert-Version([string]$dir, [string]$want, [string]$when) {
+            $exe = Join-Path $dir 'filmcraft.exe'
+            $cli = Join-Path $dir 'filmcraft-cli.exe'
+            $appv = Get-AppVersion $exe
+            $cliv = Get-CliVersion $cli
+            Write-Host "$when - app --version: '$appv'; cli version: '$cliv'"
+            if (-not $cliv) { throw "$when - the installed command line tool printed no version" }
+            if ($cliv -notmatch [regex]::Escape($want)) { throw "$when - the installed tool reports '$cliv', expected $want" }
+            if ($appv -and ($appv -notmatch [regex]::Escape($want))) { throw "$when - the installed app reports '$appv', expected $want" }
+            return "$appv | $cliv"
+          }
+          '@ | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'version.ps1') -Encoding utf8
+          @'
+          function Wait-ControlPort([int]$port, [int]$seconds) {
+            $until = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $until) {
+              try { $c = New-Object System.Net.Sockets.TcpClient; $c.Connect('127.0.0.1', $port); $c.Close(); return $true } catch { Start-Sleep -Milliseconds 250 }
+            }
+            return $false
+          }
+          function Send-Control([int]$port, [string]$method, $params) {
+            $client = New-Object System.Net.Sockets.TcpClient
+            $client.Connect('127.0.0.1', $port)
+            $stream = $client.GetStream()
+            $writer = New-Object System.IO.StreamWriter($stream)
+            $reader = New-Object System.IO.StreamReader($stream)
+            $req = @{ id = 1; token = $env:FILMCRAFT_CONTROL_TOKEN; method = $method; params = $params } | ConvertTo-Json -Compress -Depth 8
+            $writer.WriteLine($req); $writer.Flush()
+            $line = $reader.ReadLine()
+            $client.Close()
+            if (-not $line) { throw "no reply to $method" }
+            return ($line | ConvertFrom-Json)
+          }
+          '@ | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'control.ps1') -Encoding utf8
+          @'
+          # Bumps the workspace version inside this checkout only and packages the MSI. Nothing is
+          # pushed back: the runner throws the checkout away.
+          function Build-Msi([string]$version) {
+            $ErrorActionPreference = 'Stop'
+            $current = $null
+            $inPkg = $false
+            foreach ($line in Get-Content Cargo.toml) {
+              if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]') }
+              if ($inPkg -and -not $current -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $current = $Matches[1]; break }
+            }
+            if (-not $current) { throw 'could not find the workspace version in Cargo.toml' }
+            $out = @(); $inPkg = $false; $bumped = $false
+            foreach ($line in Get-Content Cargo.toml) {
+              if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]') }
+              if ($inPkg -and -not $bumped -and $line -match '^(\s*version\s*=\s*")[^"]+(".*)$') { $line = $Matches[1] + $version + $Matches[2]; $bumped = $true }
+              $out += $line
+            }
+            Set-Content -Path Cargo.toml -Value $out -Encoding utf8
+            # Only the workspace packages' own entries. A plain text replace of the old version
+            # string also rewrites every third-party crate that happens to sit at that version -
+            # toml_edit 0.20.2 became 0.20.4 - and then --locked fails to resolve the graph.
+            $lockLines = Get-Content Cargo.lock
+            $lockOut = @()
+            $inPkg = $false
+            $pkg = ''
+            $changed = 0
+            foreach ($line in $lockLines) {
+              if ($line -match '^\[\[package\]\]') { $inPkg = $true; $pkg = ''; $lockOut += $line; continue }
+              if ($inPkg -and -not $pkg -and $line -match '^name = "([^"]+)"') { $pkg = $Matches[1]; $lockOut += $line; continue }
+              if ($inPkg -and ($pkg -like 'filmcraft*' -or $pkg -eq 'xtask') -and $line -match '^version = ') {
+                $line = 'version = "' + $version + '"'
+                $changed++
+                $pkg = ''
+              }
+              $lockOut += $line
+            }
+            Set-Content -Path Cargo.lock -Value $lockOut -Encoding utf8
+            Write-Host "lockfile: $changed workspace package version(s) set to $version"
+            $env:FILMCRAFT_VERSION = $version
+            $env:FILMCRAFT_BUILD_SHA = $env:GITHUB_SHA
+            $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
+            # The packaging script writes progress to stdout. Left loose, that output joins this
+            # function's return value, and the caller then handed msiexec a paragraph of build log
+            # where a package path belonged: it opened a dialog no one could see and sat there.
+            $build = & pwsh -NoProfile -File packaging/windows/package.ps1 -Arch x64 2>&1
+            $build | ForEach-Object { Write-Host $_ }
+            if ($LASTEXITCODE -ne 0) { throw "packaging failed with exit $LASTEXITCODE" }
+            # The folder still holds the package from the earlier build in this job, so pick by
+            # version: taking the first file handed the upgrade step the 0.20.2 package and msiexec
+            # refused it as a downgrade (1603).
+            $msi = Get-ChildItem -LiteralPath 'dist\release' -Filter "*-$version-*.msi" | Select-Object -First 1
+            if (-not $msi) { $msi = Get-ChildItem -LiteralPath 'dist\release' -Filter '*.msi' | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }
+            if (-not $msi) { throw "no MSI was built for $version" }
+            if ($msi.Name -notlike "*-$version-*") { throw "the newest package is $($msi.Name), which is not a $version build" }
+            Write-Host "built $($msi.FullName) for $version"
+            return $msi.FullName
+          }
+          # Installs an MSI per user, with a bound: a silent per-machine install has no one to
+          # answer an elevation prompt, and waiting forever on it is how the first attempt died.
+          function Install-Msi([string]$msi, [string]$name, [int]$minutes = 25) {
+            $log = Join-Path $env:RUNNER_TEMP "$name.log"
+            if (Test-Path $log) { Remove-Item $log -Force }
+            if (-not (Test-Path -LiteralPath $msi)) { throw "$name - the package path is not a file: '$msi'" }
+            $svc = Get-Service msiserver -ErrorAction SilentlyContinue
+            Write-Host "$name - msiserver $($svc.Status)/$($svc.StartType); package present: $(Test-Path $msi), literal: $(Test-Path -LiteralPath $msi); path: $msi"
+            # One argument string, not an array: Start-Process re-quotes array elements that look
+            # like paths, and a doubled quote is enough to lose the log file.
+            # Per machine, explicitly. With ALLUSERS=2 the installer ran as the service account and
+            # put the product where the runner user could not see it: no install directory, no
+            # uninstall entry, while the installer logged success. The runner is an administrator,
+            # so ALLUSERS=1 installs where the package says and writes the keys the steps read.
+            $argline = '/i "' + $msi + '" /qn /norestart /l*v "' + $log + '" ALLUSERS=1'
+            $started = Get-Date
+            Write-Host "$name - command: msiexec.exe $argline"
+            $p = Start-Process msiexec.exe -ArgumentList $argline -PassThru
+            Start-Sleep -Seconds 2
+            Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)" -ErrorAction SilentlyContinue |
+              ForEach-Object { Write-Host "$name - the client was really started as: $($_.CommandLine)" }
+            $until = $started.AddMinutes($minutes)
+            # The client process can outlive the install it started: it stays behind with no exit
+            # code and writes no log, while the installer has already put the product on the machine
+            # and logged success. So the install is what is watched here, and the leftover client is
+            # stopped once the product is really there.
+            $dir = $null
+            $ok = $false
+            while (-not $p.HasExited -and (Get-Date) -lt $until) {
+              Start-Sleep -Seconds 10
+              $alive = @(Get-Process msiexec -ErrorAction SilentlyContinue).Count
+              $size = if (Test-Path $log) { (Get-Item $log).Length } else { -1 }
+              $dir = $null
+              foreach ($k in @('HKCU:\Software\FilmCraft', 'HKLM:\Software\FilmCraft', 'HKLM:\Software\WOW6432Node\FilmCraft')) {
+                if (Test-Path $k) { $dir = (Get-ItemProperty $k).InstallDir; if ($dir) { break } }
+              }
+              # The package writes its own path into App Paths for filmcraft.exe, so that key is the
+              # signal that the install finished, and it names the executable the steps run.
+              $exe = $null
+              foreach ($k in @('HKLM:\Software\Microsoft\Windows\CurrentVersion\App Paths\filmcraft.exe', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\filmcraft.exe')) {
+                if (Test-Path $k) { $exe = (Get-ItemProperty $k).'(default)'; if ($exe) { break } }
+              }
+              # Where the package can put the app, whichever scope the install resolves to.
+              $cands = @(
+                (Join-Path $env:ProgramFiles 'CADR\CADR Studio\filmcraft.exe'),
+                (Join-Path ${env:ProgramFiles(x86)} 'CADR\CADR Studio\filmcraft.exe'),
+                (Join-Path $env:LOCALAPPDATA 'Programs\CADR\CADR Studio\filmcraft.exe')
+              )
+              $onDisk = $cands | Where-Object { Test-Path $_ } | Select-Object -First 1
+              if (-not $exe -and $onDisk) { $exe = $onDisk; if (-not $dir) { $dir = Split-Path $onDisk -Parent } }
+              $ok = [bool]$exe
+              $where = if ($exe) { "filmcraft.exe at '$exe'" } else { 'not registered yet' }
+              Write-Host "$name - waiting: $alive msiexec process(es), our client $($p.Id), log bytes $size, install dir '$dir', on disk '$onDisk', product: $where"
+              if ($ok) { break }
+            }
+            if ($ok) {
+              if (-not $p.HasExited) { try { $p.Kill() } catch {} }
+              Write-Host "$name - installed: $where; the leftover client is stopped"
+              return 0
+            }
+            if (-not $p.HasExited) {
+              Get-CimInstance Win32_Process -Filter "Name='msiexec.exe'" -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host "$name - msiexec still running as: $($_.CommandLine)" }
+              foreach ($c in @((Join-Path $env:ProgramFiles 'CADR\CADR Studio'), (Join-Path ${env:ProgramFiles(x86)} 'CADR\CADR Studio'), (Join-Path $env:LOCALAPPDATA 'Programs\CADR\CADR Studio'))) {
+                Write-Host "$name - $c exists: $(Test-Path $c)"
+                if (Test-Path $c) { Get-ChildItem $c -ErrorAction SilentlyContinue | Select-Object -First 12 | ForEach-Object { Write-Host "$name -   $($_.Name) $($_.Length)" } }
+              }
+              try { $p.Kill() } catch {}
+              if (Test-Path $log) { Get-Content $log -Tail 60 }
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller' } -MaxEvents 8 -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host "MsiInstaller: $($_.TimeCreated.ToString('o')) $($_.Message)" }
+              throw "$name - the product never registered itself within $minutes min and msiexec was stopped"
+            }
+            Write-Host "$name - msiexec exit $($p.ExitCode)"
+            if ($p.ExitCode -ne 0 -and (Test-Path $log)) { Get-Content $log -Tail 40 }
+            return $p.ExitCode
+          }
+          '@ | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'build.ps1') -Encoding utf8
+          Write-Host 'helpers written'
+
+      - name: Step 1 - build the branch as 0.20.2 and install it
+        timeout-minutes: 100
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:RUNNER_TEMP 'build.ps1')
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          "FILMCRAFT_BUILD_DATE=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd'))" >> $env:GITHUB_ENV
+          $msi = Build-Msi $env:OLD_VERSION
+          $code = Install-Msi $msi 'install-old'
+          if ($code -ne 0) { throw "installing the $env:OLD_VERSION build failed with exit $code" }
+          $dir = $null
+          foreach ($k in @('HKLM:\Software\FilmCraft', 'HKLM:\Software\WOW6432Node\FilmCraft', 'HKCU:\Software\FilmCraft')) {
+            if (Test-Path $k) { $dir = (Get-ItemProperty $k).InstallDir; if ($dir) { break } }
+          }
+          if (-not $dir) { throw 'the installer did not record an install directory' }
+          "INSTALL_DIR=$dir" >> $env:GITHUB_ENV
+          Assert-Version $dir $env:OLD_VERSION 'STEP 1' | Out-Null
+          Write-Host "STEP 1 PASS - the branch built as v$env:OLD_VERSION is installed at $dir and speaks the new control commands"
+
+      - name: Step 2 - the app checks for updates over the control channel
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:RUNNER_TEMP 'control.ps1')
+          $token = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
+          "FILMCRAFT_CONTROL_TOKEN=$token" >> $env:GITHUB_ENV
+          $env:FILMCRAFT_CONTROL_TOKEN = $token
+          $exe = Join-Path $env:INSTALL_DIR 'filmcraft.exe'
+          $proc = Start-Process -FilePath $exe -ArgumentList '--control', $env:CONTROL_PORT, '--empty', '--graphics', 'software' -PassThru
+          "APP_PID=$($proc.Id)" >> $env:GITHUB_ENV
+          if (-not (Wait-ControlPort ([int]$env:CONTROL_PORT) 90)) { throw 'the app never opened the control port' }
+          $r = Send-Control ([int]$env:CONTROL_PORT) 'app.update.check' @{}
+          Write-Host "check reply ok=$($r.ok) error=$($r.error)"
+          if (-not $r.ok) { throw "app.update.check failed: $($r.error)" }
+          $phase = $null; $offered = $null
+          $until = (Get-Date).AddSeconds(120)
+          while ((Get-Date) -lt $until) {
+            Start-Sleep -Seconds 2
+            $s = Send-Control ([int]$env:CONTROL_PORT) 'app.update.state' @{}
+            if (-not $s.ok) { throw "app.update.state failed: $($s.error)" }
+            $phase = $s.result.phase; $offered = $s.result.version
+            if ($phase -ne 'checking' -and $phase -ne 'idle') { break }
+          }
+          Write-Host "phase $phase version $offered"
+          if ($phase -ne 'available') { throw "expected an available update, got phase `"$phase`"" }
+          if ($offered -ne $env:N_VERSION) { throw "the app offers $offered, expected $env:N_VERSION" }
+          Write-Host "STEP 2 PASS - the app found v$env:N_VERSION over the control channel"
+
+      - name: Step 3 - start the download and cancel it; nothing gets installed
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:RUNNER_TEMP 'control.ps1')
+          $port = [int]$env:CONTROL_PORT
+          $r = Send-Control $port 'app.update.download' @{}
+          Write-Host "download reply ok=$($r.ok) phase=$($r.result.phase)"
+          if (-not $r.ok) { throw "app.update.download failed: $($r.error)" }
+          Start-Sleep -Milliseconds 400
+          $c = Send-Control $port 'app.update.cancel' @{}
+          Write-Host "cancel reply ok=$($c.ok) phase=$($c.result.phase) cancelRequested=$($c.result.cancelRequested)"
+          if (-not $c.ok) { throw "app.update.cancel failed: $($c.error)" }
+          if (-not $c.result.cancelRequested) { throw 'the cancel did not register' }
+          $s = Send-Control $port 'app.update.state' @{}
+          Write-Host "state after cancel: phase=$($s.result.phase) downloaded=$($s.result.downloaded)/$($s.result.total)"
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $env:INSTALL_DIR $env:OLD_VERSION 'STEP 3 after the cancelled download' | Out-Null
+          if ($env:APP_PID) { Stop-Process -Id ([int]$env:APP_PID) -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 2
+          Write-Host "STEP 3 PASS - the download was cancelled and the install is untouched"
+
+      - name: Step 4 - install the shipped release as N and leave a project behind
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:RUNNER_TEMP 'build.ps1')
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/Madboly1/CADR-EDIT/releases/tags/v$env:N_VERSION" -Headers @{ 'User-Agent' = 'cadr-updater-test' }
+          $asset = $rel.assets | Where-Object { $_.name -eq $env:N_MSI_NAME }
+          if (-not $asset) { throw "the v$env:N_VERSION release has no $env:N_MSI_NAME asset" }
+          $msi = Join-Path $env:RUNNER_TEMP $env:N_MSI_NAME
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $msi -Headers @{ 'User-Agent' = 'cadr-updater-test' }
+          $code = Install-Msi $msi 'install-N'
+          if ($code -ne 0) { throw "installing v$env:N_VERSION failed with exit $code" }
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $env:INSTALL_DIR $env:N_VERSION 'STEP 4' | Out-Null
+          $cli = Join-Path $env:INSTALL_DIR 'filmcraft-cli.exe'
+          $work = Join-Path $env:RUNNER_TEMP 'state'
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+          $project = Join-Path $work 'keep.fcproj'
+          # `inspect` never saves: the CLI honours --save-as in exec, run, import and export, but
+          # its inspect command returns before it saves anything. A read-only exec writes the file.
+          $cliOut = & $cli --demo --save-as $project exec project.inspect 2>&1
+          Write-Host ($cliOut | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw "filmcraft-cli could not save a project (exit $LASTEXITCODE)" }
+          if (-not (Test-Path -LiteralPath $project)) { throw "no project was written to $project" }
+          "PROJECT_FILE=$project" >> $env:GITHUB_ENV
+          $ph = (Get-FileHash -Algorithm SHA256 -LiteralPath $project).Hash.ToLower()
+          "PROJECT_SHA=$ph" >> $env:GITHUB_ENV
+          $settings = Get-ChildItem -Path $env:APPDATA -Recurse -Filter 'settings*.json' -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'CADR|FilmCraft|filmcraft' } | Select-Object -First 1
+          if ($settings) {
+            "SETTINGS_FILE=$($settings.FullName)" >> $env:GITHUB_ENV
+            "SETTINGS_SHA=$((Get-FileHash -Algorithm SHA256 -LiteralPath $settings.FullName).Hash.ToLower())" >> $env:GITHUB_ENV
+            Write-Host "settings file $($settings.FullName)"
+          } else { Write-Host 'no settings file was written by the command-line run; the project is the state under test' }
+          Write-Host "project $ph $((Get-Item $project).Length) bytes"
+          Write-Host "STEP 4 PASS - v$env:N_VERSION is installed and a project is on disk"
+
+      - name: Step 5 - build the pushed commit as N+1
+        timeout-minutes: 100
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([version]$env:N1_VERSION -le [version]$env:N_VERSION) { throw "N+1 ($env:N1_VERSION) is not newer than N ($env:N_VERSION)" }
+          . (Join-Path $env:RUNNER_TEMP 'build.ps1')
+          "FILMCRAFT_BUILD_DATE=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd'))" >> $env:GITHUB_ENV
+          $msi = Build-Msi $env:N1_VERSION
+          "N1_MSI=$msi" >> $env:GITHUB_ENV
+          $built = 'target\windows-package\x64\filmcraft.exe'
+          if (-not (Test-Path -LiteralPath $built)) { $built = 'target\x86_64-pc-windows-msvc\release\filmcraft.exe' }
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          $v = Get-AppVersion $built
+          if ($v -and ($v -notmatch [regex]::Escape($env:N1_VERSION))) { throw "the N+1 build reports `"$v`", not $env:N1_VERSION" }
+          Write-Host "STEP 5 PASS - built $msi reporting $env:N1_VERSION"
+
+      - name: Step 6 - install N+1 over N
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:RUNNER_TEMP 'build.ps1')
+          $code = Install-Msi $env:N1_MSI 'install-N1'
+          if ($code -ne 0) { throw "the N+1 upgrade failed with exit $code" }
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $env:INSTALL_DIR $env:N1_VERSION 'STEP 6 after the upgrade' | Out-Null
+          $arp = Get-ChildItem 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
+            ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.DisplayName -like 'CADR Studio*' } | Select-Object -First 1
+          if ($arp) {
+            Write-Host "uninstall entry version $($arp.DisplayVersion)"
+            if ($arp.DisplayVersion -notmatch [regex]::Escape($env:N1_VERSION)) { throw "the uninstall entry says $($arp.DisplayVersion), not $env:N1_VERSION" }
+          } else { Write-Host 'no uninstall entry found for CADR Studio' }
+          Write-Host "STEP 6 PASS - N+1 is installed over N and reports itself"
+
+      - name: Step 7 - the project and the settings survived
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cli = Join-Path $env:INSTALL_DIR 'filmcraft-cli.exe'
+          if (-not (Test-Path -LiteralPath $env:PROJECT_FILE)) { throw "the project $env:PROJECT_FILE is gone after the upgrade" }
+          $now = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:PROJECT_FILE).Hash.ToLower()
+          Write-Host "project sha before $env:PROJECT_SHA after $now"
+          if ($now -ne $env:PROJECT_SHA) { throw 'the project file changed during the upgrade' }
+          & $cli --project $env:PROJECT_FILE inspect project | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "the upgraded build cannot open the project (exit $LASTEXITCODE)" }
+          if ($env:SETTINGS_FILE) {
+            if (-not (Test-Path -LiteralPath $env:SETTINGS_FILE)) { throw "the settings file $env:SETTINGS_FILE is gone after the upgrade" }
+            $snow = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:SETTINGS_FILE).Hash.ToLower()
+            Write-Host "settings sha before $env:SETTINGS_SHA after $snow"
+            if ($snow -ne $env:SETTINGS_SHA) { throw 'the settings file changed during the upgrade' }
+          }
+          Write-Host "STEP 7 PASS - the project opens and the state on disk is unchanged"
+
+      - name: Step 8 - a corrupted package is refused and changes nothing
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:RUNNER_TEMP 'build.ps1')
+          $bad = Join-Path $env:RUNNER_TEMP 'corrupt-n1.msi'
+          $bytes = [System.IO.File]::ReadAllBytes($env:N1_MSI)
+          $keep = [int]($bytes.Length * 0.6)
+          [System.IO.File]::WriteAllBytes($bad, $bytes[0..($keep - 1)])
+          Write-Host "truncated to $keep of $($bytes.Length) bytes"
+          $code = Install-Msi $bad 'install-bad'
+          if ($code -eq 0) { throw 'the corrupted package installed; it should have been refused' }
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $env:INSTALL_DIR $env:N1_VERSION 'STEP 8 after the refused package' | Out-Null
+          $now = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:PROJECT_FILE).Hash.ToLower()
+          if ($now -ne $env:PROJECT_SHA) { throw 'the failed install changed the project file' }
+          & (Join-Path $env:INSTALL_DIR 'filmcraft-cli.exe') --project $env:PROJECT_FILE inspect project | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'after the failed install the app can no longer open the project' }
+          Write-Host "STEP 8 PASS - the corrupted package was refused, the install is untouched and still launches"
+
+      - name: Step 9 - the updater refuses a partial download before any installer runs
+        timeout-minutes: 40
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo test -p filmcraft-engine --lib updater:: -- --nocapture
+          if ($LASTEXITCODE -ne 0) { throw "the updater's own rules failed on Windows (exit $LASTEXITCODE)" }
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $env:INSTALL_DIR $env:N1_VERSION 'STEP 9' | Out-Null
+          Write-Host "STEP 9 PASS - the updater's checksum and refusal rules hold on Windows and the install is untouched"
+
+      - name: Upload the install logs
+        timeout-minutes: 5
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: updater-upgrade-logs-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/*.log
+          if-no-files-found: warn
+          retention-days: 7

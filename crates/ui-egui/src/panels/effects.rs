@@ -140,6 +140,10 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 }
             }
         }
+        // below the tree, so the rows above keep their places
+        if filter.is_empty() {
+            crate::panels::motion_presets::card(app, ui);
+        }
     });
     if let Some(g) = grid_area
         && let Some(name) = preset_grid(app, ui, g)

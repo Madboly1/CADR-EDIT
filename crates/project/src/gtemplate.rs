@@ -29,8 +29,9 @@
 //! - `resources.fonts` optionally embeds font files (base64) that the template needs; installing
 //!   the template registers them. Only embed fonts whose licence allows redistribution.
 //!
-//! FilmCraft never reads Adobe `.mogrt` files (or any other application's template format);
-//! [`GraphicsTemplate::from_bytes`] rejects ZIP archives with a message saying so.
+//! Adobe `.mogrt` files (and any other application's template format) are not read here: the
+//! Essential Graphics panel installs and browses them instead. [`GraphicsTemplate::from_bytes`]
+//! only accepts `.fcgt` JSON and rejects ZIP archives with a message saying so.
 //!
 //! The built-in templates ([`builtin_templates`]) are original designs made for FilmCraft in code
 //! (no image, font or template files), under the project licence.
@@ -212,12 +213,12 @@ impl Default for GraphicsTemplate {
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum TemplateError {
     #[error(
-        "this file is a ZIP archive (an Adobe .mogrt or another application's package?): FilmCraft does not read motion graphics templates from other applications, only its own .fcgt graphics templates"
+        "this file is a ZIP archive (an Adobe .mogrt or another application's package?): CADR Studio does not read ZIP packages as graphics templates, only its own .fcgt files; install a .mogrt from Essential Graphics > Browse > Install"
     )]
     ForeignPackage,
-    #[error("not a FilmCraft graphics template: {0}")]
+    #[error("not a CADR Studio graphics template: {0}")]
     NotTemplate(String),
-    #[error("this graphics template was made by a newer FilmCraft (format version {0}; this build reads up to {TEMPLATE_VERSION})")]
+    #[error("this graphics template was made by a newer CADR Studio (format version {0}; this build reads up to {TEMPLATE_VERSION})")]
     TooNew(u32),
     #[error("invalid graphics template: {0}")]
     Invalid(String),
@@ -244,7 +245,7 @@ impl GraphicsTemplate {
     }
 
     /// Read a template file. ZIP archives (such as `.mogrt` packages) are refused without being
-    /// inspected.
+    /// inspected; a `.mogrt` goes through Essential Graphics > Browse > Install instead.
     pub fn from_bytes(bytes: &[u8]) -> Result<GraphicsTemplate, TemplateError> {
         if bytes.starts_with(b"PK\x03\x04") || bytes.starts_with(b"PK\x05\x06") {
             return Err(TemplateError::ForeignPackage);
@@ -602,7 +603,7 @@ pub fn builtin_templates() -> Vec<GraphicsTemplate> {
         let mut heading = text(1, "Heading", "CREDITS", (960.0, 160.0), 72.0, "Bold");
         set(&mut heading, "align", ParamValue::Choice(1));
         set(&mut heading, "tracking", ParamValue::Float(120.0));
-        let body = "Directed by\nJordan Lee\n\nWritten by\nPriya Natarajan\n\nEdited by\nMarco Bianchi\n\nMusic by\nHana Kobayashi\n\nMade with FilmCraft";
+        let body = "Directed by\nJordan Lee\n\nWritten by\nPriya Natarajan\n\nEdited by\nMarco Bianchi\n\nMusic by\nHana Kobayashi\n\nMade with CADR Studio";
         let mut credits = text(2, "Credits", body, (960.0, 300.0), 46.0, "Regular");
         set(&mut credits, "align", ParamValue::Choice(1));
         set(&mut credits, "leading", ParamValue::Float(10.0));

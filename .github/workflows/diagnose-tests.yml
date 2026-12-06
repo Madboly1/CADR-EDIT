@@ -1,0 +1,107 @@
+name: Diagnose tests
+
+# Diagnostic only. The gate is the shared workflow in storytold/craft-common-actions and its log
+# is not reachable from outside, so when a test fails there this workflow runs the same nextest
+# command and keeps the JUnit report (`.config/nextest.toml`, profile.default.junit) as an
+# artifact that names every failing test. It never replaces the gate: no filter, no skip, no
+# `continue-on-error`, and the test step fails the job exactly like the gate does.
+on:
+  workflow_dispatch:
+  # A workflow that exists only on a branch is not listed for dispatch: GitHub indexes the Actions
+  # sidebar from the default branch, so the branch pushes and the pull request are what run it. The
+  # push trigger runs the same command on the branch itself, which is what tells a branch failure
+  # apart from one that only appears in the merge commit of the pull request.
+  push:
+    branches: [cadr/development]
+    paths:
+      - "crates/text/**"
+      - ".config/nextest.toml"
+      - ".github/workflows/diagnose-tests.yml"
+  pull_request:
+    paths:
+      - "crates/text/**"
+      - ".config/nextest.toml"
+      - ".github/workflows/diagnose-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagnose-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nextest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: nextest
+        run: cargo install cargo-nextest --locked --version 0.9.150
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcb1-dev libxcursor-dev libxrandr-dev libxi-dev libfontconfig1-dev \
+            libfreetype-dev mesa-vulkan-drivers libasound2-dev
+
+      # The gate's command, verbatim.
+      - name: Workspace tests
+        # `tee` keeps nextest's own report (it names every failing test) where the summary step can
+        # reach it; `pipefail` keeps the step's status exactly nextest's, as the gate has it.
+        run: |
+          set -o pipefail
+          cargo nextest run --workspace --lib --bins --tests --no-fail-fast 2>&1 | tee nextest.log
+
+
+      # The job log is not reachable from outside, but the run page is: the summary lists every
+      # failing test with its assertion message.
+      - name: Name the failures
+        if: always()
+        run: |
+          python3 - "$GITHUB_STEP_SUMMARY" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          try:
+              tail = open("nextest.log", errors="replace").read()[-12000:]
+          except OSError:
+              tail = "(no nextest.log)"
+          # nextest's own report names the failing tests; keep those lines even when the JUnit
+          # file is missing, so the summary always names what failed.
+          named = [l for l in tail.splitlines() if l.startswith("FAIL ") or l.startswith("    FAIL ") or " FAIL " in l]
+          out = ["## failing tests (from nextest.log)", ""]
+          out += ["```"] + (named[:60] or ["(no FAIL lines in the tail)"]) + ["```", ""]
+          try:
+              root = ET.parse("junit.xml").getroot()
+          except Exception as exc:
+              out += [f"junit.xml unreadable: {exc}", ""]
+              out += ["## nextest output (tail)", "", "```", tail, "```", ""]
+              open(sys.argv[1], "a").write("\n".join(out) + "\n")
+              raise SystemExit(0)
+          failed = []
+          for case in root.iter("testcase"):
+              bad = case.find("failure")
+              if bad is None:
+                  bad = case.find("error")
+              if bad is not None:
+                  failed.append((case.get("classname", ""), case.get("name", ""), (bad.get("message") or "").strip()[:500]))
+          out = [f"## {len(failed)} failing test(s)", ""]
+          for cls, name, msg in failed:
+              out += [f"### `{cls}::{name}`", "", "```", msg, "```", ""]
+          out += ["## nextest output (tail)", "", "```", tail, "```", ""]
+          open(sys.argv[1], "a").write("\n".join(out) + "\n")
+          PY
+
+      - name: Upload the JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit
+          path: junit.xml
+          if-no-files-found: error

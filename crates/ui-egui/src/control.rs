@@ -602,6 +602,21 @@ pub fn handle(app: &mut FilmcraftApp, ctx: &egui::Context, req: &ControlRequest)
             response.request_focus();
             ok(json!({"focusRequested": id, "widgetId": format!("{:016x}", widget_id.value())}))
         }
+        // The updater, narrow on purpose: check, read the state, start a download, cancel one.
+        // Nothing here installs anything - applying an update stays the user's click in the modal.
+        "app.update.check" => match crate::updates_ui::check(app) {
+            Ok(_) => ok(crate::updates_ui::state_json(app)),
+            Err(e) => err(e),
+        },
+        "app.update.state" => ok(crate::updates_ui::state_json(app)),
+        "app.update.download" => match crate::updates_ui::start_download(app) {
+            Ok(v) => ok(v),
+            Err(e) => err(e),
+        },
+        "app.update.cancel" => match crate::updates_ui::cancel_download(app) {
+            Ok(v) => ok(v),
+            Err(e) => err(e),
+        },
         "app.quit" => {
             // scripted quits don't wait on the save prompt; unsaved changes stay in the recovery journal
             app.quit_confirmed = true;

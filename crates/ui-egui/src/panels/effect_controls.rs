@@ -209,8 +209,14 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let max_list = (rect.width() - MIN_LANE_W - 10.0).max(MIN_LIST_W);
     let list_w = if app.ui.effect_controls_split > 0.0 { app.ui.effect_controls_split } else { (rect.width() * 0.58).max(260.0) };
     let list_w = list_w.clamp(MIN_LIST_W, max_list);
-    let split = rect.min.x + list_w;
-    let head = Rect::from_min_size(rect.min + vec2(8.0, 4.0), vec2(split - rect.min.x - 12.0, 24.0));
+    // A right-to-left panel puts the effect list on the right; the keyframe lane keeps time
+    // running left to right, the way the Timeline and the monitors do.
+    let rtl = crate::rtl::panel_is_rtl();
+    let split = crate::rtl::pick(rect.min.x + list_w, rect.max.x - list_w);
+    let head = crate::rtl::pick(
+        Rect::from_min_size(rect.min + vec2(8.0, 4.0), vec2(split - rect.min.x - 12.0, 24.0)),
+        Rect::from_min_max(pos2(split + 12.0, rect.min.y + 4.0), pos2(rect.max.x - 8.0, rect.min.y + 28.0)),
+    );
     // Premiere: two pill tabs — "Source · clip" and "Sequence · clip" (active)
     let pill = |ui: &mut egui::Ui, r: Rect, text: &str, active: bool| {
         ui.painter().rect_filled(r, 4.0, if active { t.pill_active_bg } else { t.panel_bg });
@@ -218,14 +224,18 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             ui.painter().rect_stroke(r, 4.0, Stroke::new(1.0, t.separator), egui::StrokeKind::Inside);
         }
         let cp = ui.painter().with_clip_rect(r.shrink(2.0));
-        cp.text(pos2(r.min.x + 8.0, r.center().y), Align2::LEFT_CENTER, text, Tokens::ui(11.5), if active { t.text } else { t.text_dim });
+        let pill_x = crate::rtl::pick(r.min.x + 8.0, r.max.x - 8.0);
+        cp.text(pos2(pill_x, r.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), text, Tokens::ui(11.5), if active { t.text } else { t.text_dim });
     };
     let half = (head.width() - 6.0) / 2.0;
     pill(ui, Rect::from_min_size(head.min, vec2(half, 24.0)), &tlf!("Source · {name}", name = it.name), false);
     pill(ui, Rect::from_min_size(head.min + vec2(half + 6.0, 0.0), vec2(half, 24.0)), &format!("{} · {}", seq_name(app), it.name), true);
     // keyframe lane header, as Premiere's: a time ruler over the clip's stretch of the sequence,
     // which the playhead's handle rides on, and the clip's bar under it
-    let lane = Rect::from_min_max(pos2(split + 4.0, rect.min.y + 4.0), pos2(rect.max.x - 6.0, rect.max.y - 26.0));
+    let lane = crate::rtl::pick(
+        Rect::from_min_max(pos2(split + 4.0, rect.min.y + 4.0), pos2(rect.max.x - 6.0, rect.max.y - 26.0)),
+        Rect::from_min_max(pos2(rect.min.x + 6.0, rect.min.y + 4.0), pos2(split - 4.0, rect.max.y - 26.0)),
+    );
     ui.painter().rect_filled(lane, 0.0, t.tl_bg);
     let dur = it.duration.0.max(1) as f64;
     let lx = |tk: Tick| -> f32 { lane.min.x + (((tk - it.start).0 as f64 / dur) as f32).clamp(0.0, 1.0) * lane.width() };
@@ -235,14 +245,18 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let scrub = Rect::from_min_max(ruler.min, bar.max);
     app.auto.add("effectControls.lane", lane, "keyframe lane");
     app.auto.add("effectControls.ruler", scrub, "time ruler");
-    let body = Rect::from_min_max(pos2(rect.min.x, head.max.y + 4.0), pos2(split, rect.max.y - 26.0));
+    let body = crate::rtl::pick(
+        Rect::from_min_max(pos2(rect.min.x, head.max.y + 4.0), pos2(split, rect.max.y - 26.0)),
+        Rect::from_min_max(pos2(split, head.max.y + 4.0), pos2(rect.max.x, rect.max.y - 26.0)),
+    );
     let mut actions: Vec<(String, Value)> = Vec::new();
     let selection_area = Rect::from_min_max(pos2(lane.min.x, bar.max.y), lane.max).intersect(ui.clip_rect());
     let mut keys = Interaction::begin(app, ui, selection_area, clip.0);
     // the rows span the list and the keyframe area: the wheel scrolls anywhere over them and the
     // scrollbar sits at the panel's right edge (#643)
-    let mut bui = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(body.min, pos2(lane.max.x, body.max.y))).id_salt("ec-body"));
-    bui.set_clip_rect(Rect::from_min_max(body.min, pos2(rect.max.x, body.max.y)));
+    let rows_rect = Rect::from_min_max(pos2(lane.min.x.min(body.min.x), body.min.y), pos2(lane.max.x.max(body.max.x), body.max.y));
+    let mut bui = ui.new_child(egui::UiBuilder::new().max_rect(rows_rect).id_salt("ec-body"));
+    bui.set_clip_rect(rows_rect.intersect(rect));
     let scroll_out = egui::ScrollArea::vertical().id_salt("ec-scroll").auto_shrink([false, false]).show(&mut bui, |bui| {
         for (clip, it, kind) in &clips {
             let clip = *clip;
@@ -299,12 +313,12 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                     app.auto.add(&format!("effectControls.addedEffects.{which}"), line, "Added effects");
                 }
                 // only the arrow twirls the effect open or shut; the rest of the header selects it
-                let tw = Rect::from_center_size(pos2(r.min.x + 10.0, r.center().y), vec2(10.0, 10.0));
+                let tw = Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + 10.0, r.max.x - 10.0), r.center().y), vec2(10.0, 10.0));
                 icons::paint(bui.painter(), tw, if open { Icon::ChevronDown } else { Icon::ChevronRight }, t.text_dim);
                 let twresp = bui.interact(tw.expand(3.0), egui::Id::unique(("fx-twirl", clip.0, idx)), Sense::click());
                 app.auto.add(&format!("effectControls.effect.{}.twirl", e.effect), tw, "twirl");
                 // fx enable toggle
-                let fxr = Rect::from_center_size(pos2(r.min.x + 28.0, r.center().y), vec2(18.0, 14.0));
+                let fxr = Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + 28.0, r.max.x - 28.0), r.center().y), vec2(18.0, 14.0));
                 let fxresp = bui.interact(fxr, egui::Id::unique(("fxen", clip.0, idx)), Sense::click());
                 bui.painter().text(fxr.center(), Align2::CENTER_CENTER, "fx", Tokens::semibold(10.5), if e.enabled { t.text } else { t.text_faint });
                 if !e.enabled {
@@ -314,9 +328,14 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                     actions.push(("effects.toggleEnabled".into(), json!({"clip": clip.0, "index": idx})));
                 }
                 // (the reset button sits at the row's right end)
-                row_label(bui, pos2(r.min.x + 42.0, r.center().y), crate::i18n::t(def.name), r.max.x - 26.0 - (r.min.x + 42.0), Tokens::ui(12.0), t.text);
+                let label_w = r.max.x - 26.0 - (r.min.x + 42.0);
+                if rtl {
+                    row_label_right(bui, pos2(r.max.x - 42.0, r.center().y), crate::i18n::t(def.name), label_w, Tokens::ui(12.0), t.text);
+                } else {
+                    row_label(bui, pos2(r.min.x + 42.0, r.center().y), crate::i18n::t(def.name), label_w, Tokens::ui(12.0), t.text);
+                }
                 // reset button
-                let rr = Rect::from_center_size(pos2(r.max.x - 14.0, r.center().y), vec2(16.0, 16.0));
+                let rr = Rect::from_center_size(pos2(crate::rtl::pick(r.max.x - 14.0, r.min.x + 14.0), r.center().y), vec2(16.0, 16.0));
                 let rresp = bui.interact(rr, egui::Id::unique(("fxreset", clip.0, idx)), Sense::click()).on_hover_text(tl!("Reset Effect"));
                 icons::paint(bui.painter(), rr.shrink(2.0), Icon::Reset, if rresp.hovered() { t.text } else { t.text_dim });
                 if rresp.clicked() {
@@ -403,7 +422,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let divider = Rect::from_min_max(pos2(split - 2.0, rect.min.y), pos2(split + 4.0, rect.max.y - 26.0));
     let dresp = ui.interact(divider, egui::Id::unique("ec-divider"), Sense::drag()).on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
     if dresp.dragged() {
-        app.ui.effect_controls_split = (list_w + dresp.drag_delta().x).clamp(MIN_LIST_W, max_list);
+        let moved = crate::rtl::pick(dresp.drag_delta().x, -dresp.drag_delta().x);
+        app.ui.effect_controls_split = (list_w + moved).clamp(MIN_LIST_W, max_list);
     }
     let dcol = if dresp.hovered() || dresp.dragged() { t.accent } else { t.separator };
     ui.painter().line_segment([pos2(split + 1.5, rect.min.y), pos2(split + 1.5, rect.max.y - 26.0)], Stroke::new(1.0, dcol));
@@ -442,6 +462,18 @@ pub(crate) fn row_label(ui: &egui::Ui, left_center: Pos2, text: &str, max_w: f32
     job.wrap.overflow_character = Some('…');
     let g = ui.fonts_mut(|f| f.layout_job(job));
     ui.painter().galley(pos2(left_center.x, left_center.y - g.size().y / 2.0), g, color);
+}
+
+/// A row's label drawn from `right_center` leftwards, for a right-to-left panel: the text ends at
+/// that x and is cut off with "…" at its left end.
+pub(crate) fn row_label_right(ui: &egui::Ui, right_center: Pos2, text: &str, max_w: f32, font: egui::FontId, color: Color32) {
+    let mut job = egui::text::LayoutJob::single_section(text.to_owned(), egui::TextFormat::simple(font, color));
+    job.wrap.max_width = max_w.max(0.0);
+    job.wrap.max_rows = 1;
+    job.wrap.break_anywhere = true;
+    job.wrap.overflow_character = Some('…');
+    let g = ui.fonts_mut(|f| f.layout_job(job));
+    ui.painter().galley(pos2(right_center.x - g.size().x, right_center.y - g.size().y / 2.0), g, color);
 }
 
 /// Make a dropdown or a checkbox in a row fit inside the row, centred between its row lines.
@@ -670,12 +702,13 @@ pub(crate) fn param_row(
     if row.clicked() {
         actions.push(("effects.select".into(), json!({"clip": clip.0, "effect": idx})));
     }
-    let mut x = r.min.x + 26.0;
+    let rtl = crate::rtl::panel_is_rtl();
+    let mut x = crate::rtl::pick(r.min.x + 26.0, r.max.x - 26.0);
     // twirl-down for the value/velocity graphs (animated scalar and point params)
     if param.is_animated() && graphable(&param.value) {
         let key = graph_key(clip, idx, pkey);
         let open = app.ui.expanded_fx.contains(&key);
-        let tw = Rect::from_center_size(pos2(r.min.x + 12.0, r.center().y), vec2(12.0, 12.0));
+        let tw = Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + 12.0, r.max.x - 12.0), r.center().y), vec2(12.0, 12.0));
         let tresp = ui.interact(tw.expand(2.0), egui::Id::unique(("twirl", clip.0, idx, pkey)), Sense::click()).on_hover_text(tl!("Show graphs"));
         icons::paint(ui.painter(), tw, if open { Icon::ChevronDown } else { Icon::ChevronRight }, t.text_dim);
         app.auto.add(&format!("effectControls.{}.{}.graphs", e.effect, pkey), tw, "Show graphs");
@@ -696,13 +729,19 @@ pub(crate) fn param_row(
         }
         app.auto.add(&format!("effectControls.{}.{}.stopwatch", e.effect, pkey), sw, "Toggle animation");
     }
-    x += 14.0;
-    let vx = r.min.x + (r.width() * 0.5).max(150.0);
-    row_label(ui, pos2(x, r.center().y), crate::i18n::t(pd.label), vx - 6.0 - x, Tokens::ui(12.0), t.text);
+    x += crate::rtl::pick(14.0, -14.0);
+    let vx = crate::rtl::pick(r.min.x + (r.width() * 0.5).max(150.0), r.max.x - (r.width() * 0.5).max(150.0));
+    let label_text = crate::i18n::t(pd.label);
+    if rtl {
+        row_label_right(ui, pos2(x, r.center().y), label_text, x - vx - 6.0, Tokens::ui(12.0), t.text);
+    } else {
+        row_label(ui, pos2(x, r.center().y), label_text, vx - 6.0 - x, Tokens::ui(12.0), t.text);
+    }
     // double-clicking a property's name resets it, as the reset button at the row's end does (a
     // click on the value itself starts typing, so the name is the double-click target)
     if mask.is_none() {
-        let name = Rect::from_min_max(pos2(x, r.min.y), pos2(vx - 6.0, r.max.y));
+        let name =
+            crate::rtl::pick(Rect::from_min_max(pos2(x, r.min.y), pos2(vx - 6.0, r.max.y)), Rect::from_min_max(pos2(vx + 6.0, r.min.y), pos2(x, r.max.y)));
         // the instance index tells two copies of one effect apart; only the visible part of a row
         // scrolled partly out of view is registered
         let shown = name.intersect(ui.clip_rect());
@@ -716,7 +755,11 @@ pub(crate) fn param_row(
     let value = param.value_at(mt);
     let mut vui = ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(Rect::from_min_max(pos2(vx, r.min.y + 1.0), pos2(r.max.x - 26.0, r.max.y - 1.0)))
+            .max_rect(if rtl {
+                Rect::from_min_max(pos2(r.min.x + 26.0, r.min.y + 1.0), pos2(vx, r.max.y - 1.0))
+            } else {
+                Rect::from_min_max(pos2(vx, r.min.y + 1.0), pos2(r.max.x - 26.0, r.max.y - 1.0))
+            })
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
     let id = egui::Id::unique(("pv", clip.0, idx, pkey));
@@ -1008,6 +1051,20 @@ fn keyframe_menu(
             }
         }
     }
+    // Easy Ease is an action, not a state: it sets a Bezier with both handles back at 33%, so it is
+    // never the checked row. Its linear counterpart is the Linear row above, which also keeps the
+    // selection and the undo step.
+    ui.separator();
+    let response = crate::menus::checked_entry(ui, tl!("Easy Ease"), true, None);
+    app.auto.add("effectControls.keyframeMenu.easyease", response.rect, "Easy Ease");
+    if response.clicked() {
+        // Easy Ease resets both handles, so it always goes through the keyframe-list form, even for
+        // the single point a graph click names: the one-key form has no handles to reset.
+        let mut params = if interpolated.get("keyframes").is_some() { interpolated.clone() } else { json!({"keyframes":[target]}) };
+        params["interpolation"] = json!("easyease");
+        actions.push(("effects.setInterpolation".into(), params));
+        ui.close();
+    }
 }
 
 /// Color Grading panel: edits (or adds) the Color Grading effect on the selected clip, grouped by section.
@@ -1151,6 +1208,9 @@ pub fn properties_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let eff_idx = |id: &str| it.effects.iter().position(|e| e.effect == id);
         let val = |eid: &str, p: &str| it.effect(eid).and_then(|e| e.param(p)).map(|p| p.value_at(mt));
         if kind == TrackKind::Video {
+            if let Some(mogrt) = it.mogrt.as_deref() {
+                crate::panels::mogrt_inspector::show(app, bui, clip, mogrt, &mut actions);
+            }
             if section(bui, app, "Transform", eff_idx("motion").map(|i| (i, clip.0)), &mut actions) {
                 for (label, p, unit, speed, range) in [
                     (tl!("Position"), "position", "", 1.0, (-100_000.0, 100_000.0)),

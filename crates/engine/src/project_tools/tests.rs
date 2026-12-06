@@ -78,7 +78,7 @@ fn file_edit_clip_menu_order_and_shortcuts_match_premiere() {
         ("file.close", "Close", Some("Cmd+W")),
         ("file.importFromMediaBrowser", "Import from Media Browser", Some("Cmd+Alt+I")),
         ("file.mediaProperties", "Selection…", Some("Cmd+Shift+H")),
-        ("file.exportSelectionProject", "Selection as FilmCraft Project…", None),
+        ("file.exportSelectionProject", "Selection as CADR Studio Project…", None),
         ("file.exportAle", "Avid Log Exchange…", None),
         ("edit.find", "Find…", Some("Cmd+F")),
         ("edit.editOriginal", "Edit Original", Some("Cmd+E")),
@@ -306,6 +306,11 @@ fn media_properties_settings_and_scratch_disks() {
     assert_eq!(s.history.undo.len(), n + 1);
     assert!(s.execute("file.projectSettings.general", json!({"renderer": "quantum"})).is_err());
     s.execute("edit.undo", json!({})).unwrap();
+    assert_eq!(s.project.settings.renderer, crate::project_tools::RENDERER_GPU);
+    // Legacy FilmCraft renderer names are still accepted and canonicalized
+    s.execute("file.projectSettings.general", json!({"renderer": "FilmCraft Software Only (CPU)"})).unwrap();
+    assert_eq!(s.project.settings.renderer, crate::project_tools::RENDERER_SOFTWARE);
+    s.execute("file.projectSettings.general", json!({"renderer": "FilmCraft GPU Acceleration (wgpu)"})).unwrap();
     assert_eq!(s.project.settings.renderer, crate::project_tools::RENDERER_GPU);
     // Scratch Disks: a drive another system names is refused before the project has a folder
     if cfg!(unix) {
