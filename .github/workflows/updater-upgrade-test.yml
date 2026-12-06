@@ -163,7 +163,11 @@ jobs:
             Write-Host "$name - msiserver $($svc.Status)/$($svc.StartType); package present: $(Test-Path $msi)"
             # One argument string, not an array: Start-Process re-quotes array elements that look
             # like paths, and a doubled quote is enough to lose the log file.
-            $argline = '/i "' + $msi + '" /qn /norestart /l*v "' + $log + '" ALLUSERS=2 MSIINSTALLPERUSER=1'
+            # Per machine, explicitly. With ALLUSERS=2 the installer ran as the service account and
+            # put the product where the runner user could not see it: no install directory, no
+            # uninstall entry, while the installer logged success. The runner is an administrator,
+            # so ALLUSERS=1 installs where the package says and writes the keys the steps read.
+            $argline = '/i "' + $msi + '" /qn /norestart /l*v "' + $log + '" ALLUSERS=1'
             $started = Get-Date
             $p = Start-Process msiexec.exe -ArgumentList $argline -PassThru
             Write-Host "$name - msiexec client pid $($p.Id)"
@@ -182,16 +186,14 @@ jobs:
               foreach ($k in @('HKCU:\Software\FilmCraft', 'HKLM:\Software\FilmCraft', 'HKLM:\Software\WOW6432Node\FilmCraft')) {
                 if (Test-Path $k) { $dir = (Get-ItemProperty $k).InstallDir; if ($dir) { break } }
               }
-              # Windows Installer always registers the product it installs, so the uninstall entry
-              # is the signal that the install finished. The installer's own event is not used: it
-              # was already in the log on two runs while this loop still saw nothing.
-              $entry = $null
-              foreach ($root in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
-                $entry = Get-ItemProperty $root -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'CADR Studio*' } | Select-Object -First 1
-                if ($entry) { break }
+              # The package writes its own path into App Paths for filmcraft.exe, so that key is the
+              # signal that the install finished, and it names the executable the steps run.
+              $exe = $null
+              foreach ($k in @('HKLM:\Software\Microsoft\Windows\CurrentVersion\App Paths\filmcraft.exe', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\filmcraft.exe')) {
+                if (Test-Path $k) { $exe = (Get-ItemProperty $k).'(default)'; if ($exe) { break } }
               }
-              $ok = [bool]$entry
-              $where = if ($entry) { "$($entry.DisplayName) $($entry.DisplayVersion) at '$($entry.InstallLocation)'" } else { 'not registered yet' }
+              $ok = [bool]$exe
+              $where = if ($exe) { "filmcraft.exe at '$exe'" } else { 'not registered yet' }
               Write-Host "$name - waiting: $alive msiexec process(es), our client $($p.Id), log bytes $size, install dir '$dir', product: $where"
               if ($ok) { break }
             }
