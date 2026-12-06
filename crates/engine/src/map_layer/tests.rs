@@ -102,6 +102,25 @@ fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
     let clip = ClipId(r["clip"].as_u64().unwrap());
     let start = s.active_sequence().unwrap().find_item(clip).unwrap().1.start;
     let img = frame(&s, start);
+    // What the frame actually holds, so a failure here names the colours on screen instead of only
+    // saying that the expected ones are missing.
+    {
+        let mut hist: std::collections::BTreeMap<[u8; 3], usize> = std::collections::BTreeMap::new();
+        for y in 0..img.h {
+            for x in 0..img.w {
+                let p = img.get(x, y);
+                let key = [
+                    (p[0].clamp(0.0, 1.0) * 255.0) as u8,
+                    (p[1].clamp(0.0, 1.0) * 255.0) as u8,
+                    (p[2].clamp(0.0, 1.0) * 255.0) as u8,
+                ];
+                *hist.entry(key).or_default() += 1;
+            }
+        }
+        let mut top: Vec<([u8; 3], usize)> = hist.into_iter().collect();
+        top.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+        eprintln!("frame {}x{} colours, top 8 of {}: {:?}", img.w, img.h, top.len(), &top[..top.len().min(8)]);
+    }
     let sea = count(&img, [0.027, 0.047, 0.078, 1.0], 0.02);
     let land = count(&img, [0.235, 0.286, 0.376, 1.0], 0.02);
     let nile = count(&img, [0.353, 0.627, 0.863, 1.0], 0.03);
