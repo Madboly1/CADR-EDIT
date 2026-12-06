@@ -1,7 +1,8 @@
 //! Search and selection are view state; mutations dispatch atomic owner-scoped commands.
 use super::marker_properties::Owner;
 use crate::FilmcraftApp;
-use egui::{Color32, Rect, Sense, vec2};
+use crate::rtl;
+use egui::{Align, Color32, Layout, Rect, Sense, vec2};
 use filmcraft_project::Label;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -23,9 +24,14 @@ pub struct State {
 
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut state = std::mem::take(&mut app.ui.markers_panel);
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink(6.0)));
+    // In an Arabic panel the column hangs from the right edge; in English the layout is untouched.
+    let mut builder = egui::UiBuilder::new().max_rect(rect.shrink(6.0));
+    if rtl::panel_is_rtl() {
+        builder = builder.layout(Layout::top_down(Align::Max));
+    }
+    let mut child = ui.new_child(builder);
     let ui = &mut child;
-    ui.horizontal_wrapped(|ui| {
+    wrapped_row(ui, |ui| {
         for (source, label) in [(false, "Sequence"), (true, "Source")] {
             let response = ui.selectable_label(state.source == source, crate::i18n::t(label));
             app.auto.add_response(&format!("markers.scope.{label}"), &response, crate::i18n::t(label));
@@ -39,7 +45,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             super::palette_manager::open(app);
         }
     });
-    let response = ui.add(egui::TextEdit::singleline(&mut state.search).hint_text(tl!("Search name, notes, author")).desired_width(f32::INFINITY));
+    let response = ui.add(egui::TextEdit::singleline(&mut state.search).hint_text(tl!("Search name, notes, author")).horizontal_align(rtl::pick(Align::Min, Align::Max)).desired_width(f32::INFINITY));
     app.auto.add_response("markers.search", &response, tl!("Search markers"));
     let owner = Owner::current(app, state.source);
     if owner != state.owner || state.project.as_ref().is_none_or(|p| !std::sync::Arc::ptr_eq(p, &app.session.project_instance)) {
@@ -62,7 +68,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             customs.push(c);
         }
     }
-    ui.horizontal_wrapped(|ui| {
+    wrapped_row(ui, |ui| {
         for color in Label::ALL {
             let on = !hidden.contains(&color);
             let response = filter(ui, app.session.prefs.labels.rgb(color), on).on_hover_text(crate::i18n::t(color.name()));
@@ -74,7 +80,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             }
         }
     });
-    ui.horizontal_wrapped(|ui| {
+    wrapped_row(ui, |ui| {
         for color in customs {
             let on = !hidden_custom.contains(&color);
             let response = filter(ui, color.0, on).on_hover_text(super::custom_colors::name(app, color));
@@ -97,7 +103,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // Hidden rows are never accidental bulk-operation targets.
     let visible_ids: std::collections::BTreeSet<_> = shown.iter().map(|m| m.id.0).collect();
     state.selected.retain(|id| visible_ids.contains(id));
-    ui.horizontal_wrapped(|ui| {
+    wrapped_row(ui, |ui| {
         let r = ui.button(tl!("Select all"));
         app.auto.add_response("markers.selectAll", &r, tl!("Select all visible markers"));
         if r.clicked() {
@@ -144,7 +150,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 ui.painter().rect_filled(rect, 3.0, if selected { t.row_selected } else { t.hover });
             }
             let [r, g, b] = m.custom_color.map_or_else(|| app.session.prefs.labels.rgb(m.color), |c| c.0);
-            ui.painter().rect_filled(Rect::from_min_size(rect.min + vec2(4.0, 6.0), vec2(4.0, 30.0)), 2.0, Color32::from_rgb(r, g, b));
+            let bar = rtl::mirror(rect, Rect::from_min_size(rect.min + vec2(4.0, 6.0), vec2(4.0, 30.0)));
+            ui.painter().rect_filled(bar, 2.0, Color32::from_rgb(r, g, b));
             let name = if m.name.is_empty() { tl!("Marker") } else { &m.name };
             let time = |tick| filmcraft_time::format_time(tick, rate, drop, filmcraft_time::TimeDisplay::Timecode, 48000);
             let mut line = time(m.start);
@@ -158,8 +165,10 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             if !m.author.is_empty() {
                 line.push_str(&format!("  · {}", m.author));
             }
-            ui.painter().text(rect.min + vec2(16.0, 12.0), egui::Align2::LEFT_CENTER, name, crate::theme::Tokens::ui(12.0), t.text);
-            ui.painter().text(rect.min + vec2(16.0, 29.0), egui::Align2::LEFT_CENTER, line, crate::theme::Tokens::mono(11.0), t.hot_text);
+            let text_x = rtl::pick(rect.min.x + 16.0, rect.max.x - 16.0);
+            let anchor = rtl::anchor(egui::Align2::LEFT_CENTER);
+            ui.painter().text(egui::pos2(text_x, rect.min.y + 12.0), anchor, name, crate::theme::Tokens::ui(12.0), t.text);
+            ui.painter().text(egui::pos2(text_x, rect.min.y + 29.0), anchor, line, crate::theme::Tokens::mono(11.0), t.hot_text);
             app.auto.add_response(&format!("markers.row.{}", m.id.0), &response, name);
             if response.clicked() {
                 let mods = ui.input(|i| i.modifiers);
@@ -201,6 +210,14 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         }
     });
     app.ui.markers_panel = state;
+}
+/// A wrapping row of controls: from the left in English, from the right in an Arabic panel.
+fn wrapped_row(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    if rtl::panel_is_rtl() {
+        ui.with_layout(Layout::right_to_left(Align::Min).with_main_wrap(true), add);
+    } else {
+        ui.horizontal_wrapped(add);
+    }
 }
 fn bulk(app: &mut FilmcraftApp, owner: Owner, ids: &std::collections::BTreeSet<u64>, command: &str, color: Option<&str>) {
     let mut p = owner.params();
