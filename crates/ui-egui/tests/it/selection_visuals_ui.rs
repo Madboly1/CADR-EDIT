@@ -105,3 +105,15 @@ fn chosen_tab_and_chosen_chip_are_visible() {
     s.invoke("window.panel.ai");
     s.snapshot("selection-ai-panel-chips");
 }
+
+/// The Visuals (AI) flow where it belongs: inside the AI panel. This is the state the user asked
+/// for, so it is rendered like the tab and chip states - the panel shows the flow, and no window
+/// floats over the editor. Reached the same way the Visuals card reaches it.
+#[test]
+fn visuals_flow_is_docked_in_the_ai_panel() {
+    let mut s = Shot::new();
+    s.invoke("window.panel.ai");
+    filmcraft_ui_egui::visuals_ui::open(s.harness.state_mut());
+    s.frames(6);
+    s.snapshot("visuals-in-ai-panel");
+}
