@@ -331,7 +331,10 @@ jobs:
           $work = Join-Path $env:RUNNER_TEMP 'state'
           New-Item -ItemType Directory -Force -Path $work | Out-Null
           $project = Join-Path $work 'keep.fcproj'
-          & $cli --demo --save-as $project inspect project | Out-Null
+          # `inspect` never saves: the CLI honours --save-as in exec, run, import and export, but
+          # its inspect command returns before it saves anything. A read-only exec writes the file.
+          $cliOut = & $cli --demo --save-as $project exec project.inspect 2>&1
+          Write-Host ($cliOut | Out-String)
           if ($LASTEXITCODE -ne 0) { throw "filmcraft-cli could not save a project (exit $LASTEXITCODE)" }
           if (-not (Test-Path -LiteralPath $project)) { throw "no project was written to $project" }
           "PROJECT_FILE=$project" >> $env:GITHUB_ENV
