@@ -4230,7 +4230,8 @@ fn build() -> Vec<CommandSpec> {
     v.extend(crate::export_tools::commands());
     v.extend(crate::transcript::commands());
     v.extend(crate::gemini::commands());
-    v.extend(crate::image_to_svg::commands());
+
+    v.extend(crate::map_layer::commands());
     v.extend(crate::iconify::commands());
     v.extend(crate::visual_plan::commands());
     v.extend(crate::visual_sources::commands());
