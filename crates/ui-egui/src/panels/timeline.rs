@@ -414,7 +414,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // master track
     let master = Rect::from_min_max(pos2(rect.min.x, tracks_area.max.y - MASTER_H), pos2(content.max.x, tracks_area.max.y));
     painter.rect_filled(master, 0.0, t.tl_header_bg);
-    let mcol = crate::rtl::Column::new(rect, header_w);
+    let mcol = crate::rtl::Column::new(rect);
     painter.text(pos2(mcol.x(44.0), master.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), tl!("Mix"), Tokens::ui(11.5), t.text);
     mix_volume(app, ui, seq, mcol.rect(header_w - 72.0, header_w - 8.0, master.min.y + 6.0, master.max.y - 6.0));
 
