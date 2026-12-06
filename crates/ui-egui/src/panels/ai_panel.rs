@@ -169,12 +169,19 @@ fn key_chip(app: &mut FilmcraftApp, ui: &mut Ui, card: Card, t: &Tokens) {
     }
 }
 
+/// A chip that reads as chosen without relying on colour alone: the selected one is bold as well as
+/// filled, so it stays obvious with any highlight colour the user picks (#395).
+fn chip(ui: &mut Ui, on: bool, label: impl Into<String>) -> egui::Response {
+    let text = egui::RichText::new(label.into());
+    ui.selectable_label(on, if on { text.strong() } else { text })
+}
+
 fn captions_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     ui.label(RichText::new(tl!("Language")).size(11.0).color(t.text_dim));
     ui.horizontal_wrapped(|ui| {
         for &(code, label) in text_ai::SOURCE_LANGUAGES {
             let selected = app.ui.text_ai.language == code;
-            let chip = ui.selectable_label(selected, crate::i18n::t(label));
+            let chip = chip(ui, selected, crate::i18n::t(label));
             app.auto.add(&format!("ai.captions.language.{code}"), chip.rect, label);
             if chip.clicked() {
                 app.ui.text_ai.language = code.to_string();
@@ -194,7 +201,7 @@ fn silence_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     ui.horizontal_wrapped(|ui| {
         for (key, label, min_s, threshold, padding) in text_ai::SILENCE_PRESETS {
             let on = (app.ui.text_ai.min_silence_s - min_s).abs() < f64::EPSILON && (app.ui.text_ai.threshold_db - threshold).abs() < f64::EPSILON;
-            let chip = ui.selectable_label(on, crate::i18n::t(label));
+            let chip = chip(ui, on, crate::i18n::t(label));
             app.auto.add(&format!("ai.silence.preset.{key}"), chip.rect, label);
             if chip.clicked() {
                 app.ui.text_ai.min_silence_s = min_s;
@@ -226,7 +233,7 @@ fn motion_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     ui.horizontal_wrapped(|ui| {
         for (id, label) in motion_presets::KINDS {
             let on = app.ui.motion_kind == *id;
-            let chip = ui.selectable_label(on, crate::i18n::t(label));
+            let chip = chip(ui, on, crate::i18n::t(label));
             app.auto.add(&format!("ai.motion.kind.{id}"), chip.rect, label);
             if chip.clicked() {
                 app.ui.motion_kind = (*id).to_string();
@@ -242,7 +249,7 @@ fn motion_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
         ui.label(RichText::new(tl!("Easing")).size(11.0).color(t.text_dim));
         for (name, label) in motion_presets::EASINGS {
             let on = app.ui.motion_easing == *name;
-            let chip = ui.selectable_label(on, crate::i18n::t(label));
+            let chip = chip(ui, on, crate::i18n::t(label));
             app.auto.add(&format!("ai.motion.easing.{name}"), chip.rect, label);
             if chip.clicked() {
                 app.ui.motion_easing = (*name).to_string();
@@ -257,7 +264,7 @@ fn motion_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
                 continue;
             }
             let on = current.as_deref() == Some(*id);
-            let chip = ui.selectable_label(on, *label);
+            let chip = chip(ui, on, *label);
             app.auto.add(&format!("ai.motion.direction.{id}"), chip.rect, label);
             if chip.clicked() {
                 app.ui.motion_dir = Some((*id).to_string());
