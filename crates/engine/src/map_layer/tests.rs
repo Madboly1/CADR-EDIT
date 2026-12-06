@@ -28,9 +28,9 @@ fn panel_state() -> serde_json::Value {
         "routeArrow": true,
         "routeColor": [0.949, 0.420, 0.227, 1.0],
         "keyframes": [
-            {"at": 0.0, "center": [31.00, 29.00], "zoom": 6.0},
-            {"at": 2.0, "center": [31.10, 29.60], "zoom": 6.2},
-            {"at": 4.0, "center": [31.2480, 30.0519], "zoom": 6.4},
+            {"at": 0.0, "center": [31.2480, 30.0519], "zoom": 6.4},
+            {"at": 2.0, "center": [31.0320, 30.2679], "zoom": 6.5},
+            {"at": 4.0, "center": [30.8160, 30.4840], "zoom": 6.7},
             {"at": 6.0, "center": [30.60, 30.70], "zoom": 6.8}
         ],
         "labels": [{"text": "Cairo", "at": [31.2480, 30.0519]}, {"text": "Aswan", "at": [32.8998, 24.0889]}],
@@ -130,8 +130,8 @@ fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
     let nile = count(&img, [0.353, 0.627, 0.863, 1.0], 0.03);
     let route = count(&img, [0.949, 0.420, 0.227, 1.0], 0.03);
     let frame_px = img.w * img.h;
-    // The first keyframe looks at Egypt from a little further out than the design's framing, so the
-    // frame holds both the country and the water beside it; what matters is that both are there and
+    // The first keyframe is the design's framing: the delta, the Mediterranean above it, the
+    // country running off the bottom. What matters is that the sea and the land are both there and
     // that the map covers the frame rather than sitting in a corner of it.
     assert!(sea > 100_000, "the sea is drawn behind the country: {sea}");
     assert!(land > 100_000, "Egypt fills a large part of the frame: {land}");
@@ -144,6 +144,8 @@ fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
     // there, not just a background that happens to be dark.
     let mut offshore = panel_state();
     offshore["center"] = json!([31.6, 31.7]);
+    // No keyframes, or the clip would open on the first one and this would be the Cairo view again.
+    offshore["keyframes"] = json!([]);
     let mut off = session();
     let r2 = off.execute("map.createLayer", offshore).unwrap();
     let clip2 = ClipId(r2["clip"].as_u64().unwrap());
