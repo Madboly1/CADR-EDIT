@@ -511,8 +511,10 @@ pub fn dropdown_text(ui: &mut Ui, rect: Rect, text: &str, t: &Tokens, id: egui::
         Stroke::new(1.0, if resp.hovered() { Color32::from_rgb(0x4b, 0x4b, 0x4b) } else { t.field_border }),
         StrokeKind::Inside,
     );
-    ui.painter().text(pos2(rect.min.x + 9.0, rect.center().y), Align2::LEFT_CENTER, text, Tokens::ui(12.0), t.text);
-    icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.max.x - 11.0, rect.center().y), vec2(9.0, 9.0)), Icon::ChevronDown, t.text_dim);
+    let text_x = crate::rtl::pick(rect.min.x + 9.0, rect.max.x - 9.0);
+    ui.painter().text(pos2(text_x, rect.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), text, Tokens::ui(12.0), t.text);
+    let chevron_x = crate::rtl::pick(rect.max.x - 11.0, rect.min.x + 11.0);
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(chevron_x, rect.center().y), vec2(9.0, 9.0)), Icon::ChevronDown, t.text_dim);
     resp
 }
 
