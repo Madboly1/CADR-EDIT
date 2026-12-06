@@ -325,10 +325,17 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
     }
     if let Some(rest) = id.strip_prefix("window.panel.") {
         let p = PanelKind::from_name(rest).ok_or_else(|| format!("unknown panel `{rest}`"))?;
-        // The row shows the panel. It never adds a second copy of one that is already on screen:
-        // the same command is what every other panel-opening flow uses, so it must stay a "show"
-        // and not a toggle that would close a panel those flows had just opened.
-        app.show_panel(p);
+        // The row lands the user on the one panel: it reveals a panel that is absent, brings a
+        // panel that is already in the layout but behind another tab to the front, and never adds
+        // a second copy. It is not a toggle - the same command is what every other panel-opening
+        // flow uses, so it must not close a panel those flows had just opened.
+        if crate::dock::LayoutExt::is_visible(&app.ui.dock, p) {
+            app.ui.focused = p;
+        } else {
+            app.show_panel(p);
+            app.apply_dock(craft_ui::docking::Action::Activate { panel: p })?;
+            app.ui.focused = p;
+        }
         return Ok(Value::Null);
     }
     if let Some(r) = crate::panels::workspaces::route(app, id, &params) {
