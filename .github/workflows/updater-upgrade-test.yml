@@ -59,6 +59,7 @@ jobs:
         run: dotnet tool install --global wix --version 5.0.2
 
       - name: Helpers - a version reader and a control-channel client
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -66,7 +67,8 @@ jobs:
           function Get-AppVersion([string]$exe) {
             $out = Join-Path $env:RUNNER_TEMP ("appver-" + [guid]::NewGuid().ToString('N') + ".txt")
             $err = $out + ".err"
-            Start-Process -FilePath $exe -ArgumentList '--version' -RedirectStandardOutput $out -RedirectStandardError $err -Wait -WindowStyle Hidden | Out-Null
+            $p = Start-Process -FilePath $exe -ArgumentList '--version' -RedirectStandardOutput $out -RedirectStandardError $err -PassThru -WindowStyle Hidden
+            if (-not $p.WaitForExit(60000)) { try { $p.Kill() } catch {} ; Write-Host 'the app did not answer --version within 60 s'; return '' }
             if (Test-Path $out) { return ((Get-Content $out -Raw) -replace "`r?`n", ' ').Trim() }
             return ''
           }
@@ -113,6 +115,7 @@ jobs:
           Write-Host 'helpers written'
 
       - name: Step 1 - install the previous release v0.20.2
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -136,6 +139,7 @@ jobs:
           Write-Host "STEP 1 PASS - v$env:OLD_VERSION installed at $dir"
 
       - name: Step 2 - the app checks for updates over the control channel
+        timeout-minutes: 12
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -165,6 +169,7 @@ jobs:
           Write-Host "STEP 2 PASS - the app found v$env:N_VERSION over the control channel"
 
       - name: Step 3 - start the download and cancel it; nothing gets installed
+        timeout-minutes: 12
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -187,6 +192,7 @@ jobs:
           Write-Host "STEP 3 PASS - the download was cancelled and the install is untouched"
 
       - name: Step 4 - install the shipped release as N and leave a project behind
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -222,6 +228,7 @@ jobs:
           Write-Host "STEP 4 PASS - v$env:N_VERSION is installed and a project is on disk"
 
       - name: Step 5 - build the pushed commit as N+1
+        timeout-minutes: 100
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -254,6 +261,7 @@ jobs:
           Write-Host "STEP 5 PASS - built $($msi.Name) reporting $env:N1_VERSION"
 
       - name: Step 6 - install N+1 over N
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -272,6 +280,7 @@ jobs:
           Write-Host "STEP 6 PASS - N+1 is installed over N and reports itself"
 
       - name: Step 7 - the project and the settings survived
+        timeout-minutes: 10
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -291,6 +300,7 @@ jobs:
           Write-Host "STEP 7 PASS - the project opens and the state on disk is unchanged"
 
       - name: Step 8 - a corrupted package is refused and changes nothing
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -312,6 +322,7 @@ jobs:
           Write-Host "STEP 8 PASS - the corrupted package was refused, the install is untouched and still launches"
 
       - name: Step 9 - the updater refuses a partial download before any installer runs
+        timeout-minutes: 40
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -322,6 +333,7 @@ jobs:
           Write-Host "STEP 9 PASS - the updater's checksum and refusal rules hold on Windows and the install is untouched"
 
       - name: Upload the install logs
+        timeout-minutes: 5
         if: always()
         uses: actions/upload-artifact@v4
         with:
