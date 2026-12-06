@@ -11,9 +11,6 @@ use serde::{Deserialize, Serialize};
 pub const FIT_ZOOM: f32 = 6.4;
 /// Degrees of longitude the view shows at [`FIT_ZOOM`].
 pub const FIT_SPAN_DEG: f64 = 14.0;
-/// Degrees of latitude (Mercator northings, 22°..31.6°N) the view shows at [`FIT_ZOOM`], so a
-/// wide-short canvas fits the country by its height instead of cutting the south off.
-pub const FIT_SPAN_LAT: f64 = 11.2;
 pub const MIN_ZOOM: f32 = 4.0;
 pub const MAX_ZOOM: f32 = 12.0;
 
@@ -209,13 +206,11 @@ impl View {
         Self::new(width, height, k.center, k.zoom, projection)
     }
 
-    /// Pixels per degree of longitude: the country fits the view at [`FIT_ZOOM`] - by whichever
-    /// of width or height runs out first, so no canvas crops it - and every zoom step doubles the
-    /// scale.
+    /// Pixels per degree of longitude: the country fits the width at [`FIT_ZOOM`] and every zoom
+    /// step doubles the scale. The design looks at the delta this way, with the south running past
+    /// the bottom of the canvas, so the height is not part of the fit.
     pub fn ppd(&self) -> f64 {
-        let by_width = self.width.max(1.0) as f64 / FIT_SPAN_DEG;
-        let by_height = self.height.max(1.0) as f64 / FIT_SPAN_LAT;
-        by_width.min(by_height) * 2f64.powf((self.zoom - FIT_ZOOM) as f64)
+        (self.width.max(1.0) as f64 / FIT_SPAN_DEG) * 2f64.powf((self.zoom - FIT_ZOOM) as f64)
     }
 
     pub fn y_of(&self, lat: f64) -> f64 {
@@ -285,12 +280,10 @@ mod tests {
     }
 
     #[test]
-    fn the_country_fits_the_view_at_fit_zoom() {
-        for (w, h) in [(450.0f32, 200.0f32), (320.0, 90.0), (1280.0, 720.0)] {
-            let v = View::new(w, h, [31.0, 27.0], FIT_ZOOM, Projection::Mercator);
-            let ppd = v.ppd();
-            assert!(11.9 * ppd <= w as f64 + 1e-6, "{w}x{h}: {ppd}");
-            assert!((mercator(31.6) - mercator(22.0)) * ppd <= h as f64 + 1e-6, "{w}x{h}: {ppd}");
+    fn the_country_fits_the_width_at_fit_zoom() {
+        for w in [320.0f32, 450.0, 810.0, 1280.0] {
+            let v = View::new(w, 200.0, [31.0, 29.0], FIT_ZOOM, Projection::Mercator);
+            assert!(11.9 * v.ppd() <= w as f64 + 1e-6, "{w}: {}", v.ppd());
         }
     }
 
