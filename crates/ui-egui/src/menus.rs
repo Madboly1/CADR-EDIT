@@ -195,6 +195,13 @@ pub fn invoke(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Val
 
 pub(crate) fn menu_items_with_focus(app: &FilmcraftApp, ctx: &egui::Context) -> Vec<MenuItem> {
     let mut items = menu_items(app);
+    // Window ▸ <panel> carries a checkmark while that panel is on screen, so the menu answers
+    // "which panels do I have open" without the user hunting for them (#395).
+    for item in items.iter_mut().filter(|item| item.id.starts_with("window.panel.")) {
+        if let Some(p) = item.id.strip_prefix("window.panel.").and_then(PanelKind::from_name) {
+            item.checked = Some(crate::dock::LayoutExt::is_visible(&app.ui.dock, p));
+        }
+    }
     if text_field_window(ctx).is_some() {
         for item in items.iter_mut().filter(|item| edits_text(&item.id)) {
             item.enabled = true;
@@ -318,7 +325,13 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
     }
     if let Some(rest) = id.strip_prefix("window.panel.") {
         let p = PanelKind::from_name(rest).ok_or_else(|| format!("unknown panel `{rest}`"))?;
-        app.show_panel(p);
+        // A panel that is already on screen is closed by the same menu row, as in Premiere, and
+        // opening one that is closed brings it back rather than adding a second copy.
+        if crate::dock::LayoutExt::is_visible(&app.ui.dock, p) {
+            app.apply_dock(craft_ui::docking::Action::Close { panel: p })?;
+        } else {
+            app.show_panel(p);
+        }
         return Ok(Value::Null);
     }
     if let Some(r) = crate::panels::workspaces::route(app, id, &params) {
@@ -1605,5 +1618,40 @@ mod tests {
         harness.run_steps(4);
         assert!(harness.query_by_label_contains("Save All").is_none(), "File menu should close");
         assert!(harness.query_by_label_contains("Undo").is_some(), "Edit menu should open on hover");
+    }
+}
+
+#[cfg(test)]
+mod window_panel_menu_tests {
+    use super::*;
+    use crate::dock::{LayoutExt, PanelKind};
+
+    fn app() -> FilmCraftAppAlias {
+        FilmcraftApp::new(filmcraft_engine::Session::default())
+    }
+    type FilmCraftAppAlias = FilmcraftApp;
+
+    fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
+        let ctx = egui::Context::default();
+        menu_items_with_focus(app, &ctx).into_iter().find(|i| i.id == id).and_then(|i| i.checked)
+    }
+
+    /// Window ▸ <panel> answers "is this panel open": the row is checked while the panel shows,
+    /// clicking it closes the panel, and clicking again brings it back without a second copy.
+    #[test]
+    fn window_menu_marks_open_panels_and_toggles_them() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        assert!(app.ui.dock.is_visible(PanelKind::Info), "Info is open in the default layout");
+        assert_eq!(checked(&app, "window.panel.info"), Some(true));
+
+        invoke(&mut app, &ctx, "window.panel.info", json!({})).unwrap();
+        assert!(!app.ui.dock.is_visible(PanelKind::Info), "the open panel closes");
+        assert_eq!(checked(&app, "window.panel.info"), Some(false));
+
+        invoke(&mut app, &ctx, "window.panel.info", json!({})).unwrap();
+        assert!(app.ui.dock.is_visible(PanelKind::Info), "the closed panel comes back");
+        assert_eq!(checked(&app, "window.panel.info"), Some(true));
+        assert_eq!(app.ui.dock.panels().iter().filter(|p| ***p == PanelKind::Info).count(), 1, "never two copies of one panel");
     }
 }
