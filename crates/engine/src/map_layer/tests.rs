@@ -237,35 +237,3 @@ fn dump_frame(img: &filmcraft_render::Image) {
         i = end;
     }
 }
-
-/// Print a full-resolution crop as hex, so a label that is small in a downsampled frame can be read
-/// at the size the frame actually has.
-fn dump_crop(img: &filmcraft_render::Image, x0: usize, y0: usize, w: usize, h: usize) {
-    let rgba = img.to_rgba8();
-    let mut hex = String::with_capacity(w * h * 6);
-    for y in y0..(y0 + h).min(img.h) {
-        for x in x0..(x0 + w).min(img.w) {
-            let i = (y * img.w + x) * 4;
-            for c in 0..3 {
-                hex.push_str(&format!("{:02x}", rgba[i + c]));
-            }
-        }
-    }
-    let mut i = 0;
-    while i < hex.len() {
-        let end = (i + 50000).min(hex.len());
-        println!("MAPFRAME {}", &hex[i..end]);
-        i = end;
-    }
-}
-
-/// Scaffolding: the delta at the frame's own resolution, so the city labels can be read.
-#[test]
-fn dump_the_delta_at_full_resolution() {
-    let mut s = session();
-    s.execute("playhead.set", json!({"frame": 96})).unwrap();
-    s.execute("map.createLayer", panel_state()).unwrap();
-    let img = frame(&s, s.playhead());
-    println!("MAPFRAME-CROP");
-    dump_crop(&img, 400, 150, 480, 300);
-}
