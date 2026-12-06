@@ -213,3 +213,5 @@
 	The last update was not applied ({why})	التحديث الأخير ما اتطبقش ({why})
 	Release Notes	ملاحظات الإصدار
 	No release notes provided.	مفيش ملاحظات إصدار.
+	Save and restart to update	احفظ وأعد التشغيل للتحديث
+	The project could not be saved, so the update was not installed: {err}	المشروع ما اتحفظش، فالتحديث ما اتثبتش: {err}
