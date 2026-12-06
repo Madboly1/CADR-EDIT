@@ -8,8 +8,15 @@ name: Diagnose tests
 on:
   workflow_dispatch:
   # A workflow that exists only on a branch is not listed for dispatch: GitHub indexes the Actions
-  # sidebar from the default branch. The pull request trigger is what actually runs it here; the
-  # path filter keeps it to the text engine and its own files.
+  # sidebar from the default branch, so the branch pushes and the pull request are what run it. The
+  # push trigger runs the same command on the branch itself, which is what tells a branch failure
+  # apart from one that only appears in the merge commit of the pull request.
+  push:
+    branches: [cadr/development]
+    paths:
+      - "crates/text/**"
+      - ".config/nextest.toml"
+      - ".github/workflows/diagnose-tests.yml"
   pull_request:
     paths:
       - "crates/text/**"
