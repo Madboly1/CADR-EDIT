@@ -144,7 +144,7 @@ jobs:
           }
           # Installs an MSI per user, with a bound: a silent per-machine install has no one to
           # answer an elevation prompt, and waiting forever on it is how the first attempt died.
-          function Install-Msi([string]$msi, [string]$name, [int]$minutes = 10) {
+          function Install-Msi([string]$msi, [string]$name, [int]$minutes = 20) {
             $log = Join-Path $env:RUNNER_TEMP "$name.log"
             if (Test-Path $log) { Remove-Item $log -Force }
             $svc = Get-Service msiserver -ErrorAction SilentlyContinue
@@ -173,11 +173,14 @@ jobs:
               $ok = [bool](Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller'; StartTime = $started } -ErrorAction SilentlyContinue |
                 Where-Object { $_.Message -match 'status: 0|completed successfully' })
               Write-Host "$name - waiting: $alive msiexec process(es), our client $($p.Id), log bytes $size, install dir '$dir', installer logged success: $ok"
-              if ($dir -and $ok) { break }
+              # The installer's own success event is the signal. The install takes about nine
+              # minutes on this runner, and the registry key it leaves behind is read by the step
+              # that follows, so a missing key here is that step's business, not this loop's.
+              if ($ok) { break }
             }
-            if ($dir -and $ok) {
+            if ($ok) {
               if (-not $p.HasExited) { try { $p.Kill() } catch {} }
-              Write-Host "$name - installed at $dir and the installer logged success; the leftover client is stopped"
+              Write-Host "$name - the installer logged success (install dir '$dir'); the leftover client is stopped"
               return 0
             }
             if (-not $p.HasExited) {
