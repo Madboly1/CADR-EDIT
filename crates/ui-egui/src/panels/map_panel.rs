@@ -94,13 +94,16 @@ impl Default for MapState {
             route_dashed: true,
             route_arrow: true,
             route_color: 0,
+            // The first keyframe is the design's framing: Cairo centred, the delta filling the
+            // canvas at 6.4. The clip opens on the picture the design shows, and the panel opens on
+            // the same one; from there the view keeps pushing in, to the same last keyframe.
             keyframes: vec![
-                Keyframe { at: 0.0, center: [31.00, 29.00], zoom: 6.0 },
-                Keyframe { at: 2.0, center: [31.10, 29.60], zoom: 6.2 },
-                Keyframe { at: 4.0, center: [31.2480, 30.0519], zoom: 6.4 },
+                Keyframe { at: 0.0, center: [31.2480, 30.0519], zoom: 6.4 },
+                Keyframe { at: 2.0, center: [31.0320, 30.2679], zoom: 6.5 },
+                Keyframe { at: 4.0, center: [30.8160, 30.4840], zoom: 6.7 },
                 Keyframe { at: 6.0, center: [30.60, 30.70], zoom: 6.8 },
             ],
-            active_key: 2,
+            active_key: 0,
             status: String::new(),
         }
     }
