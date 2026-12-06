@@ -4,7 +4,7 @@ name: Map frame dump (test scaffolding)
 # looked at without a desktop. It asserts nothing: the gate owns the assertions. Delete when the
 # map picture has been checked.
 #
-# Two frames: the clip's first frame, and the frame at 4 s, which is the keyframe the panel opens on.
+# A full-resolution crop of the delta, so the city labels can be read at the size they are drawn.
 
 on:
   push:
