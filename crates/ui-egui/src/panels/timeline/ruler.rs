@@ -33,7 +33,7 @@ pub(super) fn draw_top(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, se
     let tc = format_time(app.session.playhead(), rate, seq.settings.drop_frame, seq.settings.display, seq.settings.sample_rate as i64);
     // The timecode and the toolbar sit in the header column's corner: top left in English, top
     // right in an Arabic panel, where the track headers are.
-    let col = crate::rtl::Column::new(rect, hw);
+    let col = crate::rtl::Column::new(rect);
     let tc_rect = col.rect(14.0, hw - 6.0, rect.min.y + 4.0, rect.min.y + 24.0);
     let tc_id = egui::Id::unique(("timeline-tc", seq_id));
     match crate::widgets::timecode_field(
