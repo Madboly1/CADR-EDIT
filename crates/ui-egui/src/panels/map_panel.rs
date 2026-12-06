@@ -341,17 +341,17 @@ struct Palette {
 fn palette(theme: MapTheme, t: &Tokens) -> Palette {
     match theme {
         MapTheme::Dark => Palette {
-            sea: Color32::from_rgb(0x0D, 0x14, 0x20),
-            land: Color32::from_rgb(0x2B, 0x36, 0x48),
-            coast: Color32::from_rgb(0x4A, 0x5A, 0x72),
-            nile: Color32::from_rgb(0x3F, 0x7F, 0xB8),
+            sea: Color32::from_rgb(0x07, 0x0C, 0x14),
+            land: Color32::from_rgb(0x3C, 0x49, 0x60),
+            coast: Color32::from_rgb(0x8A, 0x9C, 0xBA),
+            nile: Color32::from_rgb(0x5A, 0xA0, 0xDC),
             label: Color32::from_rgb(0xD6, 0xDE, 0xE8),
             chip: Color32::from_rgb(0x16, 0x1E, 0x2B),
         },
         MapTheme::Light => Palette {
-            sea: Color32::from_rgb(0xDC, 0xE8, 0xF2),
-            land: Color32::from_rgb(0xE8, 0xE2, 0xD4),
-            coast: Color32::from_rgb(0xA8, 0xA0, 0x8C),
+            sea: Color32::from_rgb(0xC2, 0xD8, 0xEC),
+            land: Color32::from_rgb(0xF0, 0xEA, 0xDA),
+            coast: Color32::from_rgb(0x8C, 0x84, 0x70),
             nile: Color32::from_rgb(0x3D, 0x7F, 0xB0),
             label: Color32::from_rgb(0x2A, 0x2F, 0x38),
             chip: Color32::from_rgb(0xF4, 0xF6, 0xF8),
@@ -481,18 +481,18 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
         let pts: Vec<egui::Pos2> = poly.iter().map(|&(lon, lat)| view.to_screen(lon, lat)).collect();
         fill_polygon(p, &pts, pal.land);
         if st.show_borders {
-            p.add(egui::Shape::closed_line(pts, Stroke::new(1.0, pal.coast)));
+            p.add(egui::Shape::closed_line(pts, Stroke::new(1.5, pal.coast)));
         }
     }
 
     if st.show_water {
         let nile: Vec<egui::Pos2> = NILE.iter().map(|&(lon, lat)| view.to_screen(lon, lat)).collect();
-        p.add(egui::Shape::line(nile, Stroke::new(if detail { 2.6 } else { 1.6 }, pal.nile)));
+        p.add(egui::Shape::line(nile, Stroke::new(if detail { 3.4 } else { 1.8 }, pal.nile)));
         let lake: Vec<egui::Pos2> = LAKE_NASSER.iter().map(|&(lon, lat)| view.to_screen(lon, lat)).collect();
-        p.add(egui::Shape::line(lake, Stroke::new(if detail { 2.2 } else { 1.4 }, pal.nile)));
+        p.add(egui::Shape::line(lake, Stroke::new(if detail { 3.0 } else { 1.6 }, pal.nile)));
         for branch in NILE_BRANCHES {
             let pts: Vec<egui::Pos2> = branch.iter().map(|&(lon, lat)| view.to_screen(lon, lat)).collect();
-            p.add(egui::Shape::line(pts, Stroke::new(if detail { 1.6 } else { 1.0 }, pal.nile)));
+            p.add(egui::Shape::line(pts, Stroke::new(if detail { 2.2 } else { 1.2 }, pal.nile)));
         }
     }
 
@@ -698,7 +698,9 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
 /// The map itself, with the zoom, locate and readout overlays.
 fn canvas(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     let w = ui.available_width();
-    let h = (w * 0.74).max(CANVAS_MIN_H);
+    // A share of what the panel has, not a fixed height: the cards under the map have to stay
+    // reachable in a short column, and the map still has to be big enough to read.
+    let h = (w * 0.66).min(ui.available_height() * 0.52).max(CANVAS_MIN_H * 0.75);
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click_and_drag());
     {
         let st = &mut app.ui.map;
