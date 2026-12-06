@@ -325,13 +325,10 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
     }
     if let Some(rest) = id.strip_prefix("window.panel.") {
         let p = PanelKind::from_name(rest).ok_or_else(|| format!("unknown panel `{rest}`"))?;
-        // A panel that is already on screen is closed by the same menu row, as in Premiere, and
-        // opening one that is closed brings it back rather than adding a second copy.
-        if crate::dock::LayoutExt::is_visible(&app.ui.dock, p) {
-            app.apply_dock(craft_ui::docking::Action::Close { panel: p })?;
-        } else {
-            app.show_panel(p);
-        }
+        // The row shows the panel. It never adds a second copy of one that is already on screen:
+        // the same command is what every other panel-opening flow uses, so it must stay a "show"
+        // and not a toggle that would close a panel those flows had just opened.
+        app.show_panel(p);
         return Ok(Value::Null);
     }
     if let Some(r) = crate::panels::workspaces::route(app, id, &params) {
@@ -1626,31 +1623,34 @@ mod window_panel_menu_tests {
     use super::*;
     use crate::dock::{LayoutExt, PanelKind};
 
-    fn app() -> FilmCraftAppAlias {
+    fn app() -> FilmcraftApp {
         FilmcraftApp::new(filmcraft_engine::Session::default())
     }
-    type FilmCraftAppAlias = FilmcraftApp;
 
     fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
         let ctx = egui::Context::default();
         menu_items_with_focus(app, &ctx).into_iter().find(|i| i.id == id).and_then(|i| i.checked)
     }
 
-    /// Window ▸ <panel> answers "is this panel open": the row is checked while the panel shows,
-    /// clicking it closes the panel, and clicking again brings it back without a second copy.
+    /// Window ▸ <panel> answers "is this panel open": the row carries a checkmark while the panel
+    /// shows, and the row shows the panel without ever leaving two copies of it on screen. The
+    /// starting state is read from the layout rather than assumed, because the default layout is
+    /// allowed to change.
     #[test]
-    fn window_menu_marks_open_panels_and_toggles_them() {
+    fn window_menu_marks_open_panels_and_opens_without_a_second_copy() {
         let mut app = app();
         let ctx = egui::Context::default();
-        assert!(app.ui.dock.is_visible(PanelKind::Info), "Info is open in the default layout");
-        assert_eq!(checked(&app, "window.panel.info"), Some(true));
+        let starts_visible = app.ui.dock.is_visible(PanelKind::Info);
+        assert_eq!(checked(&app, "window.panel.info"), Some(starts_visible), "the mark matches the layout");
 
         invoke(&mut app, &ctx, "window.panel.info", json!({})).unwrap();
-        assert!(!app.ui.dock.is_visible(PanelKind::Info), "the open panel closes");
-        assert_eq!(checked(&app, "window.panel.info"), Some(false));
+        assert!(app.ui.dock.is_visible(PanelKind::Info), "the row shows the panel");
+        assert_eq!(checked(&app, "window.panel.info"), Some(true), "and the mark follows");
 
+        // Again on an open panel: still one copy, still marked. A second click must not close a
+        // panel that other flows open through this same command.
         invoke(&mut app, &ctx, "window.panel.info", json!({})).unwrap();
-        assert!(app.ui.dock.is_visible(PanelKind::Info), "the closed panel comes back");
+        assert!(app.ui.dock.is_visible(PanelKind::Info), "stays open");
         assert_eq!(checked(&app, "window.panel.info"), Some(true));
         assert_eq!(app.ui.dock.panels().iter().filter(|p| ***p == PanelKind::Info).count(), 1, "never two copies of one panel");
     }
