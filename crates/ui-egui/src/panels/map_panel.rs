@@ -575,7 +575,7 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
     // Scale bar, bottom right: a round number of kilometres that fits the canvas.
     let km_per_px = view.km_per_px().max(1e-6);
     let mut km: f64 = 100.0;
-    while km as f64 / km_per_px > rect.width() as f64 * 0.32 && km > 10.0 {
+    while km / km_per_px > rect.width() as f64 * 0.32 && km > 10.0 {
         km /= 2.0;
     }
     let len = (km / km_per_px) as f32;
@@ -763,7 +763,7 @@ fn search(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
                 .desired_width(f32::INFINITY),
         )
     };
-    app.auto.add("map.search", resp.rect, "Search a city or coordinates");
+    app.auto.add_response("map.search", &resp, "Search a city or coordinates");
 
     let found = matching(&app.ui.map.query);
     if found.is_empty() {
@@ -800,17 +800,17 @@ fn marker(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
         ui.horizontal(|ui| {
             ui.label(RichText::new(tl!("Latitude")).size(10.5).color(t.text_dim));
             let r = ui.add(egui::DragValue::new(&mut app.ui.map.marker[1]).speed(0.001).range(-90.0..=90.0).max_decimals(4));
-            app.auto.add("map.marker.latitude", r.rect, "Latitude");
+            app.auto.add_response("map.marker.latitude", &r, "Latitude");
             ui.label(RichText::new(tl!("Longitude")).size(10.5).color(t.text_dim));
             let r = ui.add(egui::DragValue::new(&mut app.ui.map.marker[0]).speed(0.001).range(-180.0..=180.0).max_decimals(4));
-            app.auto.add("map.marker.longitude", r.rect, "Longitude");
+            app.auto.add_response("map.marker.longitude", &r, "Longitude");
         });
         ui.horizontal(|ui| {
             let snap = ui.checkbox(&mut app.ui.map.snap_to_city, tl!("Snap to the nearest city"));
             app.auto.add("map.marker.snap", snap.rect, "Snap to the nearest city");
             ui.label(RichText::new(tl!("Name")).size(10.5).color(t.text_dim));
             let r = ui.add(egui::TextEdit::singleline(&mut app.ui.map.marker_name).desired_width(90.0));
-            app.auto.add("map.marker.name", r.rect, "Marker name");
+            app.auto.add_response("map.marker.name", &r, "Marker name");
         });
         ui.horizontal(|ui| {
             let remove = ui.add(egui::Button::new(RichText::new(tl!("Remove")).size(10.5)).min_size(vec2(0.0, 26.0)));
@@ -870,7 +870,7 @@ fn route(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
         ui.horizontal(|ui| {
             ui.label(RichText::new(tl!("Width")).size(10.5).color(t.text_dim));
             let w = ui.add(egui::DragValue::new(&mut app.ui.map.route_width).speed(0.1).range(0.5..=8.0).suffix(" px").max_decimals(1));
-            app.auto.add("map.route.width", w.rect, "Route width");
+            app.auto.add_response("map.route.width", &w, "Route width");
             ui.label(RichText::new(tl!("Colour")).size(10.5).color(t.text_dim));
             for (i, (name, color)) in ROUTE_COLORS.iter().enumerate() {
                 let (r, resp) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
@@ -949,12 +949,15 @@ fn animation(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
         ui.horizontal(|ui| {
             ui.label(RichText::new(tl!("Centre")).size(10.5).color(t.text_dim));
             let lon = ui.add(egui::DragValue::new(&mut app.ui.map.center[0]).speed(0.001).range(-180.0..=180.0).max_decimals(4));
+            app.auto.add_response("map.anim.center.longitude", &lon, "Keyframe centre longitude");
             let lat = ui.add(egui::DragValue::new(&mut app.ui.map.center[1]).speed(0.001).range(-90.0..=90.0).max_decimals(4));
+            app.auto.add_response("map.anim.center.latitude", &lat, "Keyframe centre latitude");
             if lon.changed() || lat.changed() {
                 app.ui.map.store_key();
             }
             ui.label(RichText::new(tl!("Zoom")).size(10.5).color(t.text_dim));
             let z = ui.add(egui::DragValue::new(&mut app.ui.map.zoom).speed(0.05).range(MIN_ZOOM..=MAX_ZOOM).max_decimals(1));
+            app.auto.add_response("map.anim.zoom", &z, "Keyframe zoom");
             if z.changed() {
                 app.ui.map.store_key();
             }
