@@ -32,6 +32,7 @@ pub mod keyboard;
 mod keyframe_move;
 mod marker_edit;
 mod marker_export;
+pub mod map_layer;
 pub mod masks;
 pub mod media_browser;
 pub mod media_pool;
