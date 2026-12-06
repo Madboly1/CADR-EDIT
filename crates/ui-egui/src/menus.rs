@@ -1680,9 +1680,7 @@ mod window_panel_menu_tests {
         let mut app = app();
         let ctx = egui::Context::default();
         // Find a panel that is docked but not the shown tab of its group.
-        let behind = PanelKind::ALL.into_iter().find(|p| {
-            app.ui.dock.is_docked(*p) && !app.ui.dock.is_visible(*p)
-        });
+        let behind = PanelKind::ALL.into_iter().find(|p| app.ui.dock.is_docked(*p) && !app.ui.dock.is_visible(*p));
         let Some(p) = behind else {
             eprintln!("no docked panel behind another tab in this layout");
             return;
