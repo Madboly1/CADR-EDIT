@@ -45,7 +45,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             super::palette_manager::open(app);
         }
     });
-    let response = ui.add(egui::TextEdit::singleline(&mut state.search).hint_text(tl!("Search name, notes, author")).horizontal_align(rtl::pick(Align::Min, Align::Max)).desired_width(f32::INFINITY));
+    let response = ui.add(egui::TextEdit::singleline(&mut state.search).hint_text(tl!("Search name, notes, author")).align(rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER)).desired_width(f32::INFINITY));
     app.auto.add_response("markers.search", &response, tl!("Search markers"));
     let owner = Owner::current(app, state.source);
     if owner != state.owner || state.project.as_ref().is_none_or(|p| !std::sync::Arc::ptr_eq(p, &app.session.project_instance)) {
