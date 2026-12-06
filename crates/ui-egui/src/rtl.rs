@@ -293,6 +293,42 @@ pub(crate) fn anchor(a: egui::Align2) -> egui::Align2 {
     egui::Align2([x, a.y()])
 }
 
+/// The coordinates of a panel's header column: `x` is measured from the column's inner edge, the
+/// side that faces the content. That is its left edge in English and its right edge in Arabic, so a
+/// column built from these lands on the right side with its controls in the same order, and every
+/// offset in it reads the same in both directions.
+#[derive(Clone, Copy)]
+pub(crate) struct Column {
+    edge: f32,
+    w: f32,
+    rtl: bool,
+}
+
+impl Column {
+    /// The column of width `w` at `rect`'s header edge.
+    pub(crate) fn new(rect: Rect, w: f32) -> Self {
+        let rtl = panel_is_rtl();
+        Self { edge: if rtl { rect.max.x } else { rect.min.x }, w, rtl }
+    }
+
+    /// The column whose band is `band`, already on its side of the panel.
+    pub(crate) fn at(band: Rect) -> Self {
+        let rtl = panel_is_rtl();
+        Self { edge: if rtl { band.max.x } else { band.min.x }, w: band.width(), rtl }
+    }
+
+    /// The screen x of the local offset `a`.
+    pub(crate) fn x(&self, a: f32) -> f32 {
+        if self.rtl { self.edge - a } else { self.edge + a }
+    }
+
+    /// The screen rect of the local span `a..b`, spanning `y0..y1`.
+    pub(crate) fn rect(&self, a: f32, b: f32, y0: f32, y1: f32) -> Rect {
+        let (x0, x1) = if self.rtl { (self.edge - b, self.edge - a) } else { (self.edge + a, self.edge + b) };
+        Rect::from_min_max(pos2(x0, y0), pos2(x1, y1))
+    }
+}
+
 #[cfg(test)]
 mod mirror_tests {
     use super::*;
