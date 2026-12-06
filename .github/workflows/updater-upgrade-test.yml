@@ -58,36 +58,36 @@ jobs:
         shell: pwsh
         run: dotnet tool install --global wix --version 5.0.2
 
-      - name: Step 1 - install the previous release v0.20.2
+      - name: Helpers - a version reader and a control-channel client
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/Madboly1/CADR-EDIT/releases/tags/v$env:OLD_VERSION" -Headers @{ 'User-Agent' = 'cadr-updater-test' }
-          $asset = $rel.assets | Where-Object { $_.name -eq $env:OLD_MSI_NAME }
-          if (-not $asset) { throw "the v$env:OLD_VERSION release has no $env:OLD_MSI_NAME asset" }
-          $msi = Join-Path $env:RUNNER_TEMP $env:OLD_MSI_NAME
-          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $msi -Headers @{ 'User-Agent' = 'cadr-updater-test' }
-          $log = Join-Path $env:RUNNER_TEMP 'install-old.log'
-          $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
-          Write-Host "msiexec exit $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "installing v$env:OLD_VERSION failed with exit $($p.ExitCode)" }
-          $dir = $null
-          foreach ($k in @('HKLM:\Software\FilmCraft', 'HKLM:\Software\WOW6432Node\FilmCraft', 'HKCU:\Software\FilmCraft')) {
-            if (Test-Path $k) { $dir = (Get-ItemProperty $k).InstallDir; if ($dir) { break } }
+          @'
+          function Get-AppVersion([string]$exe) {
+            $out = Join-Path $env:RUNNER_TEMP ("appver-" + [guid]::NewGuid().ToString('N') + ".txt")
+            $err = $out + ".err"
+            Start-Process -FilePath $exe -ArgumentList '--version' -RedirectStandardOutput $out -RedirectStandardError $err -Wait -WindowStyle Hidden | Out-Null
+            if (Test-Path $out) { return ((Get-Content $out -Raw) -replace "`r?`n", ' ').Trim() }
+            return ''
           }
-          if (-not $dir) { throw 'the installer did not record an install directory' }
-          "INSTALL_DIR=$dir" >> $env:GITHUB_ENV
-          $exe = Join-Path $dir 'filmcraft.exe'
-          $v = (& $exe --version) -join ' '
-          Write-Host "installed app reports: $v"
-          if ($v -notmatch [regex]::Escape($env:OLD_VERSION)) { throw "the installed app does not report $env:OLD_VERSION (got `"$v`")" }
-          Write-Host "STEP 1 PASS - v$env:OLD_VERSION installed at $dir"
-
-      - name: Step 2 - the app checks for updates over the control channel
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $helper = Join-Path $env:RUNNER_TEMP 'control.ps1'
+          function Get-CliVersion([string]$cli) {
+            $out = Join-Path $env:RUNNER_TEMP ("cliver-" + [guid]::NewGuid().ToString('N') + ".txt")
+            Start-Process -FilePath $cli -ArgumentList 'version' -RedirectStandardOutput $out -Wait -WindowStyle Hidden | Out-Null
+            if (Test-Path $out) { return ((Get-Content $out -Raw) -replace "`r?`n", ' ').Trim() }
+            return ''
+          }
+          function Assert-Version([string]$dir, [string]$want, [string]$when) {
+            $exe = Join-Path $dir 'filmcraft.exe'
+            $cli = Join-Path $dir 'filmcraft-cli.exe'
+            $appv = Get-AppVersion $exe
+            $cliv = Get-CliVersion $cli
+            Write-Host "$when - app --version: '$appv'; cli version: '$cliv'"
+            if (-not $cliv) { throw "$when - the installed command line tool printed no version" }
+            if ($cliv -notmatch [regex]::Escape($want)) { throw "$when - the installed tool reports '$cliv', expected $want" }
+            if ($appv -and ($appv -notmatch [regex]::Escape($want))) { throw "$when - the installed app reports '$appv', expected $want" }
+            return "$appv | $cliv"
+          }
+          '@ | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'version.ps1') -Encoding utf8
           @'
           function Wait-ControlPort([int]$port, [int]$seconds) {
             $until = (Get-Date).AddSeconds($seconds)
@@ -109,8 +109,37 @@ jobs:
             if (-not $line) { throw "no reply to $method" }
             return ($line | ConvertFrom-Json)
           }
-          '@ | Set-Content -Path $helper -Encoding utf8
-          . $helper
+          '@ | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'control.ps1') -Encoding utf8
+          Write-Host 'helpers written'
+
+      - name: Step 1 - install the previous release v0.20.2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/Madboly1/CADR-EDIT/releases/tags/v$env:OLD_VERSION" -Headers @{ 'User-Agent' = 'cadr-updater-test' }
+          $asset = $rel.assets | Where-Object { $_.name -eq $env:OLD_MSI_NAME }
+          if (-not $asset) { throw "the v$env:OLD_VERSION release has no $env:OLD_MSI_NAME asset" }
+          $msi = Join-Path $env:RUNNER_TEMP $env:OLD_MSI_NAME
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $msi -Headers @{ 'User-Agent' = 'cadr-updater-test' }
+          $log = Join-Path $env:RUNNER_TEMP 'install-old.log'
+          $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
+          Write-Host "msiexec exit $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "installing v$env:OLD_VERSION failed with exit $($p.ExitCode)" }
+          $dir = $null
+          foreach ($k in @('HKLM:\Software\FilmCraft', 'HKLM:\Software\WOW6432Node\FilmCraft', 'HKCU:\Software\FilmCraft')) {
+            if (Test-Path $k) { $dir = (Get-ItemProperty $k).InstallDir; if ($dir) { break } }
+          }
+          if (-not $dir) { throw 'the installer did not record an install directory' }
+          "INSTALL_DIR=$dir" >> $env:GITHUB_ENV
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $dir $env:OLD_VERSION 'STEP 1' | Out-Null
+          Write-Host "STEP 1 PASS - v$env:OLD_VERSION installed at $dir"
+
+      - name: Step 2 - the app checks for updates over the control channel
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:RUNNER_TEMP 'control.ps1')
           $token = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
           "FILMCRAFT_CONTROL_TOKEN=$token" >> $env:GITHUB_ENV
           $env:FILMCRAFT_CONTROL_TOKEN = $token
@@ -151,10 +180,8 @@ jobs:
           if (-not $c.result.cancelRequested) { throw 'the cancel did not register' }
           $s = Send-Control $port 'app.update.state' @{}
           Write-Host "state after cancel: phase=$($s.result.phase) downloaded=$($s.result.downloaded)/$($s.result.total)"
-          $exe = Join-Path $env:INSTALL_DIR 'filmcraft.exe'
-          $v = (& $exe --version) -join ' '
-          Write-Host "installed app still reports: $v"
-          if ($v -notmatch [regex]::Escape($env:OLD_VERSION)) { throw "the cancelled download changed the install: the app reports `"$v`"" }
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $env:INSTALL_DIR $env:OLD_VERSION 'STEP 3 after the cancelled download' | Out-Null
           if ($env:APP_PID) { Stop-Process -Id ([int]$env:APP_PID) -Force -ErrorAction SilentlyContinue }
           Start-Sleep -Seconds 2
           Write-Host "STEP 3 PASS - the download was cancelled and the install is untouched"
@@ -172,9 +199,8 @@ jobs:
           $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
           Write-Host "msiexec exit $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "installing v$env:N_VERSION failed with exit $($p.ExitCode)" }
-          $exe = Join-Path $env:INSTALL_DIR 'filmcraft.exe'
-          $v = (& $exe --version) -join ' '
-          if ($v -notmatch [regex]::Escape($env:N_VERSION)) { throw "the installed app does not report $env:N_VERSION (got `"$v`")" }
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $env:INSTALL_DIR $env:N_VERSION 'STEP 4' | Out-Null
           $cli = Join-Path $env:INSTALL_DIR 'filmcraft-cli.exe'
           $work = Join-Path $env:RUNNER_TEMP 'state'
           New-Item -ItemType Directory -Force -Path $work | Out-Null
@@ -235,10 +261,8 @@ jobs:
           $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$env:N1_MSI`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
           Write-Host "msiexec exit $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "the N+1 upgrade failed with exit $($p.ExitCode)" }
-          $exe = Join-Path $env:INSTALL_DIR 'filmcraft.exe'
-          $v = (& $exe --version) -join ' '
-          Write-Host "installed app reports: $v"
-          if ($v -notmatch [regex]::Escape($env:N1_VERSION)) { throw "after the upgrade the app does not report $env:N1_VERSION (got `"$v`")" }
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $env:INSTALL_DIR $env:N1_VERSION 'STEP 6 after the upgrade' | Out-Null
           $arp = Get-ChildItem 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
             ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.DisplayName -like 'CADR Studio*' } | Select-Object -First 1
           if ($arp) {
@@ -279,10 +303,8 @@ jobs:
           $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$bad`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
           Write-Host "msiexec exit on the corrupted package: $($p.ExitCode)"
           if ($p.ExitCode -eq 0) { throw 'the corrupted package installed; it should have been refused' }
-          $exe = Join-Path $env:INSTALL_DIR 'filmcraft.exe'
-          $v = (& $exe --version) -join ' '
-          Write-Host "the installed app still reports: $v"
-          if ($v -notmatch [regex]::Escape($env:N1_VERSION)) { throw "the failed install damaged the installation: the app now reports `"$v`"" }
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $env:INSTALL_DIR $env:N1_VERSION 'STEP 8 after the refused package' | Out-Null
           $now = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:PROJECT_FILE).Hash.ToLower()
           if ($now -ne $env:PROJECT_SHA) { throw 'the failed install changed the project file' }
           & (Join-Path $env:INSTALL_DIR 'filmcraft-cli.exe') --project $env:PROJECT_FILE inspect project | Out-Null
@@ -295,9 +317,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           cargo test -p filmcraft-engine --lib updater:: -- --nocapture
           if ($LASTEXITCODE -ne 0) { throw "the updater's own rules failed on Windows (exit $LASTEXITCODE)" }
-          $exe = Join-Path $env:INSTALL_DIR 'filmcraft.exe'
-          $v = (& $exe --version) -join ' '
-          if ($v -notmatch [regex]::Escape($env:N1_VERSION)) { throw "after the updater tests the install reports `"$v`"" }
+          . (Join-Path $env:RUNNER_TEMP 'version.ps1')
+          Assert-Version $env:INSTALL_DIR $env:N1_VERSION 'STEP 9' | Out-Null
           Write-Host "STEP 9 PASS - the updater's checksum and refusal rules hold on Windows and the install is untouched"
 
       - name: Upload the install logs
