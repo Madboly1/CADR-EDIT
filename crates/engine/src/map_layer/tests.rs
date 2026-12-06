@@ -105,8 +105,7 @@ fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
     // What the frame actually holds, so a failure here names the colours on screen instead of only
     // saying that the expected ones are missing.
     {
-        let mut hist: std::collections::BTreeMap<[u8; 3], usize> =
-            std::collections::BTreeMap::new();
+        let mut hist: std::collections::BTreeMap<[u8; 3], usize> = Default::default();
         for y in 0..img.h {
             for x in 0..img.w {
                 let p = img.get(x, y);
@@ -116,13 +115,12 @@ fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
         }
         let mut top: Vec<([u8; 3], usize)> = hist.into_iter().collect();
         top.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
-        eprintln!(
-            "frame {}x{} colours, top 8 of {}: {:?}",
-            img.w,
-            img.h,
-            top.len(),
-            &top[..top.len().min(8)]
-        );
+        let mut head = String::new();
+        for (c, n) in top.iter().take(6) {
+            head.push_str(&format!("{c:?}:{n} "));
+        }
+        let msg = format!("frame {}x{} top {}: {head}", img.w, img.h, top.len());
+        eprintln!("{msg}");
     }
     let sea = count(&img, [0.027, 0.047, 0.078, 1.0], 0.02);
     let land = count(&img, [0.235, 0.286, 0.376, 1.0], 0.02);
