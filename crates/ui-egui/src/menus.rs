@@ -329,7 +329,15 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
         // panel that is already in the layout but behind another tab to the front, and never adds
         // a second copy. It is not a toggle - the same command is what every other panel-opening
         // flow uses, so it must not close a panel those flows had just opened.
+        // A panel that is in the layout but behind another tab in its group has to come to the
+        // front, or the row looks like it did nothing. Activating is only done in that case: a
+        // panel that was just opened is already the front tab, and activating it again disturbs
+        // the docking behaviour other flows rely on.
+        let behind = crate::dock::LayoutExt::is_docked(&app.ui.dock, p) && !crate::dock::LayoutExt::is_visible(&app.ui.dock, p);
         app.show_panel(p);
+        if behind {
+            app.apply_dock(craft_ui::docking::Action::Activate { panel: p })?;
+        }
         app.ui.focused = p;
         return Ok(Value::Null);
     }
@@ -1659,5 +1667,29 @@ mod window_panel_menu_tests {
         assert_eq!(app.ui.focused, PanelKind::Info);
         assert_eq!(info_copies(&app), before.max(1), "never two copies of one panel");
         assert_eq!(checked(&app, "window.panel.info"), Some(app.ui.dock.is_visible(PanelKind::Info)), "the mark follows the layout");
+    }
+
+    /// The case the user started from: the panel is in the layout but behind another tab of its
+    /// group, so the row has to bring it to the front - one copy, marked, nothing else moved.
+    #[test]
+    fn window_menu_brings_a_panel_that_is_behind_another_tab_to_the_front() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        // Find a panel that is docked but not the shown tab of its group.
+        let behind = PanelKind::ALL.into_iter().find(|p| {
+            app.ui.dock.is_docked(*p) && !app.ui.dock.is_visible(*p)
+        });
+        let Some(p) = behind else {
+            eprintln!("no docked panel behind another tab in this layout");
+            return;
+        };
+        let copies = app.ui.dock.panels().iter().filter(|q| ***q == p).count();
+        assert!(!app.ui.dock.is_visible(p), "starts behind another tab");
+        invoke(&mut app, &ctx, &format!("window.panel.{}", p.id()), json!({})).unwrap();
+        assert!(app.ui.dock.is_visible(p), "the row brings it to the front");
+        assert_eq!(app.ui.dock.panels().iter().filter(|q| ***q == p).count(), copies, "and adds no copy");
+        let ctx2 = egui::Context::default();
+        let item = menu_items_with_focus(&app, &ctx2).into_iter().find(|i| i.id == format!("window.panel.{}", p.id()));
+        assert_eq!(item.and_then(|i| i.checked), Some(true), "the mark follows");
     }
 }
