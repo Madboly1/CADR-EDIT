@@ -1,0 +1,152 @@
+//! The map layer, from the command to the pixels: the clip lands at the playhead, it draws the
+//! country, the Nile, the route and the marker in the theme's colours, the four keyframes move
+//! the view, and the whole thing comes back after a save and a reload.
+
+use serde_json::json;
+
+use crate::Session;
+use filmcraft_project::ClipId;
+use filmcraft_time::Tick;
+
+fn session() -> Session {
+    let mut s = Session::default();
+    s.execute("file.newSequence", json!({"name": "Map", "fps": 24, "width": 1280, "height": 720, "video": 2, "audio": 1})).unwrap();
+    s
+}
+
+/// The panel's default state, as the panel hands it over.
+fn panel_state() -> serde_json::Value {
+    json!({
+        "center": [31.2480, 30.0519],
+        "zoom": 6.4,
+        "projection": "mercator",
+        "marker": [31.2480, 30.0519],
+        "markerName": "Cairo",
+        "route": [[29.9480, 31.2020], [30.40, 30.90], [30.70, 30.60], [31.2480, 30.0519]],
+        "routeWidth": 2.0,
+        "routeDashed": true,
+        "routeArrow": true,
+        "routeColor": [0.949, 0.420, 0.227, 1.0],
+        "keyframes": [
+            {"at": 0.0, "center": [31.00, 29.00], "zoom": 6.0},
+            {"at": 2.0, "center": [31.10, 29.60], "zoom": 6.2},
+            {"at": 4.0, "center": [31.2480, 30.0519], "zoom": 6.4},
+            {"at": 6.0, "center": [30.60, 30.70], "zoom": 6.8}
+        ],
+        "labels": [{"text": "Cairo", "at": [31.2480, 30.0519]}, {"text": "Aswan", "at": [32.8998, 24.0889]}],
+        "colors": {
+            "sea": [0.027, 0.047, 0.078, 1.0],
+            "land": [0.235, 0.286, 0.376, 1.0],
+            "coast": [0.541, 0.612, 0.729, 1.0],
+            "nile": [0.353, 0.627, 0.863, 1.0],
+            "label": [0.839, 0.871, 0.910, 1.0],
+            "chip": [0.086, 0.118, 0.169, 1.0]
+        }
+    })
+}
+
+fn frame(s: &Session, t: Tick) -> filmcraft_render::Image {
+    let provider = s.media.full_res_provider(s.project.clone(), s.services.clone());
+    let opts = filmcraft_render::RenderOptions { scale: 1.0, ..Default::default() };
+    filmcraft_render::render_sequence(&s.project, s.state.active_sequence.unwrap(), t, opts, &provider)
+}
+
+/// How many pixels of `img` are within `tol` of `want` (RGB, alpha ignored).
+fn count(img: &filmcraft_render::Image, want: [f32; 4], tol: f32) -> usize {
+    let mut n = 0;
+    for y in 0..img.h {
+        for x in 0..img.w {
+            let p = img.get(x, y);
+            if (p[0] - want[0]).abs() < tol && (p[1] - want[1]).abs() < tol && (p[2] - want[2]).abs() < tol {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+fn mean_diff(a: &filmcraft_render::Image, b: &filmcraft_render::Image) -> f32 {
+    assert_eq!((a.w, a.h), (b.w, b.h));
+    let mut sum = 0.0f32;
+    for i in 0..a.px.len() {
+        sum += (a.px[i] - b.px[i]).abs();
+    }
+    sum / a.px.len().max(1) as f32
+}
+
+#[test]
+fn create_map_layer_puts_the_map_on_the_timeline_at_the_playhead() {
+    let mut s = session();
+    s.execute("playhead.set", json!({"frame": 24})).unwrap();
+    let start = s.playhead();
+    let r = s.execute("map.createLayer", panel_state()).unwrap();
+    let clip = ClipId(r["clip"].as_u64().unwrap());
+    let q = s.active_sequence().unwrap();
+    let (tid, it) = q.find_item(clip).unwrap();
+    assert_eq!(it.start, start, "the clip starts at the playhead");
+    assert_eq!(it.name, "Map · Cairo");
+    let track = q.video_tracks.iter().position(|t| t.id == tid).unwrap();
+    assert_eq!(track, 0, "on V1 when nothing is under the playhead");
+    assert_eq!(it.duration, q.settings.frame_rate.snap_nearest(Tick::from_seconds_f64(6.0)), "as long as the last keyframe");
+    assert!(r["layers"].as_u64().unwrap() >= 10, "the sea, the land, the water, the route, the marker and the labels");
+    assert_eq!(s.state.selection, vec![clip], "the new clip is selected, so it cuts like any clip");
+    // every layer is a graphic layer, not an effect on the clip
+    let layers = filmcraft_project::graphic::layer_indices(&it.effects).len();
+    assert_eq!(layers as u64, r["layers"].as_u64().unwrap());
+}
+
+#[test]
+fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
+    let mut s = session();
+    let r = s.execute("map.createLayer", panel_state()).unwrap();
+    let clip = ClipId(r["clip"].as_u64().unwrap());
+    let start = s.active_sequence().unwrap().find_item(clip).unwrap().1.start;
+    let img = frame(&s, start);
+    let sea = count(&img, [0.027, 0.047, 0.078, 1.0], 0.02);
+    let land = count(&img, [0.235, 0.286, 0.376, 1.0], 0.02);
+    let nile = count(&img, [0.353, 0.627, 0.863, 1.0], 0.03);
+    let route = count(&img, [0.949, 0.420, 0.227, 1.0], 0.03);
+    assert!(sea > 1000, "the sea fills the frame behind the country: {sea}");
+    assert!(land > 20_000, "Egypt is drawn: {land} land pixels");
+    assert!(nile > 200, "the Nile is drawn: {nile} water pixels");
+    assert!(route > 200, "the route is drawn: {route} route pixels");
+}
+
+#[test]
+fn the_four_keyframes_move_the_view() {
+    let mut s = session();
+    let r = s.execute("map.createLayer", panel_state()).unwrap();
+    let clip = ClipId(r["clip"].as_u64().unwrap());
+    let start = s.active_sequence().unwrap().find_item(clip).unwrap().1.start;
+    let first = frame(&s, start);
+    let later = frame(&s, start + Tick::from_seconds_f64(4.0));
+    assert!(mean_diff(&first, &later) > 0.01, "the view pans and zooms between keyframes");
+    // the last keyframe is the end of the animation, not the end of the clip
+    let end = frame(&s, start + Tick::from_seconds_f64(6.0));
+    assert!(mean_diff(&later, &end) > 0.005, "the view keeps moving to the last keyframe");
+}
+
+#[test]
+fn the_clip_survives_a_save_and_a_reload() {
+    let dir = std::env::temp_dir().join(format!("fc-map-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("map.fcproj").to_string_lossy().to_string();
+
+    let mut s = session();
+    let r = s.execute("map.createLayer", panel_state()).unwrap();
+    let clip = ClipId(r["clip"].as_u64().unwrap());
+    let start = s.active_sequence().unwrap().find_item(clip).unwrap().1.start;
+    let before = frame(&s, start + Tick::from_seconds_f64(2.0));
+    s.execute("file.saveAs", json!({"path": path})).unwrap();
+
+    let mut back = Session::default();
+    back.execute("file.open", json!({"path": path})).unwrap();
+    let q = back.active_sequence().unwrap();
+    let (_, it) = q.find_item(clip).expect("the clip is in the reopened project");
+    assert_eq!(it.name, "Map · Cairo");
+    assert!(filmcraft_project::graphic::layer_indices(&it.effects).len() >= 10, "every layer came back");
+    assert!(it.effects.iter().any(|e| e.params.get("position").is_some_and(|p| p.is_animated())), "the animation came back");
+    let after = frame(&back, start + Tick::from_seconds_f64(2.0));
+    assert!(mean_diff(&before, &after) < 1e-4, "the reloaded clip draws the same frame");
+}
