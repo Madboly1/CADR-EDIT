@@ -207,8 +207,8 @@ impl FilmcraftApp {
         if !ctx.content_rect().contains(pos) {
             return false;
         }
-        let Some(bodies) = ctx.data(|data| data.get_temp::<Vec<(PanelKind, Rect, egui::LayerId)>>(bodies_id())) else { return true };
-        let Some((_, _, timeline)) = bodies.iter().find(|(panel, rect, _)| *panel == PanelKind::Timeline && rect.contains(pos)) else { return false };
+        let Some(bodies) = ctx.data(|data| data.get_temp::<Vec<(PanelKind, Rect, egui::LayerId, egui::ViewportId)>>(bodies_id())) else { return true };
+        let Some((_, _, timeline, _)) = bodies.iter().find(|(panel, rect, ..)| *panel == PanelKind::Timeline && rect.contains(pos)) else { return false };
         let layers = ctx.memory(|memory| memory.layer_ids().collect::<Vec<_>>());
         let rank = |layer: &egui::LayerId| layers.iter().position(|other| other == layer);
         !self.ui.dock.floating.iter().any(|window| {
@@ -358,7 +358,28 @@ impl FilmcraftApp {
         });
         let hits = DockArea::<PanelKind>::hit_rects(&ctx, area_id());
         self.register_dock_hits(&hits);
+        self.paint_chosen_tab_bars(ui, &hits);
         panels::panel_menu_popup(self, ui);
+    }
+
+    /// The chosen tab carries an accent bar along its own bottom edge. The docking chrome paints a
+    /// hovered tab with the same surface as the active one, so shade alone cannot say which panel is
+    /// the one on screen (#395); the bar says it without relying on shade at all.
+    fn paint_chosen_tab_bars(&self, ui: &egui::Ui, hits: &[(Hit<PanelKind>, Rect)]) {
+        let ctx = ui.ctx();
+        let Some(bodies) = ctx.data(|data| data.get_temp::<Vec<(PanelKind, Rect, egui::LayerId, egui::ViewportId)>>(bodies_id())) else { return };
+        let here = ctx.viewport_id();
+        for (panel, _, _, viewport) in &bodies {
+            if *viewport != here {
+                continue;
+            }
+            let Some((_, rect)) = hits.iter().find(|(hit, _)| matches!(hit, Hit::Tab(shown) if shown == panel)) else { continue };
+            let bar = Rect::from_min_max(
+                egui::pos2(rect.left() + 2.0, rect.bottom() - 2.0),
+                egui::pos2(rect.right() - 2.0, rect.bottom()),
+            );
+            ui.painter().rect_filled(bar, 0.0, self.tokens.accent);
+        }
     }
 
     /// The Timeline's tabs stand for its open sequences: a close from the dock area (a tab's
@@ -513,7 +534,7 @@ struct FilmContent<'a> {
     menu: Option<(PanelKind, egui::Pos2, egui::ViewportId)>,
     /// The viewport of the Timeline tab strip whose sequence tab menu was opened this pass.
     seq_menu_viewport: egui::ViewportId,
-    bodies: Vec<(PanelKind, Rect, egui::LayerId)>,
+    bodies: Vec<(PanelKind, Rect, egui::LayerId, egui::ViewportId)>,
     /// Restore Workspace chosen in a tab's menu; it replaces the layout after the dock area is drawn.
     restore_workspace: bool,
 }
@@ -523,10 +544,10 @@ impl DockContent<PanelKind> for FilmContent<'_> {
         let t = self.tokens;
         let frame = ui.max_rect();
         let rect = frame;
-        self.bodies.push((*panel, rect, ui.layer_id()));
         // A panel in its own OS window draws in that window's coordinates: its automation
         // elements carry the window so they are not matched against main-window points.
         let viewport = ui.ctx().viewport_id();
+        self.bodies.push((*panel, rect, ui.layer_id(), viewport));
         self.app.auto.viewport = viewport;
         self.app.auto.add(&format!("panel.{}", panel.id()), rect, panel.title());
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt(("panel", panel.id())));
