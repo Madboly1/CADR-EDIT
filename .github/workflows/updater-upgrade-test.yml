@@ -58,6 +58,18 @@ jobs:
         shell: pwsh
         run: dotnet tool install --global wix --version 5.0.2
 
+      - name: Turn off the runner's real-time scan for the installs
+        shell: pwsh
+        run: |
+          # A silent install of this package took 9 minutes on one run and 25 on the next, and the
+          # install is what every step here waits on. Defender scanning every file the installer
+          # writes is the difference between those two, so it is off for this job only, on this
+          # throwaway runner, and the temp directory is excluded either way.
+          try { Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction Stop } catch { Write-Host "real-time scan: $($_.Exception.Message)" }
+          try { Add-MpPreference -ExclusionPath $env:RUNNER_TEMP -ErrorAction Stop } catch { Write-Host "temp exclusion: $($_.Exception.Message)" }
+          $s = Get-MpPreference
+          Write-Host "real-time disabled: $($s.DisableRealtimeMonitoring); exclusions: $($s.ExclusionPath -join ', ')"
+
       - name: Helpers - a version reader and a control-channel client
         timeout-minutes: 5
         shell: pwsh
@@ -144,7 +156,7 @@ jobs:
           }
           # Installs an MSI per user, with a bound: a silent per-machine install has no one to
           # answer an elevation prompt, and waiting forever on it is how the first attempt died.
-          function Install-Msi([string]$msi, [string]$name, [int]$minutes = 20) {
+          function Install-Msi([string]$msi, [string]$name, [int]$minutes = 25) {
             $log = Join-Path $env:RUNNER_TEMP "$name.log"
             if (Test-Path $log) { Remove-Item $log -Force }
             $svc = Get-Service msiserver -ErrorAction SilentlyContinue
@@ -170,17 +182,22 @@ jobs:
               foreach ($k in @('HKCU:\Software\FilmCraft', 'HKLM:\Software\FilmCraft', 'HKLM:\Software\WOW6432Node\FilmCraft')) {
                 if (Test-Path $k) { $dir = (Get-ItemProperty $k).InstallDir; if ($dir) { break } }
               }
-              $ok = [bool](Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller'; StartTime = $started } -ErrorAction SilentlyContinue |
-                Where-Object { $_.Message -match 'status: 0|completed successfully' })
-              Write-Host "$name - waiting: $alive msiexec process(es), our client $($p.Id), log bytes $size, install dir '$dir', installer logged success: $ok"
-              # The installer's own success event is the signal. The install takes about nine
-              # minutes on this runner, and the registry key it leaves behind is read by the step
-              # that follows, so a missing key here is that step's business, not this loop's.
+              # Windows Installer always registers the product it installs, so the uninstall entry
+              # is the signal that the install finished. The installer's own event is not used: it
+              # was already in the log on two runs while this loop still saw nothing.
+              $entry = $null
+              foreach ($root in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+                $entry = Get-ItemProperty $root -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'CADR Studio*' } | Select-Object -First 1
+                if ($entry) { break }
+              }
+              $ok = [bool]$entry
+              $where = if ($entry) { "$($entry.DisplayName) $($entry.DisplayVersion) at '$($entry.InstallLocation)'" } else { 'not registered yet' }
+              Write-Host "$name - waiting: $alive msiexec process(es), our client $($p.Id), log bytes $size, install dir '$dir', product: $where"
               if ($ok) { break }
             }
             if ($ok) {
               if (-not $p.HasExited) { try { $p.Kill() } catch {} }
-              Write-Host "$name - the installer logged success (install dir '$dir'); the leftover client is stopped"
+              Write-Host "$name - installed: $where; the leftover client is stopped"
               return 0
             }
             if (-not $p.HasExited) {
@@ -188,7 +205,7 @@ jobs:
               if (Test-Path $log) { Get-Content $log -Tail 60 }
               Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller' } -MaxEvents 8 -ErrorAction SilentlyContinue |
                 ForEach-Object { Write-Host "MsiInstaller: $($_.TimeCreated.ToString('o')) $($_.Message)" }
-              throw "$name - the product never appeared in the registry within $minutes min and msiexec was stopped"
+              throw "$name - the product never registered itself within $minutes min and msiexec was stopped"
             }
             Write-Host "$name - msiexec exit $($p.ExitCode)"
             if ($p.ExitCode -ne 0 -and (Test-Path $log)) { Get-Content $log -Tail 40 }
