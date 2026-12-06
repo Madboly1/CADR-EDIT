@@ -488,7 +488,11 @@ fn dock_style(ui: &egui::Ui, t: &Tokens) -> DockStyle {
     style.gap = t.gap;
     style.background = t.panel_bg;
     style.tab_background = t.tab_bg;
-    style.active_background = t.panel_bg;
+    // The active tab has to read as chosen at a glance. Panel background on the tab strip is the
+    // same colour as the strip in both themes, so the active tab used to differ only by a slightly
+    // lighter label, and a hovered tab (which the docking chrome draws with this same colour)
+    // looked exactly like the active one (#395). A raised surface makes both states visible.
+    style.active_background = t.row_selected;
     style.floating_background = t.panel_bg;
     style.text = t.tab_text_active;
     style.inactive_text = t.tab_text;
@@ -694,5 +698,28 @@ mod tests {
         let entries = [PanelKind::Properties, PanelKind::Program].map(|panel| StackEntry { panel, open: false, height: None }).to_vec();
         let accordion = Layout { root: Some(Node::Stack { entries }), floating: vec![] };
         assert_eq!(tab_group(&accordion, PanelKind::Program), None, "an accordion");
+    }
+}
+
+#[cfg(test)]
+mod active_tab_style_tests {
+    use super::*;
+    use crate::theme::ThemeKind;
+
+    /// The active tab has to be told apart from an inactive one, and a hovered tab from both
+    /// (#395). The docking chrome paints an active or hovered tab with `active_background` and the
+    /// rest with `tab_background`, so those two must differ, and the active surface must not be the
+    /// panel body either or it disappears into the frame it belongs to.
+    #[test]
+    fn active_tab_is_distinct_from_the_strip_and_from_the_panel_body() {
+        egui::__run_test_ui(|ui| {
+            for kind in [ThemeKind::Dark, ThemeKind::Medium, ThemeKind::Light] {
+                let t = Tokens::for_kind(kind);
+                let s = dock_style(ui, &t);
+                assert_ne!(s.active_background, s.tab_background, "{kind:?}: active and inactive tabs share a surface");
+                assert_ne!(s.active_background, t.panel_bg, "{kind:?}: the active tab disappears into the panel body");
+                assert_ne!(s.text, s.inactive_text, "{kind:?}: active and inactive labels share a colour");
+            }
+        });
     }
 }
