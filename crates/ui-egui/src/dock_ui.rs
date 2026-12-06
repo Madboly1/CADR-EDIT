@@ -374,10 +374,7 @@ impl FilmcraftApp {
                 continue;
             }
             let Some((_, rect)) = hits.iter().find(|(hit, _)| matches!(hit, Hit::Tab(shown) if shown == panel)) else { continue };
-            let bar = Rect::from_min_max(
-                egui::pos2(rect.left() + 2.0, rect.bottom() - 2.0),
-                egui::pos2(rect.right() - 2.0, rect.bottom()),
-            );
+            let bar = Rect::from_min_max(egui::pos2(rect.left() + 2.0, rect.bottom() - 2.0), egui::pos2(rect.right() - 2.0, rect.bottom()));
             ui.painter().rect_filled(bar, 0.0, self.tokens.accent);
         }
     }
