@@ -122,6 +122,7 @@ fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
         let msg = format!("frame {}x{} top {}: {head}", img.w, img.h, top.len());
         eprintln!("{msg}");
     }
+    dump_frame(&img);
     let sea = count(&img, [0.027, 0.047, 0.078, 1.0], 0.02);
     let land = count(&img, [0.235, 0.286, 0.376, 1.0], 0.02);
     let nile = count(&img, [0.353, 0.627, 0.863, 1.0], 0.03);
@@ -197,4 +198,26 @@ fn the_clip_survives_a_save_and_a_reload() {
     assert!(drawn_before > 20_000, "the saved clip draws the country: {drawn_before}");
     assert_eq!(content(&after), drawn_before, "the reloaded clip draws the same picture");
     assert!(mean_diff(&before, &after) < 1e-4, "the reloaded clip draws the same frame");
+}
+
+
+/// Print the frame as hex in chunks, so the run log carries the picture the clip actually renders.
+/// 320x180 is enough to see a country, a river and a route, or the absence of them.
+fn dump_frame(img: &filmcraft_render::Image) {
+    let (w, h) = (320usize, 180usize);
+    let mut hex = String::with_capacity(w * h * 6);
+    for y in 0..h {
+        for x in 0..w {
+            let p = img.get(x * img.w / w, y * img.h / h);
+            for c in 0..3 {
+                hex.push_str(&format!("{:02x}", (p[c].clamp(0.0, 1.0) * 255.0) as u8));
+            }
+        }
+    }
+    let mut i = 0;
+    while i < hex.len() {
+        let end = (i + 50000).min(hex.len());
+        println!("MAPFRAME {}", &hex[i..end]);
+        i = end;
+    }
 }
