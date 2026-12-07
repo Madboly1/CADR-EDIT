@@ -354,7 +354,7 @@ fn check(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &s
 }
 
 fn text(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &str, label: &str, width: f32) {
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(label);
         let mut v = p.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
         let r = ui.add(egui::TextEdit::singleline(&mut v).desired_width(width));
@@ -371,7 +371,7 @@ struct NumberOptions {
 }
 
 fn number(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &str, label: &str, options: NumberOptions) {
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(label);
         let mut v = p.get(key).and_then(Value::as_f64).unwrap_or(0.0);
         let r = ui.add(crate::widgets::number_drag(&mut v).range(options.range).suffix(options.suffix));
@@ -383,7 +383,7 @@ fn number(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &
 }
 
 fn frames(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &str, label: &str, fps: f64) {
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(label);
         let mut v = p.get(key).and_then(Value::as_i64).unwrap_or(0);
         let r = ui.add(crate::widgets::number_drag(&mut v).range(0..=i64::MAX / 4).suffix(" fr"));
@@ -468,7 +468,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 text(ui, &mut elems, pre, p, "name", tl!("Clip Name:"), 220.0);
                 text(ui, &mut elems, pre, p, "tapeName", tl!("Tape Name:"), 220.0);
                 text(ui, &mut elems, pre, p, "description", tl!("Description:"), 220.0);
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Contains:"));
                     check(ui, &mut elems, pre, p, "video", tl!("Video"), true);
                     check(ui, &mut elems, pre, p, "audio", tl!("Audio"), true);
@@ -485,7 +485,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             "clip.nest" => {
                 // the name is ready to type over, and Enter accepts it
                 let mut v = p["name"].as_str().unwrap_or_default().to_string();
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
                     let id = egui::Id::unique("nest-name");
                     let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut v).desired_width(240.0).id(id)), tl!("Name:"));
@@ -506,7 +506,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             "clip.rename" => {
                 // the current name is ready to type over, and Enter accepts it
                 let mut v = p["name"].as_str().unwrap_or_default().to_string();
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
                     let id = egui::Id::unique("rename-name");
                     let r = ui.add(egui::TextEdit::singleline(&mut v).desired_width(240.0).id(id));
@@ -541,7 +541,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             "clip.audioChannels" => {
                 let n = d.info["channels"].as_u64().unwrap_or(2).max(1) as u16;
                 if d.info["items"].as_bool().unwrap_or(false) {
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         ui.label(tl!("Clip Channel Format:"));
                         for (k, l) in formats() {
                             let r = ui.radio(p["format"].as_str() == Some(k), l);
@@ -553,7 +553,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         }
                     });
                     let mut clips: Vec<Vec<u16>> = serde_json::from_value(p["clips"].clone()).unwrap_or_default();
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         ui.label(tl!("Number of Audio Clips:"));
                         let mut count = clips.len() as u32;
                         let r = ui.add(crate::widgets::number_drag(&mut count).range(1..=n as u32));
@@ -596,7 +596,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 } else {
                     ui.label(tl!("Source channels the selected audio clips play:"));
                     let mut chans: Vec<u16> = serde_json::from_value(p["channels"].clone()).unwrap_or_default();
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         for c in 0..n.max(2) {
                             let mut on = chans.contains(&c);
                             let r = ui.checkbox(&mut on, tlf!("Ch. {n}", n = c + 1));
@@ -691,7 +691,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             cmd if is_save_prompt(cmd) => {
                 ui.label(tlf!("Save changes to “{project_name}” before closing?", project_name));
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = ui.button(tl!("Cancel"));
                     push(&mut elems, format!("{pre}.cancel"), &r, "Cancel");
                     if r.clicked() {
@@ -716,7 +716,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.colored_label(egui::Color32::from_rgb(0xe0, 0x60, 0x60), &d.error);
         }
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let r = ui.button(tl!("Cancel"));
             push(&mut elems, format!("{pre}.cancel"), &r, "Cancel");
             if r.clicked() {
