@@ -197,7 +197,7 @@ fn link_media(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     });
                 });
                 ui.separator();
-                ui.horizontal_wrapped(|ui| {
+                crate::rtl::row_wrapped(ui, |ui| {
                     ui.label(tl!("Match file properties:"));
                     for (id, label, v) in [
                         ("fileName", tl!("File Name"), &mut d.file_name),
@@ -211,14 +211,14 @@ fn link_media(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         push(&mut elems, format!("linkMedia.match.{id}"), &r, label);
                     }
                 });
-                ui.horizontal_wrapped(|ui| {
+                crate::rtl::row_wrapped(ui, |ui| {
                     let r = ui.checkbox(&mut d.align_timecode, tl!("Align Timecode"));
                     push(&mut elems, "linkMedia.alignTimecode", &r, "Align Timecode");
                     let r = ui.checkbox(&mut d.relink_others, tl!("Relink others automatically"));
                     push(&mut elems, "linkMedia.relinkOthers", &r, "Relink others automatically");
                 });
                 ui.separator();
-                ui.horizontal_wrapped(|ui| {
+                crate::rtl::row_wrapped(ui, |ui| {
                     ui.label(tl!("Search in:"));
                     let r = crate::widgets::accessible_name(
                         ui.add(egui::TextEdit::singleline(&mut d.folder).desired_width((ui.available_width() * 0.5).min(360.0)).hint_text(tl!("Folder"))),
@@ -284,7 +284,7 @@ fn link_media(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 }
             });
             ui.add_space(6.0);
-            ui.horizontal_wrapped(|ui| {
+            crate::rtl::row_wrapped(ui, |ui| {
                 for (id, label) in [("offlineAll", tl!("Offline All")), ("offline", tl!("Offline")), ("cancel", tl!("Cancel")), ("locate", tl!("Locate…"))] {
                     let r = ui.button(label);
                     push(&mut elems, format!("linkMedia.{id}"), &r, label);
