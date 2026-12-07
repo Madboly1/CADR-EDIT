@@ -445,7 +445,7 @@ fn graphics(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             };
             let frame = egui::Frame::NONE.fill(fill).inner_margin(egui::Margin::symmetric(6, 4)).corner_radius(3.0);
             let fr = frame.show(ui, |ui| {
-                ui.horizontal_top(|ui| {
+                crate::rtl::row(ui, |ui| {
                     ui.vertical(|ui| {
                         ui.set_width(92.0);
                         let goto = ui.add(egui::Button::new(egui::RichText::new(tc(g.start)).font(Tokens::mono(11.0)).color(t.hot_text)).frame(false));
@@ -651,7 +651,7 @@ fn transcript(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let head = format!("{}  {}", w0.speaker.as_deref().unwrap_or(tl!("Speaker")), format_time(w0.start, rate, df, TimeDisplay::Timecode, 48_000));
             let hr = ui.label(egui::RichText::new(head).size(11.0).color(t.text_dim).strong());
             app.auto.add(&format!("text.transcript.paragraph.{pi}"), hr.rect, "Paragraph");
-            ui.horizontal_wrapped(|ui| {
+            crate::rtl::row_wrapped(ui, |ui| {
                 ui.spacing_mut().item_spacing = vec2(4.0, 3.0);
                 for i in pr.clone() {
                     let w = &words[i];
