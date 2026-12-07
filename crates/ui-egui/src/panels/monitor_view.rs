@@ -744,14 +744,20 @@ pub fn compare_bar(app: &mut FilmcraftApp, ui: &mut egui::Ui, bar: Rect, rate: f
     let t = app.tokens;
     let rf = Tick(app.ui.program.compare_ref.unwrap_or(app.session.playhead().0));
     let tc = format_time(rf, rate, drop_frame, display, 48000);
-    ui.painter().text(pos2(bar.min.x + 4.0, bar.center().y), Align2::LEFT_CENTER, tlf!("Reference  {tc}", tc), Tokens::ui(11.0), t.text_dim);
+    ui.painter().text(
+        pos2(crate::rtl::pick(bar.min.x + 4.0, bar.max.x - 4.0), bar.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        tlf!("Reference  {tc}", tc),
+        Tokens::ui(11.0),
+        t.text_dim,
+    );
     let mut x = bar.max.x;
     for (key, label, tip) in [
         ("set", tl!("Set"), tl!("Set the reference to the playhead")),
         ("next", "▶", tl!("Reference: next frame")),
         ("prev", "◀", tl!("Reference: previous frame")),
     ] {
-        let r = Rect::from_min_max(pos2(x - 34.0, bar.min.y + 1.0), pos2(x - 2.0, bar.max.y - 1.0));
+        let r = crate::rtl::mirror(bar, Rect::from_min_max(pos2(x - 34.0, bar.min.y + 1.0), pos2(x - 2.0, bar.max.y - 1.0)));
         x -= 34.0;
         let resp = ui.interact(r, egui::Id::unique(("compare", key)), Sense::click()).on_hover_text(tip);
         ui.painter().rect_filled(r, 3.0, if resp.hovered() { t.hover } else { t.field_bg });
@@ -885,7 +891,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .show(ctx, |ui| match &mut d {
             GuideDialog::Add { vertical, position, source } => {
                 let m = if *source { "source" } else { "program" };
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Orientation:"));
                     let r = ui.radio(*vertical, tl!("Vertical"));
                     push(&mut elems, "guides.add.vertical", &r, "Vertical");
@@ -898,12 +904,12 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         *vertical = false;
                     }
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Position:"));
                     let r = ui.add(crate::widgets::number_drag(position).speed(1.0).suffix(" px"));
                     push(&mut elems, "guides.add.position", &r, "Position");
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = ui.button(tl!("Cancel"));
                     push(&mut elems, "guides.add.cancel", &r, "Cancel");
                     close |= r.clicked();
@@ -919,12 +925,12 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
             }
             GuideDialog::SaveTemplate { name, source } => {
                 let m = if *source { "source" } else { "program" };
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
                     let r = ui.text_edit_singleline(name);
                     push(&mut elems, "guides.save.name", &r, "Name");
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = ui.button(tl!("Cancel"));
                     push(&mut elems, "guides.save.cancel", &r, "Cancel");
                     close |= r.clicked();
@@ -948,7 +954,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     }
                 }
                 ui.separator();
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let sel = selected.and_then(|i| templates.get(i)).cloned();
                     let r = ui.add_enabled(sel.is_some(), egui::Button::new(tl!("Apply")));
                     push(&mut elems, "guides.manage.apply", &r, "Apply");
