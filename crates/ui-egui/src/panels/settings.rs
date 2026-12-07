@@ -256,7 +256,7 @@ fn theme_card(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &
         .show(ui, |ui| {
             ui.vertical(|ui| {
                 ui.set_width(width - 20.0);
-                ui.horizontal(|ui| {
+                crate::rtl::row(ui, |ui| {
                     ui.label(RichText::new(crate::i18n::t(title)).size(12.5).strong());
                     if active {
                         ui.label(RichText::new(tl!("Active")).size(11.0).color(t.accent));
@@ -268,13 +268,13 @@ fn theme_card(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &
                 for (v, l) in opts {
                     let row = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 24.0));
                     let hovered = ui.ctx().pointer_hover_pos().is_some_and(|pos| row.contains(pos));
-                    ui.horizontal(|ui| {
+                    crate::rtl::row(ui, |ui| {
                         let r = ui.radio(current == *v, RichText::new(crate::i18n::t(l)).size(12.5));
                         app.auto.add(&format!("settings.{key}.{v}"), r.rect, l);
                         if r.clicked() {
                             put(&mut d.values, key, json!(v));
                         }
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.with_layout(crate::rtl::pick(Layout::right_to_left(Align::Center), Layout::left_to_right(Align::Center)), |ui| {
                             let mut favorites: Vec<String> = serde_json::from_value(get(&d.values, "appearance.favoriteThemes").clone()).unwrap_or_default();
                             let favorite = favorites.iter().any(|id| id == v);
                             let action = if favorite { tl!("Remove from favorites") } else { tl!("Add to favorites") };
@@ -301,7 +301,7 @@ fn theme_card(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &
 fn appearance_modes(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
     let key = "appearance.appearanceMode";
     let mode = choice_text(get(&d.values, key));
-    ui.horizontal(|ui| {
+    crate::rtl::row(ui, |ui| {
         field_label(ui, "Appearance Mode");
         if let Some(v) = combo(app, ui, key, "Appearance Mode", &mode, &static_opts(settings::APPEARANCE_MODES), 200.0) {
             put(&mut d.values, key, json!(v));
@@ -311,7 +311,7 @@ fn appearance_modes(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) 
     let light_active = mode == "light" || (mode == "auto" && app.system_theme(ui.ctx()) == Some(egui::Theme::Light));
     ui.add_space(6.0);
     let width = ((ui.available_width() - 12.0) / 2.0).max(200.0);
-    ui.horizontal_top(|ui| {
+    crate::rtl::row(ui, |ui| {
         theme_card(app, ui, d, "appearance.lightTheme", "Light Theme", settings::LIGHT_THEMES, light_active, width);
         ui.add_space(4.0);
         theme_card(app, ui, d, "appearance.darkTheme", "Dark Theme", settings::DARK_THEMES, !light_active, width);
@@ -395,7 +395,7 @@ fn group(ui: &mut Ui, t: &Tokens, title: &str, add: impl FnOnce(&mut Ui)) {
         });
     let rect = r.response.rect;
     let galley = ui.painter().layout_no_wrap(crate::i18n::t(title).to_string(), Tokens::ui(12.0), t.text_dim);
-    let pos = rect.left_top() + vec2(12.0, -galley.size().y / 2.0);
+    let pos = egui::pos2(crate::rtl::pick(rect.min.x + 12.0, rect.max.x - 12.0 - galley.size().x), rect.min.y - galley.size().y / 2.0);
     ui.painter().rect_filled(Rect::from_min_size(pos - vec2(4.0, 0.0), galley.size() + vec2(8.0, 0.0)), 0.0, t.panel_bg);
     ui.painter().galley(pos, galley, t.text_dim);
     ui.add_space(4.0);
@@ -496,7 +496,7 @@ fn draw_field(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, f: &Fi
     let enabled = field_enabled(f, &d.values);
     let cur = get(&d.values, f.key).clone();
     let drawn = ui.add_enabled_ui(enabled, |ui| {
-        ui.horizontal(|ui| {
+        crate::rtl::row(ui, |ui| {
             if f.indent {
                 ui.add_space(22.0);
             }
@@ -652,7 +652,7 @@ fn label_presets(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
     let folder = app.session.label_presets_dir();
     let mut pick = None;
     group(ui, &t, tl!("Label Color Presets"), |ui| {
-        ui.horizontal(|ui| {
+        crate::rtl::row(ui, |ui| {
             let opts: Vec<(String, String)> = presets.iter().map(|p| (p.name.clone(), p.name.clone())).collect();
             let shown = if modified { tlf!("{name} (Modified)", name = labels.preset) } else { labels.preset.clone() };
             if let Some(name) = combo(app, ui, "labels.preset", "Label Color Presets", &shown, &opts, 150.0) {
@@ -824,7 +824,7 @@ fn custom(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, name: &str
             let backend = app.session.secrets.backend_label();
             let persistent = app.session.secrets.is_persistent();
 
-            ui.horizontal(|ui| {
+            crate::rtl::row(ui, |ui| {
                 field_label(ui, "Gemini API Key");
                 let width = ui.available_width().clamp(60.0, 220.0);
                 let hint = if configured { tl!("Enter new key to replace") } else { tl!("Paste your Gemini API key") };
@@ -834,7 +834,7 @@ fn custom(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, name: &str
                 );
                 app.auto.add("settings.gemini.apiKey", r.rect, "Gemini API Key");
             });
-            ui.horizontal(|ui| {
+            crate::rtl::row(ui, |ui| {
                 ui.add_space(LABEL_W + 6.0);
                 let can_save = !key_buf.trim().is_empty();
                 let save_clicked = ui.add_enabled_ui(can_save, |ui| button(app, ui, "settings.gemini.saveKey", tl!("Save Key"), true)).inner;
@@ -888,7 +888,7 @@ fn rows(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, list: &[Row]
         // Presets) on the right
         if matches!(r, Row::Custom("labelColors")) {
             let rest = list.get(i + 1..).unwrap_or_default();
-            ui.horizontal_top(|ui| {
+            crate::rtl::row(ui, |ui| {
                 ui.allocate_ui(vec2(250.0, 0.0), |ui| {
                     ui.vertical(|ui| custom(app, ui, d, "labelColors"));
                 });
@@ -903,7 +903,7 @@ fn rows(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, list: &[Row]
             Row::Group(title, inner) => group(ui, &t, title, |ui| rows(app, ui, d, inner)),
             Row::Note(text) => note(ui, &t, text),
             Row::Button { id, label, command } => {
-                ui.horizontal(|ui| {
+                crate::rtl::row(ui, |ui| {
                     field_label(ui, tl!("Remove Media Cache Files"));
                     let b = ui.button(crate::i18n::t(label));
                     app.auto.add(&format!("settings.{id}"), b.rect, label);
@@ -937,7 +937,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
         ui.painter().text(bar.center(), Align2::CENTER_CENTER, tl!("Preferences"), Tokens::semibold(13.0), t.text_dim);
         app.auto.add("settings.window", bar, "Preferences");
         ui.add_space(14.0);
-        ui.horizontal_top(|ui| {
+        crate::rtl::row(ui, |ui| {
             ui.add_space(20.0);
             // category list
             let (list, _) = ui.allocate_exact_size(vec2(LIST_W, BODY_H), Sense::hover());
@@ -958,7 +958,11 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                 job.wrap = egui::text::TextWrapping::truncate_at_width(row.width() - 16.0);
                 let galley = ui.painter().layout_job(job);
                 let elided = galley.elided;
-                ui.painter().galley(row.left_center() + vec2(8.0, -galley.size().y / 2.0), galley, color);
+                ui.painter().galley(
+                    egui::pos2(crate::rtl::pick(row.min.x + 8.0, row.max.x - 8.0 - galley.size().x), row.center().y - galley.size().y / 2.0),
+                    galley,
+                    color,
+                );
                 let r = if elided { r.on_hover_text(title) } else { r };
                 app.auto.add(&format!("settings.category.{}", c.id), row, c.title);
                 if r.clicked() {
@@ -984,7 +988,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             });
         });
         ui.add_space(14.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row(ui, |ui| {
             ui.add_space(20.0);
             if button(app, ui, "settings.help", tl!("Help"), false) {
                 crate::links::open(app, ctx, &format!("{}/blob/main/docs/project-files.md#settings", crate::links::GITHUB));
@@ -996,7 +1000,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                 d.values[d.page.as_str()] = defaults[d.page.as_str()].clone();
                 put(&mut d.values, "general.recentProjects", keep);
             }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.with_layout(crate::rtl::pick(Layout::right_to_left(Align::Center), Layout::left_to_right(Align::Center)), |ui| {
                 ui.add_space(20.0);
                 if button(app, ui, "settings.ok", tl!("OK"), true) {
                     apply = true;
