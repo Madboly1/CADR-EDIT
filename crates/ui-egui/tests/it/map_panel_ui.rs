@@ -161,6 +161,15 @@ fn the_map_panel_renders() {
 fn the_map_panel_renders_at_full_height() {
     let mut full = Shot::new(1100.0, 2400.0);
     full.snapshot("map-panel-full");
+    // The geometry the panel actually lays out, written beside the frames: a control that a
+    // snapshot shows in the wrong place can then be read as numbers instead of guessed at.
+    if let Some(dir) = full.dir.clone() {
+        let mut out = String::new();
+        for e in full.harness.state().auto.query("map.") {
+            out.push_str(&format!("{} {:?}\n", e.id, e.rect));
+        }
+        std::fs::write(dir.join("map-panel-rects.txt"), out).unwrap();
+    }
 
     let mut ar_full = Shot::new(1100.0, 2400.0);
     ar_full.set_language("app.language.arabic");
