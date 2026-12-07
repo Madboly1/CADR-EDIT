@@ -535,7 +535,7 @@ fn param_widget(ui: &mut egui::Ui, elems: &mut Elems, pid: &str, label: &str, ki
             // an automatic point (NaN) is the frame's centre until it is moved
             let (mut px, mut py) = (if p.x.is_nan() { frame.0 / 2.0 } else { p.x }, if p.y.is_nan() { frame.1 / 2.0 } else { p.y });
             let mut out = None;
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let rx = ui.add(crate::widgets::number_drag(&mut px).speed(1.0).prefix("x "));
                 let ry = ui.add(crate::widgets::number_drag(&mut py).speed(1.0).prefix("y "));
                 elems.push((format!("{eid}.x"), rx.rect, format!("{px}")));
@@ -584,7 +584,7 @@ pub fn duration_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
         .pivot(egui::Align2::CENTER_CENTER)
         .default_pos(crate::widgets::dialog_center(ctx))
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.label(tl!("Duration:"));
                 let r = duration_field(ui, &mut d.frames, max_frames, rate, drop_frame);
                 elems.push(("transitionDuration.value".into(), r.rect, timecode(d.frames as f64, rate, drop_frame)));
@@ -592,14 +592,18 @@ pub fn duration_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             ui.add_space(8.0);
             // one row high: a right-to-left layout would otherwise take the window's whole height
             let row = egui::vec2(ui.available_width().max(220.0), ui.spacing().interact_size.y);
-            ui.allocate_ui_with_layout(row, egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let o = ui.add(egui::Button::new(RichText::new(tl!("OK")).color(egui::Color32::WHITE)).fill(accent));
-                elems.push(("transitionDuration.ok".into(), o.rect, "OK".into()));
-                apply |= o.clicked();
-                let c = ui.button(tl!("Cancel"));
-                elems.push(("transitionDuration.cancel".into(), c.rect, "Cancel".into()));
-                keep &= !c.clicked();
-            });
+            ui.allocate_ui_with_layout(
+                row,
+                crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)),
+                |ui| {
+                    let o = ui.add(egui::Button::new(RichText::new(tl!("OK")).color(egui::Color32::WHITE)).fill(accent));
+                    elems.push(("transitionDuration.ok".into(), o.rect, "OK".into()));
+                    apply |= o.clicked();
+                    let c = ui.button(tl!("Cancel"));
+                    elems.push(("transitionDuration.cancel".into(), c.rect, "Cancel".into()));
+                    keep &= !c.clicked();
+                },
+            );
         });
     for (eid, r, l) in elems {
         app.auto.add(&eid, r, &l);
