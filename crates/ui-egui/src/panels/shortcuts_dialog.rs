@@ -169,7 +169,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             legend(ui, &t);
             ui.add_space(6.0);
             let rest_h = (size.y - kb_h - 160.0).max(160.0);
-            ui.horizontal_top(|ui| {
+            crate::rtl::row(ui, |ui| {
                 ui.vertical(|ui| {
                     ui.set_width(size.x * 0.6);
                     command_list(app, ui, rest_h, &t);
