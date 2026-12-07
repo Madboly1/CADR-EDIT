@@ -130,6 +130,7 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("window.workspace.saveChanges", "Save Changes to this Workspace", ["Window", "Workspaces"], None),
     uic!("window.workspace.saveAs", "Save as New Workspace…", ["Window", "Workspaces"], None),
     uic!("window.workspace.edit", "Edit Workspaces…", ["Window", "Workspaces"], None),
+    uic!("window.translatePanel", "Translate This Panel…", ["Window"], None),
     uic!("tool.selection", "Selection Tool", [], Some("V")),
     uic!("tool.trackSelectForward", "Track Select Forward Tool", [], Some("A")),
     uic!("tool.trackSelectBackward", "Track Select Backward Tool", [], Some("Shift+A")),
@@ -221,6 +222,12 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
     }
     if app.ui.focused == PanelKind::Project && id == "edit.deselectAll" {
         return invoke(app, ctx, "project.deselectAll", params);
+    }
+    // Window ▸ Translate This Panel: the panel-language window for the panel in front.
+    if id == "window.translatePanel" {
+        let panel = app.ui.focused;
+        crate::i18n_editor::open(app, panel);
+        return Ok(json!({"panel": panel.id()}));
     }
     if id == "edit.selectAll" && (crate::panels::graphics::select_all_edited_text(app) || crate::panels::effect_controls::select_all_keyframes(app)) {
         return Ok(Value::Null);
