@@ -2,6 +2,7 @@
 //! never a candidate however slow the machine is.
 
 use filmcraft_media::DemoScene;
+use serde_json::json;
 
 use crate::media_test_util::{make_movie, session_with, tmp_dir};
 use crate::playability::{Budget, candidates};
@@ -43,4 +44,24 @@ fn a_machine_that_keeps_up_and_a_source_that_already_fits_are_left_alone() {
     q.settings.height = 90;
     let budget = Budget::of(&p, seq).unwrap().measured(5.0);
     assert!(candidates(&p, seq, budget).is_empty());
+}
+
+#[test]
+fn make_playable_here_proxies_what_misses_the_budget_and_turns_proxies_on() {
+    let root = tmp_dir("playability-here");
+    let a = root.join("a.mov");
+    make_movie(&a, DemoScene::OceanSunset, 320, 180, 12);
+    let (mut s, items, seq) = session_with(&[&a]);
+    {
+        let mut p = (*s.project).clone();
+        let q = p.sequence_mut(seq).unwrap();
+        q.settings.width = 160;
+        q.settings.height = 90;
+        s.project = std::sync::Arc::new(p);
+    }
+    let r = s.execute("media.makePlayableHere", json!({"measuredMs": 200.0, "wait": true})).unwrap();
+    assert_eq!(r["proxied"], 1, "{r}");
+    assert_eq!(r["enabled"], true, "{r}");
+    let m = s.project.item(items[0]).unwrap().as_media().unwrap();
+    assert!(m.proxy.is_some(), "no proxy attached: {r}");
 }
