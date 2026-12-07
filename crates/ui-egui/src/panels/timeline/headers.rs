@@ -1,10 +1,10 @@
 use super::layout::Row;
-use crate::rtl::Column;
 use super::menus::{run_track_menu, track_column_menu, track_header_popup};
 use super::{
     Align2, Color32, CursorIcon, FilmcraftApp, Icon, MASTER_H, Rect, Sense, Sequence, Stroke, StrokeKind, TRACK_HEADER_TINT, Tokens, TrackKind, Value, json,
     label_color, pos2, vec2,
 };
+use crate::rtl::Column;
 
 /// A Premiere track-header button (patch / target): highlight-blue fill when on, full track height.
 struct PatchButton<'a> {
@@ -190,11 +190,7 @@ pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequ
                 *h = (*h + d).clamp(22.0, 220.0);
             }
         }
-        let resp = ui.interact(
-            col.rect(90.0, hw, hrect.min.y + 26.0, hrect.max.y).intersect(visible),
-            egui::Id::unique(("hdr", r.track.0)),
-            Sense::click(),
-        );
+        let resp = ui.interact(col.rect(90.0, hw, hrect.min.y + 26.0, hrect.max.y).intersect(visible), egui::Id::unique(("hdr", r.track.0)), Sense::click());
         if resp.double_clicked() {
             let h = if r.kind == TrackKind::Video { &mut app.ui.timeline.video_track_h } else { &mut app.ui.timeline.audio_track_h };
             *h = if *h < 50.0 { 64.0 } else { 30.0 };
