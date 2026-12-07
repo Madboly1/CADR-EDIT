@@ -21,7 +21,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let p = ui.painter().clone();
     // Everything is laid out left to right and mirrored into the bar when the interface reads
     // right to left, so the same geometry serves both.
-    let m = |r: Rect| crate::rtl::mirror(rect, r);
+    let mr = |r: Rect| crate::rtl::mirror(rect, r);
     p.rect_filled(rect, 0.0, t.header_bg);
     p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, Color32::BLACK));
     let drag = ui.interact(rect, egui::Id::unique("header-drag"), Sense::click_and_drag());
@@ -34,7 +34,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     }
     let mut x = rect.min.x + if app.integrated_titlebar { 104.0 } else { 14.0 };
     // Home
-    let home = m(Rect::from_center_size(pos2(x + 10.0, rect.center().y), vec2(26.0, 26.0)));
+    let home = mr(Rect::from_center_size(pos2(x + 10.0, rect.center().y), vec2(26.0, 26.0)));
     let hresp = ui.interact(home, egui::Id::unique("hdr-home"), Sense::click()).on_hover_text(tl!("Home"));
     app.auto.add("header.home", home, "Home");
     if hresp.hovered() {
@@ -49,15 +49,15 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     for (m, label, shown) in [(Mode::Import, "Import", tl!("Import")), (Mode::Edit, "Edit", tl!("Edit")), (Mode::Export, "Export", tl!("Export"))] {
         let active = app.ui.mode == m;
         let galley = p.layout_no_wrap(shown.to_string(), Tokens::ui(14.0), if active { t.tab_text_active } else { t.tab_text });
-        let r = m(Rect::from_min_size(pos2(x - 6.0, rect.min.y + 6.0), vec2(galley.size().x + 12.0, rect.height() - 12.0)));
+        let r = mr(Rect::from_min_size(pos2(x - 6.0, rect.min.y + 6.0), vec2(galley.size().x + 12.0, rect.height() - 12.0)));
         let resp = ui.interact(r, egui::Id::unique(("mode", label)), Sense::click());
         app.auto.add(&format!("header.mode.{}", label.to_ascii_lowercase()), r, label);
         let col = if active || resp.hovered() { t.tab_text_active } else { t.tab_text };
         let gw = galley.size().x;
-        let gr = m(Rect::from_min_size(pos2(x, rect.center().y - galley.size().y / 2.0), galley.size()));
+        let gr = mr(Rect::from_min_size(pos2(x, rect.center().y - galley.size().y / 2.0), galley.size()));
         p.galley_with_override_text_color(gr.min, galley, col);
         if active {
-            let ur = m(Rect::from_min_size(pos2(x, rect.min.y + 29.0), vec2(gw, 0.0)));
+            let ur = mr(Rect::from_min_size(pos2(x, rect.min.y + 29.0), vec2(gw, 0.0)));
             p.line_segment([ur.min, pos2(ur.min.x + gw, ur.min.y)], Stroke::new(2.0, t.tab_text_active));
         }
         if resp.clicked() {
@@ -68,7 +68,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut left_end = x;
     // In-window menus when there is no native menu bar.
     if app.ui.show_menu_bar {
-        let menu_rect = m(Rect::from_min_max(pos2(x + 6.0, rect.min.y + 7.0), pos2(x + 520.0, rect.max.y - 7.0)));
+        let menu_rect = mr(Rect::from_min_max(pos2(x + 6.0, rect.min.y + 7.0), pos2(x + 520.0, rect.max.y - 7.0)));
         let layout = crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center));
         let mut mu = ui.new_child(egui::UiBuilder::new().max_rect(menu_rect).layout(layout));
         mu.style_mut().visuals.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
@@ -82,7 +82,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // Right cluster: icons at ~38 pt pitch, then workspace name in caps.
     let mut rx = rect.max.x - 14.0;
     let mut btn = |ui: &mut egui::Ui, icon: Icon, id: &str, tip: &str, app: &mut FilmcraftApp| -> egui::Response {
-        let r = m(Rect::from_center_size(pos2(rx - 14.0, rect.center().y), vec2(28.0, 28.0)));
+        let r = mr(Rect::from_center_size(pos2(rx - 14.0, rect.center().y), vec2(28.0, 28.0)));
         rx -= 38.0;
         let resp = ui.interact(r, egui::Id::unique(("hdr", id)), Sense::click()).on_hover_text(tip);
         app.auto.add(&format!("header.{id}"), r, tip);
@@ -128,7 +128,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // workspace name (caps)
     let ws = crate::i18n::to_uppercase(crate::i18n::t(&app.ui.workspace));
     let wg = p.layout_no_wrap(ws.clone(), Tokens::ui(11.0), t.text_dim);
-    let wr = m(Rect::from_min_size(pos2(rx - wg.size().x + 10.0, rect.center().y - 10.0), vec2(wg.size().x + 8.0, 20.0)));
+    let wr = mr(Rect::from_min_size(pos2(rx - wg.size().x + 10.0, rect.center().y - 10.0), vec2(wg.size().x + 8.0, 20.0)));
     let wresp = ui.interact(wr, egui::Id::unique("hdr-ws-name"), Sense::click());
     app.auto.add("header.workspaceName", wr, &ws);
     p.galley_with_override_text_color(pos2(wr.min.x + 4.0, wr.center().y - wg.size().y / 2.0), wg, if wresp.hovered() { t.text } else { t.text_dim });
@@ -138,7 +138,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let label = format!("Update v{ver}");
         let ug = p.layout_no_wrap(label.clone(), Tokens::semibold(11.0), Color32::WHITE);
         let bw = ug.size().x + 16.0;
-        let ur = m(Rect::from_min_size(pos2(right_edge - bw - 10.0, rect.center().y - 10.0), vec2(bw, 20.0)));
+        let ur = mr(Rect::from_min_size(pos2(right_edge - bw - 10.0, rect.center().y - 10.0), vec2(bw, 20.0)));
         let uresp = ui
             .interact(ur, egui::Id::unique("hdr-update-badge"), Sense::click())
             .on_hover_text("A newer CADR Studio release is available — click to review and install");
