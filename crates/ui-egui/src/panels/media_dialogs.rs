@@ -238,7 +238,7 @@ fn link_media(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         action = Some("search");
                     }
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let candidates_width = (ui.available_width() - 192.0 - ui.spacing().item_spacing.x).max(1.0);
                     ui.vertical(|ui| {
                         ui.set_width(candidates_width);
@@ -405,7 +405,7 @@ fn make_offline(app: &mut FilmcraftApp, ctx: &egui::Context) {
             if r.clicked() {
                 delete = true;
             }
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Cancel"));
                 push(&mut elems, "makeOffline.cancel", &r, "Cancel");
                 keep &= !r.clicked();
@@ -451,7 +451,7 @@ fn create_proxies(app: &mut FilmcraftApp, ctx: &egui::Context) {
             }
             ui.add_space(4.0);
             ui.label(RichText::new(tl!("Destination")).strong());
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = crate::widgets::accessible_name(
                     ui.add(
                         egui::TextEdit::singleline(&mut d.destination).desired_width(320.0).hint_text(tl!("Next to the original media, in a Proxies folder")),
@@ -464,7 +464,7 @@ fn create_proxies(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 browse = r.clicked();
             });
             ui.label(RichText::new(tl!("Proxies are made in the background and attached when done. Export always uses full-resolution media.")).weak());
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Cancel"));
                 push(&mut elems, "proxies.cancel", &r, "Cancel");
                 keep &= !r.clicked();
@@ -560,7 +560,7 @@ fn project_manager(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.label(RichText::new(tl!("Options")).strong());
             let r = ui.checkbox(&mut d.exclude_unused, tl!("Exclude Unused Clips"));
             push(&mut elems, "pm.excludeUnused", &r, "Exclude Unused Clips");
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.add_enabled_ui(d.mode == "consolidate", |ui| {
                     ui.label(tl!("Include Handles:"));
                     let r = ui.add(crate::widgets::number_drag(&mut d.handles).range(0..=600).suffix(tl!(" frames")));
@@ -575,14 +575,14 @@ fn project_manager(app: &mut FilmcraftApp, ctx: &egui::Context) {
             push(&mut elems, "pm.includePreviews", &r, "Include Preview Files");
             ui.separator();
             ui.label(RichText::new(tl!("Destination Path")).strong());
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.destination).desired_width(360.0)), "Destination");
                 push(&mut elems, "pm.destination", &r, "destination");
                 let r = ui.button(tl!("Browse…"));
                 push(&mut elems, "pm.browse", &r, "Browse…");
                 browse = r.clicked();
             });
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let text = match d.estimate {
                     Some((a, b, n)) => tlf!("Disk space: original {original} · resulting {result} ({n} files)", original = mb(a), result = mb(b), n),
                     None => tl!("Disk space: —").into(),
@@ -596,7 +596,7 @@ fn project_manager(app: &mut FilmcraftApp, ctx: &egui::Context) {
             if !d.message.is_empty() {
                 ui.colored_label(Color32::from_rgb(0xe0, 0x8a, 0x6a), &d.message);
             }
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Cancel"));
                 push(&mut elems, "pm.cancel", &r, "Cancel");
                 keep &= !r.clicked();
