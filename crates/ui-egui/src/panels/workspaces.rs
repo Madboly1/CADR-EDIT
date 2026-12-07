@@ -183,12 +183,12 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .default_pos(crate::widgets::dialog_center(ctx))
         .show(ctx, |ui| match &mut d {
             WorkspaceDialog::SaveAs { name } => {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
                     let r = ui.text_edit_singleline(name);
                     push("workspaces.save.name", &r, "Name");
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = ui.button(tl!("Cancel"));
                     push("workspaces.save.cancel", &r, "Cancel");
                     close |= r.clicked();
@@ -211,7 +211,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 ui.separator();
                 let sel = selected.clone().filter(|s| names.contains(s));
                 let own = sel.as_deref().is_some_and(|s| !is_builtin(s));
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
                     let r = crate::widgets::accessible_name(ui.add_enabled(own, egui::TextEdit::singleline(name)), "Name");
                     push("workspaces.edit.name", &r, "Name");
@@ -224,7 +224,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         *selected = Some(name.trim().to_string());
                     }
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     // a built-in workspace can't be deleted; its saved changes can
                     let restore = sel.as_deref().is_some_and(|s| is_builtin(s) && changed.iter().any(|c| c == s));
                     let label = if restore { "Restore Original" } else { "Delete" };
