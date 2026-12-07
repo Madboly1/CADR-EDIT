@@ -7,6 +7,8 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod world;
+
 /// The zoom at which the whole country fits the view width: the design's 6.4.
 pub const FIT_ZOOM: f32 = 6.4;
 /// Degrees of longitude the view shows at [`FIT_ZOOM`].
@@ -126,23 +128,26 @@ impl Projection {
     }
 }
 
-/// The map's colouring. All three are drawn from the same geometry.
+/// The map's colouring. All four are drawn from the same geometry.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MapTheme {
     #[default]
     Dark,
     Light,
     Schematic,
+    /// The design's green: the land in deep green, its coast lit.
+    Green,
 }
 
 impl MapTheme {
-    pub const ALL: [MapTheme; 3] = [MapTheme::Dark, MapTheme::Light, MapTheme::Schematic];
+    pub const ALL: [MapTheme; 4] = [MapTheme::Dark, MapTheme::Light, MapTheme::Schematic, MapTheme::Green];
 
     pub fn id(self) -> &'static str {
         match self {
             MapTheme::Dark => "dark",
             MapTheme::Light => "light",
             MapTheme::Schematic => "schematic",
+            MapTheme::Green => "green",
         }
     }
 
@@ -155,6 +160,7 @@ impl MapTheme {
             MapTheme::Dark => "Dark",
             MapTheme::Light => "Light",
             MapTheme::Schematic => "Schematic",
+            MapTheme::Green => "Green",
         }
     }
 }
@@ -177,9 +183,18 @@ pub struct Keyframe {
     pub at: f32,
     pub center: [f64; 2],
     pub zoom: f32,
+    /// How far along the flight arc the plane is at this moment, 0 to 1.
+    #[serde(default)]
+    pub arc: f32,
 }
 
 impl Keyframe {
+    /// How far along the arc the plane is at `k`: its own value, except that a layer set to stop
+    /// at the end brings its last keyframe all the way to the destination.
+    pub fn plane_progress(k: &Keyframe, is_last: bool, stop_at_the_end: bool) -> f32 {
+        if is_last && stop_at_the_end { 1.0 } else { k.arc.clamp(0.0, 1.0) }
+    }
+
     pub fn timecode(&self) -> String {
         let s = self.at.round().max(0.0) as u32;
         format!("{:02}:{:02}", s / 60, s % 60)
@@ -292,6 +307,60 @@ mod tests {
         let a = View::new(800.0, 400.0, [31.0, 29.0], 6.4, Projection::Mercator).ppd();
         let b = View::new(800.0, 400.0, [31.0, 29.0], 7.4, Projection::Mercator).ppd();
         assert!((b / a - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn the_green_theme_is_a_theme_like_the_rest() {
+        assert_eq!(MapTheme::ALL.len(), 4);
+        assert_eq!(MapTheme::Green.id(), "green");
+        assert_eq!(MapTheme::from_id("green"), Some(MapTheme::Green));
+        assert!(!MapTheme::Green.title().is_empty());
+        assert!(MapTheme::ALL.contains(&MapTheme::Green));
+    }
+
+    #[test]
+    fn the_world_covers_the_planet_and_stays_on_it() {
+        let world = world::world();
+        assert!(world.len() >= 150, "only {} countries", world.len());
+        let mut points = 0usize;
+        for c in world {
+            assert!(!c.name.is_empty());
+            assert!(!c.rings.is_empty(), "{} has no outline", c.name);
+            for ring in &c.rings {
+                assert!(ring.len() >= 3, "{} has a ring of {}", c.name, ring.len());
+                for &[lon, lat] in ring {
+                    assert!((-180.0..=180.0).contains(&lon), "{} longitude {lon}", c.name);
+                    assert!((-90.0..=90.0).contains(&lat), "{} latitude {lat}", c.name);
+                }
+                points += ring.len();
+            }
+        }
+        assert!(points > 5000, "only {points} points");
+        let egypt = world.iter().find(|c| c.name.eq_ignore_ascii_case("Egypt")).expect("Egypt is in the world");
+        let (mut lo, mut la) = (f32::MAX, f32::MAX);
+        let (mut hi, mut ha) = (f32::MIN, f32::MIN);
+        for ring in &egypt.rings {
+            for &[lon, lat] in ring {
+                lo = lo.min(lon);
+                hi = hi.max(lon);
+                la = la.min(lat);
+                ha = ha.max(lat);
+            }
+        }
+        assert!((24.0..=26.5).contains(&lo) && (35.0..=37.5).contains(&hi), "Egypt spans {lo}..{hi}");
+        assert!((21.0..=23.0).contains(&la) && (31.0..=32.5).contains(&ha), "Egypt spans {la}..{ha}");
+    }
+
+    #[test]
+    fn a_keyframe_carries_the_planes_place_on_the_arc() {
+        let k = Keyframe { at: 2.0, center: [31.0, 29.0], zoom: 6.5, arc: 0.25 };
+        let back: Keyframe = serde_json::from_str(&serde_json::to_string(&k).unwrap()).unwrap();
+        assert_eq!(back, k);
+        let old: Keyframe = serde_json::from_str(r#"{"at":1.0,"center":[31.0,29.0],"zoom":6.0}"#).unwrap();
+        assert_eq!(old.arc, 0.0);
+        assert_eq!(Keyframe::plane_progress(&k, false, true), 0.25);
+        assert_eq!(Keyframe::plane_progress(&k, true, true), 1.0);
+        assert_eq!(Keyframe::plane_progress(&k, true, false), 0.25);
     }
 
     #[test]
