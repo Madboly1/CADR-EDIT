@@ -435,7 +435,7 @@ fn draw_modal_body(
 
     match status {
         UpdateStatus::Idle | UpdateStatus::Checking => {
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.spinner();
                 ui.label(crate::i18n::t("Checking Madboly1/CADR-EDIT on GitHub Releases…"));
             });
@@ -447,7 +447,7 @@ fn draw_modal_body(
         UpdateStatus::UpToDate { .. } => {
             ui.label(egui::RichText::new(crate::i18n::t("CADR Studio is up to date.")).color(t.text));
             ui.add_space(12.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 if ui.button(crate::i18n::t("Check Again")).clicked() {
                     action = ModalAction::CheckAgain;
                 }
@@ -466,7 +466,7 @@ fn draw_modal_body(
                 );
             }
             ui.add_space(12.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 if release.download_url.is_some() || release.msi_download_url.is_some() {
                     let btn = accent_button(ui, t, crate::i18n::t("Download & Restart to Update"));
                     app.auto.add("updates.downloadAndRestart", btn.rect, crate::i18n::t("Download & Restart to Update"));
@@ -513,7 +513,7 @@ fn draw_modal_body(
                     .color(Color32::from_rgb(0xf0, 0xb8, 0x40)),
                 );
                 ui.add_space(10.0);
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let btn = accent_button(ui, t, crate::i18n::t("Save and restart to update"));
                     app.auto.add("updates.saveAndRestart", btn.rect, crate::i18n::t("Save and restart to update"));
                     if btn.clicked() {
@@ -534,7 +534,7 @@ fn draw_modal_body(
             } else {
                 ui.label(crate::i18n::t("Update downloaded and verified. Ready to restart and install."));
                 ui.add_space(10.0);
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let btn = accent_button(ui, t, crate::i18n::t("Restart to Update"));
                     app.auto.add("updates.restartNow", btn.rect, crate::i18n::t("Restart to Update"));
                     if btn.clicked() {
@@ -552,7 +552,7 @@ fn draw_modal_body(
                     .color(Color32::from_rgb(0xe8, 0x64, 0x64)),
             );
             ui.add_space(12.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 if ui.button(crate::i18n::t("Check Again")).clicked() {
                     action = ModalAction::CheckAgain;
                 }
