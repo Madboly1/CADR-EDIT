@@ -464,17 +464,64 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
         water(if i == 0 { "Rosetta branch" } else { "Damietta branch" }, b, 6.0 * k, &mut out);
     }
 
-    // the route: one ribbon, or a row of dashes when it is dashed
     let route: Vec<[f32; 2]> = spec.route.iter().map(|&[lon, lat]| px(lon, lat)).collect();
+    let plane = route_layers(spec, &route, k, &mut out);
+    // the marker: a chip ring, the accent dot and the pin's point
+    let m = px(spec.marker[0], spec.marker[1]);
+    out.push(ellipse("Marker", m, 18.0 * k, spec.colors.chip));
+    out.push(ellipse("Marker dot", m, 9.0 * k, spec.route_color));
+    if let Some(e) =
+        polygon("Marker point", vec![[m[0] - 6.0 * k, m[1] + 5.0 * k], [m[0] + 6.0 * k, m[1] + 5.0 * k], [m[0], m[1] + 17.0 * k]], spec.colors.chip, None)
+    {
+        out.push(e);
+    }
+
+    // the labels
+    for (text, at) in &spec.labels {
+        let p = px(at[0], at[1]);
+        let size = (10.0 * k) as f64;
+        let mut e = new_text_layer(text, Vec2::new((p[0] + 9.0 * k) as f64, p[1] as f64 - size * 0.5), size);
+        put(&mut e, "name", ParamValue::Text(text.clone()));
+        put(&mut e, "fill_color", ParamValue::Color(spec.colors.label));
+        out.push(e);
+    }
+
+    // one animation for every layer, so the whole map pans and zooms together
+    for e in &mut out {
+        let p0 = e
+            .params
+            .get("position")
+            .and_then(|p| match p.value {
+                ParamValue::Vec2(v) => Some([v.x as f32, v.y as f32]),
+                _ => None,
+            })
+            .unwrap_or([0.0, 0.0]);
+        let is_text = e.effect == filmcraft_project::graphic::TEXT_LAYER;
+        let base_size = is_text.then(|| match e.params.get("size").map(|p| p.value.clone()) {
+            Some(ParamValue::Float(f)) => f,
+            _ => 10.0 * k as f64,
+        });
+        animate(e, p0, base_size, spec, canvas, rate);
+    }
+
+    readouts(spec, featured, canvas, k, &mut out);
+    plane_keys(spec, canvas, rate, plane, &mut out);
+    out
+}
+
+/// The route, its arrow, the flight arc and the plane on it. Returns the plane's layer index,
+/// the curve it travels and where it starts, so the keyframes can move it along the arc.
+fn route_layers(spec: &Spec, route: &[[f32; 2]], k: f32, out: &mut Vec<EffectInstance>) -> Option<(usize, Vec<[f32; 2]>, [f32; 2], [f32; 2])> {
+    // the route: one ribbon, or a row of dashes when it is dashed
     let w = (spec.route_width * k).max(1.0);
     if route.len() >= 2 {
         if spec.route_dashed {
-            for (i, d) in dashes(&route, 8.0 * k, 5.0 * k, MAX_DASHES).into_iter().enumerate() {
+            for (i, d) in dashes(route, 8.0 * k, 5.0 * k, MAX_DASHES).into_iter().enumerate() {
                 if let Some(e) = polygon(&format!("Route {}", i + 1), ribbon(&d, w), spec.route_color, None) {
                     out.push(e);
                 }
             }
-        } else if let Some(e) = polygon("Route", ribbon(&route, w), spec.route_color, None) {
+        } else if let Some(e) = polygon("Route", ribbon(route, w), spec.route_color, None) {
             out.push(e);
         }
         if spec.route_arrow
@@ -516,44 +563,11 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
         }
     }
 
-    // the marker: a chip ring, the accent dot and the pin's point
-    let m = px(spec.marker[0], spec.marker[1]);
-    out.push(ellipse("Marker", m, 18.0 * k, spec.colors.chip));
-    out.push(ellipse("Marker dot", m, 9.0 * k, spec.route_color));
-    if let Some(e) =
-        polygon("Marker point", vec![[m[0] - 6.0 * k, m[1] + 5.0 * k], [m[0] + 6.0 * k, m[1] + 5.0 * k], [m[0], m[1] + 17.0 * k]], spec.colors.chip, None)
-    {
-        out.push(e);
-    }
+    plane
+}
 
-    // the labels
-    for (text, at) in &spec.labels {
-        let p = px(at[0], at[1]);
-        let size = (10.0 * k) as f64;
-        let mut e = new_text_layer(text, Vec2::new((p[0] + 9.0 * k) as f64, p[1] as f64 - size * 0.5), size);
-        put(&mut e, "name", ParamValue::Text(text.clone()));
-        put(&mut e, "fill_color", ParamValue::Color(spec.colors.label));
-        out.push(e);
-    }
-
-    // one animation for every layer, so the whole map pans and zooms together
-    for e in &mut out {
-        let p0 = e
-            .params
-            .get("position")
-            .and_then(|p| match p.value {
-                ParamValue::Vec2(v) => Some([v.x as f32, v.y as f32]),
-                _ => None,
-            })
-            .unwrap_or([0.0, 0.0]);
-        let is_text = e.effect == filmcraft_project::graphic::TEXT_LAYER;
-        let base_size = is_text.then(|| match e.params.get("size").map(|p| p.value.clone()) {
-            Some(ParamValue::Float(f)) => f,
-            _ => 10.0 * k as f64,
-        });
-        animate(e, p0, base_size, spec, canvas, rate);
-    }
-
+/// The readouts that sit on the frame: the flag and the country's name, and the distance card.
+fn readouts(spec: &Spec, featured: &str, canvas: (f32, f32), k: f32, out: &mut Vec<EffectInstance>) {
     // the readouts that sit on the frame: the flag and the country's name, and the distance card
     let fixed = |e: EffectInstance, out: &mut Vec<EffectInstance>| {
         out.push(e);
@@ -566,7 +580,7 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
             let y = flag_at[1] + i as f32 * fh / 3.0;
             let band = vec![[flag_at[0], y], [flag_at[0] + fw, y], [flag_at[0] + fw, y + fh / 3.0], [flag_at[0], y + fh / 3.0]];
             if let Some(e) = polygon(&format!("Flag {}", i + 1), band, col, None) {
-                fixed(e, &mut out);
+                fixed(e, out);
             }
         }
         let c = [flag_at[0] + fw * 0.5, flag_at[1] + fh * 0.5];
@@ -578,7 +592,7 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
             [c[0] - 2.6 * k, c[1] - 0.4 * k],
         ];
         if let Some(e) = polygon("Eagle of Saladin", eagle, [0.753, 0.576, 0.235, 1.0], None) {
-            fixed(e, &mut out);
+            fixed(e, out);
         }
     }
     // the name in a chip beside the flag, or the flag's place when the panel has no flag for it
@@ -588,12 +602,12 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
     let chip_w = (name.chars().count() as f32 * 6.4 * k + 12.0 * k).max(30.0 * k);
     let chip = vec![[name_x, flag_at[1]], [name_x + chip_w, flag_at[1]], [name_x + chip_w, flag_at[1] + fh], [name_x, flag_at[1] + fh]];
     if let Some(e) = polygon("Country chip", chip, spec.colors.chip, Some((spec.colors.coast, 1.0 * k))) {
-        fixed(e, &mut out);
+        fixed(e, out);
     }
     let mut label = new_text_layer(name, Vec2::new((name_x + 6.0 * k) as f64, (flag_at[1] + fh * 0.5 - text_size as f32 * 0.35) as f64), text_size);
     put(&mut label, "name", ParamValue::Text(format!("Country: {name}")));
     put(&mut label, "fill_color", ParamValue::Color(spec.colors.label));
-    fixed(label, &mut out);
+    fixed(label, out);
 
     // the distance card, bottom right: how long the journey is
     if spec.route.len() >= 2 {
@@ -602,23 +616,27 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
         let (cx, cy) = (canvas.0 - cw - 12.0 * k, canvas.1 - ch - 12.0 * k);
         let card = vec![[cx, cy], [cx + cw, cy], [cx + cw, cy + ch], [cx, cy + ch]];
         if let Some(e) = polygon("Distance card", card, spec.colors.chip, Some((spec.colors.coast, 1.0 * k))) {
-            fixed(e, &mut out);
+            fixed(e, out);
         }
         let bar = vec![[cx, cy], [cx + 3.0 * k, cy], [cx + 3.0 * k, cy + ch], [cx, cy + ch]];
         if let Some(e) = polygon("Distance card accent", bar, spec.route_color, None) {
-            fixed(e, &mut out);
+            fixed(e, out);
         }
         let mut title = new_text_layer(&spec.distance_title, Vec2::new((cx + 12.0 * k) as f64, (cy + 9.0 * k) as f64), (8.5 * k) as f64);
         put(&mut title, "name", ParamValue::Text("Distance title".into()));
         put(&mut title, "fill_color", ParamValue::Color(spec.colors.label));
-        fixed(title, &mut out);
+        fixed(title, out);
         let km = format!("{total:.0} km");
         let mut value = new_text_layer(&km, Vec2::new((cx + 12.0 * k) as f64, (cy + ch - 26.0 * k) as f64), (16.0 * k) as f64);
         put(&mut value, "name", ParamValue::Text("Distance".into()));
         put(&mut value, "fill_color", ParamValue::Color(spec.colors.label));
-        fixed(value, &mut out);
+        fixed(value, out);
     }
+}
 
+/// The plane travels the arc: its own keyframes, on top of the map's pan and zoom.
+fn plane_keys(spec: &Spec, canvas: (f32, f32), rate: FrameRate, plane: Option<(usize, Vec<[f32; 2]>, [f32; 2], [f32; 2])>, out: &mut [EffectInstance]) {
+    let base = spec.base();
     // the plane travels the arc: its own keyframes, on top of the map's pan and zoom
     if let Some((i, curve, base_at, base_dir)) = plane
         && !spec.keyframes.is_empty()
@@ -649,7 +667,6 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
             }
         }
     }
-    out
 }
 
 fn create_layer_cmd(s: &mut Session, p: &Value) -> crate::Result<Value> {
