@@ -138,10 +138,10 @@ fn draw_card(app: &mut FilmcraftApp, ui: &mut Ui, r: Rect, card: Card, t: &Token
     let mut body = ui.new_child(egui::UiBuilder::new().max_rect(content).id_salt(("ai-card-body", card.id())));
     body.spacing_mut().item_spacing = vec2(6.0, 6.0);
     egui::ScrollArea::vertical().id_salt(("ai-card-scroll", card.id())).auto_shrink([false, false]).show(&mut body, |ui| {
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.label(RichText::new(crate::i18n::t(card.title())).size(12.0).strong().color(t.text));
             if card.needs_key() {
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| key_chip(app, ui, card, t));
+                ui.with_layout(crate::rtl::pick(Layout::right_to_left(Align::Center), Layout::left_to_right(Align::Center)), |ui| key_chip(app, ui, card, t));
             }
         });
         ui.add(egui::Label::new(RichText::new(crate::i18n::t(card.about())).size(11.0).color(t.text_dim)).wrap());
@@ -188,7 +188,7 @@ fn chip(ui: &mut Ui, on: bool, label: impl Into<String>) -> egui::Response {
 
 fn captions_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     ui.label(RichText::new(tl!("Language")).size(11.0).color(t.text_dim));
-    ui.horizontal_wrapped(|ui| {
+    crate::rtl::row_wrapped(ui, |ui| {
         for &(code, label) in text_ai::SOURCE_LANGUAGES {
             let selected = app.ui.text_ai.language == code;
             let chip = chip(ui, selected, crate::i18n::t(label));
@@ -208,7 +208,7 @@ fn captions_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
 }
 
 fn silence_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
-    ui.horizontal_wrapped(|ui| {
+    crate::rtl::row_wrapped(ui, |ui| {
         for (key, label, min_s, threshold, padding) in text_ai::SILENCE_PRESETS {
             let on = (app.ui.text_ai.min_silence_s - min_s).abs() < f64::EPSILON && (app.ui.text_ai.threshold_db - threshold).abs() < f64::EPSILON;
             let chip = chip(ui, on, crate::i18n::t(label));
@@ -220,7 +220,7 @@ fn silence_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             }
         }
     });
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         let w = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0;
         let detect = ui.add(egui::Button::new(tl!("Detect Silences")).min_size(vec2(w, 26.0)));
         app.auto.add("ai.silence.detect", detect.rect, "Detect Silences");
@@ -240,7 +240,7 @@ fn silence_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
 }
 
 fn motion_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
-    ui.horizontal_wrapped(|ui| {
+    crate::rtl::row_wrapped(ui, |ui| {
         for (id, label) in motion_presets::KINDS {
             let on = app.ui.motion_kind == *id;
             let chip = chip(ui, on, crate::i18n::t(label));
@@ -255,7 +255,7 @@ fn motion_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     app.auto.add("ai.motion.duration", length.rect, "Motion preset length");
     let kind = app.ui.motion_kind.clone();
     let dirs = motion_presets::directions(&kind);
-    ui.horizontal_wrapped(|ui| {
+    crate::rtl::row_wrapped(ui, |ui| {
         ui.label(RichText::new(tl!("Easing")).size(11.0).color(t.text_dim));
         for (name, label) in motion_presets::EASINGS {
             let on = app.ui.motion_easing == *name;
@@ -266,7 +266,7 @@ fn motion_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             }
         }
     });
-    ui.horizontal_wrapped(|ui| {
+    crate::rtl::row_wrapped(ui, |ui| {
         ui.label(RichText::new(tl!("Direction")).size(11.0).color(t.text_dim));
         let current = app.ui.motion_dir.clone().filter(|d| dirs.contains(&d.as_str()));
         for (id, label) in motion_presets::DIRECTIONS {
