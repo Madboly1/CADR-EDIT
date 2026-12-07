@@ -453,7 +453,7 @@ fn number(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &
 }
 
 fn radios(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &str, label: &str, options: &[(&str, &str)]) {
-    ui.horizontal_wrapped(|ui| {
+    crate::rtl::row_wrapped(ui, |ui| {
         ui.label(label);
         for (k, l) in options {
             let r = ui.radio(p[key].as_str() == Some(*k), *l);
