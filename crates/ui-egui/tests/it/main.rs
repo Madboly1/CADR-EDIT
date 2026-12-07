@@ -30,6 +30,7 @@ mod graphics_handles_ui;
 mod graphics_notice_ui;
 mod graphics_templates_ui;
 mod graphics_ui;
+mod home_ui;
 mod hot_number_ui;
 mod image_to_svg_ui;
 mod interchange_export_ui;
