@@ -308,7 +308,7 @@ pub fn save_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
     egui::Window::new(tl!("Save Preset")).id(egui::Id::unique("Save Preset")).open(&mut open).collapsible(false).resizable(false).default_width(340.0).show(
         ctx,
         |ui| {
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.label(tl!("Name:"));
                 let r = crate::widgets::accessible_name(ui.text_edit_singleline(&mut d.name), tl!("Name"));
                 app.auto.add("savePreset.name", r.rect, "Name");
@@ -332,7 +332,7 @@ pub fn save_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             let r = crate::widgets::accessible_name(ui.text_edit_multiline(&mut d.description), tl!("Description"));
             app.auto.add("savePreset.description", r.rect, "Description");
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let c = ui.button(tl!("Cancel"));
                 app.auto.add("savePreset.cancel", c.rect, "Cancel");
                 let o = ui.add_enabled(!d.name.trim().is_empty(), egui::Button::new(tl!("OK")));
