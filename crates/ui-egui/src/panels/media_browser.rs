@@ -212,10 +212,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let body = Rect::from_min_max(pos2(rect.min.x, row2.max.y + 4.0), pos2(rect.max.x, rect.max.y - 24.0));
     let tw = if app.ui.media_browser.tree_width <= 0.0 { (rect.width() * 0.32).clamp(140.0, 260.0) } else { app.ui.media_browser.tree_width };
     // The folder tree keeps the reading edge: left in English, right in an Arabic panel.
-    let tree_r = Rect::from_min_max(
-        pos2(crate::rtl::pick(body.min.x, body.max.x - tw), body.min.y),
-        pos2(crate::rtl::pick(body.min.x + tw, body.max.x), body.max.y),
-    );
+    let tree_r =
+        Rect::from_min_max(pos2(crate::rtl::pick(body.min.x, body.max.x - tw), body.min.y), pos2(crate::rtl::pick(body.min.x + tw, body.max.x), body.max.y));
     let list_r = Rect::from_min_max(
         pos2(crate::rtl::pick(tree_r.max.x + 4.0, body.min.x), body.min.y),
         pos2(crate::rtl::pick(body.max.x, tree_r.min.x - 4.0), body.max.y),
@@ -366,10 +364,7 @@ fn node(
     let id = if depth == 0 { format!("mediaBrowser.tree.{section}.{name}") } else { format!("mediaBrowser.tree.dir.{path}") };
     app.auto.add(&id, r, name);
     if resp.clicked() {
-        let on_tri = expandable
-            && resp
-                .interact_pointer_pos()
-                .is_some_and(|p| crate::rtl::pick(p.x < x + 11.0, p.x > x - 11.0));
+        let on_tri = expandable && resp.interact_pointer_pos().is_some_and(|p| crate::rtl::pick(p.x < x + 11.0, p.x > x - 11.0));
         if on_tri {
             toggle(app, path, open);
         } else {
@@ -600,13 +595,7 @@ fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Entry], c
                     };
                     let col = if e.is_dir { Color32::from_rgb(237, 150, 58) } else { t.icon };
                     icons::paint(&p, Rect::from_center_size(pos2(cr.min.x + step * 9.0, cr.center().y), vec2(14.0, 14.0)), icon, col);
-                    p.text(
-                        pos2(cr.min.x + step * 22.0, cr.center().y),
-                        crate::rtl::anchor(Align2::LEFT_CENTER),
-                        &e.name,
-                        Tokens::ui(12.0),
-                        t.text,
-                    );
+                    p.text(pos2(cr.min.x + step * 22.0, cr.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), &e.name, Tokens::ui(12.0), t.text);
                 } else {
                     p.text(
                         pos2(cr.min.x + step * 4.0, cr.center().y),
@@ -635,13 +624,7 @@ fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Entry], c
     for (c, w) in columns.iter().zip(&widths) {
         let cx = if step > 0.0 { x } else { x - *w };
         let cr = Rect::from_min_size(pos2(cx, header.min.y), vec2(*w, 20.0));
-        hp.text(
-            pos2(cr.min.x + step * 4.0, cr.center().y),
-            crate::rtl::anchor(Align2::LEFT_CENTER),
-            crate::i18n::t(c),
-            Tokens::ui(11.0),
-            t.text_dim,
-        );
+        hp.text(pos2(cr.min.x + step * 4.0, cr.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), crate::i18n::t(c), Tokens::ui(11.0), t.text_dim);
         if cr.intersects(header) {
             let resp = ui.interact(cr.intersect(header), egui::Id::unique(("mb-col", c)), Sense::click());
             app.auto.add(&format!("mediaBrowser.header.{c}"), cr.intersect(header), c);
@@ -765,9 +748,7 @@ fn thumbnails(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Ent
                         ctx.request_repaint_after(PROBE_POLL);
                     }
                     let frac = if hover_scrub && resp.hovered() {
-                        ctx.pointer_hover_pos()
-                            .map(|p| (crate::rtl::pick(p.x - tr.min.x, tr.max.x - p.x) / tr.width()).clamp(0.0, 1.0))
-                            .unwrap_or(0.3)
+                        ctx.pointer_hover_pos().map(|p| (crate::rtl::pick(p.x - tr.min.x, tr.max.x - p.x) / tr.width()).clamp(0.0, 1.0)).unwrap_or(0.3)
                     } else {
                         0.3
                     };
