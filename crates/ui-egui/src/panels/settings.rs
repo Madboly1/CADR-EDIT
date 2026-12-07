@@ -256,7 +256,7 @@ fn theme_card(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &
         .show(ui, |ui| {
             ui.vertical(|ui| {
                 ui.set_width(width - 20.0);
-                crate::rtl::row(ui, |ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(RichText::new(crate::i18n::t(title)).size(12.5).strong());
                     if active {
                         ui.label(RichText::new(tl!("Active")).size(11.0).color(t.accent));
@@ -268,7 +268,7 @@ fn theme_card(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &
                 for (v, l) in opts {
                     let row = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 24.0));
                     let hovered = ui.ctx().pointer_hover_pos().is_some_and(|pos| row.contains(pos));
-                    crate::rtl::row(ui, |ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         let r = ui.radio(current == *v, RichText::new(crate::i18n::t(l)).size(12.5));
                         app.auto.add(&format!("settings.{key}.{v}"), r.rect, l);
                         if r.clicked() {
@@ -301,7 +301,7 @@ fn theme_card(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &
 fn appearance_modes(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
     let key = "appearance.appearanceMode";
     let mode = choice_text(get(&d.values, key));
-    crate::rtl::row(ui, |ui| {
+    crate::rtl::row_centered(ui, |ui| {
         field_label(ui, "Appearance Mode");
         if let Some(v) = combo(app, ui, key, "Appearance Mode", &mode, &static_opts(settings::APPEARANCE_MODES), 200.0) {
             put(&mut d.values, key, json!(v));
@@ -496,7 +496,7 @@ fn draw_field(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, f: &Fi
     let enabled = field_enabled(f, &d.values);
     let cur = get(&d.values, f.key).clone();
     let drawn = ui.add_enabled_ui(enabled, |ui| {
-        crate::rtl::row(ui, |ui| {
+        crate::rtl::row_centered(ui, |ui| {
             if f.indent {
                 ui.add_space(22.0);
             }
@@ -652,7 +652,7 @@ fn label_presets(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
     let folder = app.session.label_presets_dir();
     let mut pick = None;
     group(ui, &t, tl!("Label Color Presets"), |ui| {
-        crate::rtl::row(ui, |ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let opts: Vec<(String, String)> = presets.iter().map(|p| (p.name.clone(), p.name.clone())).collect();
             let shown = if modified { tlf!("{name} (Modified)", name = labels.preset) } else { labels.preset.clone() };
             if let Some(name) = combo(app, ui, "labels.preset", "Label Color Presets", &shown, &opts, 150.0) {
@@ -824,7 +824,7 @@ fn custom(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, name: &str
             let backend = app.session.secrets.backend_label();
             let persistent = app.session.secrets.is_persistent();
 
-            crate::rtl::row(ui, |ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 field_label(ui, "Gemini API Key");
                 let width = ui.available_width().clamp(60.0, 220.0);
                 let hint = if configured { tl!("Enter new key to replace") } else { tl!("Paste your Gemini API key") };
@@ -834,7 +834,7 @@ fn custom(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, name: &str
                 );
                 app.auto.add("settings.gemini.apiKey", r.rect, "Gemini API Key");
             });
-            crate::rtl::row(ui, |ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.add_space(LABEL_W + 6.0);
                 let can_save = !key_buf.trim().is_empty();
                 let save_clicked = ui.add_enabled_ui(can_save, |ui| button(app, ui, "settings.gemini.saveKey", tl!("Save Key"), true)).inner;
@@ -903,7 +903,7 @@ fn rows(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, list: &[Row]
             Row::Group(title, inner) => group(ui, &t, title, |ui| rows(app, ui, d, inner)),
             Row::Note(text) => note(ui, &t, text),
             Row::Button { id, label, command } => {
-                crate::rtl::row(ui, |ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     field_label(ui, tl!("Remove Media Cache Files"));
                     let b = ui.button(crate::i18n::t(label));
                     app.auto.add(&format!("settings.{id}"), b.rect, label);
@@ -988,7 +988,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             });
         });
         ui.add_space(14.0);
-        crate::rtl::row(ui, |ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.add_space(20.0);
             if button(app, ui, "settings.help", tl!("Help"), false) {
                 crate::links::open(app, ctx, &format!("{}/blob/main/docs/project-files.md#settings", crate::links::GITHUB));
