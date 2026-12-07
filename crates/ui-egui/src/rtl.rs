@@ -280,6 +280,13 @@ pub(crate) fn row<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> e
     if panel_is_rtl() { ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), f) } else { ui.horizontal_top(f) }
 }
 
+/// A row of items that takes only its content's height: `ui.horizontal` normally, right to left in
+/// a right-to-left panel. [`row`] allocates the whole available height, which suits painted panels
+/// but, inside a vertical layout, would push every row below it off the page.
+pub(crate) fn row_centered<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
+    if panel_is_rtl() { ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), f) } else { ui.horizontal(f) }
+}
+
 /// The anchor to draw text at: left and right swap in a right-to-left panel.
 pub(crate) fn anchor(a: egui::Align2) -> egui::Align2 {
     if !panel_is_rtl() {
