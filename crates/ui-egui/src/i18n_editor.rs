@@ -109,13 +109,13 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .show(ctx, |ui| {
             let dialog = ui.max_rect();
             app.auto.add("i18n.dialog", dialog, tl!("Arabic for this panel"));
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.label(RichText::new(panel_title.clone()).strong());
                 ui.label(RichText::new(format!("({})", tl!("this panel only"))).small().color(egui::Color32::GRAY));
             });
             let interface = app.ui.language;
             let mut chosen = app.ui.panel_language.get(&panel_id).copied();
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.label(tl!("Language:"));
                 if ui.selectable_label(chosen.is_none(), format!("{} ({})", interface.name(), tl!("follows the window"))).clicked() {
                     chosen = None;
@@ -134,7 +134,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             }
             ui.separator();
             ui.label(RichText::new(tl!("Type the Arabic for each string. Leave a box empty to keep the shipped text.")).small().color(egui::Color32::GRAY));
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.label(tl!("Find"));
                 let r = ui.add(egui::TextEdit::singleline(&mut st.filter).desired_width(200.0));
                 app.auto.add_response("i18n.find", &r, tl!("Find"));
@@ -162,7 +162,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     shown += 1;
                     let context = if row.context.is_empty() { None } else { Some(row.context.as_str()) };
                     let mut text = i18n::user_entry(EDIT_LANGUAGE, context, &row.source).unwrap_or_default().to_string();
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         ui.allocate_ui_with_layout(egui::vec2(250.0, 34.0), egui::Layout::top_down(egui::Align::LEFT), |ui| {
                             ui.label(RichText::new(&row.source).small());
                             if !row.context.is_empty() {
@@ -182,7 +182,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 }
             });
             ui.separator();
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.label(RichText::new(format!("{}: {}", tl!("Translated"), i18n::user_entry_count(EDIT_LANGUAGE))).small());
                 if !st.status.is_empty() {
                     ui.label(RichText::new(&st.status).small().color(egui::Color32::GRAY));
