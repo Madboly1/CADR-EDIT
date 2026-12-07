@@ -260,7 +260,7 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 ui.label(egui::RichText::new(tl!("No templates match.")).color(t.text_faint));
             }
             for row in shown.chunks(cols) {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     for e in row {
                         let (r, resp) = ui.allocate_exact_size(card, Sense::click_and_drag());
                         let on = selected.as_deref() == Some(e.template.id.as_str());
@@ -309,7 +309,7 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 ui.add_space(4.0);
             }
             for row in shown_mogrts.chunks(cols) {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     for e in row {
                         let (r, resp) = ui.allocate_exact_size(card, Sense::click());
                         let key = format!("mogrt:{}", e.path);
@@ -779,7 +779,7 @@ fn export_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.label(tl!("Editable properties:"));
             egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
                 for (n, c) in d.controls.iter_mut().enumerate() {
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         let r = ui.checkbox(&mut c.on, "");
                         elems.push((format!("exportTemplate.control.{n}"), r.rect, c.name.clone()));
                         crate::widgets::accessible_name(
@@ -794,7 +794,7 @@ fn export_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             if !d.error.is_empty() {
                 ui.colored_label(Color32::from_rgb(0xff, 0x80, 0x80), &d.error);
             }
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let ok = ui.button(tl!("Export"));
                 elems.push(("exportTemplate.ok".into(), ok.rect, "Export".into()));
                 let cancel = ui.button(tl!("Cancel"));
@@ -860,7 +860,7 @@ fn replace_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.separator();
             let mut fams: Vec<String> = used.iter().map(|u| u.0.clone()).collect();
             fams.dedup();
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.label(tl!("Replace:"));
                 let r = craft_ui::ComboBox::from_id_salt("gfx-rf-from").selected_text(&d.from).width(160.0).show_ui(ui, |ui| {
                     for f in &fams {
@@ -879,7 +879,7 @@ fn replace_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             if !d.error.is_empty() {
                 ui.colored_label(Color32::from_rgb(0xff, 0x80, 0x80), &d.error);
             }
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let ok = ui.button(tl!("OK"));
                 elems.push(("replaceFonts.ok".into(), ok.rect, "OK".into()));
                 let cancel = ui.button(tl!("Cancel"));
