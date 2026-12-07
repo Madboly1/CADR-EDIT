@@ -237,3 +237,36 @@ fn dump_frame(img: &filmcraft_render::Image) {
         i = end;
     }
 }
+
+/// The flight arc and the plane: the arc is drawn, the plane is a layer of its own, and it travels
+/// the arc between the keyframes instead of sitting still.
+#[test]
+fn the_plane_rides_the_arc_from_the_first_keyframe_to_the_last() {
+    let mut params = panel_state();
+    params["arc"] = json!(true);
+    params["arcProgress"] = json!(0.4);
+    params["arcStop"] = json!(true);
+    params["keyframes"] = json!([
+        {"at": 0.0, "center": [31.2480, 30.0519], "zoom": 6.4, "arc": 0.0},
+        {"at": 2.0, "center": [31.0320, 30.2679], "zoom": 6.5, "arc": 0.4},
+        {"at": 4.0, "center": [30.8160, 30.4840], "zoom": 6.7, "arc": 0.8},
+        {"at": 6.0, "center": [30.60, 30.70], "zoom": 6.8, "arc": 0.1}
+    ]);
+    let spec = super::Spec::parse(&params).unwrap();
+    let layers = super::layers(&spec, (1280.0, 720.0), filmcraft_time::FrameRate::FPS_24);
+    let name = |e: &filmcraft_project::effect::EffectInstance| match e.params.get("name").map(|p| p.value.clone()) {
+        Some(filmcraft_project::ParamValue::Text(t)) => t.to_string(),
+        _ => String::new(),
+    };
+    let names: Vec<String> = layers.iter().map(name).collect();
+    assert!(names.iter().any(|n| n == "Flight arc"), "{names:?}");
+    let plane = layers.iter().find(|e| name(e) == "Plane").expect("the plane is a layer");
+    let pos = plane.params.get("position").expect("the plane has a position");
+    assert_eq!(pos.keyframes.len(), 4, "one place on the arc per keyframe");
+    // the last keyframe is the destination because the layer stops at the end, whatever it stored
+    let first = pos.keyframes.first().unwrap().value.clone();
+    let last = pos.keyframes.last().unwrap().value.clone();
+    assert_ne!(format!("{first:?}"), format!("{last:?}"), "the plane moved");
+    let rot = plane.params.get("rotation").expect("the plane turns with the path");
+    assert_eq!(rot.keyframes.len(), 4);
+}
