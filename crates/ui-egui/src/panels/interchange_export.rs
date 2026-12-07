@@ -86,7 +86,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 ui.end_row();
             }
             ui.label(tl!("Audio:"));
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let modes: Vec<(&'static str, &str)> = if d.omf {
                     vec![("embedded", tl!("Encapsulate")), ("separate", tl!("Separate Audio"))]
                 } else {
@@ -102,7 +102,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             });
             ui.end_row();
             ui.label(tl!("Audio File Format:"));
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let formats: &[(&'static str, &str)] =
                     if d.omf { &[("wav", "Broadcast Wave"), ("aiff", "AIFF")] } else { &[("wav", "Broadcast Wave"), ("aiff", "AIFF"), ("mxf", "OP-Atom MXF")] };
                 for &(k, label) in formats {
@@ -115,7 +115,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             });
             ui.end_row();
             ui.label(tl!("Sample Rate:"));
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 for r in RATES {
                     let b = ui.radio(d.sample_rate == r, format!("{r}"));
                     if b.clicked() {
@@ -126,7 +126,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             });
             ui.end_row();
             ui.label(tl!("Bits per Sample:"));
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 for b in [16u16, 24] {
                     let r = ui.radio(d.bits == b, format!("{b}"));
                     if r.clicked() {
@@ -155,7 +155,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.end_row();
         });
         ui.add_space(8.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let c = ui.button(tl!("Cancel"));
             elems.push((format!("{p}.cancel"), c.rect, "Cancel".into()));
             if c.clicked() {
