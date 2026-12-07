@@ -68,6 +68,11 @@ pub struct Spec {
     pub route_dashed: bool,
     pub route_arrow: bool,
     pub route_color: [f32; 4],
+    /// The flight arc: the journey bowed over the map, with the plane riding it.
+    pub arc: bool,
+    pub arc_progress: f32,
+    /// Hold the plane at the destination when the clip ends.
+    pub arc_stop: bool,
     pub keyframes: Vec<Keyframe>,
     pub labels: Vec<(String, [f64; 2])>,
     pub colors: Colors,
@@ -105,7 +110,8 @@ impl Spec {
                         let at = k.get("at").and_then(Value::as_f64)? as f32;
                         let center = k.get("center").and_then(pair).unwrap_or(center);
                         let zoom = k.get("zoom").and_then(Value::as_f64).unwrap_or(zoom as f64) as f32;
-                        Some(Keyframe { at, center, zoom })
+                        let arc = k.get("arc").and_then(Value::as_f64).unwrap_or(0.0) as f32;
+                        Some(Keyframe { at, center, zoom, arc })
                     })
                     .collect()
             })
@@ -148,6 +154,9 @@ impl Spec {
             route_width,
             route_dashed: bool_p(p, "routeDashed").unwrap_or(true),
             route_arrow: bool_p(p, "routeArrow").unwrap_or(true),
+            arc: bool_p(p, "arc").unwrap_or(false),
+            arc_progress: p.get("arcProgress").and_then(Value::as_f64).unwrap_or(0.0) as f32,
+            arc_stop: bool_p(p, "arcStop").unwrap_or(true),
             route_color,
             keyframes,
             labels,
@@ -157,13 +166,50 @@ impl Spec {
 
     /// The view the geometry is laid out in: the first keyframe, else the panel's view.
     pub fn base(&self) -> Keyframe {
-        self.keyframes.first().cloned().unwrap_or(Keyframe { at: 0.0, center: self.center, zoom: self.zoom })
+        self.keyframes.first().cloned().unwrap_or(Keyframe { at: 0.0, center: self.center, zoom: self.zoom, arc: 0.0 })
     }
 
     /// How long the clip is: the last keyframe, so the animation is complete.
     pub fn seconds(&self) -> f64 {
         self.keyframes.last().map_or(1.0, |k| k.at as f64).max(1.0)
     }
+}
+
+/// The journey arc: a quadratic curve from `a` to `b`, bowed away from the straight line, the way
+/// the panel draws it.
+fn arc_points(a: [f32; 2], b: [f32; 2]) -> Vec<[f32; 2]> {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let len = (dx * dx + dy * dy).sqrt();
+    let (ux, uy) = (dx / len.max(1e-6), dy / len.max(1e-6));
+    let bow = (len * 0.22).min(140.0);
+    let c = [(a[0] + b[0]) * 0.5 - uy * bow, (a[1] + b[1]) * 0.5 + ux * bow];
+    (0..=24)
+        .map(|i| {
+            let t = i as f32 / 24.0;
+            let u = 1.0 - t;
+            [u * u * a[0] + 2.0 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2.0 * u * t * c[1] + t * t * b[1]]
+        })
+        .collect()
+}
+
+/// Where the plane sits on the arc at `t`, and which way it points there.
+fn arc_at(curve: &[[f32; 2]], t: f32) -> ([f32; 2], [f32; 2]) {
+    let t = t.clamp(0.0, 1.0);
+    let f = t * (curve.len() - 1) as f32;
+    let i = (f as usize).min(curve.len() - 2);
+    let local = f - i as f32;
+    let a = curve[i];
+    let b = curve[i + 1];
+    ([a[0] + (b[0] - a[0]) * local, a[1] + (b[1] - a[1]) * local], [b[0] - a[0], b[1] - a[1]])
+}
+
+/// The plane: a small arrow at `at`, turned to `dir`.
+fn plane_points(at: [f32; 2], dir: [f32; 2], k: f32) -> Vec<[f32; 2]> {
+    let len = (dir[0] * dir[0] + dir[1] * dir[1]).sqrt().max(1e-6);
+    let (ux, uy) = (dir[0] / len, dir[1] / len);
+    let (l, h) = (20.0 * k, 7.0 * k);
+    // nose, two wings, tail: a convex dart pointing along the path
+    [[l * 0.5, 0.0], [-l * 0.30, h], [-l * 0.50, 0.0], [-l * 0.30, -h]].iter().map(|&[x, y]| [at[0] + ux * x - uy * y, at[1] + uy * x + ux * y]).collect()
 }
 
 /// A filled polygon layer from absolute canvas points.
@@ -387,6 +433,28 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
         }
     }
 
+    // the flight arc and the plane on it
+    let mut plane: Option<(usize, Vec<[f32; 2]>, [f32; 2], [f32; 2])> = None;
+    if spec.arc && route.len() >= 2 {
+        let curve = arc_points(route[0], route[route.len() - 1]);
+        let aw = (spec.route_width * k).max(1.6 * k);
+        if spec.route_dashed {
+            for (i, d) in dashes(&curve, 8.0 * k, 5.0 * k, MAX_DASHES).into_iter().enumerate() {
+                if let Some(e) = polygon(&format!("Flight arc {}", i + 1), ribbon(&d, aw), spec.route_color, None) {
+                    out.push(e);
+                }
+            }
+        } else if let Some(e) = polygon("Flight arc", ribbon(&curve, aw), spec.route_color, None) {
+            out.push(e);
+        }
+        let (at, dir) = arc_at(&curve, spec.arc_progress);
+        let points = plane_points(at, dir, k);
+        if let Some(e) = polygon("Plane", points.clone(), spec.colors.label, Some((spec.colors.chip, 1.0 * k))) {
+            out.push(e);
+            plane = Some((out.len() - 1, curve.clone(), at, dir));
+        }
+    }
+
     // the marker: a chip ring, the accent dot and the pin's point
     let m = px(spec.marker[0], spec.marker[1]);
     out.push(ellipse("Marker", m, 18.0 * k, spec.colors.chip));
@@ -423,6 +491,37 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
             _ => 10.0 * k as f64,
         });
         animate(e, p0, base_size, spec, canvas, rate);
+    }
+
+    // the plane travels the arc: its own keyframes, on top of the map's pan and zoom
+    if let Some((i, curve, base_at, base_dir)) = plane
+        && !spec.keyframes.is_empty()
+    {
+        let v0 = map::View::new(canvas.0, canvas.1, base.center, base.zoom, spec.projection);
+        let ppd0 = v0.ppd();
+        let c = [canvas.0 * 0.5, canvas.1 * 0.5];
+        let last = spec.keyframes.len() - 1;
+        let angle = |d: [f32; 2]| d[1].atan2(d[0]).to_degrees();
+        let base_angle = angle(base_dir);
+        for (n, key) in spec.keyframes.iter().enumerate() {
+            let t = rate.snap(Tick::from_seconds_f64(key.at as f64));
+            let s = 2f32.powf(key.zoom - base.zoom);
+            let shift = [((base.center[0] - key.center[0]) * ppd0) as f32, (-(v0.y_of(base.center[1]) - v0.y_of(key.center[1])) * ppd0) as f32];
+            let a = Keyframe::plane_progress(key, n == last, spec.arc_stop);
+            let (at, dir) = arc_at(&curve, a);
+            let d = [at[0] - base_at[0], at[1] - base_at[1]];
+            let pos = [c[0] * (1.0 - s) + (d[0] + shift[0]) * s, c[1] * (1.0 - s) + (d[1] + shift[1]) * s];
+            let e = &mut out[i];
+            if let Some(p) = e.params.get_mut("position") {
+                p.put_keyframe(t, ParamValue::Vec2(Vec2::new(pos[0] as f64, pos[1] as f64)));
+            }
+            if let Some(p) = e.params.get_mut("scale") {
+                p.put_keyframe(t, ParamValue::Float((s * 100.0) as f64));
+            }
+            if let Some(p) = e.params.get_mut("rotation") {
+                p.put_keyframe(t, ParamValue::Float((angle(dir) - base_angle) as f64));
+            }
+        }
     }
     out
 }
