@@ -720,13 +720,16 @@ fn canvas(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     }
     app.auto.add("map.canvas", rect, "Map canvas");
 
-    // Zoom and locate, down the left edge as in the design.
+    // Zoom and locate, down the left edge as in the design. They sit on a child of the canvas, not
+    // on the panel's own ui: `put` moves the column's cursor to the widget it placed, so placing
+    // them directly left every control below the map starting inside the canvas.
+    let mut overlay = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     let size = vec2(26.0, 26.0);
     let x = rect.left() + 8.0;
     let mut y = rect.center().y - 44.0;
     for (id, label, tip) in [("map.zoom.in", "+", "Zoom in"), ("map.zoom.out", "−", "Zoom out"), ("map.locate", "⌖", "Centre on the marker")] {
         let r = Rect::from_min_size(pos2(x, y), size);
-        let b = ui.put(r, egui::Button::new(RichText::new(label).size(13.0)).corner_radius(CornerRadius::same(4)).fill(t.field_bg));
+        let b = overlay.put(r, egui::Button::new(RichText::new(label).size(13.0)).corner_radius(CornerRadius::same(4)).fill(t.field_bg));
         app.auto.add(id, b.rect, tip);
         if b.clicked() {
             let st = &mut app.ui.map;
