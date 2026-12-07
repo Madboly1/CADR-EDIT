@@ -73,7 +73,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 let r = ui.label(RichText::new(crate::i18n::t(section)).color(t.text_dim).strong());
                 elems.push((format!("metadata.section.{section}"), r.rect, section.to_string()));
             }
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.add_sized(vec2(label_w, 20.0), egui::Label::new(RichText::new(format!("{}:", crate::i18n::t(&f.name))).color(t.text_dim)).truncate());
                 if f.name == "Label" {
                     let cur = Label::from_name(&f.value).unwrap_or(Label::Violet);
@@ -84,7 +84,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                         .show_ui(ui, |ui| {
                             for l in Label::ALL {
                                 let c = l.rgb();
-                                let rr = ui.horizontal(|ui| {
+                                let rr = crate::rtl::row_centered(ui, |ui| {
                                     let (sw, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
                                     ui.painter().rect_filled(sw, 2.0, egui::Color32::from_rgb(c[0], c[1], c[2]));
                                     ui.selectable_value(&mut sel, l, crate::i18n::t(l.name()))
