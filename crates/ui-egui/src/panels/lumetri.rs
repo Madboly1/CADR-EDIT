@@ -54,13 +54,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut actions: Actions = Vec::new();
     // header: clip context + fx toggle
     // the fx toggle is laid out first so a long clip name is truncated instead of widening the panel
-    bui.horizontal(|ui| {
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+    crate::rtl::row_centered(&mut bui, |ui| {
+        ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
             let fx = ui.add(egui::Button::new(egui::RichText::new("fx").italics().color(if e.enabled { t.text } else { t.text_faint })).frame(false));
             if fx.clicked() {
                 let _ = app.session.execute("effects.toggleEnabled", json!({"clip": clip.0, "index": idx}));
             }
-            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            ui.with_layout(crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center)), |ui| {
                 ui.add(egui::Label::new(egui::RichText::new(tlf!("Master · {name}", name = it.name)).color(t.text_dim)).truncate());
             });
         });
@@ -103,7 +103,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 .and_then(|d| d.param("look"))
                 .and_then(|p| if let filmcraft_project::ParamKind::Choice(o) = p.kind { Some(o) } else { None })
                 .unwrap_or(&[]);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.add_sized(vec2(110.0, 20.0), egui::Label::new(egui::RichText::new(tl!("Look")).color(t.text_dim)));
                 let mut sel = look;
                 craft_ui::ComboBox::from_id_salt("lumetri-look")
@@ -130,7 +130,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             sub(ui, &t, tl!("RGB Curves"));
             let key = egui::Id::unique("lumetri-curve-channel");
             let mut ch: usize = ui.data(|d| d.get_temp(key)).unwrap_or(0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 for (i, c) in
                     [Color32::WHITE, Color32::from_rgb(230, 70, 70), Color32::from_rgb(80, 200, 90), Color32::from_rgb(80, 130, 250)].iter().enumerate()
                 {
@@ -172,7 +172,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         }
         if open_section(ui, app, &e, "Color Wheels & Match", "wheels_on", "wheels", &mut sections) {
             let w = ((ui.available_width() - 24.0) / 3.0).min(120.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 for (id, lid, label) in [
                     ("wheel_shadows", "wheel_shadows_l", tl!("Shadows")),
                     ("wheel_midtones", "wheel_midtones_l", tl!("Midtones")),
@@ -202,7 +202,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 Some(ParamValue::Choice(c)) => *c as usize,
                 _ => 0,
             };
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.add_sized(vec2(110.0, 20.0), egui::Label::new(egui::RichText::new(tl!("Show Mask")).color(t.text_dim)));
                 let mut sel = mask;
                 let modes = [tl!("Off"), tl!("Color/Gray"), tl!("Color/Black"), tl!("White/Black")];
@@ -319,7 +319,7 @@ fn lut_combo(ui: &mut egui::Ui, app: &mut FilmcraftApp, e: &EffectInstance, para
     };
     let cmd: &'static str = if input { "lumetri.setInputLut" } else { "lumetri.setLook" };
     let mut rect = Rect::NOTHING;
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.add_sized(vec2(110.0, 20.0), egui::Label::new(egui::RichText::new(label).color(t.text_dim)));
         let width = (ui.available_width() - 40.0).max(60.0);
         let (r, pick) = lut_menu(ui, app, ("lumetri-lut", param), &cur, input, width, &format!("lumetri.{param}"));
@@ -391,16 +391,23 @@ fn section(ui: &mut egui::Ui, app: &mut FilmcraftApp, name: &str, on: bool) -> (
     ui.painter().line_segment([r.left_top(), r.right_top()], Stroke::new(1.0, t.separator));
     icons::paint(
         ui.painter(),
-        Rect::from_center_size(pos2(r.min.x + 6.0, r.center().y), vec2(10.0, 10.0)),
+        crate::rtl::mirror(r, Rect::from_center_size(pos2(r.min.x + 6.0, r.center().y), vec2(10.0, 10.0))),
         if open { Icon::ChevronDown } else { Icon::ChevronRight },
         t.text_dim,
     );
-    ui.painter().text(pos2(r.min.x + 20.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(name), Tokens::semibold(13.0), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(r.min.x + 20.0, r.max.x - 20.0), r.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        crate::i18n::t(name),
+        Tokens::semibold(13.0),
+        t.text,
+    );
     // enable switch (section bypass)
-    let sw = Rect::from_center_size(pos2(r.max.x - 18.0, r.center().y), vec2(26.0, 14.0));
+    let sw = crate::rtl::mirror(r, Rect::from_center_size(pos2(r.max.x - 18.0, r.center().y), vec2(26.0, 14.0)));
     let sw_resp = ui.interact(sw.expand(3.0), egui::Id::unique(("lumetri-switch", name)), Sense::click());
     ui.painter().rect_filled(sw, 7.0, if on { t.accent } else { Color32::from_rgb(0x55, 0x55, 0x55) });
-    ui.painter().circle_filled(pos2(if on { sw.max.x - 7.0 } else { sw.min.x + 7.0 }, sw.center().y), 5.0, Color32::WHITE);
+    let knob_x = crate::rtl::pick(if on { sw.max.x - 7.0 } else { sw.min.x + 7.0 }, if on { sw.min.x + 7.0 } else { sw.max.x - 7.0 });
+    ui.painter().circle_filled(pos2(knob_x, sw.center().y), 5.0, Color32::WHITE);
     app.auto.add(&format!("lumetri.switch.{name}"), sw.expand(3.0), &format!("{name} on/off"));
     app.auto.add(&format!("lumetri.section.{name}"), r, name);
     if sw_resp.clicked() {
@@ -448,8 +455,10 @@ fn slider(
     let filmcraft_project::ParamKind::Float { min, max, soft_min, soft_max, decimals, .. } = pd.kind else { return Rect::NOTHING };
     let v = e.param(id).map(|p| p.f64_at(mt)).unwrap_or(pd.default.as_f64().unwrap_or(0.0));
     let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
-    ui.painter().text(pos2(row.min.x + 4.0, row.center().y), Align2::LEFT_CENTER, label, Tokens::ui(12.0), t.text_dim);
-    let track = Rect::from_min_max(pos2(row.min.x + 112.0, row.center().y - 1.0), pos2(row.max.x - 58.0, row.center().y + 1.0));
+    let label_edge = crate::rtl::mirror(row, Rect::from_min_max(pos2(row.min.x + 4.0, row.min.y), pos2(row.min.x + 112.0, row.max.y)));
+    ui.painter().text(pos2(label_edge.min.x, row.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), label, Tokens::ui(12.0), t.text_dim);
+    let track_ltr = Rect::from_min_max(pos2(row.min.x + 112.0, row.center().y - 1.0), pos2(row.max.x - 58.0, row.center().y + 1.0));
+    let track = crate::rtl::mirror(row, track_ltr);
     match grad {
         Some(g) => {
             let n = 24;
@@ -463,8 +472,9 @@ fn slider(
                         Color32::from_rgb((rgb[0] * 255.0) as u8, (rgb[1] * 255.0) as u8, (rgb[2] * 255.0) as u8)
                     }
                 };
-                let x0 = track.min.x + track.width() * f0;
-                ui.painter().rect_filled(Rect::from_min_max(pos2(x0, track.min.y - 1.0), pos2(x0 + track.width() / n as f32 + 0.5, track.max.y + 1.0)), 0.0, c);
+                let x0 = track_ltr.min.x + track_ltr.width() * f0;
+                let seg = Rect::from_min_max(pos2(x0, track_ltr.min.y - 1.0), pos2(x0 + track_ltr.width() / n as f32 + 0.5, track_ltr.max.y + 1.0));
+                ui.painter().rect_filled(crate::rtl::mirror(row, seg), 0.0, c);
             }
         }
         None => {
@@ -472,7 +482,7 @@ fn slider(
         }
     }
     let f = ((v - soft_min) / (soft_max - soft_min)).clamp(0.0, 1.0) as f32;
-    let kx = track.min.x + f * track.width();
+    let kx = crate::rtl::pick(track.min.x + f * track.width(), track.max.x - f * track.width());
     let hit = Rect::from_min_max(pos2(track.min.x - 6.0, row.min.y), pos2(track.max.x + 6.0, row.max.y));
     let resp = ui.interact(hit, egui::Id::unique(("lslider", clip.0, id)), Sense::click_and_drag());
     ui.painter().circle_filled(pos2(kx, track.center().y), 5.0, t.panel_bg);
@@ -485,7 +495,7 @@ fn slider(
     if (resp.dragged() || resp.clicked())
         && let Some(p) = resp.interact_pointer_pos()
     {
-        let nf = ((p.x - track.min.x) / track.width()).clamp(0.0, 1.0) as f64;
+        let nf = crate::rtl::pick((p.x - track.min.x) / track.width(), (track.max.x - p.x) / track.width()).clamp(0.0, 1.0) as f64;
         out = Some(soft_min + nf * (soft_max - soft_min));
     }
     if resp.double_clicked() {
@@ -493,8 +503,8 @@ fn slider(
     }
     let mut vui = ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(Rect::from_min_max(pos2(row.max.x - 52.0, row.min.y + 3.0), pos2(row.max.x, row.max.y - 3.0)))
-            .layout(egui::Layout::right_to_left(egui::Align::Center)),
+            .max_rect(crate::rtl::mirror(row, Rect::from_min_max(pos2(row.max.x - 52.0, row.min.y + 3.0), pos2(row.max.x, row.max.y - 3.0))))
+            .layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center))),
     );
     let (_, nv) = crate::widgets::hot_number(
         &mut vui,
@@ -732,7 +742,7 @@ fn match_controls(ui: &mut egui::Ui, app: &mut FilmcraftApp, out: &mut Vec<(&'st
     if let (Some(r), Some(q)) = (reference, app.session.active_sequence()) {
         tc = filmcraft_time::format_time(r, q.settings.frame_rate, q.settings.drop_frame, filmcraft_time::TimeDisplay::Timecode, 48000);
     }
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.add_sized(vec2(110.0, 20.0), egui::Label::new(egui::RichText::new(tl!("Reference")).color(t.text_dim)));
         let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut tc).desired_width(96.0)), "Reference timecode");
         app.auto.add("lumetri.match.reference", r.rect, "Reference timecode");
