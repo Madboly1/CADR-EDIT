@@ -174,6 +174,19 @@ fn the_map_panel_renders_at_full_height() {
     let mut ar_full = Shot::new(1100.0, 2400.0);
     ar_full.set_language("app.language.arabic");
     ar_full.snapshot("map-panel-full-ar");
+
+    // Everything under the map starts below the canvas, in both directions. A control placed on the
+    // panel's own ui moves the column's cursor to itself, which parks the search field and the city
+    // list on top of the map and buries the distance card's title under them.
+    for (name, s) in [("en", &full), ("ar", &ar_full)] {
+        let rects = s.harness.state().auto.query("map.");
+        let at = |id: &str| -> [f32; 4] {
+            let found = rects.iter().map(|e| e.id.as_str()).collect::<Vec<_>>();
+            rects.iter().find(|e| e.id == id).unwrap_or_else(|| panic!("{name}: {id} is on the panel; found {found:?}")).rect
+        };
+        let (canvas, search) = (at("map.canvas"), at("map.search"));
+        assert!(search[1] >= canvas[1] + canvas[3], "{name}: the search field starts below the map canvas (canvas {canvas:?}, search {search:?})");
+    }
 }
 
 /// The green theme with the country lit, a route from Cairo to Alexandria to Port Said, the flight
