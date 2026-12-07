@@ -287,6 +287,12 @@ pub(crate) fn row_centered<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -
     if panel_is_rtl() { ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), f) } else { ui.horizontal(f) }
 }
 
+/// A row whose items wrap onto further lines: `ui.horizontal_wrapped` normally, right to left in a
+/// right-to-left panel, so a wrapped run of words starts from the right.
+pub(crate) fn row_wrapped<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
+    if panel_is_rtl() { ui.with_layout(egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true), f) } else { ui.horizontal_wrapped(f) }
+}
+
 /// The anchor to draw text at: left and right swap in a right-to-left panel.
 pub(crate) fn anchor(a: egui::Align2) -> egui::Align2 {
     if !panel_is_rtl() {
