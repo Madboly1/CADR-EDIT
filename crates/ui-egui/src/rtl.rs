@@ -284,13 +284,23 @@ pub(crate) fn row<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> e
 /// a right-to-left panel. [`row`] allocates the whole available height, which suits painted panels
 /// but, inside a vertical layout, would push every row below it off the page.
 pub(crate) fn row_centered<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
-    if panel_is_rtl() { ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), f) } else { ui.horizontal(f) }
+    // `with_layout` hands the row the whole available height, which in a right-to-left panel pushed
+    // every card below the first row off the panel; asking for no height lets it size to its items.
+    if panel_is_rtl() {
+        ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 0.0), egui::Layout::right_to_left(egui::Align::Center), f)
+    } else {
+        ui.horizontal(f)
+    }
 }
 
 /// A row whose items wrap onto further lines: `ui.horizontal_wrapped` normally, right to left in a
 /// right-to-left panel, so a wrapped run of words starts from the right.
 pub(crate) fn row_wrapped<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
-    if panel_is_rtl() { ui.with_layout(egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true), f) } else { ui.horizontal_wrapped(f) }
+    if panel_is_rtl() {
+        ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 0.0), egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true), f)
+    } else {
+        ui.horizontal_wrapped(f)
+    }
 }
 
 /// The anchor to draw text at: left and right swap in a right-to-left panel.
