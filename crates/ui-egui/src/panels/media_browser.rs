@@ -913,7 +913,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .show(ctx, |ui| {
             let mut mv: Option<(usize, isize)> = None;
             for c in mb::ALL_COLUMNS {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let mut on = cols.iter().any(|x| x == c);
                     let r = ui.add_enabled(c != "Name", egui::Checkbox::new(&mut on, crate::i18n::t(c)));
                     app.auto.add(&format!("mediaBrowser.columns.{c}"), r.rect, c);
@@ -938,7 +938,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 cols.swap(i, (i as isize + d) as usize);
             }
             ui.separator();
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Cancel"));
                 app.auto.add("mediaBrowser.columns.cancel", r.rect, "Cancel");
                 close |= r.clicked();
