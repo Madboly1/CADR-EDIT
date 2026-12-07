@@ -564,7 +564,13 @@ fn paint_overlays(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: 
         p.rect_stroke(card, 5.0, Stroke::new(1.0, pal.coast), StrokeKind::Inside);
         p.rect_filled(Rect::from_min_size(card.min, vec2(3.0, card.height())), 0.0, t.accent);
         p.text(card.left_top() + vec2(pad + 2.0, pad), Align2::LEFT_TOP, tl!("Distance"), FontId::proportional(label_size), pal.label);
-        p.text(card.left_bottom() + vec2(pad + 2.0, -pad * 0.8), Align2::LEFT_BOTTOM, tlf!("{km} km", km = format!("{total:.0}")), FontId::proportional(value_size), pal.label);
+        p.text(
+            card.left_bottom() + vec2(pad + 2.0, -pad * 0.8),
+            Align2::LEFT_BOTTOM,
+            tlf!("{km} km", km = format!("{total:.0}")),
+            FontId::proportional(value_size),
+            pal.label,
+        );
     }
 }
 
