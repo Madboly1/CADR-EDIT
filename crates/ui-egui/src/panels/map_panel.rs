@@ -432,6 +432,41 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
         }
     }
 
+    paint_route(p, st, view, &pal, detail);
+
+    if st.show_labels {
+        for c in CITIES {
+            let at = view.to_screen(c.lon, c.lat);
+            if !rect.expand(30.0).contains(at) {
+                continue;
+            }
+            let selected = st.selected.is_some_and(|i| std::ptr::eq(&CITIES[i], c));
+            p.circle_filled(at, if selected { 3.0 } else { 2.0 }, pal.label);
+            if detail {
+                p.text(at + vec2(0.0, -5.0), Align2::CENTER_BOTTOM, crate::i18n::t(c.name), FontId::proportional(LABEL_SIZE), pal.label);
+            }
+        }
+    }
+
+    // The marker: the pin, and the name in a chip on the accent border, as in the design.
+    let at = view.to_screen(st.marker[0], st.marker[1]);
+    if rect.expand(40.0).contains(at) {
+        p.circle_filled(pos2(at.x, at.y - 11.0), 6.5, t.accent);
+        p.add(egui::Shape::convex_polygon(vec![pos2(at.x - 4.5, at.y - 8.0), pos2(at.x + 4.5, at.y - 8.0), pos2(at.x, at.y)], t.accent, Stroke::NONE));
+        p.circle_filled(pos2(at.x, at.y - 11.0), 2.2, Color32::WHITE);
+        if detail {
+            chip(p, pos2(at.x, at.y + 9.0), Align2::CENTER_TOP, crate::i18n::t(&st.marker_name), pal.label, pal.chip, t.accent);
+        }
+    }
+
+    if !detail {
+        return;
+    }
+    paint_overlays(p, rect, st, view, t, &pal, featured);
+}
+
+/// The route, its arrow, its point handles and the flight arc with the plane on it.
+fn paint_route(p: &egui::Painter, st: &MapState, view: &View, pal: &Palette, detail: bool) {
     if st.route.len() >= 2 {
         let pts: Vec<egui::Pos2> = st.route.iter().map(|&[lon, lat]| view.to_screen(lon, lat)).collect();
         let stroke = Stroke::new(st.route_width, ROUTE_COLORS[st.route_color.min(ROUTE_COLORS.len() - 1)].1);
@@ -469,35 +504,10 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
             plane(p, curve[i], curve[i + 1] - curve[i], pal.label);
         }
     }
+}
 
-    if st.show_labels {
-        for c in CITIES {
-            let at = view.to_screen(c.lon, c.lat);
-            if !rect.expand(30.0).contains(at) {
-                continue;
-            }
-            let selected = st.selected.is_some_and(|i| std::ptr::eq(&CITIES[i], c));
-            p.circle_filled(at, if selected { 3.0 } else { 2.0 }, pal.label);
-            if detail {
-                p.text(at + vec2(0.0, -5.0), Align2::CENTER_BOTTOM, crate::i18n::t(c.name), FontId::proportional(LABEL_SIZE), pal.label);
-            }
-        }
-    }
-
-    // The marker: the pin, and the name in a chip on the accent border, as in the design.
-    let at = view.to_screen(st.marker[0], st.marker[1]);
-    if rect.expand(40.0).contains(at) {
-        p.circle_filled(pos2(at.x, at.y - 11.0), 6.5, t.accent);
-        p.add(egui::Shape::convex_polygon(vec![pos2(at.x - 4.5, at.y - 8.0), pos2(at.x + 4.5, at.y - 8.0), pos2(at.x, at.y)], t.accent, Stroke::NONE));
-        p.circle_filled(pos2(at.x, at.y - 11.0), 2.2, Color32::WHITE);
-        if detail {
-            chip(p, pos2(at.x, at.y + 9.0), Align2::CENTER_TOP, crate::i18n::t(&st.marker_name), pal.label, pal.chip, t.accent);
-        }
-    }
-
-    if !detail {
-        return;
-    }
+/// The readouts that sit on the frame: the zoom, the country, the scale bar and the distance card.
+fn paint_overlays(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Tokens, pal: &Palette, featured: &str) {
     chip(p, rect.left_top() + vec2(8.0, 8.0), Align2::LEFT_TOP, &tlf!("Zoom {level}", level = format!("{:.1}", st.zoom)), pal.label, pal.chip, pal.coast);
     // The featured country: its flag where the panel knows it, and its name beside it.
     let country = if featured.is_empty() { "Egypt" } else { featured };
@@ -535,12 +545,12 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
     // The distance card, bottom right: the length of the journey and the plane's place on it.
     if st.route.len() >= 2 {
         let total: f64 = st.route.windows(2).map(|w| haversine(w[0], w[1])).sum();
-        let card = Rect::from_min_size(pos2(rect.right() - 130.0, rect.bottom() - 62.0), vec2(118.0, 50.0));
+        let card = Rect::from_min_size(pos2(rect.right() - 130.0, rect.bottom() - 66.0), vec2(118.0, 54.0));
         p.rect_filled(card, 5.0, pal.chip);
         p.rect_stroke(card, 5.0, Stroke::new(1.0, pal.coast), StrokeKind::Inside);
         p.rect_filled(Rect::from_min_size(card.min, vec2(3.0, card.height())), 0.0, t.accent);
-        p.text(card.left_top() + vec2(12.0, 9.0), Align2::LEFT_TOP, tl!("Distance"), FontId::proportional(8.5), pal.label);
-        p.text(card.left_bottom() + vec2(12.0, -9.0), Align2::LEFT_BOTTOM, tlf!("{km} km", km = format!("{total:.0}")), FontId::proportional(16.0), pal.label);
+        p.text(card.left_top() + vec2(12.0, 12.0), Align2::LEFT_TOP, tl!("Distance"), FontId::proportional(9.0), pal.label);
+        p.text(card.left_bottom() + vec2(12.0, -10.0), Align2::LEFT_BOTTOM, tlf!("{km} km", km = format!("{total:.0}")), FontId::proportional(15.0), pal.label);
     }
 }
 
@@ -656,7 +666,7 @@ fn canvas(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     let w = ui.available_width();
     // A share of what the panel has, not a fixed height: the cards under the map have to stay
     // reachable in a short column, and the map still has to be big enough to read.
-    let h = (w * 0.66).min(ui.available_height() * 0.52).max(CANVAS_MIN_H * 0.75);
+    let h = (w * 0.66).min(ui.available_height() * 0.44).max(CANVAS_MIN_H * 0.7);
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click_and_drag());
     {
         let st = &mut app.ui.map;
