@@ -39,7 +39,16 @@ pub struct EditorState {
     pub filter: String,
     /// Where the last save went, or what went wrong.
     pub status: String,
+    /// The user's own text changed since the last save.
+    #[serde(default)]
+    pub dirty: bool,
+    /// When that change was made, in seconds on the app's clock.
+    #[serde(default)]
+    pub last_edit: f64,
 }
+
+/// How long typing has to stop before the user's Arabic is written by itself.
+const AUTOSAVE_SECONDS: f64 = 1.5;
 
 impl EditorState {
     /// Whether this panel's draw should be recorded into the list.
@@ -98,7 +107,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let rows = std::mem::take(&mut st.rows);
     let panel_title = st.panel.map(|p| p.title().to_string()).unwrap_or_default();
     let panel_id = st.panel.map(|p| p.id()).unwrap_or_default();
-    let (mut close, mut save_now, mut copy) = (false, false, false);
+    let (mut close, mut save_now, mut copy, mut edited) = (false, false, false, false);
 
     egui::Window::new(tl!("Arabic for this panel"))
         .id(egui::Id::unique("i18n-editor"))
@@ -173,6 +182,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(300.0).hint_text(hint));
                         if r.changed() {
                             i18n::set_user_entry(EDIT_LANGUAGE, context, &row.source, &text);
+                            edited = true;
                         }
                     });
                     ui.separator();
@@ -190,16 +200,28 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             });
         });
 
-    if save_now || copy {
+    if edited {
+        st.dirty = true;
+        st.last_edit = app.now();
+    }
+    // He should not have to save: write the Arabic once typing stops, and on the way out.
+    let auto = !save_now && !copy && st.dirty && (close || app.now() - st.last_edit >= AUTOSAVE_SECONDS);
+    if save_now || copy || auto {
         match save(app) {
             Ok(path) => {
-                st.status = format!("{} {}", tl!("Saved to"), path.display());
+                let head = if auto { tl!("Saved automatically to") } else { tl!("Saved to") };
+                st.status = format!("{} {}", head, path.display());
                 if copy {
                     ctx.copy_text(path.display().to_string());
                 }
+                st.dirty = false;
             }
             Err(e) => st.status = format!("{}: {e}", tl!("Could not save")),
         }
+    }
+    if st.dirty {
+        // Come back once the debounce has passed, so the save happens without more typing.
+        ctx.request_repaint_after(std::time::Duration::from_millis(200));
     }
     if close {
         st.open = false;
