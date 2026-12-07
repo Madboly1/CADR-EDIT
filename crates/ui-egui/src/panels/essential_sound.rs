@@ -212,7 +212,7 @@ fn typed_body(ui: &mut egui::Ui, cx: &mut Ctx, st: &EssentialSound, items: &[Tra
     let mut picked = None;
     let draft_id = egui::Id::unique("es-preset-draft");
     let mut draft: Option<String> = ui.data(|d| d.get_temp(draft_id));
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         let w = ui.available_width() - 56.0;
         let cb = craft_ui::ComboBox::from_id_salt("es-preset").selected_text(&current).width(w).show_ui(ui, |ui| {
             for p in &mine {
@@ -241,7 +241,7 @@ fn typed_body(ui: &mut egui::Ui, cx: &mut Ctx, st: &EssentialSound, items: &[Tra
     }
     if let Some(mut d) = draft.take() {
         let mut done = false;
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let r = crate::widgets::accessible_name(
                 ui.add(egui::TextEdit::singleline(&mut d).hint_text(tl!("Preset name")).desired_width(ui.available_width() - 70.0)),
                 "Preset name",
