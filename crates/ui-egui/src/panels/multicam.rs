@@ -114,7 +114,7 @@ pub fn show_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .default_pos(crate::widgets::dialog_center(ctx))
         .show(ctx, |ui| {
             if pre != "sync" {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(if pre == "merge" { tl!("Clip Name:") } else { tl!("Sequence Name:") });
                     let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.name).desired_width(300.0)), "Sequence Name");
                     push(&mut elems, format!("{pre}.name"), &r, "name");
@@ -129,7 +129,7 @@ pub fn show_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 ui.set_min_width(400.0);
                 ui.label(RichText::new(tl!("Synchronize Point")).strong());
                 for (m, label) in methods() {
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         let r = ui.radio(d.method == m, label);
                         push(&mut elems, format!("{pre}.method.{m}"), &r, label);
                         if r.clicked() {
@@ -154,7 +154,7 @@ pub fn show_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         }
                     });
                 }
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(if pre == "merge" { tl!("Offset Audio by:") } else { tl!("Offset:") });
                     let r = ui.add(crate::widgets::number_drag(&mut d.offset).range(-100_000..=100_000).suffix(tl!(" frames")));
                     push(&mut elems, format!("{pre}.offset"), &r, "offset");
@@ -162,7 +162,7 @@ pub fn show_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             });
             match pre {
                 "sync" => {
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         ui.label(tl!("Reference track:"));
                         let r = crate::widgets::accessible_name(
                             ui.add(egui::TextEdit::singleline(&mut d.track).hint_text(tl!("lowest (V1…)")).desired_width(90.0)),
@@ -179,7 +179,7 @@ pub fn show_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     ui.group(|ui| {
                         ui.set_min_width(400.0);
                         ui.label(RichText::new(tl!("Audio")).strong());
-                        ui.horizontal(|ui| {
+                        crate::rtl::row_centered(ui, |ui| {
                             for (a, label) in [("camera1", tl!("Camera 1")), ("all", tl!("All Cameras")), ("switch", tl!("Switch Audio"))] {
                                 let r = ui.radio(d.audio == a, label);
                                 push(&mut elems, format!("mcam.audio.{a}"), &r, label);
@@ -189,7 +189,7 @@ pub fn show_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
                             }
                         });
                         ui.label(RichText::new(tl!("Camera Names")).strong());
-                        ui.horizontal(|ui| {
+                        crate::rtl::row_centered(ui, |ui| {
                             for (a, label) in [("clip", tl!("Clip Names")), ("track", tl!("Enumerate Cameras")), ("metadata", tl!("Camera Angle Metadata"))] {
                                 let r = ui.radio(d.camera_names == a, label);
                                 push(&mut elems, format!("mcam.cameraNames.{a}"), &r, label);
@@ -207,7 +207,7 @@ pub fn show_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 ui.colored_label(Color32::from_rgb(0xe0, 0x8a, 0x6a), &d.message);
             }
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Cancel"));
                 push(&mut elems, format!("{pre}.cancel"), &r, "Cancel");
                 if r.clicked() {
@@ -471,7 +471,7 @@ pub fn show_edit_cameras(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.label(RichText::new(tl!("Cameras shown in the Multi-Camera view (uncheck to hide).")).weak().small());
             egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
                 for a in 0..d.names.len() {
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         let r = ui.checkbox(&mut d.enabled[a], "");
                         push(&mut elems, format!("editCameras.enabled.{a}"), &r, "Enabled");
                         let (tr, _) = ui.allocate_exact_size(vec2(thumb_w, th), Sense::hover());
@@ -496,7 +496,7 @@ pub fn show_edit_cameras(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 }
             });
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Cancel"));
                 push(&mut elems, "editCameras.cancel", &r, "Cancel");
                 if r.clicked() {
