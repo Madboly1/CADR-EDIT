@@ -508,6 +508,13 @@ fn paint_route(p: &egui::Painter, st: &MapState, view: &View, pal: &Palette, det
 
 /// The readouts that sit on the frame: the zoom, the country, the scale bar and the distance card.
 fn paint_overlays(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Tokens, pal: &Palette, featured: &str) {
+    // The overlays sit on the part of the canvas the user can actually see. A card pinned to the
+    // full canvas' bottom corner scrolls out of view, or gets cut in half, as soon as the panel is
+    // shorter than the canvas; the painter's clip rect is that visible part.
+    let vis = {
+        let c = rect.intersect(p.clip_rect());
+        if c.width() > 40.0 && c.height() > 30.0 { c } else { rect }
+    };
     chip(p, rect.left_top() + vec2(8.0, 8.0), Align2::LEFT_TOP, &tlf!("Zoom {level}", level = format!("{:.1}", st.zoom)), pal.label, pal.chip, pal.coast);
     // The featured country: its flag where the panel knows it, and its name beside it.
     let country = if featured.is_empty() { "Egypt" } else { featured };
@@ -534,8 +541,8 @@ fn paint_overlays(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: 
         km /= 2.0;
     }
     let len = (km / km_per_px) as f32;
-    let y = rect.bottom() - 14.0;
-    let x0 = rect.left() + 12.0;
+    let y = vis.bottom() - 14.0;
+    let x0 = vis.left() + 12.0;
     let bar = Stroke::new(1.0, pal.label);
     p.line_segment([pos2(x0, y), pos2(x0 + len, y)], bar);
     p.line_segment([pos2(x0, y - 3.0), pos2(x0, y + 3.0)], bar);
@@ -545,12 +552,19 @@ fn paint_overlays(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: 
     // The distance card, bottom right: the length of the journey and the plane's place on it.
     if st.route.len() >= 2 {
         let total: f64 = st.route.windows(2).map(|w| haversine(w[0], w[1])).sum();
-        let card = Rect::from_min_size(pos2(rect.right() - 130.0, rect.bottom() - 66.0), vec2(118.0, 54.0));
+        // The card shrinks with the canvas instead of hanging off it: a short canvas gets a
+        // shorter card and smaller type, and the label never sits under the card's top edge.
+        let cw = 118.0_f32.min(vis.width() - 24.0).max(64.0);
+        let ch = 54.0_f32.min(vis.height() - 24.0).max(30.0);
+        let card = Rect::from_min_size(pos2(vis.right() - cw - 12.0, vis.bottom() - ch - 12.0), vec2(cw, ch));
+        let pad = (ch * 0.20).clamp(5.0, 11.0);
+        let label_size = (ch * 0.17).clamp(7.0, 9.0);
+        let value_size = (ch * 0.29).clamp(11.0, 15.0);
         p.rect_filled(card, 5.0, pal.chip);
         p.rect_stroke(card, 5.0, Stroke::new(1.0, pal.coast), StrokeKind::Inside);
         p.rect_filled(Rect::from_min_size(card.min, vec2(3.0, card.height())), 0.0, t.accent);
-        p.text(card.left_top() + vec2(12.0, 12.0), Align2::LEFT_TOP, tl!("Distance"), FontId::proportional(9.0), pal.label);
-        p.text(card.left_bottom() + vec2(12.0, -10.0), Align2::LEFT_BOTTOM, tlf!("{km} km", km = format!("{total:.0}")), FontId::proportional(15.0), pal.label);
+        p.text(card.left_top() + vec2(pad + 2.0, pad), Align2::LEFT_TOP, tl!("Distance"), FontId::proportional(label_size), pal.label);
+        p.text(card.left_bottom() + vec2(pad + 2.0, -pad * 0.8), Align2::LEFT_BOTTOM, tlf!("{km} km", km = format!("{total:.0}")), FontId::proportional(value_size), pal.label);
     }
 }
 
