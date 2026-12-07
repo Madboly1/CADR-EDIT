@@ -513,6 +513,10 @@ impl eframe::App for FilmcraftApp {
     /// state, shut the session down so its recovery journal is flushed or removed, and start an
     /// update that waits for the exit.
     fn on_exit(&mut self) {
+        // Arabic typed into the panel-language window and not yet written: keep it.
+        if self.ui.i18n_editor.dirty {
+            let _ = crate::i18n_editor::save(self);
+        }
         // Late screenshot callbacks now find a dropped slot and write nothing; clients get one error.
         capture::cancel_all(self);
         for viewport in self.ime_viewports.drain(..) {
