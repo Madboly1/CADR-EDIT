@@ -246,7 +246,7 @@ impl FilmcraftApp {
                     ui.label(egui::RichText::new(tlf!("Details: {path}", path = p.display())).small());
                 }
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let s = ui.button(tl!("Save Project"));
                     self.auto.add("error.save", s.rect, "Save Project");
                     if s.clicked() {
