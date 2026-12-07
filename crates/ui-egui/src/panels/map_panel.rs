@@ -1009,6 +1009,10 @@ fn layer_params(app: &FilmcraftApp, t: &Tokens) -> serde_json::Value {
         "routeWidth": st.route_width,
         "routeDashed": st.route_dashed,
         "routeArrow": st.route_arrow,
+        "featured": st.featured.trim(),
+        "countryName": crate::i18n::t(if st.featured.trim().is_empty() { "Egypt" } else { st.featured.trim() }),
+        "distanceTitle": tl!("Distance"),
+        "glow": rgba(pal.glow),
         "arc": st.arc,
         "arcProgress": st.arc_progress,
         "arcStop": st.arc_stop,
@@ -1022,6 +1026,8 @@ fn layer_params(app: &FilmcraftApp, t: &Tokens) -> serde_json::Value {
             "nile": rgba(pal.nile),
             "label": rgba(pal.label),
             "chip": rgba(pal.chip),
+            "landDim": rgba(pal.land_dim),
+            "borderDim": rgba(pal.border_dim),
         },
     })
 }
