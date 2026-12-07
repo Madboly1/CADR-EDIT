@@ -56,7 +56,7 @@ pub fn show_failed(app: &mut crate::FilmcraftApp, ctx: &egui::Context) {
                 ui.label(egui::RichText::new(&link.error).small());
             }
             ui.label(tl!("Open this address in your browser yourself:"));
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let mut text = link.url.as_str();
                 let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut text).desired_width(340.0)), "Link address");
                 elems.push(("failedLink.url", r.rect, link.url.clone()));
@@ -67,7 +67,7 @@ pub fn show_failed(app: &mut crate::FilmcraftApp, ctx: &egui::Context) {
                 }
             });
             ui.add_space(6.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
                 let r = ui.button(tl!("Close"));
                 elems.push(("failedLink.close", r.rect, "Close".into()));
                 close |= r.clicked();
