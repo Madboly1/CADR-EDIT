@@ -1189,7 +1189,11 @@ fn transport(app: &mut FilmcraftApp, ui: &mut egui::Ui, row: Rect, which: Which)
     let total = fit.shown.len() as f32 * pitch - gap + if fit.overflow.is_empty() { 0.0 } else { pitch };
     // Right to left in an Arabic panel: the first button keeps the block's outer edge.
     let rtl = crate::rtl::panel_is_rtl();
-    let mut x = if rtl { row.center().x - 15.0 + total.max(TRANSPORT_BUTTON) / 2.0 - TRANSPORT_BUTTON } else { row.center().x - 15.0 - total.max(TRANSPORT_BUTTON) / 2.0 };
+    let mut x = if rtl {
+        row.center().x - 15.0 + total.max(TRANSPORT_BUTTON) / 2.0 - TRANSPORT_BUTTON
+    } else {
+        row.center().x - 15.0 - total.max(TRANSPORT_BUTTON) / 2.0
+    };
     for (index, _) in &fit.shown {
         let Some((icon, command, label)) = buttons.get(*index) else { continue };
         let rect = Rect::from_min_size(pos2(x, row.min.y + 2.0), vec2(TRANSPORT_BUTTON, TRANSPORT_BUTTON));
