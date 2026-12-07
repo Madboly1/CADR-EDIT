@@ -54,6 +54,14 @@ pub struct MapState {
     pub route: Vec<[f64; 2]>,
     /// The next click on the canvas adds a route point instead of moving the marker.
     pub drawing_route: bool,
+    /// The country the map lights up: its fill, its glow and its name.
+    pub featured: String,
+    /// Draw the journey as an arc from the route's first point to its last, with the plane on it.
+    pub arc: bool,
+    /// How far along the arc the plane is, 0 to 1.
+    pub arc_progress: f32,
+    /// Hold the plane at the destination when the clip ends instead of leaving it mid-flight.
+    pub arc_stop: bool,
     pub route_width: f32,
     pub route_dashed: bool,
     pub route_arrow: bool,
@@ -90,6 +98,10 @@ impl Default for MapState {
             selected: Some(0),
             route: vec![[29.9480, 31.2020], [30.40, 30.90], [30.70, 30.60], [31.2480, 30.0519]],
             drawing_route: false,
+            featured: "Egypt".into(),
+            arc: true,
+            arc_progress: 0.6,
+            arc_stop: true,
             route_width: 2.0,
             route_dashed: true,
             route_arrow: true,
@@ -98,10 +110,10 @@ impl Default for MapState {
             // canvas at 6.4. The clip opens on the picture the design shows, and the panel opens on
             // the same one; from there the view keeps pushing in, to the same last keyframe.
             keyframes: vec![
-                Keyframe { at: 0.0, center: [31.2480, 30.0519], zoom: 6.4 },
-                Keyframe { at: 2.0, center: [31.0320, 30.2679], zoom: 6.5 },
-                Keyframe { at: 4.0, center: [30.8160, 30.4840], zoom: 6.7 },
-                Keyframe { at: 6.0, center: [30.60, 30.70], zoom: 6.8 },
+                Keyframe { at: 0.0, center: [31.2480, 30.0519], zoom: 6.4, arc: 0.0 },
+                Keyframe { at: 2.0, center: [31.0320, 30.2679], zoom: 6.5, arc: 0.35 },
+                Keyframe { at: 4.0, center: [30.8160, 30.4840], zoom: 6.7, arc: 0.7 },
+                Keyframe { at: 6.0, center: [30.60, 30.70], zoom: 6.8, arc: 1.0 },
             ],
             active_key: 0,
             status: String::new(),
@@ -144,6 +156,11 @@ struct Palette {
     sea: Color32,
     land: Color32,
     coast: Color32,
+    /// The light along the coast: drawn wide and soft under the crisp line.
+    glow: Color32,
+    /// Every other country: there, but quiet.
+    land_dim: Color32,
+    border_dim: Color32,
     nile: Color32,
     label: Color32,
     chip: Color32,
@@ -155,6 +172,9 @@ fn palette(theme: MapTheme, t: &Tokens) -> Palette {
             sea: Color32::from_rgb(0x07, 0x0C, 0x14),
             land: Color32::from_rgb(0x3C, 0x49, 0x60),
             coast: Color32::from_rgb(0x8A, 0x9C, 0xBA),
+            glow: Color32::from_rgba_unmultiplied(0x8A, 0x9C, 0xBA, 60),
+            land_dim: Color32::from_rgb(0x1B, 0x24, 0x31),
+            border_dim: Color32::from_rgb(0x2B, 0x36, 0x46),
             nile: Color32::from_rgb(0x5A, 0xA0, 0xDC),
             label: Color32::from_rgb(0xD6, 0xDE, 0xE8),
             chip: Color32::from_rgb(0x16, 0x1E, 0x2B),
@@ -163,12 +183,89 @@ fn palette(theme: MapTheme, t: &Tokens) -> Palette {
             sea: Color32::from_rgb(0xC2, 0xD8, 0xEC),
             land: Color32::from_rgb(0xF0, 0xEA, 0xDA),
             coast: Color32::from_rgb(0x8C, 0x84, 0x70),
+            glow: Color32::from_rgba_unmultiplied(0x8C, 0x84, 0x70, 55),
+            land_dim: Color32::from_rgb(0xE4, 0xDD, 0xCB),
+            border_dim: Color32::from_rgb(0xC4, 0xBC, 0xA8),
             nile: Color32::from_rgb(0x3D, 0x7F, 0xB0),
             label: Color32::from_rgb(0x2A, 0x2F, 0x38),
             chip: Color32::from_rgb(0xF4, 0xF6, 0xF8),
         },
-        MapTheme::Schematic => Palette { sea: t.panel_bg, land: t.field_bg, coast: t.separator, nile: t.text_dim, label: t.text, chip: t.app_bg },
+        MapTheme::Schematic => Palette {
+            sea: t.panel_bg,
+            land: t.field_bg,
+            coast: t.separator,
+            glow: Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 40),
+            land_dim: t.field_bg,
+            border_dim: t.separator,
+            nile: t.text_dim,
+            label: t.text,
+            chip: t.app_bg,
+        },
+        // The design's green: deep green land, its coast lit, the river cool.
+        MapTheme::Green => Palette {
+            sea: Color32::from_rgb(0x05, 0x12, 0x0C),
+            land: Color32::from_rgb(0x2C, 0x6B, 0x4C),
+            coast: Color32::from_rgb(0x86, 0xE8, 0xB0),
+            glow: Color32::from_rgba_unmultiplied(0x86, 0xE8, 0xB0, 90),
+            land_dim: Color32::from_rgb(0x0F, 0x1F, 0x18),
+            border_dim: Color32::from_rgb(0x1F, 0x3A, 0x2C),
+            nile: Color32::from_rgb(0x4F, 0xB8, 0xD8),
+            label: Color32::from_rgb(0xDC, 0xEF, 0xE4),
+            chip: Color32::from_rgb(0x0C, 0x1D, 0x15),
+        },
     }
+}
+
+/// Whether any point of a ring lands on the canvas: the rest of a far-off country is skipped.
+fn in_view(pts: &[egui::Pos2], rect: Rect) -> bool {
+    pts.iter().any(|p| rect.expand(8.0).contains(*p))
+}
+
+/// The journey arc: a quadratic curve from `a` to `b`, bowed away from the straight line.
+fn arc_points(a: egui::Pos2, b: egui::Pos2) -> Vec<egui::Pos2> {
+    let d = b - a;
+    let len = d.length().max(1.0);
+    let n = (len / 5.0).clamp(16.0, 72.0) as usize;
+    let mut perp = vec2(-d.y, d.x) / len;
+    if perp.y > 0.0 {
+        perp = -perp;
+    }
+    let ctrl = a + d * 0.5 + perp * (len * 0.22).min(140.0);
+    (0..=n)
+        .map(|i| {
+            let t = i as f32 / n as f32;
+            let u = 1.0 - t;
+            a * (u * u) + ctrl.to_vec2() * (2.0 * u * t) + b.to_vec2() * (t * t)
+        })
+        .collect()
+}
+
+/// The plane on the arc, turned with the direction of travel.
+fn plane(p: &egui::Painter, at: egui::Pos2, dir: egui::Vec2, ink: Color32) {
+    let d = if dir.length() > 0.01 { dir.normalized() } else { vec2(1.0, 0.0) };
+    let n = vec2(-d.y, d.x);
+    let s = 8.0;
+    let tip = at + d * s;
+    let tail = at - d * s * 0.75;
+    let wing = n * s * 0.72;
+    let body = at - d * s * 0.15;
+    p.add(egui::Shape::convex_polygon(vec![tip, body + wing, tail, body - wing], ink, Stroke::new(1.0, Color32::from_black_alpha(140))));
+}
+
+/// The Egyptian flag, drawn: three bands and the eagle of Saladin in gold.
+fn flag(p: &egui::Painter, r: Rect) {
+    let h = r.height() / 3.0;
+    p.rect_filled(Rect::from_min_size(r.min, vec2(r.width(), h)), 0.0, Color32::from_rgb(0xCE, 0x11, 0x26));
+    p.rect_filled(Rect::from_min_size(pos2(r.min.x, r.min.y + h), vec2(r.width(), h)), 0.0, Color32::from_rgb(0xFF, 0xFF, 0xFF));
+    p.rect_filled(Rect::from_min_size(pos2(r.min.x, r.min.y + 2.0 * h), vec2(r.width(), h)), 0.0, Color32::from_rgb(0x11, 0x11, 0x11));
+    let c = r.center();
+    let gold = Color32::from_rgb(0xC0, 0x93, 0x3C);
+    p.add(egui::Shape::convex_polygon(
+        vec![pos2(c.x, c.y - 3.2), pos2(c.x + 2.6, c.y - 0.4), pos2(c.x + 1.2, c.y + 3.0), pos2(c.x - 1.2, c.y + 3.0), pos2(c.x - 2.6, c.y - 0.4)],
+        gold,
+        Stroke::NONE,
+    ));
+    p.rect_stroke(r, 1.0, Stroke::new(1.0, Color32::from_black_alpha(90)), StrokeKind::Inside);
 }
 
 fn cross(a: egui::Pos2, b: egui::Pos2, c: egui::Pos2) -> f32 {
@@ -283,10 +380,43 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
     let pal = palette(st.theme, t);
     p.rect_filled(rect, CornerRadius::same(4), pal.sea);
 
-    for poly in [MAINLAND, SINAI] {
+    // The world behind the journey: every country in the bundled data, quiet, so any country can
+    // be the one lit and a route reads at any zoom.
+    let featured = st.featured.trim();
+    let world = map::world::world();
+    for c in world.iter().filter(|c| !c.name.eq_ignore_ascii_case(featured)) {
+        for ring in &c.rings {
+            let pts: Vec<egui::Pos2> = ring.iter().map(|&[lon, lat]| view.to_screen(lon as f64, lat as f64)).collect();
+            if pts.len() < 3 || !in_view(&pts, rect) {
+                continue;
+            }
+            fill_polygon(p, &pts, pal.land_dim);
+            p.add(egui::Shape::closed_line(pts, Stroke::new(1.0, pal.border_dim)));
+        }
+    }
+    // The featured country: full colour, its coast lit wide and soft, then the crisp line on top.
+    if let Some(c) = world.iter().find(|c| c.name.eq_ignore_ascii_case(featured)) {
+        for ring in &c.rings {
+            let pts: Vec<egui::Pos2> = ring.iter().map(|&[lon, lat]| view.to_screen(lon as f64, lat as f64)).collect();
+            if pts.len() < 3 || !in_view(&pts, rect) {
+                continue;
+            }
+            fill_polygon(p, &pts, pal.land);
+            p.add(egui::Shape::closed_line(pts.clone(), Stroke::new(7.0, pal.glow)));
+            p.add(egui::Shape::closed_line(pts.clone(), Stroke::new(3.5, pal.glow)));
+            p.add(egui::Shape::closed_line(pts, Stroke::new(1.5, pal.coast)));
+        }
+    }
+
+    // Egypt's own detail - the delta, the canal, the lake - drawn over the bundled outline.
+    let egypt_detail: &[&[(f64, f64)]] = if featured.eq_ignore_ascii_case("Egypt") { &[MAINLAND, SINAI] } else { &[] };
+    for poly in egypt_detail {
         let pts: Vec<egui::Pos2> = poly.iter().map(|&(lon, lat)| view.to_screen(lon, lat)).collect();
         fill_polygon(p, &pts, pal.land);
         if st.show_borders {
+            // The design's glow: the coast lit wide and soft, then the crisp line on top.
+            p.add(egui::Shape::closed_line(pts.clone(), Stroke::new(7.0, pal.glow)));
+            p.add(egui::Shape::closed_line(pts.clone(), Stroke::new(3.5, pal.glow)));
             p.add(egui::Shape::closed_line(pts, Stroke::new(1.5, pal.coast)));
         }
     }
@@ -325,6 +455,19 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
                 p.circle_stroke(*at, if on { 3.0 } else { 2.0 }, Stroke::new(1.0, stroke.color));
             }
         }
+        // The journey arc, and the plane at its progress along it, turned with the path.
+        if st.arc {
+            let curve = arc_points(pts[0], pts[pts.len() - 1]);
+            let arc_stroke = Stroke::new(st.route_width.max(1.6), stroke.color);
+            if st.route_dashed {
+                dashed_line(p, &curve, arc_stroke);
+            } else {
+                p.add(egui::Shape::line(curve.clone(), arc_stroke));
+            }
+            let t = st.arc_progress.clamp(0.0, 1.0);
+            let i = ((t * (curve.len() - 1) as f32) as usize).min(curve.len() - 2);
+            plane(p, curve[i], curve[i + 1] - curve[i], pal.label);
+        }
     }
 
     if st.show_labels {
@@ -356,6 +499,14 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
         return;
     }
     chip(p, rect.left_top() + vec2(8.0, 8.0), Align2::LEFT_TOP, &tlf!("Zoom {level}", level = format!("{:.1}", st.zoom)), pal.label, pal.chip, pal.coast);
+    // The featured country: its flag where the panel knows it, and its name beside it.
+    let country = if featured.is_empty() { "Egypt" } else { featured };
+    if country.eq_ignore_ascii_case("Egypt") {
+        flag(p, Rect::from_min_size(rect.left_top() + vec2(8.0, 28.0), vec2(24.0, 16.0)));
+        chip(p, rect.left_top() + vec2(38.0, 28.0), Align2::LEFT_TOP, crate::i18n::t("Egypt"), pal.label, pal.chip, pal.coast);
+    } else {
+        chip(p, rect.left_top() + vec2(8.0, 28.0), Align2::LEFT_TOP, crate::i18n::t(country), pal.label, pal.chip, pal.coast);
+    }
     chip(
         p,
         rect.right_top() + vec2(-8.0, 8.0),
@@ -374,12 +525,23 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
     }
     let len = (km / km_per_px) as f32;
     let y = rect.bottom() - 14.0;
-    let x0 = rect.right() - 12.0 - len;
+    let x0 = rect.left() + 12.0;
     let bar = Stroke::new(1.0, pal.label);
     p.line_segment([pos2(x0, y), pos2(x0 + len, y)], bar);
     p.line_segment([pos2(x0, y - 3.0), pos2(x0, y + 3.0)], bar);
     p.line_segment([pos2(x0 + len, y - 3.0), pos2(x0 + len, y + 3.0)], bar);
     p.text(pos2(x0 + len / 2.0, y - 4.0), Align2::CENTER_BOTTOM, tlf!("{km} km", km = format!("{km:.0}")), FontId::proportional(LABEL_SIZE), pal.label);
+
+    // The distance card, bottom right: the length of the journey and the plane's place on it.
+    if st.route.len() >= 2 {
+        let total: f64 = st.route.windows(2).map(|w| haversine(w[0], w[1])).sum();
+        let card = Rect::from_min_size(pos2(rect.right() - 130.0, rect.bottom() - 62.0), vec2(118.0, 50.0));
+        p.rect_filled(card, 5.0, pal.chip);
+        p.rect_stroke(card, 5.0, Stroke::new(1.0, pal.coast), StrokeKind::Inside);
+        p.rect_filled(Rect::from_min_size(card.min, vec2(3.0, card.height())), 0.0, t.accent);
+        p.text(card.left_top() + vec2(12.0, 9.0), Align2::LEFT_TOP, tl!("Distance"), FontId::proportional(8.5), pal.label);
+        p.text(card.left_bottom() + vec2(12.0, -9.0), Align2::LEFT_BOTTOM, tlf!("{km} km", km = format!("{total:.0}")), FontId::proportional(16.0), pal.label);
+    }
 }
 
 /// The distance between two points, in kilometres.
@@ -435,6 +597,7 @@ impl MapState {
         if let Some(k) = self.keyframes.get(i) {
             self.center = k.center;
             self.zoom = k.zoom;
+            self.arc_progress = k.arc;
             self.active_key = i;
         }
     }
@@ -444,6 +607,7 @@ impl MapState {
         if let Some(k) = self.keyframes.get_mut(self.active_key) {
             k.center = self.center;
             k.zoom = self.zoom;
+            k.arc = self.arc_progress;
         }
     }
 }
@@ -680,6 +844,22 @@ fn route(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             app.auto.add("map.route.dashed", d.rect, "Dashed route");
             let a = ui.checkbox(&mut app.ui.map.route_arrow, tl!("Arrow"));
             app.auto.add("map.route.arrow", a.rect, "Route arrow");
+            let arc = ui.checkbox(&mut app.ui.map.arc, tl!("Flight arc"));
+            app.auto.add("map.route.arc", arc.rect, "Flight arc");
+        });
+        crate::rtl::row_centered(ui, |ui| {
+            let stop = ui.checkbox(&mut app.ui.map.arc_stop, tl!("Stop at the end"));
+            app.auto.add("map.route.arc.stop", stop.rect, "Stop at the end");
+        });
+        crate::rtl::row_centered(ui, |ui| {
+            ui.label(RichText::new(tl!("Plane")).size(10.5).color(t.text_dim));
+            let mut pct = app.ui.map.arc_progress * 100.0;
+            let r = ui.add(egui::DragValue::new(&mut pct).speed(0.5).range(0.0..=100.0).suffix(" %").max_decimals(0));
+            app.auto.add_response("map.route.progress", &r, "Plane progress");
+            if r.changed() {
+                app.ui.map.arc_progress = (pct / 100.0).clamp(0.0, 1.0);
+                app.ui.map.store_key();
+            }
         });
     });
 }
@@ -689,6 +869,11 @@ fn route(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
 fn style(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     card(ui, t, tl!("Map style"), |ui| {
         ui.label(RichText::new(tl!("Embedded data, no internet")).size(10.0).color(t.text_faint));
+        crate::rtl::row_centered(ui, |ui| {
+            ui.label(RichText::new(tl!("Country")).size(10.5).color(t.text_dim));
+            let r = ui.add(egui::TextEdit::singleline(&mut app.ui.map.featured).hint_text(tl!("Any country, by name")).desired_width(150.0));
+            app.auto.add_response("map.country", &r, tl!("Any country, by name"));
+        });
         crate::rtl::row_wrapped(ui, |ui| {
             ui.label(RichText::new(tl!("Projection")).size(10.5).color(t.text_dim));
             for p in Projection::ALL {
@@ -702,7 +887,7 @@ fn style(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
         crate::rtl::row_centered(ui, |ui| {
             ui.label(RichText::new(tl!("Theme")).size(10.5).color(t.text_dim));
             let w = ui.available_width();
-            let tw = ((w - 12.0) / 3.0).max(40.0);
+            let tw = ((w - 12.0) / MapTheme::ALL.len() as f32).max(36.0);
             for theme in MapTheme::ALL {
                 let (r, resp) = ui.allocate_exact_size(vec2(tw, 46.0), Sense::click());
                 let mut preview = app.ui.map.clone();
@@ -804,7 +989,16 @@ fn layer_params(app: &FilmcraftApp, t: &Tokens) -> serde_json::Value {
     let rgba = |c: Color32| [c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0, c.a() as f32 / 255.0];
     let labels: Vec<serde_json::Value> =
         if st.show_labels { CITIES.iter().map(|c| json!({"text": crate::i18n::t(c.name), "at": [c.lon, c.lat]})).collect() } else { Vec::new() };
-    let keyframes: Vec<serde_json::Value> = st.keyframes.iter().map(|k| json!({"at": k.at, "center": k.center, "zoom": k.zoom})).collect();
+    let last = st.keyframes.len().saturating_sub(1);
+    let keyframes: Vec<serde_json::Value> = st
+        .keyframes
+        .iter()
+        .enumerate()
+        .map(|(i, k)| {
+            let arc = Keyframe::plane_progress(k, i == last, st.arc_stop);
+            json!({"at": k.at, "center": k.center, "zoom": k.zoom, "arc": arc})
+        })
+        .collect();
     json!({
         "center": st.center,
         "zoom": st.zoom,
@@ -815,6 +1009,9 @@ fn layer_params(app: &FilmcraftApp, t: &Tokens) -> serde_json::Value {
         "routeWidth": st.route_width,
         "routeDashed": st.route_dashed,
         "routeArrow": st.route_arrow,
+        "arc": st.arc,
+        "arcProgress": st.arc_progress,
+        "arcStop": st.arc_stop,
         "routeColor": rgba(ROUTE_COLORS[st.route_color.min(ROUTE_COLORS.len() - 1)].1),
         "keyframes": keyframes,
         "labels": labels,
