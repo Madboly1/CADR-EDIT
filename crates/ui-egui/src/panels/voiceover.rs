@@ -311,7 +311,7 @@ fn settings_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 .small(),
         );
         ui.add_space(8.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             if app.session.voiceover.recording() {
                 let r = ui.button(tl!("Discard take"));
                 elems.push(("voiceover.discard".into(), r.rect, "Discard the active take".into()));
