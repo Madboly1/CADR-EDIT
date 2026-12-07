@@ -33,7 +33,9 @@ impl Driver {
         let (a, b) = (v1.items[0].id, v1.items[1].id);
         let (tx, rx) = channel();
         let app = FilmcraftApp::new(s).with_control(rx);
-        let mut builder = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000);
+        // The shortcut editor can carry a Japanese key name and Kadr ships no CJK font, so a
+        // glyph nothing can draw is drawn as tofu here instead of panicking the harness.
+        let mut builder = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000).allow_missing_glyphs();
         if std::env::var_os("FILMCRAFT_UI_SHOTS").is_some() {
             builder = builder.wgpu();
         }
