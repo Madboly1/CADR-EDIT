@@ -311,7 +311,7 @@ pub fn track_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                         }
                     }
                 }
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = ui.button(tl!("Show All"));
                     app.auto.add("mixer.showHide.all", r.rect, "Show All");
                     if r.clicked() {
