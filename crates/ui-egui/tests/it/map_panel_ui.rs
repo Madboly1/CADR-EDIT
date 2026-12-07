@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use egui_kittest::Harness;
 use filmcraft_engine::Session;
+use filmcraft_project::map::MapTheme;
 use filmcraft_ui_egui::FilmcraftApp;
 use filmcraft_ui_egui::dock::{LayoutExt, PanelKind};
 use serde_json::json;
@@ -152,4 +153,39 @@ fn the_map_panel_renders() {
     let mut ar = Shot::new(1100.0, 1500.0);
     ar.set_language("app.language.arabic");
     ar.snapshot("map-panel-ar");
+}
+
+/// The whole column, not the part a 1500-pixel window shows: the style section and the footer sit
+/// below the fold there, so this frame is tall enough for every section to be on it.
+#[test]
+fn the_map_panel_renders_at_full_height() {
+    let mut full = Shot::new(1100.0, 2400.0);
+    full.snapshot("map-panel-full");
+
+    let mut ar_full = Shot::new(1100.0, 2400.0);
+    ar_full.set_language("app.language.arabic");
+    ar_full.snapshot("map-panel-full-ar");
+}
+
+/// The green theme with the country lit, a route from Cairo to Alexandria to Port Said, the flight
+/// arc and the plane part way along it, the flag and the name chip, and the distance card.
+#[test]
+fn the_map_panel_green_theme_renders() {
+    let mut shot = Shot::new(1100.0, 2400.0);
+    {
+        let st = &mut shot.harness.state_mut().ui.map;
+        st.theme = MapTheme::Green;
+        st.featured = "Egypt".to_string();
+        st.marker = [31.2357, 30.0444];
+        st.marker_name = "Cairo".to_string();
+        st.route = vec![[31.2357, 30.0444], [29.9187, 31.2001], [32.3019, 31.2653]];
+        st.route_dashed = true;
+        st.route_arrow = true;
+        st.arc = true;
+        st.arc_progress = 0.6;
+    }
+    for _ in 0..6 {
+        shot.harness.step();
+    }
+    shot.snapshot("map-panel-green");
 }
