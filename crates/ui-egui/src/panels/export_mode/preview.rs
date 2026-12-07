@@ -148,8 +148,8 @@ pub(super) fn preview_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Re
     let est = child.label(egui::RichText::new(tlf!("Estimated file size: {size}", size = format_bytes(sum.estimated_bytes))).color(t.text_dim));
     reg.add("export.estimate", est.rect, sum.estimated_size.clone());
     // buttons
-    let go = Rect::from_min_size(pos2(rect.max.x - 120.0, rect.max.y - 44.0), vec2(104.0, 30.0));
-    let queue = Rect::from_min_size(pos2(go.min.x - 132.0, go.min.y), vec2(122.0, 30.0));
+    let go = Rect::from_min_size(pos2(crate::rtl::pick(rect.max.x - 120.0, rect.min.x + 16.0), rect.max.y - 44.0), vec2(104.0, 30.0));
+    let queue = Rect::from_min_size(pos2(crate::rtl::pick(go.min.x - 132.0, go.max.x + 10.0), go.min.y), vec2(122.0, 30.0));
     let qresp = ui.interact(queue, egui::Id::unique("export-queue-send"), if busy { Sense::hover() } else { Sense::click() });
     let stroke_color = if busy {
         t.text_faint
