@@ -9,6 +9,10 @@
 
 use filmcraft_project::{ItemId, MediaRef, Project};
 use filmcraft_render::preview::{REALTIME_BUDGET, Segment, video_segments};
+use serde_json::{Value, json};
+
+use crate::commands::{CommandSpec, always, bad, bool_p, str_p};
+use crate::{EngineError, Result, Session};
 
 /// The frame budget a sequence is judged against, and this machine's own measurement when there is
 /// one.
@@ -82,4 +86,61 @@ pub fn candidates(project: &Project, seq: ItemId, budget: Budget) -> Vec<Candida
     }
     out.sort_by(|a, b| b.frames.cmp(&a.frames).then(b.cost_ms.total_cmp(&a.cost_ms)));
     out
+}
+
+/// `media.makePlayableHere {preset?, destination?, measuredMs?, wait?}`: proxy the media that
+/// misses this machine's frame budget, then turn proxies on so playback uses them. Export keeps
+/// reading the originals.
+pub fn make_playable_here(s: &mut Session, p: &Value) -> Result<Value> {
+    let Some(seq) = s.state.active_sequence else { return Err(bad("media.makePlayableHere", "no sequence is open")) };
+    let Some(mut budget) = Budget::of(&s.project, seq) else { return Err(bad("media.makePlayableHere", "no sequence is open")) };
+    if let Some(ms) = p.get("measuredMs").and_then(Value::as_f64) {
+        budget = budget.measured(ms);
+    }
+    let cands = candidates(&s.project, seq, budget);
+    if cands.is_empty() {
+        return Ok(json!({
+            "proxied": 0,
+            "candidates": [],
+            "enabled": s.prefs.media.enable_proxies,
+            "note": "this sequence keeps up on this machine, so nothing needs a proxy",
+        }));
+    }
+    let mut args = json!({
+        "items": cands.iter().map(|c| json!(c.item.0)).collect::<Vec<_>>(),
+        "wait": bool_p(p, "wait").unwrap_or(false),
+    });
+    if let Some(pr) = str_p(p, "preset") {
+        args["preset"] = json!(pr);
+    }
+    if let Some(d) = str_p(p, "destination") {
+        args["destination"] = json!(d);
+    }
+    let job = crate::proxies::create(s, &args)?;
+    if !s.prefs.media.enable_proxies {
+        let mut next = s.prefs.clone();
+        next.media.enable_proxies = true;
+        s.set_prefs(next).map_err(|e| EngineError::Other(format!("saving preferences: {e}")))?;
+    }
+    Ok(json!({
+        "proxied": cands.len(),
+        "candidates": cands.iter().map(|c| json!({"item": c.item.0, "frames": c.frames, "costMs": c.cost_ms})).collect::<Vec<_>>(),
+        "job": job,
+        "enabled": true,
+        "playbackRes": "half",
+    }))
+}
+
+pub fn commands() -> Vec<CommandSpec> {
+    vec![CommandSpec {
+        id: "media.makePlayableHere",
+        label: "Make This Project Playable Here",
+        menu: &[],
+        shortcut: None,
+        params: r#"{"preset":"prores_proxy_quarter|prores_proxy_half|prores_lt_half|h264_quarter|h264_half"?,"destination":str?,"measuredMs":f64?,"wait":bool=false}"#,
+        enabled: always,
+        run: make_playable_here,
+        journal: true,
+        named: crate::commands::NamedKeys::NONE,
+    }]
 }
