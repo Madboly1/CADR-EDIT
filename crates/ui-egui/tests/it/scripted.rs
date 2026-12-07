@@ -33,7 +33,9 @@ impl Driver {
         session.execute("file.openDemoProject", json!({})).expect("demo project");
         let (tx, rx) = channel();
         let app = FilmcraftApp::new(session).with_control(rx);
-        let mut b = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000);
+        // A scripted shortcut can be a Japanese key name, and Kadr ships no CJK font, so a glyph
+        // nothing can draw is drawn as tofu here instead of panicking the harness.
+        let mut b = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000).allow_missing_glyphs();
         if render {
             b = b.wgpu();
         }
