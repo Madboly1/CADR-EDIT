@@ -166,7 +166,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
         let configured = app.session.secrets.is_configured(GEMINI_API_KEY);
         let mut go_back = false;
         let mut open_settings = false;
-        ui.horizontal_wrapped(|ui| {
+        crate::rtl::row_wrapped(ui, |ui| {
             let back = ui.button(tl!("← Captions"));
             app.auto.add("text.gemini.back", back.rect, "Back to Captions");
             if back.clicked() {
@@ -210,7 +210,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
 
         // ---- Audio language chips
         ui.label(RichText::new(tl!("Language")).size(11.5).color(t.text_dim));
-        ui.horizontal_wrapped(|ui| {
+        crate::rtl::row_wrapped(ui, |ui| {
             for &(code, label) in SOURCE_LANGUAGES {
                 let selected = app.ui.text_ai.language == code;
                 let chip = ui.selectable_label(selected, crate::i18n::t(label));
@@ -224,7 +224,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
         // ---- Caption style card
         card_frame(&t).show(ui, |ui| {
             ui.label(RichText::new(tl!("Caption style")).size(12.0).strong().color(t.text));
-            ui.horizontal_wrapped(|ui| {
+            crate::rtl::row_wrapped(ui, |ui| {
                 let wb = ui.checkbox(&mut app.ui.text_ai.word_by_word, tl!("Word-by-word captions"));
                 app.auto.add("text.gemini.wordByWord", wb.rect, "Word-by-word captions");
                 if wb.changed() {
@@ -244,7 +244,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
 
         // ---- Big Generate button, with Visuals (AI) beside it: the two ways into Gemini for
         // this panel, sharing one row so the editor below keeps its place.
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let vis_w = 130.0;
             let gen_w = (ui.available_width() - vis_w - 6.0).max(140.0);
             let gen_btn = big_button_w(ui, tl!("Generate Captions"), t.accent, configured, t.field_bg, gen_w);
@@ -288,7 +288,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
 
         // ---- Caption editor card: translate bar + editable SRT
         card_frame(&t).show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
+            crate::rtl::row_wrapped(ui, |ui| {
                 ui.label(RichText::new(tl!("SRT Preview (editable)")).size(12.0).strong().color(t.text));
                 if has_trans {
                     let o = ui.selectable_label(!app.ui.text_ai.show_translated, tl!("Original"));
@@ -304,7 +304,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
                 }
             });
 
-            ui.horizontal_wrapped(|ui| {
+            crate::rtl::row_wrapped(ui, |ui| {
                 ui.label(RichText::new(tl!("Translate to")).size(11.5).color(t.text_dim));
                 let cur_tl = app.ui.text_ai.translation_lang.clone();
                 let tr_combo = craft_ui::ComboBox::from_id_salt("text-gemini-translate-lang")
@@ -346,7 +346,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
             .id_salt("text-gemini-advanced")
             .default_open(false)
             .show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
+                crate::rtl::row_wrapped(ui, |ui| {
                     ui.label(RichText::new(tl!("Model")).size(11.5).color(t.text_dim));
                     let model_label = model_display(&current_model);
                     let resp = craft_ui::ComboBox::from_id_salt("text-gemini-model")
@@ -369,7 +369,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
                     )
                     .wrap(),
                 );
-                ui.horizontal_wrapped(|ui| {
+                crate::rtl::row_wrapped(ui, |ui| {
                     let inp = crate::widgets::accessible_name(
                         ui.add(egui::TextEdit::singleline(&mut app.ui.text_ai.custom_filler_input).desired_width(140.0).hint_text(tl!("Custom filler word"))),
                         "Custom filler word",
@@ -390,7 +390,7 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
                 });
                 if !custom_fillers.is_empty() {
                     let mut remove_idx: Option<usize> = None;
-                    ui.horizontal_wrapped(|ui| {
+                    crate::rtl::row_wrapped(ui, |ui| {
                         for (i, f) in custom_fillers.iter().enumerate() {
                             let b = ui.small_button(format!("{f} ×"));
                             app.auto.add(&format!("text.gemini.removeFiller.{i}"), b.rect, f);
@@ -598,7 +598,7 @@ pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
         let mut clear_clicked = false;
 
         // ---- Presets row
-        ui.horizontal_wrapped(|ui| {
+        crate::rtl::row_wrapped(ui, |ui| {
             for (key, label, min_s, th, pad) in SILENCE_PRESETS {
                 let b = ui.button(crate::i18n::t(label));
                 app.auto.add(&format!("text.silence.preset.{key}"), b.rect, label);
@@ -617,7 +617,7 @@ pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
         if a_btn.clicked() {
             apply_clicked = true;
         }
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let half = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0;
             let d_btn = ui.add(egui::Button::new(tl!("Detect Silences")).stroke(Stroke::new(1.0, t.accent)).min_size(vec2(half, 30.0)));
             app.auto.add("text.silence.detect", d_btn.rect, "Detect Silences");
@@ -649,7 +649,7 @@ pub fn show_silence_tab(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
                     .color(t.text),
                 );
                 for (i, rng) in app.ui.text_ai.silence_ranges.iter_mut().enumerate() {
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         let cb = ui.checkbox(&mut rng.included, "");
                         app.auto.add(&format!("text.silence.range.{i}"), cb.rect, "Include silent range");
                         let label = format!("{} → {}  ({:.2} s)", tc(rng.start), tc(rng.end), rng.duration_sec);
