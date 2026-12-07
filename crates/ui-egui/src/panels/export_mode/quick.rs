@@ -161,6 +161,13 @@ pub(super) fn list_row(ui: &mut egui::Ui, t: &Tokens, selected: bool, text: &str
         Color32::TRANSPARENT
     };
     ui.painter().rect_filled(r, 3.0, bg);
-    ui.painter().text(pos2(r.min.x + 6.0, r.center().y), Align2::LEFT_CENTER, text, Tokens::ui(12.5), if selected { Color32::WHITE } else { t.text });
+    let text_x = crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0);
+    ui.painter().text(
+        pos2(text_x, r.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        text,
+        Tokens::ui(12.5),
+        if selected { Color32::WHITE } else { t.text },
+    );
     resp
 }
