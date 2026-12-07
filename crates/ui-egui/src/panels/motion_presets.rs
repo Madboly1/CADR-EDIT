@@ -34,11 +34,11 @@ pub fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     let t = app.tokens;
     let mut apply = false;
     ui.add_space(4.0);
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.add_space(8.0);
         ui.label(egui::RichText::new(tl!("Motion Presets")).font(Tokens::ui(12.0)).color(t.text));
     });
-    ui.horizontal_wrapped(|ui| {
+    crate::rtl::row_wrapped(ui, |ui| {
         ui.add_space(8.0);
         for (id, label) in KINDS {
             let on = app.ui.motion_kind == *id;
@@ -54,14 +54,14 @@ pub fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     let dirs = directions(&kind);
     let dir =
         app.ui.motion_dir.clone().filter(|d| dirs.contains(&d.as_str())).unwrap_or_else(|| filmcraft_engine::presets::motion_default_dir(&kind).to_string());
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.add_space(8.0);
         let enabled = kind != "slowZoom";
         let slider = egui::Slider::new(&mut app.ui.motion_secs, 0.1..=5.0).suffix(" s").step_by(0.1).text(crate::i18n::t("Length"));
         let resp = ui.add_enabled(enabled, slider);
         app.auto.add("motion.duration", resp.rect, "Motion length");
     });
-    ui.horizontal_wrapped(|ui| {
+    crate::rtl::row_wrapped(ui, |ui| {
         ui.add_space(8.0);
         ui.label(egui::RichText::new(tl!("Easing")).font(Tokens::ui(11.0)).color(t.text_dim));
         for (id, label) in EASINGS {
@@ -72,7 +72,7 @@ pub fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
             }
         }
     });
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.add_space(8.0);
         ui.label(egui::RichText::new(tl!("Direction")).font(Tokens::ui(11.0)).color(t.text_dim));
         for (id, glyph) in DIRECTIONS {
@@ -89,7 +89,7 @@ pub fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
             ui.label(egui::RichText::new("-").color(t.text_dim));
         }
     });
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.add_space(8.0);
         let (r, resp) = ui.allocate_exact_size(vec2((ui.available_width() - 8.0).max(80.0), 24.0), Sense::click());
         let fill = if resp.hovered() { t.accent } else { t.field_border };
