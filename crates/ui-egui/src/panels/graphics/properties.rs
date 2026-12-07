@@ -447,7 +447,7 @@ fn layers_section(
     let idx = layer_indices(&it.effects);
     // ---- layers (front first)
     if section(ui, app, "Layers", &t) {
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.add_space(14.0);
             for (label, key, tip, cmd, p) in [
                 ("T", "NewTextLayer", tl!("New Text Layer"), "graphics.newText", json!({"clip": clip.0, "text": tl!("New Text")})),
@@ -606,7 +606,7 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         }
         // ---- align and transform
         if section(ui, app, "Align and Transform", &t) {
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.add_space(14.0);
                 for (how, tip) in [
                     ("left", tl!("Align Left")),
@@ -646,7 +646,7 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 _ => String::new(),
             };
             let before = s.clone();
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.add_space(14.0);
                 let r = crate::widgets::accessible_name(
                     ui.add(egui::TextEdit::multiline(&mut s).desired_rows(2).desired_width(ui.available_width() - 8.0).font(Tokens::ui(12.0))),
@@ -862,7 +862,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
         let r = ui.checkbox(&mut d.ligatures, tl!("Ligatures"));
         elems.push(("graphics.textProperties.ligatures".into(), r.rect, "Ligatures"));
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let r = ui.button(tl!("Cancel"));
             elems.push(("graphics.textProperties.cancel".into(), r.rect, "Cancel"));
             close |= r.clicked();
