@@ -574,9 +574,9 @@ fn search(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
         }
     }
 
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(RichText::new(tl!("Coordinates")).size(10.5).color(t.text_dim));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
             let m = app.ui.map.marker;
             ui.label(RichText::new(format!("{:.4}, {:.4}", m[1], m[0])).size(10.5).color(t.text));
         });
@@ -587,7 +587,7 @@ fn search(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
 fn marker(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     card(ui, t, tl!("Marker"), |ui| {
         ui.label(RichText::new(tl!("Drag on the map to move it")).size(10.0).color(t.text_faint));
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.label(RichText::new(tl!("Latitude")).size(10.5).color(t.text_dim));
             let r = ui.add(egui::DragValue::new(&mut app.ui.map.marker[1]).speed(0.001).range(-90.0..=90.0).max_decimals(4));
             app.auto.add_response("map.marker.latitude", &r, "Latitude");
@@ -595,14 +595,14 @@ fn marker(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             let r = ui.add(egui::DragValue::new(&mut app.ui.map.marker[0]).speed(0.001).range(-180.0..=180.0).max_decimals(4));
             app.auto.add_response("map.marker.longitude", &r, "Longitude");
         });
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let snap = ui.checkbox(&mut app.ui.map.snap_to_city, tl!("Snap to the nearest city"));
             app.auto.add("map.marker.snap", snap.rect, "Snap to the nearest city");
             ui.label(RichText::new(tl!("Name")).size(10.5).color(t.text_dim));
             let r = ui.add(egui::TextEdit::singleline(&mut app.ui.map.marker_name).desired_width(90.0));
             app.auto.add_response("map.marker.name", &r, "Marker name");
         });
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let remove = ui.add(egui::Button::new(RichText::new(tl!("Remove")).size(10.5)).min_size(vec2(0.0, 26.0)));
             app.auto.add("map.marker.remove", remove.rect, "Remove marker");
             if remove.clicked() {
@@ -631,7 +631,7 @@ fn route(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     let n = app.ui.map.route.len();
     card(ui, t, tl!("Route"), |ui| {
         ui.label(RichText::new(tlf!("{n} points · {km} km", n = n, km = format!("{km:.0}"))).size(10.0).color(t.text_faint));
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let drawing = app.ui.map.drawing_route;
             let draw = ui.add(
                 egui::Button::new(RichText::new(tl!("Draw route")).size(10.5).strong().color(Color32::WHITE))
@@ -657,7 +657,7 @@ fn route(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
                 st.drawing_route = false;
             }
         });
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.label(RichText::new(tl!("Width")).size(10.5).color(t.text_dim));
             let w = ui.add(egui::DragValue::new(&mut app.ui.map.route_width).speed(0.1).range(0.5..=8.0).suffix(" px").max_decimals(1));
             app.auto.add_response("map.route.width", &w, "Route width");
@@ -675,7 +675,7 @@ fn route(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
                 }
             }
         });
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let d = ui.checkbox(&mut app.ui.map.route_dashed, tl!("Dashed"));
             app.auto.add("map.route.dashed", d.rect, "Dashed route");
             let a = ui.checkbox(&mut app.ui.map.route_arrow, tl!("Arrow"));
@@ -689,7 +689,7 @@ fn route(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
 fn style(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     card(ui, t, tl!("Map style"), |ui| {
         ui.label(RichText::new(tl!("Embedded data, no internet")).size(10.0).color(t.text_faint));
-        ui.horizontal_wrapped(|ui| {
+        crate::rtl::row_wrapped(ui, |ui| {
             ui.label(RichText::new(tl!("Projection")).size(10.5).color(t.text_dim));
             for p in Projection::ALL {
                 let r = chip_label(ui, app.ui.map.projection == p, crate::i18n::t(p.title()));
@@ -699,7 +699,7 @@ fn style(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
                 }
             }
         });
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.label(RichText::new(tl!("Theme")).size(10.5).color(t.text_dim));
             let w = ui.available_width();
             let tw = ((w - 12.0) / 3.0).max(40.0);
@@ -719,7 +719,7 @@ fn style(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
                 }
             }
         });
-        ui.horizontal_wrapped(|ui| {
+        crate::rtl::row_wrapped(ui, |ui| {
             ui.label(RichText::new(tl!("Layers")).size(10.5).color(t.text_dim));
             let w = ui.checkbox(&mut app.ui.map.show_water, tl!("Water"));
             app.auto.add("map.layer.water", w.rect, "Water layer");
@@ -736,7 +736,7 @@ fn animation(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     let times: Vec<String> = app.ui.map.keyframes.iter().map(Keyframe::timecode).collect();
     card(ui, t, tl!("Animation"), |ui| {
         ui.label(RichText::new(tlf!("Keyframes at {times}", times = times.join(" · "))).size(10.0).color(t.text_faint));
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.label(RichText::new(tl!("Centre")).size(10.5).color(t.text_dim));
             let lon = ui.add(egui::DragValue::new(&mut app.ui.map.center[0]).speed(0.001).range(-180.0..=180.0).max_decimals(4));
             app.auto.add_response("map.anim.center.longitude", &lon, "Keyframe centre longitude");
@@ -753,7 +753,7 @@ fn animation(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             }
         });
         let count = app.ui.map.keyframes.len();
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let prev = ui.add(egui::Button::new("◀").min_size(vec2(30.0, 22.0)));
             app.auto.add("map.anim.prev", prev.rect, "Previous keyframe");
             if prev.clicked() && count > 0 {
@@ -770,7 +770,7 @@ fn animation(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
                 ui.label(RichText::new(k.timecode()).size(10.5).color(t.text));
             }
         });
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let w = ui.available_width();
             let tw = ((w - 18.0) / 4.0).max(30.0);
             for (i, k) in app.ui.map.keyframes.clone().into_iter().enumerate() {
@@ -831,7 +831,7 @@ fn layer_params(app: &FilmcraftApp, t: &Tokens) -> serde_json::Value {
 
 /// Reset, and the button that puts the map on the timeline.
 fn footer(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         let reset = ui.add(egui::Button::new(RichText::new(tl!("Reset")).size(11.0)).min_size(vec2(78.0, 34.0)));
         app.auto.add("map.reset", reset.rect, "Reset the map");
         if reset.clicked() {
