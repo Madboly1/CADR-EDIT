@@ -49,6 +49,7 @@ mod palette;
 pub mod panels;
 pub mod paste_media;
 pub mod perf;
+pub mod playability;
 pub mod presets;
 pub mod previews;
 pub mod prfpset;
@@ -1501,6 +1502,8 @@ mod par_tests;
 mod paste_media_tests;
 #[cfg(test)]
 mod place_items_tests;
+#[cfg(test)]
+mod playability_tests;
 #[cfg(test)]
 mod presets_tests;
 #[cfg(test)]
