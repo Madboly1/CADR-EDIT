@@ -106,12 +106,22 @@ pub fn events(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             } else if n % 2 == 1 {
                 ui.painter().rect_filled(r, 0.0, t.row_alt);
             }
-            glyph(ui.painter(), pos2(r.min.x + 10.0, r.center().y), e.level);
+            glyph(ui.painter(), pos2(crate::rtl::pick(r.min.x + 10.0, r.max.x - 10.0), r.center().y), e.level);
             let when = ago(e.time_ms);
-            let right = ui.painter().text(pos2(r.max.x - 6.0, r.center().y), Align2::RIGHT_CENTER, &when, Tokens::ui(11.0), t.text_faint);
+            let right = ui.painter().text(
+                pos2(crate::rtl::pick(r.max.x - 6.0, r.min.x + 6.0), r.center().y),
+                crate::rtl::anchor(Align2::RIGHT_CENTER),
+                &when,
+                Tokens::ui(11.0),
+                t.text_faint,
+            );
             let msg = if e.count > 1 { format!("{}  (×{})", e.message, e.count) } else { e.message.clone() };
-            let clip = Rect::from_min_max(pos2(r.min.x + 22.0, r.min.y), pos2(right.min.x - 8.0, r.max.y));
-            ui.painter().with_clip_rect(clip).text(pos2(clip.min.x, r.center().y), Align2::LEFT_CENTER, &msg, Tokens::ui(12.0), t.text);
+            let clip = crate::rtl::pick(
+                Rect::from_min_max(pos2(r.min.x + 22.0, r.min.y), pos2(right.min.x - 8.0, r.max.y)),
+                Rect::from_min_max(pos2(right.max.x + 8.0, r.min.y), pos2(r.max.x - 22.0, r.max.y)),
+            );
+            let msg_at = pos2(crate::rtl::pick(clip.min.x, clip.max.x), r.center().y);
+            ui.painter().with_clip_rect(clip).text(msg_at, crate::rtl::anchor(Align2::LEFT_CENTER), &msg, Tokens::ui(12.0), t.text);
             elems.push((format!("events.row.{}", e.id), r, msg));
             if resp.clicked() {
                 select = Some(if selected { None } else { Some(e.id) });
@@ -123,7 +133,8 @@ pub fn events(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         ui.painter().rect_filled(r, 3.0, t.field_bg);
         let text = format!("{} · {} · {}\n{}", crate::i18n::t(sel.level.label()), sel.source, ago(sel.time_ms), sel.message);
         let g = ui.painter().layout(text, Tokens::ui(11.5), t.text, r.width() - 12.0);
-        ui.painter().with_clip_rect(r).galley(r.min + vec2(6.0, 4.0), g, t.text);
+        let details_at = pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0 - g.size().x), r.min.y + 4.0);
+        ui.painter().with_clip_rect(r).galley(details_at, g, t.text);
         elems.push(("events.details".into(), r, sel.message.clone()));
     }
     for (id, r, l) in elems {
@@ -171,7 +182,13 @@ pub fn progress(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let frac = j["progress"].as_f64().unwrap_or(0.0).clamp(0.0, 1.0) as f32;
             let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::hover());
             ui.painter().rect_filled(r.shrink(1.0), 3.0, t.row_alt);
-            ui.painter().text(r.min + vec2(8.0, 6.0), Align2::LEFT_TOP, label, Tokens::semibold(12.0), t.text);
+            ui.painter().text(
+                pos2(crate::rtl::pick(r.min.x + 8.0, r.max.x - 8.0), r.min.y + 6.0),
+                crate::rtl::anchor(Align2::LEFT_TOP),
+                label,
+                Tokens::semibold(12.0),
+                t.text,
+            );
             let err = j["result"]["error"].as_str();
             let status = match (done, err) {
                 (true, Some(e)) if e.to_ascii_lowercase().contains("cancel") => tl!("Cancelled").to_string(),
@@ -184,23 +201,33 @@ pub fn progress(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                     if s.is_empty() { format!("{:.0} %  ({n}){left}", frac * 100.0) } else { format!("{:.0} %  {s}{left}", frac * 100.0) }
                 }),
             };
-            let bar = Rect::from_min_max(pos2(r.min.x + 8.0, r.min.y + 24.0), pos2(r.max.x - 36.0, r.min.y + 30.0));
+            let bar_ltr = Rect::from_min_max(pos2(r.min.x + 8.0, r.min.y + 24.0), pos2(r.max.x - 36.0, r.min.y + 30.0));
+            let bar = crate::rtl::mirror(r, bar_ltr);
             ui.painter().rect_filled(bar, 3.0, t.field_bg);
             let fill = if err.is_some() && done { t.danger } else { t.accent };
             let f = if done && err.is_none() { 1.0 } else { frac };
-            ui.painter().rect_filled(Rect::from_min_max(bar.min, pos2(bar.min.x + bar.width() * f, bar.max.y)), 3.0, fill);
+            let fill_rect = Rect::from_min_max(bar_ltr.min, pos2(bar_ltr.min.x + bar_ltr.width() * f, bar_ltr.max.y));
+            ui.painter().rect_filled(crate::rtl::mirror(r, fill_rect), 3.0, fill);
             let col = if err.is_some() { t.danger } else { t.text_dim };
             if done {
-                ui.painter().text(pos2(r.min.x + 8.0, r.max.y - 4.0), Align2::LEFT_BOTTOM, &status, Tokens::ui(10.5), col);
+                ui.painter().text(
+                    pos2(crate::rtl::pick(r.min.x + 8.0, r.max.x - 8.0), r.max.y - 4.0),
+                    crate::rtl::anchor(Align2::LEFT_BOTTOM),
+                    &status,
+                    Tokens::ui(10.5),
+                    col,
+                );
             } else {
                 // once a second, with digits of one width, so the counts and the time left don't shuffle the line
                 let (pieces, _) = crate::widgets::tabular_text(ui.painter(), &status, &Tokens::ui(10.5), col);
                 let h = pieces.iter().map(|(_, g)| g.size().y).fold(0.0, f32::max);
-                crate::widgets::paint_tabular(ui.painter(), pos2(r.min.x + 8.0, r.max.y - 4.0 - h / 2.0), pieces, col);
+                let w: f32 = pieces.iter().map(|(_, g)| g.size().x).sum();
+                let sx = crate::rtl::pick(r.min.x + 8.0, r.max.x - 8.0 - w);
+                crate::widgets::paint_tabular(ui.painter(), pos2(sx, r.max.y - 4.0 - h / 2.0), pieces, col);
             }
             elems.push((format!("progress.job.{id}"), r, format!("{label}: {status}")));
             if !done {
-                let cr = Rect::from_center_size(pos2(r.max.x - 18.0, bar.center().y), vec2(20.0, 20.0));
+                let cr = crate::rtl::mirror(r, Rect::from_center_size(pos2(r.max.x - 18.0, bar.center().y), vec2(20.0, 20.0)));
                 let resp = ui.interact(cr, egui::Id::unique(("progress-cancel", id)), Sense::click());
                 let col = if resp.hovered() { t.danger } else { t.icon };
                 let s = Stroke::new(1.5, col);
