@@ -135,6 +135,10 @@ fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
     let sea = count(&img, [0.027, 0.047, 0.078, 1.0], 0.02);
     let land = count(&img, [0.235, 0.286, 0.376, 1.0], 0.02);
     let coast = count(&img, [0.541, 0.612, 0.729, 1.0], 0.03);
+    // Every other country is drawn over the sea in the quiet fill, so the frame's coverage is
+    // the water, the lit country and the dim neighbours around it.
+    let dim_land = count(&img, [0.106, 0.141, 0.192, 1.0], 0.02);
+    let dim_border = count(&img, [0.169, 0.212, 0.275, 1.0], 0.02);
     let nile = count(&img, [0.353, 0.627, 0.863, 1.0], 0.03);
     let route = count(&img, [0.949, 0.420, 0.227, 1.0], 0.03);
     let frame_px = img.w * img.h;
@@ -145,7 +149,8 @@ fn the_clip_draws_the_country_the_nile_the_route_and_the_marker() {
     assert!(land > 100_000, "Egypt fills a large part of the frame: {land}");
     assert!(nile > 200, "the Nile is drawn: {nile} water pixels");
     assert!(route > 200, "the route is drawn: {route} route pixels");
-    let covered = sea + land + coast;
+    assert!(dim_land > 20_000, "the rest of the world is drawn, quiet: {dim_land} dim land pixels");
+    let covered = sea + land + coast + dim_land + dim_border;
     assert!(covered > frame_px * 8 / 10, "the map covers the frame: {covered} of {frame_px}");
 
     // Point the same view out to sea and the water has to fill the frame: the sea layer is really
@@ -259,7 +264,9 @@ fn the_plane_rides_the_arc_from_the_first_keyframe_to_the_last() {
         _ => String::new(),
     };
     let names: Vec<String> = layers.iter().map(name).collect();
-    assert!(names.iter().any(|n| n == "Flight arc"), "{names:?}");
+    // The arc is dashed like the route, so it lands as "Flight arc 1", "Flight arc 2", ...; what
+    // matters is that the arc is drawn at all.
+    assert!(names.iter().any(|n| n == "Flight arc" || n.starts_with("Flight arc ")), "the flight arc is drawn: {names:?}");
     let plane = layers.iter().find(|e| name(e) == "Plane").expect("the plane is a layer");
     let pos = plane.params.get("position").expect("the plane has a position");
     assert_eq!(pos.keyframes.len(), 4, "one place on the arc per keyframe");
