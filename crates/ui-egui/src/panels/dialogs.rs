@@ -152,7 +152,7 @@ fn audio_gain(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             let pk = ui.label(&pk_text);
             elems.push(("audioGain.peak".into(), pk.rect, pk_text));
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let c = ui.button(tl!("Cancel"));
                 elems.push(("audioGain.cancel".into(), c.rect, "Cancel".into()));
                 if c.clicked() {
@@ -240,12 +240,12 @@ fn add_tracks(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                 ui.label(egui::RichText::new(title).strong());
                 ui.group(|ui| {
                     ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         label(ui, tl!("Amount"));
                         let r = ui.add(crate::widgets::number_drag(amount).range(0..=99).speed(0.1));
                         elems.push((format!("addTracks.{kind}.amount"), r.rect, amount.to_string()));
                     });
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         label(ui, tl!("Placement"));
                         *after = (*after).min(tracks.len());
                         let place = |n: usize| match n.checked_sub(1).and_then(|i| tracks.get(i)) {
@@ -267,7 +267,7 @@ fn add_tracks(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                         });
                     });
                     if let Some((chosen, types)) = track_type {
-                        ui.horizontal(|ui| {
+                        crate::rtl::row_centered(ui, |ui| {
                             label(ui, tl!("Track type"));
                             let shown = types.iter().find(|(id, _)| *id == chosen.as_str()).map_or(types[0].1, |(_, label)| label).to_string();
                             let list_w = ui.available_width();
@@ -283,7 +283,7 @@ fn add_tracks(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                 });
             }
             ui.add_space(10.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
                 let o = ui.add(egui::Button::new(egui::RichText::new(tl!("OK")).color(egui::Color32::WHITE)).fill(app.tokens.accent));
                 elems.push(("addTracks.ok".into(), o.rect, "OK".into()));
                 if o.clicked() {
@@ -361,7 +361,7 @@ fn delete_tracks(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                 let label = delete.to_string();
                 let c = ui.checkbox(on, &label);
                 elems.push((format!("deleteTracks.{kind}"), c.rect, label));
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.add_space(22.0);
                     let shown = if target == "empty" { tl!("All Empty Tracks").to_string() } else { target.clone() };
                     ui.add_enabled_ui(*on, |ui| {
@@ -378,7 +378,7 @@ fn delete_tracks(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                 });
             }
             ui.add_space(10.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let c = ui.button(tl!("Cancel"));
                 elems.push(("deleteTracks.cancel".into(), c.rect, "Cancel".into()));
                 if c.clicked() {
@@ -429,7 +429,7 @@ fn delete_tracks(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
 fn about(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     let tab_id = egui::Id::unique("about_tab");
     let mut tab = ui.data_mut(|d| d.get_temp::<u8>(tab_id)).unwrap_or(0);
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         for (i, (id, label)) in [("about", tl!("About")), ("contributors", tl!("Contributors")), ("models", tl!("Models"))].into_iter().enumerate() {
             let i = i as u8;
             let r = ui.selectable_label(tab == i, label);
