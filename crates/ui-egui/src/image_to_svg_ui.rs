@@ -116,7 +116,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 .color(Color32::from_rgb(0xe0, 0xa0, 0x30)),
         );
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let r = ui.button(tl!("Choose image…"));
             app.auto.add_response("imagesvg.choose", &r, tl!("Choose image…"));
             choose = r.clicked();
@@ -139,7 +139,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             let r = draw_preview(ui, &svg);
             app.auto.add_response("imagesvg.preview", &r, tl!("Preview"));
             ui.label(tlf!("{n} shapes ready, {k} skipped. Preview only, nothing is added yet.", n = st.shapes, k = st.skipped));
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Add as editable layers"));
                 app.auto.add_response("imagesvg.add", &r, tl!("Add as editable layers"));
                 add = r.clicked();
