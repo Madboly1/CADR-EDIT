@@ -228,7 +228,7 @@ pub(crate) fn show_in_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     let mut pending = st.pending.clone();
     let mut draft = st.draft.clone();
 
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         let back = ui.add(egui::Button::new(RichText::new(format!("\u{2039} {}", crate::i18n::t("AI actions"))).size(11.5)).frame(false));
         app.auto.add_response("visuals.close", &back, "AI actions");
         if back.clicked() {
@@ -248,7 +248,7 @@ pub(crate) fn show_in_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
         if !configured {
             ui.label(tl!("Add your Gemini key first: Settings ▸ Media Analysis & Transcription."));
         }
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let can_analyze = configured && st.understood;
             let r = ui.add_enabled(can_analyze, egui::Button::new(tl!("Analyze selected audio")));
             app.auto.add_response("visuals.analyze", &r, tl!("Analyze selected audio"));
@@ -273,7 +273,7 @@ pub(crate) fn show_in_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                     if !item.reason.is_empty() {
                         ui.label(RichText::new(&item.reason).small().color(Color32::GRAY));
                     }
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         for (kind, label) in TYPE_BUTTONS {
                             let has_option = item.options.iter().any(|o| o.kind == kind);
                             // Maps stay off until a keyless, compliant tile source exists.
@@ -305,7 +305,7 @@ pub(crate) fn show_in_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                         );
                         let r = ui.add(egui::TextEdit::multiline(&mut draft).desired_rows(2).desired_width(f32::INFINITY));
                         app.auto.add_response("visuals.sendText", &r, "Text that will be sent");
-                        ui.horizontal(|ui| {
+                        crate::rtl::row_centered(ui, |ui| {
                             let can_send = !draft.trim().is_empty();
                             let send = ui.add_enabled(can_send, egui::Button::new(tlf!("Send to {p}", p = provider_name(&pk))));
                             if i == 0 {
@@ -327,7 +327,7 @@ pub(crate) fn show_in_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                             ui.label(RichText::new(tl!("No icons matched. Regenerate or try another type.")).color(Color32::GRAY));
                         } else {
                             let page = st.page.get(&i).copied().unwrap_or(0).min(hits.len() - 1);
-                            ui.horizontal(|ui| {
+                            crate::rtl::row_centered(ui, |ui| {
                                 let r = ui.button("◀");
                                 if i == 0 {
                                     app.auto.add_response("visuals.prev", &r, "◀");
@@ -350,7 +350,7 @@ pub(crate) fn show_in_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                             if i == 0 {
                                 app.auto.add_response("visuals.preview", &r, tl!("Preview"));
                             }
-                            ui.horizontal(|ui| {
+                            crate::rtl::row_centered(ui, |ui| {
                                 let r = ui.button(tl!("Add as editable layers"));
                                 if i == 0 {
                                     app.auto.add_response("visuals.add", &r, tl!("Add as editable layers"));
@@ -376,7 +376,7 @@ pub(crate) fn show_in_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                         }
                         let page = st.hit_page.get(&key).copied().unwrap_or(0).min(hits.len() - 1);
                         let hit = &hits[page];
-                        ui.horizontal(|ui| {
+                        crate::rtl::row_centered(ui, |ui| {
                             let r = ui.button("◀");
                             if i == 0 {
                                 app.auto.add_response("visuals.prev", &r, "◀");
@@ -402,7 +402,7 @@ pub(crate) fn show_in_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
                         if !hit.source_url.is_empty() {
                             ui.label(RichText::new(&hit.source_url).small().color(Color32::GRAY));
                         }
-                        ui.horizontal(|ui| {
+                        crate::rtl::row_centered(ui, |ui| {
                             let r = ui.button(tl!("Add to the timeline"));
                             if i == 0 {
                                 app.auto.add_response("visuals.add", &r, tl!("Add to the timeline"));
