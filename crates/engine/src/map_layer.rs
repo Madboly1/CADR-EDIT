@@ -39,6 +39,9 @@ pub struct Colors {
     pub nile: [f32; 4],
     pub label: [f32; 4],
     pub chip: [f32; 4],
+    /// Every country but the featured one: there, but quiet.
+    pub land_dim: [f32; 4],
+    pub border_dim: [f32; 4],
 }
 
 impl Default for Colors {
@@ -51,6 +54,8 @@ impl Default for Colors {
             nile: c(0x5A, 0xA0, 0xDC),
             label: c(0xD6, 0xDE, 0xE8),
             chip: c(0x16, 0x1E, 0x2B),
+            land_dim: c(0x1B, 0x24, 0x31),
+            border_dim: c(0x2B, 0x36, 0x46),
         }
     }
 }
@@ -68,6 +73,13 @@ pub struct Spec {
     pub route_dashed: bool,
     pub route_arrow: bool,
     pub route_color: [f32; 4],
+    /// The country the map lights up: its fill, its glow and its name.
+    pub featured: String,
+    /// The light along the coast of the featured country.
+    pub glow: [f32; 4],
+    /// The country's name in the interface's language, and the distance card's title.
+    pub country_name: String,
+    pub distance_title: String,
     /// The flight arc: the journey bowed over the map, with the plane riding it.
     pub arc: bool,
     pub arc_progress: f32,
@@ -130,6 +142,7 @@ impl Spec {
                     .collect()
             })
             .unwrap_or_else(|| CITIES.iter().map(|c| (c.name.to_string(), [c.lon, c.lat])).collect());
+        let featured = str_p(p, "featured").unwrap_or("Egypt").trim().to_string();
         let colors = p
             .get("colors")
             .map(|c| Colors {
@@ -139,6 +152,8 @@ impl Spec {
                 nile: c.get("nile").and_then(rgba).unwrap_or(Colors::default().nile),
                 label: c.get("label").and_then(rgba).unwrap_or(Colors::default().label),
                 chip: c.get("chip").and_then(rgba).unwrap_or(Colors::default().chip),
+                land_dim: c.get("landDim").and_then(rgba).unwrap_or(Colors::default().land_dim),
+                border_dim: c.get("borderDim").and_then(rgba).unwrap_or(Colors::default().border_dim),
             })
             .unwrap_or_default();
         if !(map::MIN_ZOOM..=map::MAX_ZOOM).contains(&zoom) {
@@ -158,6 +173,10 @@ impl Spec {
             arc_progress: p.get("arcProgress").and_then(Value::as_f64).unwrap_or(0.0) as f32,
             arc_stop: bool_p(p, "arcStop").unwrap_or(true),
             route_color,
+            featured,
+            glow: p.get("glow").and_then(rgba).unwrap_or([0.541, 0.612, 0.729, 0.24]),
+            country_name: str_p(p, "countryName").unwrap_or("Egypt").trim().to_string(),
+            distance_title: str_p(p, "distanceTitle").unwrap_or("Distance").trim().to_string(),
             keyframes,
             labels,
             colors,
@@ -210,6 +229,22 @@ fn plane_points(at: [f32; 2], dir: [f32; 2], k: f32) -> Vec<[f32; 2]> {
     let (l, h) = (20.0 * k, 7.0 * k);
     // nose, two wings, tail: a convex dart pointing along the path
     [[l * 0.5, 0.0], [-l * 0.30, h], [-l * 0.50, 0.0], [-l * 0.30, -h]].iter().map(|&[x, y]| [at[0] + ux * x - uy * y, at[1] + uy * x + ux * y]).collect()
+}
+
+/// The distance between two points, in kilometres.
+fn distance(a: [f64; 2], b: [f64; 2]) -> f64 {
+    let r = 6371.0;
+    let (lo1, la1, lo2, la2) = (a[0].to_radians(), a[1].to_radians(), b[0].to_radians(), b[1].to_radians());
+    let (dlo, dla) = (lo2 - lo1, la2 - la1);
+    let h = (dla / 2.0).sin().powi(2) + la1.cos() * la2.cos() * (dlo / 2.0).sin().powi(2);
+    2.0 * r * h.sqrt().asin()
+}
+
+/// Whether any point of a ring lands on the frame: the rest of a far-off country is skipped, so
+/// the layer count stays the size of what is actually on screen.
+fn on_canvas(pts: &[[f32; 2]], canvas: (f32, f32)) -> bool {
+    let (w, h) = (canvas.0 + 8.0, canvas.1 + 8.0);
+    pts.iter().any(|p| p[0] >= -8.0 && p[1] >= -8.0 && p[0] <= w && p[1] <= h)
 }
 
 /// A filled polygon layer from absolute canvas points.
@@ -382,11 +417,37 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
     put(&mut sea, "fill_color", ParamValue::Color(spec.colors.sea));
     out.push(sea);
 
-    // the land, with the coast line the design draws
-    for (name, poly) in [("Egypt", MAINLAND), ("Sinai", SINAI)] {
-        let pts: Vec<[f32; 2]> = poly.iter().map(|&(lon, lat)| px(lon, lat)).collect();
-        if let Some(e) = polygon(name, pts, spec.colors.land, Some((spec.colors.coast, 1.5 * k))) {
+    // the land: every country in the bundled world, quiet, so any of them can be the one lit
+    let featured = spec.featured.trim();
+    let land = |name: &str, ring: &[[f32; 2]], fill: [f32; 4], stroke: Option<([f32; 4], f32)>, out: &mut Vec<EffectInstance>| {
+        let pts: Vec<[f32; 2]> = ring.iter().map(|&[lon, lat]| px(lon as f64, lat as f64)).collect();
+        if pts.len() < 3 || !on_canvas(&pts, canvas) {
+            return;
+        }
+        if let Some(e) = polygon(name, pts, fill, stroke) {
             out.push(e);
+        }
+    };
+    for c in map::world::world().iter().filter(|c| !c.name.eq_ignore_ascii_case(featured)) {
+        for ring in &c.rings {
+            land(c.name, ring, spec.colors.land_dim, Some((spec.colors.border_dim, 1.0 * k)), &mut out);
+        }
+    }
+    // the featured country: full colour, its coast lit wide and soft, then the crisp line on top
+    if let Some(c) = map::world::world().iter().find(|c| c.name.eq_ignore_ascii_case(featured)) {
+        for ring in &c.rings {
+            land(c.name, ring, spec.colors.land, Some((spec.glow, 7.0 * k)), &mut out);
+            land(&format!("{} glow", c.name), ring, [0.0, 0.0, 0.0, 0.0], Some((spec.glow, 3.5 * k)), &mut out);
+            land(&format!("{} coast", c.name), ring, [0.0, 0.0, 0.0, 0.0], Some((spec.colors.coast, 1.5 * k)), &mut out);
+        }
+    }
+    // Egypt's own detail - the delta, the canal, the lake - drawn over the bundled outline
+    if featured.eq_ignore_ascii_case("Egypt") {
+        for (name, poly) in [("Egypt detail", MAINLAND), ("Sinai detail", SINAI)] {
+            let pts: Vec<[f32; 2]> = poly.iter().map(|&(lon, lat)| px(lon, lat)).collect();
+            if let Some(e) = polygon(name, pts, spec.colors.land, Some((spec.colors.coast, 1.5 * k))) {
+                out.push(e);
+            }
         }
     }
 
@@ -491,6 +552,71 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
             _ => 10.0 * k as f64,
         });
         animate(e, p0, base_size, spec, canvas, rate);
+    }
+
+    // the readouts that sit on the frame: the flag and the country's name, and the distance card
+    let fixed = |e: EffectInstance, out: &mut Vec<EffectInstance>| {
+        out.push(e);
+    };
+    let (fw, fh) = (28.0 * k, 18.0 * k);
+    let flag_at = [14.0 * k, 14.0 * k];
+    if featured.eq_ignore_ascii_case("Egypt") {
+        let bands = [[0.808, 0.067, 0.149, 1.0], [1.0, 1.0, 1.0, 1.0], [0.067, 0.067, 0.067, 1.0]];
+        for (i, col) in bands.into_iter().enumerate() {
+            let y = flag_at[1] + i as f32 * fh / 3.0;
+            let band = vec![[flag_at[0], y], [flag_at[0] + fw, y], [flag_at[0] + fw, y + fh / 3.0], [flag_at[0], y + fh / 3.0]];
+            if let Some(e) = polygon(&format!("Flag {}", i + 1), band, col, None) {
+                fixed(e, &mut out);
+            }
+        }
+        let c = [flag_at[0] + fw * 0.5, flag_at[1] + fh * 0.5];
+        let eagle = vec![
+            [c[0], c[1] - 3.2 * k],
+            [c[0] + 2.6 * k, c[1] - 0.4 * k],
+            [c[0] + 1.2 * k, c[1] + 3.0 * k],
+            [c[0] - 1.2 * k, c[1] + 3.0 * k],
+            [c[0] - 2.6 * k, c[1] - 0.4 * k],
+        ];
+        if let Some(e) = polygon("Eagle of Saladin", eagle, [0.753, 0.576, 0.235, 1.0], None) {
+            fixed(e, &mut out);
+        }
+    }
+    // the name in a chip beside the flag, or the flag's place when the panel has no flag for it
+    let name = if spec.country_name.is_empty() { featured } else { spec.country_name.as_str() };
+    let text_size = (10.0 * k) as f64;
+    let name_x = if featured.eq_ignore_ascii_case("Egypt") { flag_at[0] + fw + 6.0 * k } else { flag_at[0] };
+    let chip_w = (name.chars().count() as f32 * 6.4 * k + 12.0 * k).max(30.0 * k);
+    let chip = vec![[name_x, flag_at[1]], [name_x + chip_w, flag_at[1]], [name_x + chip_w, flag_at[1] + fh], [name_x, flag_at[1] + fh]];
+    if let Some(e) = polygon("Country chip", chip, spec.colors.chip, Some((spec.colors.coast, 1.0 * k))) {
+        fixed(e, &mut out);
+    }
+    let mut label = new_text_layer(name, Vec2::new((name_x + 6.0 * k) as f64, (flag_at[1] + fh * 0.5 - text_size as f32 * 0.35) as f64), text_size);
+    put(&mut label, "name", ParamValue::Text(format!("Country: {name}")));
+    put(&mut label, "fill_color", ParamValue::Color(spec.colors.label));
+    fixed(label, &mut out);
+
+    // the distance card, bottom right: how long the journey is
+    if spec.route.len() >= 2 {
+        let total: f64 = spec.route.windows(2).map(|w| distance(w[0], w[1])).sum();
+        let (cw, ch) = (118.0 * k, 50.0 * k);
+        let (cx, cy) = (canvas.0 - cw - 12.0 * k, canvas.1 - ch - 12.0 * k);
+        let card = vec![[cx, cy], [cx + cw, cy], [cx + cw, cy + ch], [cx, cy + ch]];
+        if let Some(e) = polygon("Distance card", card, spec.colors.chip, Some((spec.colors.coast, 1.0 * k))) {
+            fixed(e, &mut out);
+        }
+        let bar = vec![[cx, cy], [cx + 3.0 * k, cy], [cx + 3.0 * k, cy + ch], [cx, cy + ch]];
+        if let Some(e) = polygon("Distance card accent", bar, spec.route_color, None) {
+            fixed(e, &mut out);
+        }
+        let mut title = new_text_layer(&spec.distance_title, Vec2::new((cx + 12.0 * k) as f64, (cy + 9.0 * k) as f64), (8.5 * k) as f64);
+        put(&mut title, "name", ParamValue::Text("Distance title".into()));
+        put(&mut title, "fill_color", ParamValue::Color(spec.colors.label));
+        fixed(title, &mut out);
+        let km = format!("{total:.0} km");
+        let mut value = new_text_layer(&km, Vec2::new((cx + 12.0 * k) as f64, (cy + ch - 26.0 * k) as f64), (16.0 * k) as f64);
+        put(&mut value, "name", ParamValue::Text("Distance".into()));
+        put(&mut value, "fill_color", ParamValue::Color(spec.colors.label));
+        fixed(value, &mut out);
     }
 
     // the plane travels the arc: its own keyframes, on top of the map's pan and zoom
