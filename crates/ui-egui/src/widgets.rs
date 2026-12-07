@@ -418,11 +418,12 @@ pub fn section_header(ui: &mut Ui, id: egui::Id, title: &str, open: bool, t: &To
     if resp.hovered() {
         ui.painter().rect_filled(rect, 0.0, t.hover);
     }
-    let chev = Rect::from_center_size(pos2(rect.min.x + 10.0, rect.center().y), vec2(12.0, 12.0));
-    icons::paint(ui.painter(), chev, if open { Icon::ChevronDown } else { Icon::ChevronRight }, t.text_dim);
+    let chev = Rect::from_center_size(pos2(crate::rtl::pick(rect.min.x + 10.0, rect.max.x - 10.0), rect.center().y), vec2(12.0, 12.0));
+    let icon = if open { Icon::ChevronDown } else { crate::rtl::pick(Icon::ChevronRight, Icon::ChevronLeft) };
+    icons::paint(ui.painter(), chev, icon, t.text_dim);
     ui.painter().text(
-        pos2(rect.min.x + 20.0, rect.center().y),
-        Align2::LEFT_CENTER,
+        pos2(crate::rtl::pick(rect.min.x + 20.0, rect.max.x - 20.0), rect.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
         title,
         if bold { Tokens::semibold(12.0) } else { Tokens::ui(12.0) },
         t.text,
