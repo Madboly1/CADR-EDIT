@@ -74,7 +74,7 @@ pub const MAX_SPEAKERS: u32 = 1024;
 pub struct Transcript {
     /// ISO 639-1 code of the spoken language (`"en"`).
     pub language: String,
-    /// What produced it: a model id (`"whisper-base"`), `"imported"` or `"manual"`.
+    /// What produced it: the tool that made it, `"imported"` or `"manual"`.
     pub source: String,
     pub speakers: Vec<Speaker>,
     /// Words in time order, non-overlapping.
