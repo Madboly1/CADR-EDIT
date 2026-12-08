@@ -824,8 +824,6 @@ pub fn wrench_items(app: &mut FilmcraftApp, ui: &mut egui::Ui, w: Which) {
         pick(ui, &mut out, "display.videoAndWaveform", tl!("Video and Audio Waveform Split"), mode == Some(DisplayMode::VideoAndWaveform));
     }
     ui.separator();
-    ui.menu_button(tl!("Playback Resolution"), |ui| {
-    ui.separator();
     pick(ui, &mut out, "autoRes", tl!("Auto Playback Resolution"), v.auto_res);
     ui.menu_button(tl!("Playback Resolution"), |ui| {
         for (k, r) in RES_NAMES {
@@ -864,7 +862,6 @@ pub fn wrench_items(app: &mut FilmcraftApp, ui: &mut egui::Ui, w: Which) {
     }
 }
 
-/// The magnification popup of a monitor's zoom dropdown.
 /// Automatic playback resolution: feed one frame interval and step the Program monitor when the
 /// machine cannot keep its budget. Returns the level it moved to, when it moved.
 pub fn step_auto_resolution(app: &mut FilmcraftApp, dt_ms: f64, budget_ms: f64) -> Option<PlaybackRes> {
@@ -887,6 +884,7 @@ pub fn step_auto_resolution(app: &mut FilmcraftApp, dt_ms: f64, budget_ms: f64) 
     }
 }
 
+/// The magnification popup of a monitor's zoom dropdown.
 /// The magnification popup of a monitor's zoom dropdown.
 pub fn zoom_menu(app: &mut FilmcraftApp, resp: &egui::Response, w: Which) {
     let zoom = view(app, w).zoom;
