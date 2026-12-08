@@ -469,6 +469,28 @@ the encoder's hand-off). Only NVENC, whose encode is light on the CPU, comes clo
 encoder waits for the renderer), as expected. 1080p exports use 70-160 MB more (the second batch of 16
 frames); 4K exports use less than before because the batch is smaller (8 for SDR, 2 for HDR instead of 16).
 
+## Automatic preview renders
+
+Settings ▸ Playback ▸ **Render previews in the background** (on by default) prepares the part of
+the timeline being worked on, instead of waiting for the user to run Sequence ▸ Render In to Out.
+`Session::auto_previews` runs once per UI frame:
+
+- It starts only on a quiet app: not while playing, scrubbing or dragging, not while an export, a
+  hand-started render or a queued export is in flight, and not before the app has been quiet for
+  2 s (`previews::AUTO_DELAY_SECS`).
+- It cancels the moment any of those begin, and on any edit (the project revision changed): an edit
+  changes the content hashes of the segments it touches, so re-rendering after every keystroke
+  would make a slow machine worse, not better.
+- One pass takes the segment under the playhead first, then the ones around it, at most 240 frames
+  (`previews::AUTO_MAX_FRAMES`), as one background job with the usual progress and cancel.
+- Before a pass adds files, the folder is trimmed to 4 GiB (`previews::CACHE_CAP_BYTES`), oldest
+  file first, never touching a preview the current sequence needs. The folder never evicted
+  anything before, so a long project could grow without limit.
+- A write that fails, for any reason (a full disk, a read-only or a disconnected volume), stops the
+  automatic render for the rest of the session and stays quiet: no dialog, nothing to dismiss. Each
+  segment is written to a `.part` file and renamed into place, so a failure never leaves a
+  half-written preview behind. The manual render keeps its own error reporting.
+
 ## Results (playback while an export of the same file runs, shared → own decoders)
 
 An export, Render Previews and proxy jobs read the media pool's sources, the ones the monitors
@@ -1134,4 +1156,3 @@ Playback's own start still opens on the UI thread.
 Test: `crates/ui-egui/tests/it/scrub_stop_ui.rs` — a press that only moves the playhead closes no
 stream, and a press while playing still stops the transport. `apps/filmcraft` (`audio::tests`) —
 the device default rate needs no configuration search.
-
