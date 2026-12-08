@@ -271,12 +271,7 @@ pub struct MediaAnalysisPrefs {
 
 impl Default for MediaAnalysisPrefs {
     fn default() -> Self {
-        Self {
-            cache_results: "mediaCache".into(),
-            analyze_imported_media: true,
-            gemini_model: crate::gemini::DEFAULT_MODEL.into(),
-            custom_fillers: Vec::new(),
-        }
+        Self { cache_results: "mediaCache".into(), analyze_imported_media: true, gemini_model: crate::gemini::DEFAULT_MODEL.into(), custom_fillers: Vec::new() }
     }
 }
 
