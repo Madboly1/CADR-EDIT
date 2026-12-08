@@ -256,6 +256,10 @@ pub struct MediaPrefs {
     /// "Enable proxies": playback and monitors read attached proxies (the monitors' Toggle
     /// Proxies button). Export always uses full-resolution media.
     pub enable_proxies: bool,
+    pub enable_proxies: bool,
+    /// "Create proxies automatically": `off` | `ask` | `auto`. `ask` offers proxies when the sequence
+    /// misses this machine's frame budget; `auto` makes them without asking.
+    pub auto_proxies: String,
     pub allow_duplicate_media: bool,
     pub create_folder_for_imported_projects: bool,
     pub auto_hide_dependent_clips: bool,
@@ -280,6 +284,8 @@ impl Default for MediaPrefs {
             enable_xmp_linking: false,
             include_captions_on_import: true,
             enable_proxies: false,
+            enable_proxies: false,
+            auto_proxies: "ask".into(),
             allow_duplicate_media: false,
             create_folder_for_imported_projects: false,
             auto_hide_dependent_clips: false,
