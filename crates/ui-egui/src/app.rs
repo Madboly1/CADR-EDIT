@@ -268,6 +268,17 @@ impl FilmcraftApp {
     fn logic_background(&mut self, ctx: &egui::Context, now: f64) {
         self.frames.set_context(ctx);
         self.frames.pump(std::time::Duration::from_millis(if self.playback.playing { 24 } else { 40 }));
+        // Settings Playback Render previews in the background: prepare the segment under the
+        // playhead while the app is idle. Any pointer use counts as busy (scrubbing, dragging),
+        // and an edit cancels it inside the engine.
+        if self.session.prefs.playback.auto_render_previews {
+            let busy = self.playback.playing || ctx.input(|i| i.pointer.any_down());
+            self.session.auto_previews(busy);
+            if !busy && ctx.input(|i| i.viewport().focused.unwrap_or(true)) {
+                // the quiet period needs another frame after the last interaction
+                ctx.request_repaint_after(std::time::Duration::from_millis(250));
+            }
+        }
         self.session.poll_persistence();
         panels::trim_monitor::advance_at(self, now);
         if self.session.trim_play.active() {
