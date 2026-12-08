@@ -27,7 +27,7 @@ use filmcraft_audio_dsp::channels::{Layout, Mixdown};
 use filmcraft_render::audio::to_layout;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 use filmcraft_frame::{AudioBuffer, VideoFrame};
@@ -101,10 +101,46 @@ pub struct PreviewStore {
     audio: Mutex<Vec<(String, Arc<Vec<f32>>)>>,
     memo: Mutex<Vec<Memo>>,
     audio_memo: Mutex<Vec<AudioMemo>>,
+    /// The automatic preview render's state: the revision it last looked at, the job it started,
+    /// and when the app last went quiet.
+    auto: Mutex<AutoState>,
+    /// Set when an automatic pass failed to write anything: no more automatic passes this session.
+    auto_failed: AtomicBool,
     /// Bumped whenever the set of preview files changes.
     pub generation: AtomicU64,
     /// Live mixer state shared with playback: held controls, meters, newest project snapshot.
     pub live: Arc<filmcraft_render::mixer::LiveMix>,
+}
+
+/// How long the app must stay quiet (no playing, scrubbing, dragging or edit) before the
+/// automatic preview render starts.
+pub const AUTO_DELAY_SECS: f64 = 2.0;
+
+/// Most frames one automatic pass renders, so a pass stays short and cancels quickly.
+pub const AUTO_MAX_FRAMES: i64 = 240;
+
+/// Default cap for a project's preview folder. Nothing in that folder ever evicted before, so a
+/// long project could grow without limit; the oldest files go first.
+pub const CACHE_CAP_BYTES: u64 = 4 << 30;
+
+/// The automatic preview render's own state (Settings ▸ Playback ▸ Render previews in the
+/// background).
+#[derive(Default)]
+struct AutoState {
+    /// Project revision the last look was for: an edit bumps it and cancels the render.
+    rev: u64,
+    /// The job this started, while it is ours to cancel.
+    job: Option<u64>,
+    /// When the app was last busy: the render waits [`AUTO_DELAY_SECS`] after it.
+    quiet: Option<web_time::Instant>,
+}
+
+/// Whether the automatic preview render may start this frame. Pure, so every rule is testable
+/// without a clock or a thread: the preference is on, the app is not playing/scrubbing/dragging,
+/// no edit landed since the last look, no other job is running, and the app has been quiet long
+/// enough.
+pub fn auto_ready(enabled: bool, busy: bool, dirty: bool, other_job: bool, failed: bool, quiet_for: Option<f64>) -> bool {
+    enabled && !busy && !dirty && !other_job && !failed && quiet_for.is_some_and(|q| q >= AUTO_DELAY_SECS)
 }
 
 fn video_name(hash: &str) -> String {
@@ -348,6 +384,63 @@ impl PreviewStore {
                 None => files.iter().cloned().collect(),
             }
         };
+        self.delete_files(&victims)
+    }
+
+    /// An automatic pass failed to write: no more automatic passes this session.
+    pub(crate) fn mark_auto_failed(&self) {
+        self.auto_failed.store(true, Ordering::Relaxed);
+    }
+
+    /// Whether an automatic pass has failed in this session (a full disk, a read-only or a
+    /// disconnected volume): the automatic render stays off until the app restarts.
+    pub fn auto_failed(&self) -> bool {
+        self.auto_failed.load(Ordering::Relaxed)
+    }
+
+    /// The preview files of the segments with these hashes (never evicted while the project still
+    /// needs them).
+    fn names_for(&self, hashes: &HashSet<String>) -> HashSet<String> {
+        let files = self.files.read().unwrap_or_else(|e| e.into_inner());
+        files
+            .iter()
+            .filter(|n| {
+                let owner = parse_video_name(n).map(|(hash, _, _)| hash).or_else(|| n.strip_suffix(".wav"));
+                owner.is_some_and(|o| hashes.contains(o))
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// Delete the oldest preview files until the folder holds at most `cap` bytes, never touching
+    /// the previews of the segments whose hash is in `keep`. Returns how many files went.
+    pub fn enforce_cap(&self, dir: &Path, cap: u64, keep: &HashSet<String>) -> usize {
+        let Ok(rd) = std::fs::read_dir(dir) else { return 0 };
+        let mut all: Vec<(std::time::SystemTime, u64, String)> = Vec::new();
+        let mut total = 0u64;
+        for e in rd.flatten() {
+            let Ok(md) = e.metadata() else { continue };
+            if !md.is_file() {
+                continue;
+            }
+            let name = e.file_name().to_string_lossy().to_string();
+            total = total.saturating_add(md.len());
+            all.push((md.modified().unwrap_or(std::time::UNIX_EPOCH), md.len(), name));
+        }
+        if total <= cap {
+            return 0;
+        }
+        let kept = self.names_for(keep);
+        all.retain(|(_, _, n)| !kept.contains(n));
+        all.sort_by_key(|e| e.0);
+        let mut victims = Vec::new();
+        for (_, len, name) in all {
+            if total <= cap {
+                break;
+            }
+            total = total.saturating_sub(len);
+            victims.push(name);
+        }
         self.delete_files(&victims)
     }
 
@@ -626,10 +719,10 @@ fn in_out(s: &Session) -> Result<(ItemId, TimeRange)> {
 }
 
 /// One preview file to render: frames `off..off + len` of segment `seg` (from its start).
-struct Todo {
-    seg: Segment,
-    off: i64,
-    len: i64,
+pub(crate) struct Todo {
+    pub(crate) seg: Segment,
+    pub(crate) off: i64,
+    pub(crate) len: i64,
 }
 
 /// Start rendering previews as a background job. `{"wait": true}` renders synchronously.
@@ -640,7 +733,6 @@ pub fn render(s: &mut Session, mode: RenderMode, p: &Value) -> Result<Value> {
     let (seq, range) = in_out(s)?;
     let rate = s.project.sequence(seq).ok_or(EngineError::NoSequence)?.settings.frame_rate;
     let store = s.previews.clone();
-    let dir = store.dir().ok_or_else(|| EngineError::Other("render previews are not available here (no preview folder)".into()))?;
     let segs = store.segments(&s.project, seq);
     let selection: HashSet<_> = s.state.selection.iter().copied().collect();
     let mut todo: Vec<Todo> = Vec::new();
@@ -662,15 +754,24 @@ pub fn render(s: &mut Session, mode: RenderMode, p: &Value) -> Result<Value> {
         });
         return Ok(json!({"job": null, "segments": 0}));
     }
+    let nseg = todo.len();
+    let frames: i64 = todo.iter().map(|t| t.len).fold(0, i64::saturating_add);
+    let label = format!("Rendering {nseg} preview segment{}", if nseg == 1 { "" } else { "s" });
+    let wait = p.get("wait").and_then(Value::as_bool).unwrap_or(false);
+    let id = start_job(s, seq, todo, label, wait, false)?;
+    Ok(json!({"job": id, "segments": nseg, "frames": frames}))
+}
+
+/// Start one preview render job for `todo` (frames of segments that have no preview yet). `wait`
+/// renders synchronously (tests, and the stepped web path, which has no threads).
+fn start_job(s: &mut Session, seq: ItemId, todo: Vec<Todo>, label: String, wait: bool, auto: bool) -> Result<u64> {
+    let store = s.previews.clone();
+    let dir = store.dir().ok_or_else(|| EngineError::Other("render previews are not available here (no preview folder)".into()))?;
+    let rate = s.project.sequence(seq).ok_or(EngineError::NoSequence)?.settings.frame_rate;
     std::fs::create_dir_all(&dir).map_err(|e| EngineError::Other(format!("preview folder {}: {e}", dir.display())))?;
     let frames: i64 = todo.iter().map(|t| t.len).fold(0, i64::saturating_add);
     let id = s.jobs.len() as u64 + 1;
-    let job = crate::Job {
-        id,
-        label: format!("Rendering {} preview segment{}", todo.len(), if todo.len() == 1 { "" } else { "s" }),
-        progress: Default::default(),
-        result: Default::default(),
-    };
+    let job = crate::Job { id, label, progress: Default::default(), result: Default::default() };
     job.progress.total.store(frames.max(1) as u64, Ordering::Relaxed);
     let project = s.project.clone();
     // Previews are cached by content and reused with proxies on or off: always full resolution,
@@ -713,6 +814,8 @@ pub fn render(s: &mut Session, mode: RenderMode, p: &Value) -> Result<Value> {
                     done_frames += r.frames;
                     let fin = dir.join(&name);
                     if let Err(e) = std::fs::rename(&part, &fin) {
+                        // Never leave a half-written file behind.
+                        let _ = std::fs::remove_file(&part);
                         outcome = Err(e.to_string());
                         break;
                     }
@@ -735,7 +838,16 @@ pub fn render(s: &mut Session, mode: RenderMode, p: &Value) -> Result<Value> {
             ..Default::default()
         });
         if let Err(e) = &r {
-            *prog.error.lock().unwrap_or_else(|x| x.into_inner()) = Some(e.clone());
+            if auto {
+                // An automatic pass is silent: a full disk, a read-only or a disconnected volume
+                // stops it for the session instead of interrupting the user with a dialog.
+                if e != "cancelled" {
+                    store.mark_auto_failed();
+                    log::debug!("automatic preview render stopped: {e}");
+                }
+            } else {
+                *prog.error.lock().unwrap_or_else(|x| x.into_inner()) = Some(e.clone());
+            }
         }
         *prog.status.lock().unwrap_or_else(|e| e.into_inner()) =
             if r.is_ok() { format!("Rendered {done_frames} frames in {secs:.1}s") } else { "Render stopped".into() };
@@ -744,13 +856,99 @@ pub fn render(s: &mut Session, mode: RenderMode, p: &Value) -> Result<Value> {
     };
     let run = crate::export_tools::guard_job(job.progress.clone(), job.result.clone(), run);
     s.jobs.push(job);
-    let wait = p.get("wait").and_then(Value::as_bool).unwrap_or(false);
     if wait || cfg!(target_arch = "wasm32") {
         run();
     } else {
         std::thread::Builder::new().name("filmcraft-render-previews".into()).spawn(run).map_err(|e| EngineError::Other(e.to_string()))?;
     }
-    Ok(json!({"job": id, "segments": nseg, "frames": frames}))
+    Ok(id)
+}
+
+/// The frames the automatic render prepares: the segment under the playhead first, then the ones
+/// around it, skipping anything that plays natively, up to `max` frames.
+pub(crate) fn auto_todo(store: &PreviewStore, segs: &[Segment], playhead: i64, max: i64) -> Vec<Todo> {
+    let Some(here) = segs.iter().position(|s| s.contains_frame(playhead)) else { return Vec::new() };
+    let mut order = vec![here];
+    for k in 1..segs.len() {
+        if here + k < segs.len() {
+            order.push(here + k);
+        }
+        if let Some(j) = here.checked_sub(k) {
+            order.push(j);
+        }
+    }
+    let mut todo = Vec::new();
+    let mut budget = max;
+    for j in order {
+        if budget <= 0 {
+            break;
+        }
+        let g = &segs[j];
+        if g.need == Need::None {
+            continue;
+        }
+        for (off, end) in gaps(&store.coverage(g), 0, g.frames.max(0)) {
+            if budget <= 0 {
+                break;
+            }
+            let len = (end - off).min(budget);
+            todo.push(Todo { seg: g.clone(), off, len });
+            budget -= len;
+        }
+    }
+    todo
+}
+
+impl Session {
+    /// The automatic preview render (Settings ▸ Playback ▸ Render previews in the background):
+    /// prepare the segment under the playhead and the ones around it while the app is idle, so a
+    /// slow machine plays them back instead of rendering them live. Called once per UI frame;
+    /// `busy` is true while the user is playing, scrubbing or dragging. It starts at most one job,
+    /// never runs next to another job, and cancels the moment the app is busy or an edit lands.
+    pub fn auto_previews(&mut self, busy: bool) -> Option<u64> {
+        let now = web_time::Instant::now();
+        let enabled = self.prefs.playback.auto_render_previews;
+        let (rev, mine, quiet) = {
+            let a = self.previews.auto.lock().unwrap_or_else(|e| e.into_inner());
+            (a.rev, a.job, a.quiet)
+        };
+        let ours =
+            mine.and_then(|id| self.jobs.iter().find(|j| j.id == id)).filter(|j| !j.progress.finished.load(Ordering::Relaxed)).map(|j| j.progress.clone());
+        let other_job = self.export_queue.is_active() || self.jobs.iter().any(|j| Some(j.id) != mine && !j.progress.finished.load(Ordering::Relaxed));
+        let dirty = rev != self.revision;
+        let failed = self.previews.auto_failed();
+        let quiet_for = quiet.map(|t| now.saturating_duration_since(t).as_secs_f64());
+        if !auto_ready(enabled, busy, dirty, other_job, failed, quiet_for) {
+            if let Some(p) = &ours {
+                p.cancel.store(true, Ordering::Relaxed);
+            }
+            let mut a = self.previews.auto.lock().unwrap_or_else(|e| e.into_inner());
+            if !enabled || busy || dirty {
+                a.quiet = None;
+            } else if a.quiet.is_none() {
+                a.quiet = Some(now);
+            }
+            return None;
+        }
+        let seq = self.state.active_sequence?;
+        let rate = self.project.sequence(seq)?.settings.frame_rate;
+        let playhead = self.state.playheads.get(&seq).copied().unwrap_or(Tick::ZERO);
+        let segs = self.previews.segments(&self.project, seq);
+        let todo = auto_todo(&self.previews, &segs, rate.frame_at(playhead), AUTO_MAX_FRAMES);
+        if todo.is_empty() {
+            return None;
+        }
+        let keep: HashSet<String> = segs.iter().map(|g| g.hash.clone()).collect();
+        if let Some(dir) = self.previews.dir() {
+            self.previews.enforce_cap(&dir, CACHE_CAP_BYTES, &keep);
+        }
+        let id = start_job(self, seq, todo, "Rendering previews in the background".to_string(), false, true).ok()?;
+        let mut a = self.previews.auto.lock().unwrap_or_else(|e| e.into_inner());
+        a.rev = self.revision;
+        a.job = Some(id);
+        a.quiet = Some(now);
+        Some(id)
+    }
 }
 
 /// Render Audio: mix the audio segments in In/Out (or the whole sequence) to float WAV previews.
@@ -969,4 +1167,4 @@ pub fn bar_json(s: &Session) -> Result<Value> {
             "hash": g.hash,
         })).collect::<Vec<_>>(),
     }))
-}
+                             }
