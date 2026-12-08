@@ -54,6 +54,13 @@ impl Shot {
         self.harness.state().auto.query("import.").iter().map(|e| e.id.clone()).collect()
     }
 
+    /// The screen rect the app registered for `id` (automation ids carry their rect every frame).
+    fn rect(&self, id: &str) -> egui::Rect {
+        let found = self.harness.state().auto.query("import.").into_iter().find(|e| e.id == id).map(|e| e.rect);
+        let [x, y, w, h] = found.unwrap_or_else(|| panic!("{id} is not registered; found {:?}", self.ids()));
+        egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(w, h))
+    }
+
     fn snapshot(&mut self, name: &str) {
         let Some(dir) = self.dir.clone() else { return };
         for _ in 0..3 {
@@ -88,4 +95,12 @@ fn the_home_screen_offers_new_open_and_recent_projects() {
     for want in ["import.file.newProject", "import.file.open", "import.recent.0"] {
         assert!(ar_ids.iter().any(|id| id == want), "{want} is on the Arabic Home screen; found {ar_ids:?}");
     }
+
+    // The app's floor is a 900x560 window: all four source cards still have to fit inside it.
+    // They used to keep a fixed 260px width and the fourth ran off the right edge.
+    let mut narrow = Shot::new(900.0, 560.0);
+    narrow.snapshot("home-narrow");
+    let bars = narrow.rect("import.file.newBarsAndTone");
+    assert!(bars.max.x <= 900.0, "the Bars and Tone card ends at x={} in a 900px window", bars.max.x);
+    assert!(bars.width() >= 150.0, "the fourth card is {} wide, too narrow to read", bars.width());
 }
