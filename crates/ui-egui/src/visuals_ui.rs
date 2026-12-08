@@ -94,12 +94,12 @@ pub struct Slide {
 /// How long one slide takes (the plugin's 560 ms transform transition).
 const SLIDE_SECONDS: f64 = 0.56;
 
-/// Show the flow in the AI panel: the panel switches from its cards to this, no window involved.
-/// Reached from the AI panel's Visuals card and from the Text panel's Visuals button.
+/// Show the flow in its own Visuals (AI) panel: the panel switches from its card to this, no window
+/// involved. Reached from that panel's card and from the Text panel's Visuals button.
 pub fn open(app: &mut FilmcraftApp) {
     app.ui.visuals.open = true;
-    app.show_panel(PanelKind::Ai);
-    app.ui.focused = PanelKind::Ai;
+    app.show_panel(PanelKind::AiVisuals);
+    app.ui.focused = PanelKind::AiVisuals;
 }
 
 /// `mm:ss.s` for the card header.
