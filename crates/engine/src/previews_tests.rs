@@ -10,7 +10,7 @@ use filmcraft_time::{FrameRate, TICKS_PER_SECOND, Tick, TimeRange};
 use serde_json::{Value, json};
 
 use crate::Session;
-use crate::previews::BarState;
+use crate::previews::{BarState, auto_ready};
 
 fn tmp(name: &str) -> std::path::PathBuf {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
@@ -442,4 +442,68 @@ fn an_unwritable_preview_folder_fails_the_audio_job() {
     assert!(!e.is_empty());
     assert!(!s.previews.audio_segments(&s.project, s.state.active_sequence.unwrap()).iter().any(|g| s.previews.has_audio(&g.hash)));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ---- automatic preview render (Settings Playback Render previews in the background) ----
+
+#[test]
+fn the_automatic_render_only_starts_on_a_quiet_app() {
+    use crate::previews::{AUTO_DELAY_SECS, auto_ready};
+    assert!(auto_ready(true, false, false, false, false, Some(AUTO_DELAY_SECS)));
+    assert!(auto_ready(true, false, false, false, false, Some(60.0)));
+    assert!(!auto_ready(true, true, false, false, false, Some(60.0)));
+    assert!(!auto_ready(true, false, true, false, false, Some(60.0)));
+    assert!(!auto_ready(true, false, false, true, false, Some(60.0)));
+    assert!(!auto_ready(true, false, false, false, false, Some(AUTO_DELAY_SECS / 2.0)));
+    assert!(!auto_ready(true, false, false, false, false, None));
+    assert!(!auto_ready(false, false, false, false, false, Some(60.0)));
+}
+
+#[test]
+fn the_automatic_render_prepares_the_playhead_segment_under_its_frame_cap() {
+    use crate::previews::auto_todo;
+    let (s, _) = session("auto-region");
+    let seq = s.state.active_sequence.unwrap();
+    let segs = s.previews.segments(&s.project, seq);
+    let rate = s.project.sequence(seq).unwrap().settings.frame_rate;
+    let f = rate.frame_at(rate.tick_of(6));
+    let todo = auto_todo(&s.previews, &segs, f, 1000);
+    assert!(!todo.is_empty(), "the segment under the playhead needs a preview");
+    assert!(todo[0].seg.contains_frame(f), "{:?}", todo[0].seg);
+    let capped = auto_todo(&s.previews, &segs, f, 4);
+    let total: i64 = capped.iter().map(|t| t.len).sum();
+    assert!(total <= 4, "{total} frames over the cap");
+    assert!(!capped.is_empty(), "a 4-frame budget still renders something");
+}
+
+#[test]
+fn the_folder_cap_evicts_the_oldest_previews_and_keeps_the_ones_in_use() {
+    use std::collections::HashSet;
+    let (s, _) = session("auto-cap");
+    let dir = s.previews.dir().unwrap();
+    std::fs::create_dir_all(&dir).unwrap();
+    let old = dir.join("0000000000000000000000000000000a.mov");
+    let new = dir.join("0000000000000000000000000000000b.mov");
+    let _ = std::fs::remove_file(&old);
+    let _ = std::fs::remove_file(&new);
+    std::fs::write(&old, vec![0u8; 100]).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    std::fs::write(&new, vec![0u8; 100]).unwrap();
+    s.previews.set_dir(Some(dir.clone()));
+    let mut keep = HashSet::new();
+    keep.insert("0000000000000000000000000000000b".to_string());
+    assert_eq!(s.previews.enforce_cap(&dir, 100, &keep), 1);
+    assert!(!old.exists(), "the oldest preview went");
+    assert!(new.exists(), "the preview the project needs stayed");
+    assert_eq!(s.previews.enforce_cap(&dir, 1000, &HashSet::new()), 0);
+    assert!(new.exists());
+}
+
+#[test]
+fn a_failed_automatic_pass_keeps_the_render_off_for_the_session() {
+    let (s, _) = session("auto-failed");
+    assert!(!s.previews.auto_failed());
+    s.previews.mark_auto_failed();
+    assert!(s.previews.auto_failed());
+    assert!(!auto_ready(true, false, false, false, true, Some(60.0)));
 }
