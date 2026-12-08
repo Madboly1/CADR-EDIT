@@ -280,6 +280,15 @@ impl FilmcraftApp {
                 ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
             }
         }
+        // Settings Media Create proxies automatically: the same quiet-app rule as the preview
+        // render, because a proxy build on a weak machine is long and must not compete with him
+        // working. A pointer down, playback, an export or any other job stops it.
+        if self.session.prefs.media.auto_proxies == "auto" {
+            let busy = self.playback.playing || ctx.input(|i| i.pointer.any_down());
+            self.session.auto_proxies(busy);
+            // One frame when the quiet period ends, never a poll.
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(filmcraft_engine::previews::AUTO_DELAY_SECS));
+        }
         self.session.poll_persistence();
         panels::trim_monitor::advance_at(self, now);
         if self.session.trim_play.active() {
