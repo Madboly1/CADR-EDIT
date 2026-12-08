@@ -77,15 +77,23 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 (tl!("Demo project"), "file.openDemoProject", tl!("A cut sequence with transitions, effects and music"), Icon::Sequence, false),
                 (tl!("Bars and Tone"), "file.newBarsAndTone", tl!("SMPTE HD bars with 1 kHz reference tone"), Icon::Grid, true),
             ];
-            let cw = 260.0;
+            // The four cards share the width the window gives them: on a narrow window (the app's
+            // floor is 900px wide) they shrink instead of running off the right edge.
+            let gap = 16.0;
+            let cw = ((area.width() - 48.0 - 3.0 * gap) / 4.0).clamp(150.0, 260.0);
             let cards_y = import_y + 44.0;
             for (i, (title, cmd, sub, icon, edit_immediately)) in cards.iter().enumerate() {
-                let r = Rect::from_min_size(area.min + vec2(24.0 + i as f32 * (cw + 16.0), cards_y), vec2(cw, 150.0));
+                let r = Rect::from_min_size(area.min + vec2(24.0 + i as f32 * (cw + gap), cards_y), vec2(cw, 150.0));
                 let resp = ui.interact(r, egui::Id::unique(("imp", *cmd)), Sense::click());
                 app.auto.add(&format!("import.{cmd}"), r, title);
                 ui.painter().rect_filled(r, 8.0, if resp.hovered() { t.hover } else { t.tl_header_bg });
-                ui.painter().text(r.min + vec2(16.0, 110.0), Align2::LEFT_CENTER, *title, Tokens::semibold(14.0), t.text);
-                ui.painter().text(r.min + vec2(16.0, 132.0), Align2::LEFT_CENTER, *sub, Tokens::ui(11.5), t.text_dim);
+                // A name or a description too long for its card ends in "…" inside the card instead
+                // of running on into the next one.
+                let inner = cw - 32.0;
+                let title_galley = card_text(ui, title, Tokens::semibold(14.0), t.text, inner);
+                ui.painter().galley(r.min + vec2(16.0, 110.0 - title_galley.size().y / 2.0), title_galley, t.text);
+                let sub_galley = card_text(ui, sub, Tokens::ui(11.5), t.text_dim, inner);
+                ui.painter().with_clip_rect(r.shrink(4.0)).galley(r.min + vec2(16.0, 132.0 - sub_galley.size().y / 2.0), sub_galley, t.text_dim);
                 crate::icons::paint(ui.painter(), Rect::from_min_size(r.min + vec2(16.0, 18.0), vec2(56.0, 56.0)), *icon, Color32::from_rgb(140, 150, 255));
                 if resp.clicked() {
                     let _ = crate::menus::invoke(app, &ctx, cmd, json!({}));
@@ -99,6 +107,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             }
         });
     });
+}
+
+/// One line of card text, cut at `width` with a "…" when it does not fit.
+fn card_text(ui: &egui::Ui, text: &str, font: egui::FontId, color: Color32, width: f32) -> std::sync::Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::simple_singleline(text.to_string(), font, color);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(width);
+    ui.painter().layout_job(job)
 }
 
 /// Whether the session holds an open project worth returning to (saved file, items, or unsaved edits).
