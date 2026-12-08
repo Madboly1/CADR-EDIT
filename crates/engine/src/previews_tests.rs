@@ -510,21 +510,28 @@ fn a_failed_automatic_pass_keeps_the_render_off_for_the_session() {
 
 #[test]
 fn the_automatic_render_continues_from_where_the_last_pass_stopped() {
-    use crate::previews::auto_todo;
-    let (s, _) = session("auto-cursor");
-    let seq = s.state.active_sequence.unwrap();
-    let segs = s.previews.segments(&s.project, seq);
-    if segs.len() < 2 {
-        return;
-    }
-    let rate = s.project.sequence(seq).unwrap().settings.frame_rate;
-    let f = rate.frame_at(rate.tick_of(6));
-    // A budget big enough to walk the whole sequence: the pass after the playhead segment follows
-    // the cursor, so successive passes spread along the timeline instead of redoing the same
-    // neighbourhood.
-    let (from_zero, _) = auto_todo(&s.previews, &segs, f, 1_000_000, 0);
-    let (from_one, _) = auto_todo(&s.previews, &segs, f, 1_000_000, 1);
-    assert!(from_zero.len() >= 2 && from_one.len() >= 2, "the sequence has segments to cover");
-    assert!(from_zero[0].seg.contains_frame(f), "the playhead segment still comes first");
-    assert_ne!(from_zero[1].seg.hash, from_one[1].seg.hash, "the cursor moves the walk along");
+    use crate::previews::{PreviewStore, auto_todo};
+    use filmcraft_render::preview::{Need, Segment};
+    // Three stretches that each need a preview, with nothing rendered yet: the stretch under the
+    // playhead always comes first, then the walk continues from the cursor, so successive passes
+    // spread along the timeline instead of redoing the same neighbourhood. Built by hand rather
+    // than from the demo project, where every clip plays natively and nothing needs a preview.
+    let seg = |first: i64, hash: &str| Segment {
+        first_frame: first,
+        frames: 24,
+        start: Tick::ZERO,
+        end: Tick::ZERO,
+        hash: hash.to_string(),
+        need: Need::Render,
+        cost_ms: 40.0,
+        clips: Vec::new(),
+    };
+    let segs = vec![seg(0, "00000000000000000000000000000001"), seg(24, "00000000000000000000000000000002"), seg(48, "00000000000000000000000000000003")];
+    let store = PreviewStore::default();
+    let (from_zero, next) = auto_todo(&store, &segs, 6, 1_000_000, 0);
+    let (from_two, next_two) = auto_todo(&store, &segs, 6, 1_000_000, 2);
+    assert_eq!(from_zero.len(), 3, "every stretch with a gap is walked");
+    assert_eq!(from_zero[0].seg.first_frame, 0, "the playhead stretch still comes first");
+    assert_ne!(from_zero[1].seg.hash, from_two[1].seg.hash, "the cursor moves the walk along");
+    assert_eq!((next, next_two), (0, 2), "the cursor resumes where the last pass stopped");
 }
