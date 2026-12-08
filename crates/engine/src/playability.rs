@@ -159,6 +159,9 @@ pub fn offer(s: &Session) -> Value {
     json!({
         "needed": true,
         "items": cands.len(),
+        // Which items the offer covers: the prompt remembers this, so it asks again only when an
+        // item that needs a proxy appears that it has not offered before.
+        "itemIds": cands.iter().map(|c| c.item.0).collect::<Vec<u64>>(),
         "frames": frames,
         "seconds": (frames as f64 / 20.0).round(),
         "costMs": cands.iter().map(|c| c.cost_ms).fold(0.0f64, f64::max),
