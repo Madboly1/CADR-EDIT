@@ -481,8 +481,11 @@ the timeline being worked on, instead of waiting for the user to run Sequence �
 - It cancels the moment any of those begin, and on any edit (the project revision changed): an edit
   changes the content hashes of the segments it touches, so re-rendering after every keystroke
   would make a slow machine worse, not better.
-- One pass takes the segment under the playhead first, then the ones around it, at most 240 frames
-  (`previews::AUTO_MAX_FRAMES`), as one background job with the usual progress and cancel.
+- One pass takes the segment under the playhead first, then keeps walking the sequence from where
+  the last pass stopped, at most 240 frames (`previews::AUTO_MAX_FRAMES`), as one background job
+  with the usual progress and cancel. Over successive passes the previews spread along the whole
+  timeline, so going back over ground already covered costs nothing: playback and scrubbing read
+  the preview file instead of rendering the timeline again.
 - Before a pass adds files, the folder is trimmed to 4 GiB (`previews::CACHE_CAP_BYTES`), oldest
   file first, never touching a preview the current sequence needs. The folder never evicted
   anything before, so a long project could grow without limit.
@@ -490,6 +493,12 @@ the timeline being worked on, instead of waiting for the user to run Sequence �
   automatic render for the rest of the session and stays quiet: no dialog, nothing to dismiss. Each
   segment is written to a `.part` file and renamed into place, so a failure never leaves a
   half-written preview behind. The manual render keeps its own error reporting.
+
+The frame cache's setting is a ceiling, not a promise: `frames::cache_budget` clamps it to an
+eighth of the RAM the machine can spare (total memory minus Settings ▸ Memory ▸ **RAM reserved for
+other applications**), never below 64 MB, so a machine with little memory re-renders a frame rather
+than paging for it. On Linux the total comes from `/proc/meminfo`, on macOS from `sysctl -n
+hw.memsize`; where the platform cannot report it (Windows, the browser), the setting stands.
 
 ## Results (playback while an export of the same file runs, shared → own decoders)
 
@@ -1155,4 +1164,4 @@ Playback's own start still opens on the UI thread.
 
 Test: `crates/ui-egui/tests/it/scrub_stop_ui.rs` — a press that only moves the playhead closes no
 stream, and a press while playing still stops the transport. `apps/filmcraft` (`audio::tests`) —
-the device default rate needs no configuration search.
+}
