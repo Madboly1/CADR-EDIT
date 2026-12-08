@@ -242,8 +242,8 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 - **Missing:** Object Mask (Premiere 26.0, #406, #694), Generative Extend (needs a large video
   model; not reachable locally), media-intelligence search, caption translation, model-based
   Enhance Speech, Auto Reframe beyond heuristics, auto colour, Auto-Tag Audio Types.
-- **Have:** local Whisper transcription (off in releases, G19), Kokoro-82M text-to-speech
-  narration (#278), scene edit detection, colour match.
+- **Have:** Kokoro-82M text-to-speech narration (#278), scene edit detection, colour match.
+- **Not in the product:** speech to text (G19).
 - **Needs:** openly licensed models we can ship. **150–300 h.**
 
 ## G13. Delivery formats
@@ -370,11 +370,13 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
   them moves them all in one undo step (#3150).
 - **Estimate:** 60–110 h.
 
-## G19. Speech to text off in release builds
+## G19. Speech to text is not in the product
 
-- **Missing:** the `whisper` feature is off by default and in releases, so Transcribe Sequence,
-  text-based editing and auto captions need a source build.
-- **Estimate:** 5–10 h (model download UX, licence check).
+- **Missing:** CADR Studio has no recogniser and no speech model. A transcript enters a project
+  with `transcript.set`, from an outside tool or by hand, and text-based editing works on that;
+  subtitles can also be imported directly (`.srt`, `.vtt`, `.scc`).
+- **Estimate:** 20–40 h to bring a recogniser back (model choice and licence, download UX, word
+  times, speaker labels).
 
 ## G20. The web app shell
 
