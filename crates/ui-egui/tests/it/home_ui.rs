@@ -103,4 +103,29 @@ fn the_home_screen_offers_new_open_and_recent_projects() {
     let bars = narrow.rect("import.file.newBarsAndTone");
     assert!(bars.max.x <= 900.0, "the Bars and Tone card ends at x={} in a 900px window", bars.max.x);
     assert!(bars.width() >= 150.0, "the fourth card is {} wide, too narrow to read", bars.width());
+
+    // The menu bar degrades instead of colliding: at 900px two titles used to draw over each
+    // other ("Graphics and Titles" ran into "View", and the search icon sat on "Window").
+    let menus: Vec<(String, egui::Rect)> = narrow
+        .harness
+        .state()
+        .auto
+        .query("menu.")
+        .into_iter()
+        .map(|e| (e.id.clone(), egui::Rect::from_min_size(egui::pos2(e.rect[0], e.rect[1]), egui::vec2(e.rect[2], e.rect[3]))))
+        .collect();
+    assert!(!menus.is_empty(), "the menu bar registered no titles at 900px");
+    for (id, r) in &menus {
+        assert!(r.max.x <= 900.0, "{id} is drawn past the window edge, ending at x={}", r.max.x);
+    }
+    for (i, (ida, ra)) in menus.iter().enumerate() {
+        for (idb, rb) in menus.iter().skip(i + 1) {
+            assert!(!ra.intersects(*rb), "{ida} and {idb} overlap in a 900px window: {ra:?} and {rb:?}");
+        }
+    }
+    assert!(
+        menus.iter().any(|(id, _)| id == "menu.overflow"),
+        "nine titles cannot fit at 900px, so the bar has to offer the overflow menu; it registered {:?}",
+        menus.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>()
+    );
 }
