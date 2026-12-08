@@ -467,10 +467,10 @@ fn the_automatic_render_prepares_the_playhead_segment_under_its_frame_cap() {
     let segs = s.previews.segments(&s.project, seq);
     let rate = s.project.sequence(seq).unwrap().settings.frame_rate;
     let f = rate.frame_at(rate.tick_of(6));
-    let todo = auto_todo(&s.previews, &segs, f, 1000);
+    let (todo, _) = auto_todo(&s.previews, &segs, f, 1000, 0);
     assert!(!todo.is_empty(), "the segment under the playhead needs a preview");
     assert!(todo[0].seg.contains_frame(f), "{:?}", todo[0].seg);
-    let capped = auto_todo(&s.previews, &segs, f, 4);
+    let (capped, _) = auto_todo(&s.previews, &segs, f, 4, 0);
     let total: i64 = capped.iter().map(|t| t.len).sum();
     assert!(total <= 4, "{total} frames over the cap");
     assert!(!capped.is_empty(), "a 4-frame budget still renders something");
@@ -506,4 +506,25 @@ fn a_failed_automatic_pass_keeps_the_render_off_for_the_session() {
     s.previews.mark_auto_failed();
     assert!(s.previews.auto_failed());
     assert!(!auto_ready(true, false, false, false, true, Some(60.0)));
+}
+
+#[test]
+fn the_automatic_render_continues_from_where_the_last_pass_stopped() {
+    use crate::previews::auto_todo;
+    let (s, _) = session("auto-cursor");
+    let seq = s.state.active_sequence.unwrap();
+    let segs = s.previews.segments(&s.project, seq);
+    if segs.len() < 2 {
+        return;
+    }
+    let rate = s.project.sequence(seq).unwrap().settings.frame_rate;
+    let f = rate.frame_at(rate.tick_of(6));
+    // A budget big enough to walk the whole sequence: the pass after the playhead segment follows
+    // the cursor, so successive passes spread along the timeline instead of redoing the same
+    // neighbourhood.
+    let (from_zero, _) = auto_todo(&s.previews, &segs, f, 1_000_000, 0);
+    let (from_one, _) = auto_todo(&s.previews, &segs, f, 1_000_000, 1);
+    assert!(from_zero.len() >= 2 && from_one.len() >= 2, "the sequence has segments to cover");
+    assert!(from_zero[0].seg.contains_frame(f), "the playhead segment still comes first");
+    assert_ne!(from_zero[1].seg.hash, from_one[1].seg.hash, "the cursor moves the walk along");
 }
