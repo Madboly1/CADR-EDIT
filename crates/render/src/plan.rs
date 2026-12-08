@@ -771,6 +771,12 @@ fn execute_layers(canvas: &mut crate::Image, layers: &[PlanLayer]) {
             Some(fx) => effect_image_with(&l.frame, fx, l.input.as_deref()),
             None => linear_image(&l.frame, 1, l.input.as_deref()),
         };
+        // A layer that lands on the canvas one pixel to one pixel is blended straight from the
+        // source: no copy through `transformed` first.
+        if src.w == width && src.h == height && crate::identity_placement(&l.matrix) {
+            crate::blend::composite(canvas, &src, l.opacity, l.blend);
+            continue;
+        }
         let placed = if l.matrix == Affine::scale(width as f64, height as f64) && src.w == 1 && src.h == 1 {
             crate::Image::filled(width, height, src.get(0, 0))
         } else {
