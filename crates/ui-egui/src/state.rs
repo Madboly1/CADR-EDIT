@@ -145,7 +145,6 @@ pub enum PlaybackRes {
 
 impl PlaybackRes {
     pub const ALL: [PlaybackRes; 5] = [PlaybackRes::Full, PlaybackRes::Half, PlaybackRes::Quarter, PlaybackRes::Eighth, PlaybackRes::Sixteenth];
-    pub const ALL: [PlaybackRes; 5] = [PlaybackRes::Full, PlaybackRes::Half, PlaybackRes::Quarter, PlaybackRes::Eighth, PlaybackRes::Sixteenth];
     /// The next step down (Sixteenth is the coarsest).
     pub fn down(self) -> Self {
         match self {
@@ -336,8 +335,6 @@ pub struct MonitorView {
     pub paused_res: PlaybackRes,
     /// High Quality Playback: play at the paused resolution when it is higher.
     pub high_quality: bool,
-    /// High Quality Playback: play at the paused resolution when it is higher.
-    pub high_quality: bool,
     /// Automatic playback resolution: step down while playback misses its frame budget, back up
     /// when it holds with room to spare. Picking a resolution by hand turns this off.
     pub auto_res: bool,
@@ -370,7 +367,6 @@ pub struct MonitorView {
     pub guides: Vec<Guide>,
 }
 
-impl Default for MonitorView {
 /// Automatic playback resolution: this machine's own frame interval, and the steps it calls for.
 ///
 /// The budget is 1.5x the sequence frame duration (`filmcraft_render::preview::REALTIME_BUDGET`),
@@ -428,7 +424,6 @@ impl Default for MonitorView {
         Self {
             res: PlaybackRes::Half,
             paused_res: PlaybackRes::Full,
-            high_quality: false,
             high_quality: false,
             auto_res: true,
             auto_res_state: AutoRes::default(),
