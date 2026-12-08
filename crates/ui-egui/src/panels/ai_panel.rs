@@ -1,61 +1,53 @@
-//! The AI panel: the editor's AI actions gathered in one place, as four cards.
+//! The editor's AI actions, one docked panel each: AI Captions, Visuals (AI) and Silence Cut.
 //!
-//! Every card runs the action the editor already has, through the same code: the captions and
-//! silence cards call the helpers in [`text_ai`], the motion card shares [`motion_presets`]'
-//! settings and its apply path, and Visuals (AI) opens the same dialog. Nothing is duplicated
-//! and the Text panel keeps working the way it did.
+//! They used to be four cards crammed into one panel. The controls and the code behind them are
+//! unchanged; only the panel each one lives in is new, and every one is opened from the Window
+//! menu like any other panel. Motion presets left the AI surface entirely: they have one builder
+//! in the Effects panel's Presets bin, and a second copy here was a duplicate.
 //!
-//! Automation ids: `ai.card.<captions|visuals|silence|motion>`, `ai.captions.generate`,
+//! Every panel runs the action the editor already has, through the same code: the captions and
+//! silence panels call the helpers in [`text_ai`], and Visuals (AI) shows the flow
+//! [`crate::visuals_ui`] draws. Nothing is duplicated and the Text panel keeps working the way it
+//! did.
+//!
+//! Automation ids: `ai.card.<captions|visuals|silence>`, `ai.captions.generate`,
 //! `ai.captions.language.<code>`, `ai.captions.wordByWord`, `ai.captions.removeFillers`,
 //! `ai.captions.key`, `ai.visuals.open`, `ai.visuals.key`, `ai.silence.preset.<key>`,
-//! `ai.silence.detect`, `ai.silence.clear`, `ai.silence.apply`, `ai.motion.kind.<kind>`,
-//! `ai.motion.duration`, `ai.motion.easing.<name>`, `ai.motion.direction.<dir>`, `ai.motion.apply`.
+//! `ai.silence.detect`, `ai.silence.clear`, `ai.silence.apply`.
 
 use egui::{Align, CornerRadius, Layout, Rect, RichText, Stroke, StrokeKind, Ui, pos2, vec2};
 use filmcraft_engine::secret_store::GEMINI_API_KEY;
 
 use crate::FilmcraftApp;
-use crate::panels::motion_presets;
 use crate::panels::text_ai;
 use crate::theme::Tokens;
 
-/// Gap between cards.
-const GAP: f32 = 10.0;
 /// The panel's inner margin.
 const PAD: f32 = 12.0;
 /// A card's primary button height, as in the Text panel's big buttons.
 const BTN_H: f32 = 36.0;
-/// Below this width the cards stack in one scrolling column instead of a 2×2 grid.
-const TWO_COLUMNS: f32 = 620.0;
-/// A card's height in the one-column layout.
-const CARD_H: f32 = 260.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Card {
     Captions,
     Visuals,
     Silence,
-    Motion,
 }
 
 impl Card {
-    const ALL: [Card; 4] = [Card::Captions, Card::Visuals, Card::Silence, Card::Motion];
-
     fn id(self) -> &'static str {
         match self {
             Card::Captions => "captions",
             Card::Visuals => "visuals",
             Card::Silence => "silence",
-            Card::Motion => "motion",
         }
     }
 
     fn title(self) -> &'static str {
         match self {
-            Card::Captions => "Captions",
+            Card::Captions => "AI Captions",
             Card::Visuals => "Visuals (AI)",
             Card::Silence => "Silence Cut",
-            Card::Motion => "Motion Presets",
         }
     }
 
@@ -64,7 +56,6 @@ impl Card {
             Card::Captions => "Turns the sequence audio into editable captions.",
             Card::Visuals => "Reads the audio and proposes B-roll, icons and image moments.",
             Card::Silence => "Detects the quiet parts and cuts them out of the selected clips.",
-            Card::Motion => "Applies to the clips selected in the timeline.",
         }
     }
 
@@ -73,7 +64,6 @@ impl Card {
             Card::Captions => "Generate Captions",
             Card::Visuals => "Visuals (AI)…",
             Card::Silence => "Apply Cut",
-            Card::Motion => "Apply to Selected Clips",
         }
     }
 
@@ -83,7 +73,6 @@ impl Card {
             Card::Captions => "generate",
             Card::Visuals => "open",
             Card::Silence => "apply",
-            Card::Motion => "apply",
         }
     }
 
@@ -93,39 +82,34 @@ impl Card {
     }
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
-    // The Visuals (AI) flow is part of this panel, not a window of its own: the card switches the
-    // panel to the flow and its back row brings the cards back.
+/// AI Captions: the sequence audio becomes editable captions.
+pub fn show_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
+    let t = app.tokens;
+    draw_card(app, ui, rect, Card::Captions, &t);
+}
+
+/// Visuals (AI): the flow itself once it is open, and the card that starts it until then.
+pub fn show_visuals(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
     if app.ui.visuals.open {
-        // Same inset as the cards get, so the flow's back row does not sit flush against the
+        // Same inset as the card gets, so the flow's back row does not sit flush against the
         // panel edge and clip its own glyphs.
         let body = rect.shrink(PAD);
-        let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(body).id_salt("ai-panel-visuals"));
+        let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(body).id_salt("ai-visuals-panel"));
         crate::visuals_ui::show_in_panel(app, &mut inner);
         return;
     }
     let t = app.tokens;
-    let body = rect.shrink(PAD);
-    if body.width() >= TWO_COLUMNS {
-        let cw = (body.width() - GAP) / 2.0;
-        let ch = (body.height() - GAP) / 2.0;
-        for (i, card) in Card::ALL.into_iter().enumerate() {
-            let at = body.min + vec2((i % 2) as f32 * (cw + GAP), (i / 2) as f32 * (ch + GAP));
-            draw_card(app, ui, Rect::from_min_size(at, vec2(cw, ch)), card, &t);
-        }
-    } else {
-        egui::ScrollArea::vertical().id_salt("ai-panel-scroll").auto_shrink([false, false]).show(ui, |ui| {
-            for card in Card::ALL {
-                let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), CARD_H), egui::Sense::hover());
-                draw_card(app, ui, r, card, &t);
-                ui.add_space(GAP);
-            }
-        });
-    }
+    draw_card(app, ui, rect, Card::Visuals, &t);
 }
 
-/// One card: frame, header with its Gemini key state, the card's own controls, and the primary
-/// action pinned to the bottom so every card reads the same way.
+/// Silence Cut: find the quiet parts, preview them, cut them out.
+pub fn show_silence(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
+    let t = app.tokens;
+    draw_card(app, ui, rect, Card::Silence, &t);
+}
+
+/// One card filling its panel: frame, header with its Gemini key state, the card's own controls,
+/// and the primary action pinned to the bottom.
 fn draw_card(app: &mut FilmcraftApp, ui: &mut Ui, r: Rect, card: Card, t: &Tokens) {
     ui.painter().rect_filled(r, CornerRadius::same(4), t.app_bg);
     ui.painter().rect_stroke(r, 4.0, Stroke::new(1.0, t.separator), StrokeKind::Inside);
@@ -149,7 +133,6 @@ fn draw_card(app: &mut FilmcraftApp, ui: &mut Ui, r: Rect, card: Card, t: &Token
             Card::Captions => captions_card(app, ui, t),
             Card::Visuals => {}
             Card::Silence => silence_card(app, ui, t),
-            Card::Motion => motion_card(app, ui, t),
         }
     });
 
@@ -239,55 +222,10 @@ fn silence_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     }
 }
 
-fn motion_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
-    crate::rtl::row_wrapped(ui, |ui| {
-        for (id, label) in motion_presets::KINDS {
-            let on = app.ui.motion_kind == *id;
-            let chip = chip(ui, on, crate::i18n::t(label));
-            app.auto.add(&format!("ai.motion.kind.{id}"), chip.rect, label);
-            if chip.clicked() {
-                app.ui.motion_kind = (*id).to_string();
-                app.ui.motion_dir = None;
-            }
-        }
-    });
-    let length = ui.add(egui::Slider::new(&mut app.ui.motion_secs, 0.1..=5.0).suffix(" s").step_by(0.1).text(crate::i18n::t("Length")));
-    app.auto.add("ai.motion.duration", length.rect, "Motion preset length");
-    let kind = app.ui.motion_kind.clone();
-    let dirs = motion_presets::directions(&kind);
-    crate::rtl::row_wrapped(ui, |ui| {
-        ui.label(RichText::new(tl!("Easing")).size(11.0).color(t.text_dim));
-        for (name, label) in motion_presets::EASINGS {
-            let on = app.ui.motion_easing == *name;
-            let chip = chip(ui, on, crate::i18n::t(label));
-            app.auto.add(&format!("ai.motion.easing.{name}"), chip.rect, label);
-            if chip.clicked() {
-                app.ui.motion_easing = (*name).to_string();
-            }
-        }
-    });
-    crate::rtl::row_wrapped(ui, |ui| {
-        ui.label(RichText::new(tl!("Direction")).size(11.0).color(t.text_dim));
-        let current = app.ui.motion_dir.clone().filter(|d| dirs.contains(&d.as_str()));
-        for (id, label) in motion_presets::DIRECTIONS {
-            if !dirs.contains(id) {
-                continue;
-            }
-            let on = current.as_deref() == Some(*id);
-            let chip = chip(ui, on, *label);
-            app.auto.add(&format!("ai.motion.direction.{id}"), chip.rect, label);
-            if chip.clicked() {
-                app.ui.motion_dir = Some((*id).to_string());
-            }
-        }
-    });
-}
-
 fn action_enabled(app: &FilmcraftApp, card: Card) -> bool {
     match card {
         Card::Captions | Card::Visuals => app.session.secrets.is_configured(GEMINI_API_KEY),
         Card::Silence => app.ui.text_ai.silence_ranges.iter().any(|r| r.included),
-        Card::Motion => app.session.state.active_sequence.is_some(),
     }
 }
 
@@ -306,6 +244,5 @@ fn run_action(app: &mut FilmcraftApp, card: Card) {
             text_ai::apply_silence_cut(app);
             app.ui.status = app.ui.text_ai.silence_status.clone();
         }
-        Card::Motion => motion_presets::apply_selected(app),
     }
 }
