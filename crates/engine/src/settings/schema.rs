@@ -1,6 +1,6 @@
 use super::labels::parse_hex;
 use super::prefs::AppearancePrefs;
-use super::{CACHE_MGMT, LANGUAGES, SPEAKERS, Value, json};
+use super::{CACHE_MGMT, Value, json};
 
 // ------------------------------------------------------------------ schema
 
@@ -184,12 +184,6 @@ const FRAME_COUNT: &[(&str, &str)] = &[("startAt0", "Start at 0"), ("startAt1", 
 const SCALING: &[(&str, &str)] = &[("none", "None"), ("scaleToFrameSize", "Scale to frame size"), ("setToFrameSize", "Set to frame size")];
 
 const ANALYSIS_CACHE: &[(&str, &str)] = &[("mediaCache", "In the Media Cache"), ("project", "In the project")];
-
-const TRANSCRIBE_SCOPE: &[(&str, &str)] =
-    &[("sequenceClips", "Auto-transcribe only clips in sequences"), ("allImported", "Auto-transcribe all imported clips")];
-
-const MODELS: &[(&str, &str)] =
-    &[("whisper-tiny", "Whisper tiny (fastest)"), ("whisper-base", "Whisper base (balanced)"), ("whisper-small", "Whisper small (most accurate)")];
 
 const AUTO_SCROLL: &[(&str, &str)] = &[("noScroll", "No Scroll"), ("pageScroll", "Page Scroll"), ("smoothScroll", "Smooth Scroll")];
 
@@ -477,17 +471,6 @@ pub(super) static CATEGORIES: &[Category] = &[
                 "Media analysis and transcriptions will be cached in the Media Cache folder. Reanalysis won't be required if the media is imported into another project on this computer.",
             ),
             Row::Group("Media Analysis", &[b("mediaAnalysis.analyzeImportedMedia", "Analyze all imported media to search for visuals or audio", false)]),
-            Row::Group(
-                "Transcription",
-                &[
-                    b("mediaAnalysis.autoTranscribe", "Automatically transcribe clips", true),
-                    sub("mediaAnalysis.autoTranscribeScope", "Transcription preferences", Kind::Choice(TRANSCRIBE_SCOPE), "mediaAnalysis.autoTranscribe", true),
-                    f("mediaAnalysis.speakerLabeling", "Speaker Labeling", Kind::Choice(SPEAKERS), true),
-                    b("mediaAnalysis.languageAutoDetect", "Enable language auto-detection", true),
-                    f("mediaAnalysis.defaultLanguage", "Default language", Kind::Choice(LANGUAGES), true),
-                    f("mediaAnalysis.whisperModel", "Speech model", Kind::Choice(MODELS), true),
-                ],
-            ),
             Row::Group(
                 "Gemini Captions (BYOK)",
                 &[Row::Custom("geminiApiKey"), f("mediaAnalysis.geminiModel", "Gemini model", Kind::Choice(crate::gemini::GEMINI_MODELS), true)],
