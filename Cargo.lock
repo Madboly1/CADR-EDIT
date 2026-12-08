@@ -2394,17 +2394,10 @@ dependencies = [
 name = "filmcraft-speech"
 version = "0.20.3"
 dependencies = [
- "candle-core",
- "candle-nn",
- "filmcraft-project",
- "filmcraft-time",
- "rayon",
  "rustls",
  "rustls-rustcrypto",
  "serde",
- "serde_json",
  "sha2",
- "tempfile",
  "thiserror 2.0.21",
  "ureq",
 ]
