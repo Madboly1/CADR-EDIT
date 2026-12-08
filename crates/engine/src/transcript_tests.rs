@@ -67,7 +67,7 @@ fn inspect_search_and_rename() {
 
 #[test]
 fn select_extract_and_lift_by_words() {
-    let (mut s, item, _) = session();
+    let (mut s, _item, _) = session();
     let rate = s.sequence_rate();
     let before = s.active_sequence().unwrap().duration();
 
@@ -98,7 +98,7 @@ fn select_extract_and_lift_by_words() {
 
 #[test]
 fn remove_fillers_pauses_and_create_captions() {
-    let (mut s, item, _) = session();
+    let (mut s, ..) = session();
     let before = s.active_sequence().unwrap().duration();
     let r = s.execute("transcript.removeFillers", json!({})).unwrap();
     assert_eq!(r["removed"], 1, "{r}");
