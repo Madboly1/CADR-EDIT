@@ -366,7 +366,7 @@
 	Sequentially	بالتتابع
 	At Unnumbered Markers	عند العلامات غير المرقّمة
 	Method:	الطريقة:
-	Insert Edit	إدخال
+	Insert Edit	إدراج
 	Overwrite Edit	كتابة فوق
 	Clip Overlap:	تراكب الكليبات:
 	Frames per Still:	عدد الفريمات لكل صورة:
@@ -418,3 +418,95 @@
 	Project saved to {path}	تم حفظ المشروع في {path}
 	Copy of the project saved to {path}	تم حفظ نسخة من المشروع في {path}
 	(empty)	(فاضي)
+	Not supported by CADR Studio's encoders yet	لسه مش مدعوم في إنكودرات CADR Studio
+	H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VideoToolbox on macOS); none was found on this machine, and CADR Studio has no software H.265 encoder yet. Choose H.264 or ProRes instead.	H.265 (HEVC) محتاج إنكودر هاردوير (NVENC على كروت NVIDIA، أو VideoToolbox على macOS)؛ مفيش واحد منهم على الجهاز ده، وCADR Studio لسه ماعندهاش إنكودر H.265 سوفتوير. اختار H.264 أو ProRes بدالها.
+	AV1 needs a hardware encoder; none was found on this machine, and CADR Studio has no software AV1 encoder yet.	AV1 محتاج إنكودر هاردوير؛ مفيش واحد على الجهاز ده، وCADR Studio لسه ماعندهاش إنكودر AV1 سوفتوير.
+	Media File	ملف ميديا
+	File Name	اسم الملف
+	Sequence name	اسم السيكوينس
+	Location	المكان
+	Folder	فولدر
+	Preset	بريسيت
+	Favorites	المفضلة
+	More presets…	بريسيتات أكتر…
+	Format	الصيغة
+	Multiplexer	الملتيبلكسر
+	The sequence has no caption track.	السيكوينس مافيهاش تراك كابشن.
+	Export Options	خيارات التصدير
+	None	بدون
+	Burn Captions Into Video	حرق الكابشن على الفيديو
+	Create Sidecar File	إنشاء ملف سايدكار
+	File Format	صيغة الملف
+	SubRip Subtitle (.srt)	ملف SubRip (.srt)
+	Title	العنوان
+	Creator	المُنشئ
+	Copyright	حقوق النشر
+	Description	الوصف
+	Comment	تعليق
+	Image	الصورة
+	Frame Size	حجم الفريم
+	Match Source	نفس المصدر
+	Frame Rate	الفريم ريت
+	Field Order	ترتيب الحقول
+	Aspect	الأسبكت
+	Custom	مخصص
+	Video Codec	كوديك الفيديو
+	Alpha	ألفا
+	Include Alpha Channel	تضمين قناة الألفا
+	When enabled, GIF transparency is on/off: alpha below 128 is transparent; 128 and above is opaque.	لما يتفعّل، شفافية GIF بتشتغل: الألفا أقل من 128 تبقى شفافة، و128 وأكتر تبقى معتمة.
+	Profile	البروفايل
+	Main (8-bit)	Main (8 بت)
+	Encoder	الإنكودر
+	Hardware (AV1 has no software encoder)	هاردوير (AV1 ماعندهاش إنكودر سوفتوير)
+	Main 10 (10-bit, HDR)	Main 10 (10 بت، HDR)
+	Main (8-bit; Main 10 for HDR sequences)	Main (8 بت؛ Main 10 لسيكوينس HDR)
+	Hardware (H.265 has no software encoder)	هاردوير (H.265 ماعندهاش إنكودر سوفتوير)
+	10-bit color	لون 10 بت
+	Every frame a keyframe (edit-friendly, larger files)	كل فريم كيفريم (أسهل في المونتاج، وملفات أكبر)
+	Level	المستوى
+	Auto	تلقائي
+	Bitrate Encoding	ترميز البت ريت
+	Quality (CRF)	الجودة (CRF)
+	Target Bitrate	البت ريت المستهدف
+	Adaptive ({bpp} bits per pixel)	تكيفي ({bpp} بت لكل بكسل)
+	Maximum Bitrate	أقصى بت ريت
+	Key Frame Distance	المسافة بين الكيفريمات
+	Compression	الضغط
+	ZIP (1 scan line)	ZIP (سطر مسح واحد)
+	ZIP (16 scan lines)	ZIP (16 سطر مسح)
+	Quality	الجودة
+	GPU Rendering	الرندر بالـ GPU
+	Composite on the GPU when available	التركيب على الـ GPU لو متاح
+	Render at Maximum Depth	الرندر بأقصى عمق
+	Use Maximum Render Quality	استخدام أقصى جودة رندر
+	Export Audio	تصدير الصوت
+	Audio Format	صيغة الصوت
+	FLAC (lossless)	FLAC (بدون فقد)
+	Uncompressed (PCM)	بدون ضغط (PCM)
+	Sample Rate	السامبل ريت
+	Match Source ({seq_sr} Hz)	نفس المصدر ({seq_sr} هرتز)
+	Channels	القنوات
+	Mono	مونو
+	Stereo	ستيريو
+	Audio Bitrate	بت ريت الصوت
+	Sample Size	حجم السامبل
+	16 bit	16 بت
+	24 bit	24 بت
+	32 bit	32 بت
+	32 bit float	32 بت float
+	FLAC stores whole-number samples only	FLAC بيحفظ سامبلات صحيحة بس
+	MXF export writes integer PCM only	تصدير MXF بيكتب PCM صحيح بس
+	Compression Level	مستوى الضغط
+	0 fastest, 8 smallest	0 الأسرع، 8 الأصغر
+	Position	الموضع
+	Size / Opacity	الحجم / العتامة
+	Image Overlay	تراكب صورة
+	PNG or JPEG file	ملف PNG أو JPEG
+	Name Overlay	تراكب الاسم
+	Timecode Overlay	تراكب التايم كود
+	Prefix	بادئة
+	Video Limiter	ليمتر الفيديو
+	Luma Min / Max	أقل/أقصى Luma
+	Loudness Normalization	تسوية اللاودنس
+	Target Loudness	اللاودنس المستهدف
+	True Peak Limit	حد True Peak
