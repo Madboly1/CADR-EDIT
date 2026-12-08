@@ -893,6 +893,9 @@ pub fn launch_windows_msi_upgrade(staged_msi: &std::path::Path) -> Result<(), St
     let args = build_msiexec_args(&msi_path_str, &log_path_str);
     let arg_line = args.iter().map(|a| quote_windows_arg(a)).collect::<Vec<_>>().join(" ");
     let quoted = ps_single_quote(&arg_line);
+    // No -Wait: the app has to be gone before the installer can replace its files, so this call
+    // only has to catch a declined UAC prompt and report it while the app is still open. The
+    // watching script below takes it from there.
     let ps_cmd = format!("$ErrorActionPreference = 'Stop'; Start-Process -FilePath 'msiexec.exe' -ArgumentList {quoted} -Verb RunAs");
 
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -916,7 +919,67 @@ pub fn launch_windows_msi_upgrade(staged_msi: &std::path::Path) -> Result<(), St
         return Err(format!("MSI upgrade failed: {first_line}"));
     }
 
+    // The installer runs while this process closes. A watching script waits for the install to
+    // finish, reads its log for the result, and brings Kadr back up: an upgrade that leaves the
+    // editor closed with no word is the dead end this exists to remove.
+    let target_exe = std::env::current_exe().map_err(|e| format!("failed locating current executable: {e}"))?;
+    let script_path = temp_dir.join(format!("apply-update-{pid}-msi.ps1"));
+    let script = build_windows_msi_watch_script(pid, &target_exe.to_string_lossy(), &script_path.to_string_lossy(), &log_path_str);
+    std::fs::write(&script_path, script).map_err(|e| format!("failed writing updater watch script: {e}"))?;
+    std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File"])
+        .arg(&script_path)
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map_err(|e| format!("failed launching updater watch script: {e}"))?;
+
     Ok(())
+}
+
+/// The script that outlives the app during an MSI upgrade: it waits for this process to exit and for
+/// msiexec to finish, reads the installer's own log for the result, writes the status the next
+/// launch reports, and starts the new version on success. Same status-file convention as the
+/// self-replace path (`apply-update-*.ps1.status.txt`), so a failed upgrade is explained once
+/// instead of silently leaving the old version in place.
+pub fn build_windows_msi_watch_script(pid: u32, target_exe: &str, script_path: &str, log_path: &str) -> String {
+    let target_q = ps_single_quote(target_exe);
+    let script_q = ps_single_quote(script_path);
+    let log_q = ps_single_quote(log_path);
+    format!(
+        "$ErrorActionPreference = 'Continue'\r\n\
+         $pidToWait = {pid}\r\n\
+         $target = {target_q}\r\n\
+         $log = {log_q}\r\n\
+         $self = {script_q}\r\n\
+         $status = $self + '{STATUS_SUFFIX}'\r\n\
+         function Write-Status($text) {{ try {{ Set-Content -LiteralPath $status -Value $text -Encoding UTF8 }} catch {{}} }}\r\n\
+         try {{ Wait-Process -Id $pidToWait -Timeout 120 -ErrorAction SilentlyContinue }} catch {{}}\r\n\
+         $finished = $false\r\n\
+         for ($i = 0; $i -lt 900; $i++) {{\r\n\
+             if (-not (Get-Process -Name msiexec -ErrorAction SilentlyContinue)) {{ $finished = $true; break }}\r\n\
+             Start-Sleep -Seconds 2\r\n\
+         }}\r\n\
+         if (-not $finished) {{\r\n\
+             Write-Status 'FAILED: the installer was still running after 30 minutes. The previous version is still installed.'\r\n\
+             Remove-Item -LiteralPath $self -Force -ErrorAction SilentlyContinue\r\n\
+             exit 1\r\n\
+         }}\r\n\
+         $ok = $false\r\n\
+         if (Test-Path -LiteralPath $log) {{\r\n\
+             $text = ''\r\n\
+             try {{ $text = Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue }} catch {{}}\r\n\
+             if ($text -match 'Installation success or error status: 0') {{ $ok = $true }}\r\n\
+         }}\r\n\
+         if ($ok) {{\r\n\
+             Write-Status 'OK'\r\n\
+             if (Test-Path -LiteralPath $target) {{ Start-Process -FilePath $target }}\r\n\
+         }} else {{\r\n\
+             Write-Status 'FAILED: the installer did not finish successfully. The previous version is still installed.'\r\n\
+             Remove-Item -LiteralPath $self -Force -ErrorAction SilentlyContinue\r\n\
+             exit 1\r\n\
+         }}\r\n\
+         Remove-Item -LiteralPath $self -Force -ErrorAction SilentlyContinue\r\n"
+    )
 }
 
 #[cfg(not(windows))]
@@ -1087,6 +1150,19 @@ mod tests {
         assert!(script.contains("'H:\\O''Connor Studio\\CADR-Studio.exe'"));
         assert!(script.contains("Wait-Process -Id $pidToWait"));
         assert!(script.contains("Start-Process -FilePath $target"));
+    }
+
+    #[test]
+    fn msi_watch_script_waits_for_the_install_and_relaunches() {
+        let script =
+            build_windows_msi_watch_script(4242, r"H:\O'Connor Studio\CADR-Studio.exe", r"C:\Temp\apply-update-4242-msi.ps1", r"C:\Temp\msi-upgrade-4242.log");
+        assert!(script.contains("$pidToWait = 4242"));
+        assert!(script.contains("'H:\\O''Connor Studio\\CADR-Studio.exe'"), "{script}");
+        assert!(script.contains("Wait-Process -Id $pidToWait"));
+        assert!(script.contains("Get-Process -Name msiexec"), "the installer has to finish before the result is read");
+        assert!(script.contains("Installation success or error status: 0"), "the installer's own log decides the result");
+        assert!(script.contains("Start-Process -FilePath $target"), "the editor comes back up");
+        assert!(script.contains(".status.txt"), "the next launch reports what happened");
     }
 
     #[test]
