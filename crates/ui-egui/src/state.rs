@@ -145,6 +145,25 @@ pub enum PlaybackRes {
 
 impl PlaybackRes {
     pub const ALL: [PlaybackRes; 5] = [PlaybackRes::Full, PlaybackRes::Half, PlaybackRes::Quarter, PlaybackRes::Eighth, PlaybackRes::Sixteenth];
+    pub const ALL: [PlaybackRes; 5] = [PlaybackRes::Full, PlaybackRes::Half, PlaybackRes::Quarter, PlaybackRes::Eighth, PlaybackRes::Sixteenth];
+    /// The next step down (Sixteenth is the coarsest).
+    pub fn down(self) -> Self {
+        match self {
+            PlaybackRes::Full => PlaybackRes::Half,
+            PlaybackRes::Half => PlaybackRes::Quarter,
+            PlaybackRes::Quarter => PlaybackRes::Eighth,
+            _ => PlaybackRes::Sixteenth,
+        }
+    }
+    /// The next step up (Full is the finest).
+    pub fn up(self) -> Self {
+        match self {
+            PlaybackRes::Sixteenth => PlaybackRes::Eighth,
+            PlaybackRes::Eighth => PlaybackRes::Quarter,
+            PlaybackRes::Quarter => PlaybackRes::Half,
+            _ => PlaybackRes::Full,
+        }
+    }
     pub fn scale(self) -> f32 {
         match self {
             PlaybackRes::Full => 1.0,
@@ -317,6 +336,14 @@ pub struct MonitorView {
     pub paused_res: PlaybackRes,
     /// High Quality Playback: play at the paused resolution when it is higher.
     pub high_quality: bool,
+    /// High Quality Playback: play at the paused resolution when it is higher.
+    pub high_quality: bool,
+    /// Automatic playback resolution: step down while playback misses its frame budget, back up
+    /// when it holds with room to spare. Picking a resolution by hand turns this off.
+    pub auto_res: bool,
+    /// The measurement behind `auto_res` (not saved: it describes this run, not the project).
+    #[serde(skip)]
+    pub auto_res_state: AutoRes,
     /// Magnification: None = Fit, else the zoom factor (1.0 = 100%: one frame pixel per screen pixel).
     pub zoom: Option<f32>,
     /// Pan offset of a magnified picture from the centre (points).
@@ -344,11 +371,67 @@ pub struct MonitorView {
 }
 
 impl Default for MonitorView {
+/// Automatic playback resolution: this machine's own frame interval, and the steps it calls for.
+///
+/// The budget is 1.5x the sequence frame duration (`filmcraft_render::preview::REALTIME_BUDGET`),
+/// the same line the preview bar draws: over it playback cannot keep up, and under three quarters
+/// of it there is room to climb back.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AutoRes {
+    /// Frame intervals of the current window, in milliseconds.
+    samples: Vec<f64>,
+    /// Seconds spent comfortably under the budget since the last step up.
+    calm: f64,
+}
+
+impl AutoRes {
+    /// Share of the budget below which a step up is considered.
+    pub const CALM: f64 = 0.75;
+    /// Seconds under [`AutoRes::CALM`] before stepping up.
+    pub const CALM_SECONDS: f64 = 3.0;
+    /// Intervals to collect before deciding (about a sixth of a second at 60 Hz).
+    pub const WINDOW: usize = 8;
+
+    /// Feed one frame interval in milliseconds against the budget: -1 step down, 1 step up, 0 stay.
+    pub fn push(&mut self, dt_ms: f64, budget_ms: f64) -> i8 {
+        if !(dt_ms > 0.0) || !(budget_ms > 0.0) {
+            return 0;
+        }
+        self.samples.push(dt_ms);
+        if self.samples.len() < Self::WINDOW {
+            return 0;
+        }
+        let mut sorted = self.samples.clone();
+        sorted.sort_by(f64::total_cmp);
+        let median = sorted[sorted.len() / 2];
+        if median > budget_ms {
+            self.samples.clear();
+            self.calm = 0.0;
+            return -1;
+        }
+        if median < budget_ms * Self::CALM {
+            self.calm += dt_ms / 1000.0;
+            if self.calm >= Self::CALM_SECONDS {
+                self.samples.clear();
+                self.calm = 0.0;
+                return 1;
+            }
+        } else {
+            self.calm = 0.0;
+        }
+        0
+    }
+}
+
+impl Default for MonitorView {
     fn default() -> Self {
         Self {
             res: PlaybackRes::Half,
             paused_res: PlaybackRes::Full,
             high_quality: false,
+            high_quality: false,
+            auto_res: true,
+            auto_res_state: AutoRes::default(),
             zoom: None,
             pan: [0.0, 0.0],
             time_zoom: None,
