@@ -1,13 +1,10 @@
-use std::sync::Arc;
-
 use serde_json::json;
 
 use crate::Session;
 use filmcraft_project::{ItemId, Transcript, Word};
-use filmcraft_speech::FixedTranscriber;
 use filmcraft_time::Tick;
 
-/// The demo project with a fake transcriber whose transcript fits the first A1 clip's media:
+/// The demo project with an imported transcript that fits the first A1 clip's media:
 /// "Hello um world." (Speaker 1), a 1.2 s pause, "Second speaker here." (Speaker 2).
 fn session() -> (Session, ItemId, Tick) {
     let mut s = Session::default();
@@ -25,7 +22,7 @@ fn session() -> (Session, ItemId, Tick) {
         t.words.push(w);
     }
     t.normalize();
-    s.transcriber = Some(Arc::new(FixedTranscriber { transcript: t, id: "fixed".into() }));
+    s.execute("transcript.set", json!({"item": item.0, "transcript": t})).unwrap();
     let start = a_start(&s);
     (s, item, start)
 }
@@ -40,12 +37,8 @@ fn words(s: &mut Session) -> Vec<String> {
 }
 
 #[test]
-fn generate_inspect_search_and_rename() {
+fn inspect_search_and_rename() {
     let (mut s, item, start) = session();
-    assert!(s.execute("transcript.select", json!({"from": 0})).is_err(), "disabled before transcribing");
-    let r = s.execute("transcript.generate", json!({"items": [item.0]})).unwrap();
-    assert_eq!(r["items"][0]["words"], 6, "{r}");
-    assert_eq!(r["items"][0]["source"], "fixed");
     assert_eq!(s.project.transcripts[&item].words.len(), 6);
 
     let r = s.execute("transcript.inspect", json!({})).unwrap();
@@ -75,7 +68,6 @@ fn generate_inspect_search_and_rename() {
 #[test]
 fn select_extract_and_lift_by_words() {
     let (mut s, item, _) = session();
-    s.execute("transcript.generate", json!({"items": [item.0]})).unwrap();
     let rate = s.sequence_rate();
     let before = s.active_sequence().unwrap().duration();
 
@@ -107,7 +99,6 @@ fn select_extract_and_lift_by_words() {
 #[test]
 fn remove_fillers_pauses_and_create_captions() {
     let (mut s, item, _) = session();
-    s.execute("transcript.generate", json!({"items": [item.0]})).unwrap();
     let before = s.active_sequence().unwrap().duration();
     let r = s.execute("transcript.removeFillers", json!({})).unwrap();
     assert_eq!(r["removed"], 1, "{r}");
@@ -153,29 +144,4 @@ fn set_delete_and_models() {
     assert!(s.project.transcripts.is_empty());
     assert!(s.execute("transcript.delete", json!({})).is_err());
 
-    let m = s.execute("transcript.models", json!({})).unwrap();
-    assert_eq!(m["available"], filmcraft_speech::available());
-    assert!(m["models"].as_array().unwrap().iter().any(|x| x["id"] == "whisper-base"));
-}
-
-#[test]
-fn generate_without_a_transcriber() {
-    let (mut s, item, _) = session();
-    s.transcriber = None;
-    let e = s.execute("transcript.generate", json!({"items": [item.0], "model": "nope"})).unwrap_err().to_string();
-    // a build without speech-to-text says that first: the command is disabled (#97)
-    let why = if filmcraft_speech::available() { "unknown speech model" } else { "not available in this build" };
-    assert!(e.contains(why), "{e}");
-    if !filmcraft_speech::available() {
-        assert!(!s.is_enabled("sequence.transcribe"), "Transcribe Sequence follows transcript.generate");
-        let e = s.execute("transcript.generate", json!({"items": [item.0]})).unwrap_err().to_string();
-        assert!(e.contains("whisper") && e.contains("not available"), "{e}");
-        #[cfg(not(feature = "speech-download"))]
-        assert!(s.execute("transcript.downloadModel", json!({})).unwrap_err().to_string().contains("not available"));
-    }
-    // defaults to the media of the open sequence's audio clips
-    s.transcriber = Some(Arc::new(FixedTranscriber { transcript: Transcript::default(), id: "empty".into() }));
-    assert!(s.is_enabled("sequence.transcribe"), "an installed recogniser enables Transcribe Sequence");
-    let r = s.execute("transcript.generate", json!({})).unwrap();
-    assert!(r["items"].as_array().unwrap().len() >= 2, "{r}");
 }
