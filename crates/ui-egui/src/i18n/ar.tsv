@@ -1,8 +1,8 @@
 # Arabic (ar) catalog. Columns, separated by a TAB:  context <TAB> source <TAB> translation
 #
-# Format as in es.tsv. First batch: the Captions and Silence panels (wording follows the CADR CUT
-# panels, Egyptian-friendly editing terms such as كابشن, تايم لاين, سيكوينس), plus a few feature
-# labels. Untranslated strings show in English. The interface layout is not mirrored.
+# Format as in es.tsv. Wording follows the CADR CUT panels, with Egyptian-friendly editing terms
+# such as كابشن, تايم لاين, سيكوينس. Untranslated strings show in English. The layout mirrors when
+# the interface language is Arabic; this file only supplies the words.
 #
 # Clean-room: every entry was written from the plain meaning of the English text. No proprietary
 # localisation resource, string table or product UI was consulted or copied.
@@ -218,3 +218,58 @@
 	{count} selected	محدد: {count}
 	Egypt	مصر
 	Distance	المسافة
+	A cut sequence with transitions, effects and music	سيكوينس جاهزة فيها انتقالات ومؤثرات وموسيقى
+	Add media to your project. Drop files or folders anywhere in the window, or choose a source below.	ضيف ميديا لمشروعك. اسحب الملفات أو الفولدرات في أي مكان في النافذة، أو اختار مصدر من تحت.
+	Bars and Tone	بارات ونغمة مرجعية
+	Browse files…	تصفح الملفات…
+	Demo footage	فوتيدج تجريبي
+	Demo project	مشروع تجريبي
+	Home	الرئيسية
+	Import	استيراد
+	Movies, audio and stills from disk	فيديو وصوت وصور من الجهاز
+	New Project	مشروع جديد
+	No recent projects	مفيش مشاريع حديثة
+	Open Project…	افتح مشروع…
+	Recent	الحديثة
+	SMPTE HD bars with 1 kHz reference tone	بارات SMPTE HD مع نغمة مرجعية 1 كيلوهرتز
+	Six procedural 1080p clips with sound	ست كليبات 1080p مولّدة بالكود وفيها صوت
+	Project	المشروع
+	Media Browser	مستعرض الميديا
+	Libraries	المكتبات
+	Info	معلومات
+	Effects	المؤثرات
+	Markers	العلامات
+	History	السجل
+	Source	المصدر
+	Effect Controls	إعدادات المؤثر
+	Audio Clip Mixer	مازج صوت الكليب
+	Metadata	البيانات الوصفية
+	Program	البرنامج
+	Timeline	التايم لاين
+	Tools	الأدوات
+	Audio Meters	مؤشرات الصوت
+	Audio Track Mixer	مازج مسارات الصوت
+	Essential Graphics	الجرافيك الأساسي
+	Essential Sound	الصوت الأساسي
+	Text to Speech	تحويل النص لصوت
+	Properties	الخصائص
+	Text	النص
+	AI	الذكاء الاصطناعي
+	AI Captions	كابشن بالذكاء الاصطناعي
+	Events	الأحداث
+	Progress	التقدم
+	Reference Monitor	شاشة المرجع
+	Timecode	التايم كود
+	Project Notes	ملاحظات المشروع
+	File	ملف
+	Edit	تحرير
+	Clip	الكليب
+	Sequence	السيكوينس
+	Graphics and Titles	الجرافيك والعناوين
+	View	عرض
+	Window	نافذة
+	Help	مساعدة
+	Visuals	العناصر البصرية
+	Make Proxies	اعمل بروكسي
+	Not Now	مش دلوقتي
+	This sequence cannot play in real time on this machine. Making proxies for {items} clip(s) takes about {minutes} minute(s), and playback then reads those smaller copies. Export always uses the originals.	السيكوينس ده مش هيشتغل في الوقت الحقيقي على الجهاز ده. عمل بروكسي لـ {items} كليب بياخد حوالي {minutes} دقيقة، وبعدها التشغيل بيقرأ النسخ الأصغر دي. التصدير دايمًا بيستخدم الأصول الأصلية.
