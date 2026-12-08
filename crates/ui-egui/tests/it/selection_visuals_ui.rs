@@ -120,13 +120,26 @@ fn the_three_ai_panels_render() {
         [("window.panel.aicaptions", "ai-panel-captions"), ("window.panel.aivisuals", "ai-panel-visuals"), ("window.panel.aisilence", "ai-panel-silence")];
     for (id, name) in panels {
         s.invoke(id);
-        s.frames(2);
+        s.frames(6);
         s.snapshot(name);
     }
     s.invoke("app.language.arabic");
     for (id, name) in panels {
         s.invoke(id);
-        s.frames(2);
+        s.frames(6);
         s.snapshot(&format!("{name}-ar"));
     }
+}
+
+/// The proxy offer: the one dialog in this batch that interrupts mid-work, so it is rendered like
+/// the panels. The size of the job is in it, and the two answers are the only ways out.
+#[test]
+fn the_proxy_offer_dialog_renders() {
+    let mut s = Shot::new();
+    s.harness.state_mut().proxy_offer = Some((1, 6, 300));
+    s.harness.state_mut().dialog = Some(filmcraft_ui_egui::Dialog::ProxyOffer);
+    s.frames(6);
+    s.snapshot("proxy-offer");
+    s.invoke("app.language.arabic");
+    s.snapshot("proxy-offer-ar");
 }
