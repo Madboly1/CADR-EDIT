@@ -792,11 +792,38 @@ mod transport_tests {
         let port = listener.local_addr().unwrap().port();
         let server = std::thread::spawn(move || {
             let (mut c, _) = listener.accept().unwrap();
+            c.set_read_timeout(Some(std::time::Duration::from_secs(10))).unwrap();
+            // Read the whole request, headers plus the body it announces, before answering. Closing the
+            // socket while the client is still sending resets the connection on Windows (os error 10054)
+            // and fails the client mid-request.
+            let mut req = Vec::new();
             let mut buf = [0u8; 4096];
-            let _ = c.read(&mut buf).unwrap();
+            let mut want: Option<usize> = None;
+            loop {
+                let n = match c.read(&mut buf) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => n,
+                };
+                req.extend_from_slice(&buf[..n]);
+                if want.is_none() {
+                    let head = String::from_utf8_lossy(&req).to_lowercase();
+                    if let Some(split) = head.find("\r\n\r\n") {
+                        let len =
+                            head[..split].lines().find_map(|l| l.strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0))).unwrap_or(0);
+                        want = Some(split + 4 + len);
+                    }
+                }
+                if want.is_some_and(|w| req.len() >= w) {
+                    break;
+                }
+            }
             let body = "{\"ok\":true}";
             let resp = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
             c.write_all(resp.as_bytes()).unwrap();
+            // Half-close and drain, so the socket is not dropped with unread data either.
+            let _ = c.shutdown(std::net::Shutdown::Write);
+            let mut sink = [0u8; 1024];
+            while matches!(c.read(&mut sink), Ok(n) if n > 0) {}
         });
         let (status, text) = UreqTransport.post_json(&format!("http://127.0.0.1:{port}/x"), "test-key", &json!({"a": 1})).unwrap();
         server.join().unwrap();
