@@ -278,3 +278,143 @@
 	Make Proxies	اعمل بروكسي
 	Not Now	مش دلوقتي
 	This sequence cannot play in real time on this machine. Making proxies for {items} clip(s) takes about {minutes} minute(s), and playback then reads those smaller copies. Export always uses the originals.	السيكوينس ده مش هيشتغل في الوقت الحقيقي على الجهاز ده. عمل بروكسي لـ {items} كليب بياخد حوالي {minutes} دقيقة، وبعدها التشغيل بيقرأ النسخ الأصغر دي. التصدير دايمًا بيستخدم الأصول الأصلية.
+	Find	بحث
+	Create Search Bin	إنشاء Search Bin
+	OK	موافق
+	Project Settings	إعدادات المشروع
+	Edit Offline File	تعديل الملف الأوفلاين
+	Source Settings	إعدادات المصدر
+	Update Metadata	تحديث البيانات الوصفية
+	Scene Edit Detection	كشف قطع المشاهد
+	Analyze	تحليل
+	Simplify Sequence	تبسيط السيكوينس
+	Simplify	تبسيط
+	Transcribe Sequence	تفريغ السيكوينس
+	Transcribe	تفريغ
+	Save as Template	حفظ كقالب
+	Save	حفظ
+	System Compatibility Report	تقرير توافق النظام
+	New Color Matte	كولور مات جديد
+	Color Matte Color	لون الكولور مات
+	no GPU adapter: the CPU compositor is used	مفيش كارت GPU: التركيب بيتم على الـ CPU
+	CADR Studio Project	مشروع CADR Studio
+	Exported {path}	تم التصدير إلى {path}
+	Exported {path}; not in the LUT: {effects}	تم التصدير إلى {path}؛ مش موجود في الـ LUT: {effects}
+	Media	الميديا
+	{name} (Simplified)	{name} (مبسّط)
+	Find in:	بحث في:
+	Find:	بحث:
+	Search:	بحث:
+	Clip Names and Markers	أسماء الكليبات والعلامات
+	Clip Names	أسماء الكليبات
+	Match:	مطابقة:
+	All	الكل
+	Any	أي
+	Case Sensitive	حساس لحالة الأحرف
+	Name:	الاسم:
+	Project: {name}	المشروع: {name}
+	General	عام
+	Scratch Disks	أقراص السكراتش
+	Ingest Settings	إعدادات الاستيراد
+	Captured and Generated:	المسجَّل والمولَّد:
+	Video Previews:	معاينات الفيديو:
+	Audio Previews:	معاينات الصوت:
+	Project Auto Save:	الحفظ التلقائي للمشروع:
+	Same as Project	نفس المشروع
+	Browse…	تصفح…
+	Path: {path}	المسار: {path}
+	Ingest	استيراد
+	Copy	نسخ
+	Transcode	إعادة ترميز
+	Create Proxies	اعمل بروكسي
+	Copy and Create Proxies	نسخ وعمل بروكسي
+	Action:	الإجراء:
+	Destination:	الوجهة:
+	Next to the media	جنب الميديا
+	Video Rendering and Playback	الرندر والتشغيل
+	Renderer:	الرندر:
+	Video	الفيديو
+	Display Format:	صيغة العرض:
+	Audio	الصوت
+	Audio Samples	سامبلات الصوت
+	Milliseconds	مللي ثانية
+	Capture	تسجيل
+	Capture Format:	صيغة التسجيل:
+	Action and Title Safe Areas	مناطق الأمان للحركة والعناوين
+	Title Safe Area	منطقة أمان العناوين
+	Action Safe Area	منطقة أمان الحركة
+	File Path	مسار الملف
+	Type	النوع
+	File Size	حجم الملف
+	Total Duration	المدة الكلية
+	Average Data Rate	متوسط البت ريت
+	{codec} · {rate} Hz · {n} channel(s)	{codec} · {rate} هرتز · {n} قناة
+	Media Name:	اسم الميديا:
+	Tape Name:	اسم الشريط:
+	Description:	الوصف:
+	Scene:	المشهد:
+	Shot/Take:	اللقطة/التيك:
+	Log Note:	ملاحظة التسجيل:
+	Codec: {codec}	الكوديك: {codec}
+	Write the metadata of the selected clip(s) ({n}) to XMP files next to their media?	أكتب البيانات الوصفية للكليبات المحددة ({n}) في ملفات XMP جنب الميديا؟
+	Existing XMP files written by other applications are left unchanged.	ملفات XMP الموجودة والمكتوبة بتطبيقات تانية مش هتتغير.
+	To {name}	إلى {name}
+	Ordering:	الترتيب:
+	Sort Order	ترتيب الفرز
+	Selection Order	ترتيب التحديد
+	Placement:	الموضع:
+	Sequentially	بالتتابع
+	At Unnumbered Markers	عند العلامات غير المرقّمة
+	Method:	الطريقة:
+	Insert Edit	إدخال
+	Overwrite Edit	كتابة فوق
+	Clip Overlap:	تراكب الكليبات:
+	Frames per Still:	عدد الفريمات لكل صورة:
+	Transitions	الانتقالات
+	Apply Default Audio Transition	تطبيق الانتقال الصوتي الافتراضي
+	Apply Default Video Transition	تطبيق الانتقال الافتراضي للفيديو
+	Ignore Options	خيارات التجاهل
+	Ignore Audio	تجاهل الصوت
+	Ignore Video	تجاهل الفيديو
+	Apply a cut at each detected cut point	اعمل قطع عند كل نقطة قطع متكشفة
+	Create a bin of subclips from each detected cut point	إنشاء Bin من سَب-كليبات عند كل نقطة قطع
+	Create a clip marker at each detected cut point	إضافة علامة كليب عند كل نقطة قطع
+	Sensitivity:	الحساسية:
+	Normalize Mix Track to:	تسوية تراك الميكس إلى:
+	Sequence Name:	اسم السيكوينس:
+	Disabled clips	الكليبات المتعطلة
+	Empty tracks	التراكات الفاضية
+	Gaps	الفراغات
+	Video effects	مؤثرات الفيديو
+	Audio effects	مؤثرات الصوت
+	Text (graphics and captions)	النص (الجرافيك والكابشن)
+	Clips	الكليبات
+	Move clips to the lowest track possible	نقل الكليبات لأقل تراك ممكن
+	Keep:	الاحتفاظ بـ:
+	Video and Audio	الفيديو والصوت
+	Video Only	الفيديو فقط
+	Audio Only	الصوت فقط
+	Language:	اللغة:
+	Mix	ميكس
+	Audio on track {t}	الصوت على تراك {t}
+	Audio analysis:	تحليل الصوت:
+	Recognize when different speakers are talking	التعرّف على اختلاف المتحدثين
+	Template Name:	اسم القالب:
+	Color:	اللون:
+	Width:	العرض:
+	Height:	الارتفاع:
+	Duration:	المدة:
+	Comments:	التعليقات:
+	 (unavailable)	 (غير متاح)
+	Decoders	الديكودرات
+	Containers	الحاويات
+	Export formats	صيغ التصدير
+	Done	تم
+	Match {n} of {total}	مطابق {n} من {total}
+	Saved template {path}	تم حفظ القالب {path}
+	Scene Edit Detection: analysing in the background (see Progress)	كشف قطع المشاهد: بيتم التحليل في الخلفية (شوف التقدم)
+	Delete Search Bin	حذف Search Bin
+	The language changed but could not be saved: {e}	اللغة اتغيرت بس ما اتحفظتش: {e}
+	Project saved to {path}	تم حفظ المشروع في {path}
+	Copy of the project saved to {path}	تم حفظ نسخة من المشروع في {path}
+	(empty)	(فاضي)
