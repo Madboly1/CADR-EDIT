@@ -512,15 +512,11 @@ fn controls_row(
     if separate_source_drag {
         crate::panels::source_drag::controls(app, ui, Rect::from_min_size(pos2(row1.center().x - 52.0, settings_y + 26.0), vec2(104.0, 24.0)));
     }
-    let rresp = crate::widgets::dropdown_text(ui, rr, crate::i18n::t(res.label()), &t, egui::Id::unique((prefix, "res")));
     let res_label = if mv.auto_res { format!("{} ·A", crate::i18n::t(res.label())) } else { crate::i18n::t(res.label()).to_string() };
     let rresp = crate::widgets::dropdown_text(ui, rr, &res_label, &t, egui::Id::unique((prefix, "res")));
     app.auto.add(&format!("{prefix}.resolution"), rr, "Select Playback Resolution");
     egui::Popup::menu(&rresp).show(|ui| {
         for r in PlaybackRes::ALL {
-            if ui.selectable_label(r == res, crate::i18n::t(r.label())).clicked() {
-                monitor_view::view_mut(app, which).res = r;
-            }
             if ui.selectable_label(r == res, crate::i18n::t(r.label())).clicked() {
                 let v = monitor_view::view_mut(app, which);
                 v.res = r;
