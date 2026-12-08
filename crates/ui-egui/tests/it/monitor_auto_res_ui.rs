@@ -151,8 +151,9 @@ impl Driver {
     }
 }
 
-/// The wrench menu offers Auto Playback Resolution next to the resolution menus, turning it on puts
-/// the "·A" on the resolution label, and a level picked by hand takes it off again.
+/// The wrench menu offers Auto Playback Resolution next to the resolution menus. The monitor starts
+/// on automatic, so the item opens ticked; turning it off and on again drives the "·A" on the
+/// resolution label, and a level picked by hand takes it off again.
 #[test]
 fn the_wrench_menu_turns_auto_playback_resolution_on_and_marks_the_resolution() {
     let mut d = Driver::editing();
@@ -162,17 +163,22 @@ fn the_wrench_menu_turns_auto_playback_resolution_on_and_marks_the_resolution() 
     d.click("program.settings");
     d.wait_for("program.settings.autoRes");
     assert_eq!(d.label("program.settings.autoRes"), "Auto Playback Resolution");
-    d.snapshot("monitor-wrench", Some("program.settings"));
 
-    assert!(!d.app().ui.program.auto_res, "automatic resolution starts off");
+    // The monitor ships on automatic (`state.rs`), so the menu opens with the item ticked.
+    assert!(d.app().ui.program.auto_res, "automatic resolution is on when the app opens");
+    d.snapshot("monitor-wrench-on", Some("program.settings"));
+
     d.click("program.settings.autoRes");
     d.frames(2);
-    assert!(d.app().ui.program.auto_res, "the menu item turns automatic resolution on");
-    d.snapshot("monitor-wrench-on", Some("program.settings"));
+    assert!(!d.app().ui.program.auto_res, "the menu item turns automatic resolution off");
+    d.snapshot("monitor-wrench", Some("program.settings"));
+
+    d.click("program.settings.autoRes");
+    d.frames(2);
+    assert!(d.app().ui.program.auto_res, "and turns it back on");
 
     // The label reads "<level> ·A" while the monitor is on automatic (see `monitor.rs`); the
     // renders above show it, and the state below is what drives it.
-    assert!(d.app().ui.program.auto_res);
     d.ok("ui.key", json!({"key": "Escape"}));
     d.frames(3);
     d.snapshot("monitor-autores", None);
@@ -193,9 +199,7 @@ fn auto_playback_resolution_renders_mirrored_in_arabic() {
     d.frames(4);
     d.click("program.settings");
     d.wait_for("program.settings.autoRes");
-    d.click("program.settings.autoRes");
-    d.frames(2);
-    assert!(d.app().ui.program.auto_res);
+    assert!(d.app().ui.program.auto_res, "automatic resolution is on when the app opens");
     d.snapshot("monitor-wrench-ar", Some("program.settings"));
     d.ok("ui.key", json!({"key": "Escape"}));
     d.frames(3);
