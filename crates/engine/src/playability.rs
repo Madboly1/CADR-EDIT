@@ -144,3 +144,29 @@ pub fn commands() -> Vec<CommandSpec> {
         named: crate::commands::NamedKeys::NONE,
     }]
 }
+
+/// What an import does about playback, per Settings ▸ Media ▸ Create proxies automatically.
+///
+/// `off` does nothing, `ask` reports what would be proxied so the frontend can offer the action,
+/// and `auto` runs it. None means there is nothing to say: nothing imported, no sequence open, or
+/// nothing that misses the budget.
+pub fn after_import(s: &mut Session, imported: &[ItemId]) -> Option<Value> {
+    let mode = s.prefs.media.auto_proxies.clone();
+    if mode == "off" || imported.is_empty() {
+        return None;
+    }
+    let seq = s.state.active_sequence?;
+    let budget = Budget::of(&s.project, seq)?;
+    let cands = candidates(&s.project, seq, budget);
+    if cands.is_empty() {
+        return None;
+    }
+    let list: Vec<Value> = cands.iter().map(|c| json!({"item": c.item.0, "frames": c.frames, "costMs": c.cost_ms})).collect();
+    if mode != "auto" {
+        return Some(json!({"ask": true, "candidates": list}));
+    }
+    match make_playable_here(s, &json!({})) {
+        Ok(v) => Some(json!({"auto": true, "result": v, "candidates": list})),
+        Err(e) => Some(json!({"auto": true, "error": e.to_string(), "candidates": list})),
+    }
+}
