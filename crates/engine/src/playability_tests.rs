@@ -101,7 +101,7 @@ fn a_source_smaller_than_the_sequence_is_never_a_candidate() {
 
 #[test]
 fn decode_cost_of_a_4k_file_source() {
-    use filmcraft_media::{FrameRequest, MediaSource};
+    use filmcraft_media::FrameRequest;
     let root = tmp_dir("decode-4k");
     let a = root.join("a.mp4");
     make_movie(&a, DemoScene::Plasma, 3840, 2160, 2);
