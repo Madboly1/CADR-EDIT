@@ -571,9 +571,9 @@ fn total_ram() -> Option<u64> {
     String::from_utf8(out.stdout).ok()?.trim().parse().ok()
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn total_ram() -> Option<u64> {
-    // Windows and the browser have no std route to the machine's memory: the setting stands.
+    // The browser has no std route to the machine's memory: the setting stands.
     None
 }
 
@@ -626,11 +626,9 @@ fn machine_ram() -> Option<u64> {
 }
 
 /// Ask the machine for its memory off the caller's thread, once, and re-apply the budget when the
-/// answer arrives. Only the platforms whose answer costs a process need this.
+/// answer arrives. Only the platforms whose answer costs a process need this, and a failed or
+/// unparseable answer leaves the conservative budget in place: nothing here surfaces to the user.
 #[cfg(all(not(target_arch = "wasm32"), not(any(target_os = "linux", target_os = "macos"))))]
-/// Ask the machine for its memory off the caller's thread, once, and re-apply the budget when the
-/// answer arrives. A failed or unparseable answer leaves the conservative budget in place; nothing
-/// here surfaces to the user.
 fn probe_ram(shared: &Arc<Shared>) {
     static ONCE: std::sync::Once = std::sync::Once::new();
     let weak = Arc::downgrade(shared);
