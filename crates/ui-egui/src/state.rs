@@ -369,28 +369,42 @@ pub struct MonitorView {
 
 /// Automatic playback resolution: this machine's own frame interval, and the steps it calls for.
 ///
-/// The budget is 1.5x the sequence frame duration (`filmcraft_render::preview::REALTIME_BUDGET`),
-/// the same line the preview bar draws: over it playback cannot keep up, and under three quarters
-/// of it there is room to climb back.
+/// The line is the sequence's own frame duration: a level that measures over it cannot play in real
+/// time, and staying there is what makes playback stutter. A window well over it (times
+/// [`AutoRes::BLOWN`], the preview bar's own red line) steps down at once; a marginal overshoot has
+/// to last [`AutoRes::MISS_SECONDS`] first, so one hiccup does not drop the picture. A step up is
+/// only taken when this level's own measurement predicts the next finer one still fits, because a
+/// step finer quadruples the pixels ([`AutoRes::NEXT_LEVEL_PIXELS`]).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AutoRes {
     /// Frame intervals of the current window, in milliseconds.
     samples: Vec<f64>,
-    /// Seconds spent comfortably under the budget since the last step up.
+    /// Seconds spent comfortably inside the budget since the last step up.
     calm: f64,
+    /// Seconds spent over the budget but not blown past it, since the last window under it.
+    miss: f64,
+    /// The last window's median interval in milliseconds: what this machine actually achieves.
+    /// Kept across steps, since it is a measurement and not a decision.
+    last_median: f64,
 }
 
 impl AutoRes {
-    /// Share of the budget below which a step up is considered.
-    pub const CALM: f64 = 0.75;
-    /// Seconds under [`AutoRes::CALM`] before stepping up.
+    /// Multiple of the frame duration that counts as blown: the preview bar's red line.
+    pub const BLOWN: f64 = filmcraft_render::preview::REALTIME_BUDGET;
+    /// Seconds over the budget, without blowing past it, before stepping down anyway.
+    pub const MISS_SECONDS: f64 = 2.0;
+    /// Seconds that predict a finer level still fits before stepping up.
     pub const CALM_SECONDS: f64 = 3.0;
+    /// Pixels per step finer: Full, 1/2, 1/4 and so on each quadruple the pixels, so this level's
+    /// measured interval times this is what the next finer one is expected to cost.
+    pub const NEXT_LEVEL_PIXELS: f64 = 4.0;
     /// Intervals to collect before deciding (about a sixth of a second at 60 Hz).
     pub const WINDOW: usize = 8;
 
-    /// Feed one frame interval in milliseconds against the budget: -1 step down, 1 step up, 0 stay.
-    pub fn push(&mut self, dt_ms: f64, budget_ms: f64) -> i8 {
-        if dt_ms.is_nan() || dt_ms <= 0.0 || budget_ms.is_nan() || budget_ms <= 0.0 {
+    /// Feed one frame interval in milliseconds against the sequence's frame duration: -1 step down,
+    /// 1 step up, 0 stay.
+    pub fn push(&mut self, dt_ms: f64, frame_ms: f64) -> i8 {
+        if dt_ms.is_nan() || dt_ms <= 0.0 || frame_ms.is_nan() || frame_ms <= 0.0 {
             return 0;
         }
         self.samples.push(dt_ms);
@@ -400,22 +414,45 @@ impl AutoRes {
         let mut sorted = self.samples.clone();
         sorted.sort_by(f64::total_cmp);
         let median = sorted[sorted.len() / 2];
-        if median > budget_ms {
-            self.samples.clear();
-            self.calm = 0.0;
+        self.last_median = median;
+        if median > frame_ms * Self::BLOWN {
+            self.reset();
             return -1;
         }
-        if median < budget_ms * Self::CALM {
+        if median > frame_ms {
+            // Over the line but not blown past it: a level that misses the budget is not a level to
+            // stay on, but it has to keep missing before the picture is dropped a step.
+            self.miss += dt_ms / 1000.0;
+            self.calm = 0.0;
+            if self.miss >= Self::MISS_SECONDS {
+                self.reset();
+                return -1;
+            }
+            return 0;
+        }
+        self.miss = 0.0;
+        if median * Self::NEXT_LEVEL_PIXELS < frame_ms {
             self.calm += dt_ms / 1000.0;
             if self.calm >= Self::CALM_SECONDS {
-                self.samples.clear();
-                self.calm = 0.0;
+                self.reset();
                 return 1;
             }
         } else {
             self.calm = 0.0;
         }
         0
+    }
+
+    /// This machine's own frame interval as the last window measured it, in milliseconds: what a
+    /// proxy decision should be made against, rather than a table timed on another machine.
+    pub fn measured_ms(&self) -> Option<f64> {
+        (self.last_median > 0.0).then_some(self.last_median)
+    }
+
+    fn reset(&mut self) {
+        self.samples.clear();
+        self.calm = 0.0;
+        self.miss = 0.0;
     }
 }
 
