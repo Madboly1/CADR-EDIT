@@ -91,12 +91,7 @@ impl Driver {
 
     fn label(&mut self, id: &str) -> String {
         let v = self.ok("ui.elements", json!({"prefix": id}));
-        v.as_array()
-            .unwrap()
-            .iter()
-            .find(|e| e["id"] == json!(id))
-            .and_then(|e| e["label"].as_str().map(str::to_string))
-            .unwrap_or_default()
+        v.as_array().unwrap().iter().find(|e| e["id"] == json!(id)).and_then(|e| e["label"].as_str().map(str::to_string)).unwrap_or_default()
     }
 
     /// Step frames until `id` is registered (frames render on worker threads), for at most two
