@@ -1562,4 +1562,4 @@ mod private_temp_dir_tests {
         assert_eq!(std::fs::metadata(&d).unwrap().permissions().mode() & 0o777, 0o700);
         assert_eq!(d, super::private_temp_dir().unwrap());
     }
-  }
+}
