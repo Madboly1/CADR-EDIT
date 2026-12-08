@@ -1918,6 +1918,9 @@ fn build() -> Vec<CommandSpec> {
             } else {
                 json!({"items": ids, "sequences": sequences, "documents": reports, "errors": errors})
             };
+            if let Some(v) = crate::playability::after_import(s, &item_ids) {
+                out["proxies"] = v;
+            }
             if !image_sequences.is_empty() {
                 out["imageSequences"] = json!(image_sequences);
             }
