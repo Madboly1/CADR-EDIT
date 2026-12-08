@@ -1164,3 +1164,4 @@ Playback's own start still opens on the UI thread.
 
 Test: `crates/ui-egui/tests/it/scrub_stop_ui.rs` — a press that only moves the playhead closes no
 stream, and a press while playing still stops the transport. `apps/filmcraft` (`audio::tests`) —
+the device default rate needs no configuration search.
