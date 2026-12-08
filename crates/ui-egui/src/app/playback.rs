@@ -260,17 +260,15 @@ impl FilmcraftApp {
         }
         let rate = self.session.sequence_rate();
         if self.playback.audio_clock
-        let rate = self.session.sequence_rate();
+            && let Some(audio) = self.audio.as_mut()
+        {
+            audio.recover();
+        }
         // Automatic playback resolution: this machine's own frame interval decides, not a table
         // timed on someone else's. The budget is the preview bar's own line.
         let budget_ms = rate.frame_duration().seconds() * 1000.0 * filmcraft_render::preview::REALTIME_BUDGET;
         let dt_ms = ctx.input(|i| i.stable_dt) as f64 * 1000.0;
         panels::monitor_view::step_auto_resolution(self, dt_ms, budget_ms);
-        if self.playback.audio_clock
-            && let Some(audio) = self.audio.as_mut()
-        {
-            audio.recover();
-        }
         let reading = if self.playback.audio_clock { self.audio.as_ref().and_then(|a| a.played_frames().map(|f| (f, a.sample_rate()))) } else { None };
         if self.playback.audio_clock && reading.is_none() {
             // A device error relinquishes its clock immediately. Resume from the displayed
