@@ -613,3 +613,135 @@ fn in_between_frames_stay_inside_the_source_range() {
         }
     }
 }
+
+/// A machine without a usable GPU composites on the CPU ([`crate::gpu`] decides that once), so the
+/// CPU compositor's per-frame cost is the ceiling on playback there. Printed, not asserted: the
+/// number is the point, and a time assertion would fail on a loaded machine.
+#[test]
+fn cpu_composite_cost_of_a_frame() {
+    use std::sync::Arc;
+    let frame = |w: u32, h: u32| Arc::new(VideoFrame::rgba_f32(w, h, vec![0.5; (w * h * 4) as usize]));
+    for (w, h, n) in [(1920u32, 1080u32, 10usize), (3840, 2160, 3)] {
+        for layers in [1usize, 2] {
+            let plan = plan::FramePlan::Layers {
+                width: w as usize,
+                height: h as usize,
+                layers: (0..layers).map(|_| plan::PlanLayer::new(frame(w, h), Affine::IDENTITY, 0.8, Blend::Normal)).collect(),
+            };
+            let t = std::time::Instant::now();
+            for _ in 0..n {
+                let img = plan::execute_cpu(&plan);
+                std::hint::black_box(&img);
+            }
+            let ms = t.elapsed().as_secs_f64() * 1000.0 / n as f64;
+            println!("cpu composite {w}x{h}, {layers} layer(s) at {w}x{h}: {ms:.1} ms/frame (a 24 fps frame is 41.7 ms)");
+        }
+    }
+    // The case the monitor actually asks for on a big sequence: the canvas is the panel's share of
+    // the sequence (Half of 4K is 1920x1080), while the layer is still a full 4K source, so the
+    // cost tells whether it is the canvas or the source that dominates.
+    for (cw, ch) in [(1920usize, 1080usize), (960, 540)] {
+        let plan = plan::FramePlan::Layers {
+            width: cw,
+            height: ch,
+            layers: vec![plan::PlanLayer::new(frame(3840, 2160), Affine::scale(cw as f64 / 3840.0, ch as f64 / 2160.0), 0.8, Blend::Normal)],
+        };
+        let n = 5;
+        let t = std::time::Instant::now();
+        for _ in 0..n {
+            let img = plan::execute_cpu(&plan);
+            std::hint::black_box(&img);
+        }
+        let ms = t.elapsed().as_secs_f64() * 1000.0 / n as f64;
+        println!("cpu composite {cw}x{ch} canvas from a 3840x2160 source, 1 layer: {ms:.1} ms/frame");
+    }
+    // The real path, not a hand-built plan: `render_sequence` asks the source for a reduced frame
+    // when the scale allows (see `item_layer_ex`'s `want`), so this is what the monitor pays for a
+    // 4K sequence with two detailed 4K layers as it steps its resolution down.
+    {
+        let mut p = Project::new("cost");
+        let mut map = SourceMap::default();
+        let r = FrameRate::FPS_24;
+        let mk = |p: &mut Project, map: &mut SourceMap| {
+            let g = GeneratorSource::new(Generator::Demo(DemoScene::Plasma), 3840, 2160, r, Tick(10 * TICKS_PER_SECOND));
+            let info = g.info().clone();
+            let generator = g.generator.clone();
+            let id = p.add_item(
+                &info.name.clone(),
+                Label::Iris,
+                ItemKind::Media(Box::new(MediaClip {
+                    media: MediaRef::Generator(generator),
+                    info,
+                    interpret: Default::default(),
+                    mark_in: None,
+                    mark_out: None,
+                    markers: vec![],
+                    offline: false,
+                    proxy: None,
+                    identity: None,
+                })),
+                None,
+            );
+            map.0.insert(id, Arc::new(g) as SharedSource);
+            id
+        };
+        let a = mk(&mut p, &mut map);
+        let b = mk(&mut p, &mut map);
+        let seq = p.new_sequence("4k", SequenceSettings { width: 3840, height: 2160, frame_rate: r, ..Default::default() }, 2, 1, None);
+        place(&mut p, seq, 0, a, 0, 48);
+        place(&mut p, seq, 1, b, 0, 48);
+        // The same two layers from 1080p sources at Half: if this is much cheaper than the 4K
+        // sources, the source frame's generation dominates and compositing is not the cost.
+        {
+            let c = mk(&mut p, &mut map);
+            let d = mk(&mut p, &mut map);
+            let seq2 = p.new_sequence("hd", SequenceSettings { width: 1920, height: 1080, frame_rate: r, ..Default::default() }, 2, 1, None);
+            place(&mut p, seq2, 0, c, 0, 48);
+            place(&mut p, seq2, 1, d, 0, 48);
+            let t = std::time::Instant::now();
+            for _ in 0..5 {
+                let img = render_sequence(&p, seq2, r.tick_of(12), RenderOptions { scale: 0.5, ..Default::default() }, &map);
+                std::hint::black_box(&img);
+            }
+            println!("real path, 1080p sequence, 2 detailed 1080p layers, scale 0.5: {:.1} ms/frame", t.elapsed().as_secs_f64() * 1000.0 / 5.0);
+        }
+        for scale in [1.0f32, 0.5, 0.25] {
+            let n = if scale >= 1.0 { 2 } else { 5 };
+            let t = std::time::Instant::now();
+            for _ in 0..n {
+                let img = render_sequence(&p, seq, r.tick_of(12), RenderOptions { scale, ..Default::default() }, &map);
+                std::hint::black_box(&img);
+            }
+            let ms = t.elapsed().as_secs_f64() * 1000.0 / n as f64;
+            println!("real path, 4K sequence, 2 detailed layers, scale {scale}: {ms:.1} ms/frame");
+        }
+    }
+    // Where a Half frame's time goes: the 8-bit frame's conversion to linear f32 (the round trip),
+    // the resample into the canvas, and the blend over it.
+    {
+        let (w, h) = (1920usize, 1080usize);
+        let vf = VideoFrame::rgba8(w as u32, h as u32, (0..w * h * 4).map(|i| (i % 251) as u8).collect());
+        let n = 5;
+        let t = std::time::Instant::now();
+        for _ in 0..n {
+            let (_, _, px) = vf.to_linear_f32_decimated_with(1, None);
+            std::hint::black_box(&px);
+        }
+        println!("  1080p rgba8 -> linear f32: {:.1} ms", t.elapsed().as_secs_f64() * 1000.0 / n as f64);
+        let (_, _, px) = vf.to_linear_f32_decimated_with(1, None);
+        let src = crate::Image { w, h, px };
+        let t = std::time::Instant::now();
+        for _ in 0..n {
+            let img = src.transformed(w, h, &Affine::IDENTITY);
+            std::hint::black_box(&img);
+        }
+        println!("  resample 1080p f32 to a 1080p canvas: {:.1} ms", t.elapsed().as_secs_f64() * 1000.0 / n as f64);
+        let t = std::time::Instant::now();
+        for _ in 0..n {
+            let mut c = crate::Image::new(w, h);
+            crate::blend::composite(&mut c, &src, 0.8, Blend::Normal);
+            std::hint::black_box(&c);
+        }
+        println!("  blend 1080p f32 over a 1080p canvas: {:.1} ms", t.elapsed().as_secs_f64() * 1000.0 / n as f64);
+    }
+}
