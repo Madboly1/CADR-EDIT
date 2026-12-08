@@ -50,6 +50,9 @@ impl FilmcraftApp {
             dialog: recovery.then_some(Dialog::Recovery),
             updates_rt: Default::default(),
             file_dialogs: Default::default(),
+            proxy_offer: None,
+            proxy_offered: Default::default(),
+            proxy_checked_rev: u64::MAX,
             native_dialog: None,
             overwrite_prompt: None,
             auto: Default::default(),
@@ -280,9 +283,34 @@ impl FilmcraftApp {
                 ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
             }
         }
-        // Settings Media Create proxies automatically: the same quiet-app rule as the preview
-        // render, because a proxy build on a weak machine is long and must not compete with him
-        // working. A pointer down, playback, an export or any other job stops it.
+        // Settings Media Create proxies automatically = ask: one prompt per sequence, in plain
+        // words, with the size of the job in it. Never a modal per clip, and never while playing.
+        // The look costs one per project revision, and the prompt itself only comes back when an
+        // item that needs a proxy appears that this sequence was not already offered.
+        if self.session.prefs.media.auto_proxies == "ask" && self.dialog.is_none() && !self.playback.playing && self.proxy_checked_rev != self.session.revision
+        {
+            self.proxy_checked_rev = self.session.revision;
+            let active = self.session.state.active_sequence;
+            let offer = active.and_then(|seq| {
+                let o = self.session.execute("media.proxyOffer", serde_json::json!({})).ok()?;
+                o["needed"].as_bool().unwrap_or(false).then_some((seq, o))
+            });
+            if let Some((seq, offer)) = offer {
+                let ids: Vec<u64> = offer["itemIds"].as_array().map_or_else(Vec::new, |a| a.iter().filter_map(|v| v.as_u64()).collect());
+                let seen = self.proxy_offered.entry(seq.0).or_default();
+                let fresh = ids.iter().any(|i| !seen.contains(i));
+                if fresh {
+                    seen.extend(ids.iter().copied());
+                    let items = offer["items"].as_i64().unwrap_or(0);
+                    let seconds = offer["seconds"].as_i64().unwrap_or(0);
+                    self.proxy_offer = Some((seq.0, items, seconds));
+                    self.dialog = Some(crate::Dialog::ProxyOffer);
+                }
+            }
+        }
+        // Settings Media Create proxies automatically = auto: the same quiet-app rule as the
+        // preview render, because a proxy build on a weak machine is long and must not compete
+        // with him working. A pointer down, playback, an export or any other job stops it.
         if self.session.prefs.media.auto_proxies == "auto" {
             let busy = self.playback.playing || ctx.input(|i| i.pointer.any_down());
             self.session.auto_proxies(busy);
