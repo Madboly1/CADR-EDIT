@@ -662,8 +662,8 @@ fn cpu_composite_cost_of_a_frame() {
         let mut p = Project::new("cost");
         let mut map = SourceMap::default();
         let r = FrameRate::FPS_24;
-        let mk = |p: &mut Project, map: &mut SourceMap| {
-            let g = GeneratorSource::new(Generator::Demo(DemoScene::Plasma), 3840, 2160, r, Tick(10 * TICKS_PER_SECOND));
+        let mk = |p: &mut Project, map: &mut SourceMap, sw: u32, sh: u32| {
+            let g = GeneratorSource::new(Generator::Demo(DemoScene::Plasma), sw, sh, r, Tick(10 * TICKS_PER_SECOND));
             let info = g.info().clone();
             let generator = g.generator.clone();
             let id = p.add_item(
@@ -685,16 +685,16 @@ fn cpu_composite_cost_of_a_frame() {
             map.0.insert(id, Arc::new(g) as SharedSource);
             id
         };
-        let a = mk(&mut p, &mut map);
-        let b = mk(&mut p, &mut map);
+        let a = mk(&mut p, &mut map, 3840, 2160);
+        let b = mk(&mut p, &mut map, 3840, 2160);
         let seq = p.new_sequence("4k", SequenceSettings { width: 3840, height: 2160, frame_rate: r, ..Default::default() }, 2, 1, None);
         place(&mut p, seq, 0, a, 0, 48);
         place(&mut p, seq, 1, b, 0, 48);
         // The same two layers from 1080p sources at Half: if this is much cheaper than the 4K
         // sources, the source frame's generation dominates and compositing is not the cost.
         {
-            let c = mk(&mut p, &mut map);
-            let d = mk(&mut p, &mut map);
+            let c = mk(&mut p, &mut map, 1920, 1080);
+            let d = mk(&mut p, &mut map, 1920, 1080);
             let seq2 = p.new_sequence("hd", SequenceSettings { width: 1920, height: 1080, frame_rate: r, ..Default::default() }, 2, 1, None);
             place(&mut p, seq2, 0, c, 0, 48);
             place(&mut p, seq2, 1, d, 0, 48);
@@ -704,6 +704,21 @@ fn cpu_composite_cost_of_a_frame() {
                 std::hint::black_box(&img);
             }
             println!("real path, 1080p sequence, 2 detailed 1080p layers, scale 0.5: {:.1} ms/frame", t.elapsed().as_secs_f64() * 1000.0 / 5.0);
+        }
+        // The same 1920x1080 canvas as the 4K case at Half, but from 1080p sources: the difference
+        // between this and the 50 ms line is what the full-size source costs on top of the canvas.
+        {
+            let e = mk(&mut p, &mut map, 1920, 1080);
+            let f = mk(&mut p, &mut map, 1920, 1080);
+            let seq3 = p.new_sequence("4k-small-src", SequenceSettings { width: 3840, height: 2160, frame_rate: r, ..Default::default() }, 2, 1, None);
+            place(&mut p, seq3, 0, e, 0, 48);
+            place(&mut p, seq3, 1, f, 0, 48);
+            let t = std::time::Instant::now();
+            for _ in 0..5 {
+                let img = render_sequence(&p, seq3, r.tick_of(12), RenderOptions { scale: 0.5, ..Default::default() }, &map);
+                std::hint::black_box(&img);
+            }
+            println!("real path, 4K sequence, 2 detailed 1080p layers, scale 0.5: {:.1} ms/frame", t.elapsed().as_secs_f64() * 1000.0 / 5.0);
         }
         for scale in [1.0f32, 0.5, 0.25] {
             let n = if scale >= 1.0 { 2 } else { 5 };
