@@ -103,11 +103,13 @@ fn a_source_smaller_than_the_sequence_is_never_a_candidate() {
 fn decode_cost_of_a_4k_file_source() {
     use filmcraft_media::FrameRequest;
     let root = tmp_dir("decode-4k");
-    // An MXF/ProRes record is the fixture path the media layer reads back reliably at 4K; the
-    // two-frame H.264 file the first version wrote was refused as an unrecognised format.
-    let a = root.join("a.mxf");
+    let a = root.join("a.mp4");
     make_movie(&a, DemoScene::Plasma, 3840, 2160, 2);
-    let src = filmcraft_media::open_path(&a, &[]).unwrap();
+    // Through the app's own import path: the media layer needs the container readers the engine
+    // registers, so opening the file's bytes directly never sees an MP4 at all. The first version
+    // of this test did that and died on "unrecognised format" before it measured anything.
+    let (s, items, _) = session_with(&[&a]);
+    let src = s.source(items[0]).expect("the imported 4K file has a source");
     let info = src.info();
     let v = info.video.as_ref().unwrap();
     let rate = v.frame_rate;
