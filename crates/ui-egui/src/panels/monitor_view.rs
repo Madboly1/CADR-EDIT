@@ -855,13 +855,14 @@ pub fn wrench_items(app: &mut FilmcraftApp, ui: &mut egui::Ui, w: Which) {
 }
 
 /// Automatic playback resolution: feed one frame interval and step the Program monitor when the
-/// machine cannot keep its budget. Returns the level it moved to, when it moved.
-pub fn step_auto_resolution(app: &mut FilmcraftApp, dt_ms: f64, budget_ms: f64) -> Option<PlaybackRes> {
+/// machine cannot keep the sequence's own frame duration. The manual pin (`Auto Res` unchecked)
+/// leaves it alone. Returns the level it moved to, when it moved.
+pub fn step_auto_resolution(app: &mut FilmcraftApp, dt_ms: f64, frame_ms: f64) -> Option<PlaybackRes> {
     let v = view_mut(app, Which::Program);
     if !v.auto_res {
         return None;
     }
-    match v.auto_res_state.push(dt_ms, budget_ms) {
+    match v.auto_res_state.push(dt_ms, frame_ms) {
         -1 => {
             let next = v.res.down();
             v.res = next;
@@ -874,6 +875,12 @@ pub fn step_auto_resolution(app: &mut FilmcraftApp, dt_ms: f64, budget_ms: f64) 
         }
         _ => None,
     }
+}
+
+/// This machine's own frame interval as the Program monitor's automatic resolution measured it, in
+/// milliseconds. `None` until playback has filled a window.
+pub fn measured_frame_ms(app: &FilmcraftApp) -> Option<f64> {
+    view(app, Which::Program).auto_res_state.measured_ms()
 }
 
 /// The magnification popup of a monitor's zoom dropdown.
@@ -1082,23 +1089,44 @@ mod tests {
     }
 
     #[test]
-    fn automatic_resolution_steps_down_when_frames_miss_the_budget() {
+    fn automatic_resolution_steps_down_at_once_when_frames_blow_the_budget() {
         let mut a = crate::state::AutoRes::default();
-        let steps: Vec<i8> = (0..24).map(|_| a.push(20.0, 16.7)).collect();
+        // 30 ms against a 16.7 ms frame is well past the red line: every window steps down.
+        let steps: Vec<i8> = (0..24).map(|_| a.push(30.0, 16.7)).collect();
         assert_eq!(steps.iter().filter(|s| **s == -1).count(), 3, "{steps:?}");
         assert!(steps.iter().all(|s| *s <= 0), "{steps:?}");
     }
 
     #[test]
-    fn automatic_resolution_climbs_back_when_frames_hold_with_room() {
+    fn automatic_resolution_steps_down_when_frames_keep_missing_the_budget() {
+        let mut a = crate::state::AutoRes::default();
+        // 20 ms against a 16.7 ms frame is inside the red line but still misses real time: a brief
+        // patch of it is tolerated, a sustained one is not.
+        let brief: Vec<i8> = (0..60).map(|_| a.push(20.0, 16.7)).collect();
+        assert!(brief.iter().all(|s| *s == 0), "a one-second miss dropped the picture: {brief:?}");
+        let sustained: Vec<i8> = (0..200).map(|_| a.push(20.0, 16.7)).collect();
+        assert!(sustained.contains(&-1), "two seconds over the budget never stepped down: {sustained:?}");
+    }
+
+    #[test]
+    fn automatic_resolution_climbs_back_when_the_finer_level_would_fit() {
         let mut a = crate::state::AutoRes::default();
         let mut ups = 0;
         for _ in 0..900 {
-            if a.push(5.0, 16.7) == 1 {
+            // 2 ms at this level predicts 8 ms a step finer, inside the 16.7 ms frame.
+            if a.push(2.0, 16.7) == 1 {
                 ups += 1;
             }
         }
         assert!(ups >= 1, "never climbed back");
+    }
+
+    #[test]
+    fn automatic_resolution_stays_coarse_when_a_step_finer_would_not_fit() {
+        let mut a = crate::state::AutoRes::default();
+        // 19 ms at this level predicts 76 ms a step finer: climbing would only stutter again.
+        let steps: Vec<i8> = (0..900).map(|_| a.push(19.0, 41.7)).collect();
+        assert!(steps.iter().all(|s| *s <= 0), "climbed into a level that cannot fit: {steps:?}");
     }
 
     #[test]
