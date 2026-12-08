@@ -155,6 +155,9 @@ struct Shared {
     cv: Condvar,
     done: Mutex<Cache>,
     plans: Mutex<PlanCache>,
+    /// The ceiling the user set for the frame cache, and what is reserved for other applications:
+    /// kept so a memory answer that arrives later can re-apply the clamp.
+    budget_setting: Mutex<(u64, u64)>,
     /// Running jobs: key, cancel flag, prefetch.
     in_flight: Mutex<Vec<(FrameKey, Arc<std::sync::atomic::AtomicBool>, bool)>>,
     /// Per-job timings, collected while profiling is on (benchmarks, `ui.inspect`).
@@ -476,11 +479,208 @@ pub fn playback_plan(render_cost: f64, fps: f64, workers: usize) -> (i64, i64) {
     (frames_per_job.ceil() as i64, load.ceil() as i64)
 }
 
+/// The frame cache never takes more than this share of the RAM the machine can spare.
+const SPARE_SHARE: u64 = 8;
+
+/// The smallest budget worth having (the Settings minimum for the frame cache).
+const MIN_BUDGET: u64 = 64 << 20;
+
+/// The budget used before the machine has said how much memory it has: a quarter of the ceiling,
+/// so a weak machine is protected from the first frame. Never the unbounded setting.
+const UNKNOWN_SHARE: u64 = 4;
+
+/// The budget actually used: the ceiling the user set, clamped to a share of the RAM the machine
+/// can spare (`total` minus what is reserved for other applications), and never below
+/// [`MIN_BUDGET`]. `None` means the machine has not answered yet, or cannot: a conservative share
+/// of the ceiling is used instead, never the ceiling itself. Pure, so every case is testable
+/// without a machine.
+pub fn cache_budget(setting: u64, total: Option<u64>, reserved: u64) -> u64 {
+    let spare = match total {
+        Some(total) => total.saturating_sub(reserved) / SPARE_SHARE,
+        None => setting / UNKNOWN_SHARE,
+    };
+    setting.min(spare.max(MIN_BUDGET))
+}
+
+/// Windows: a console window must never flash on the user's screen, and a shell that hangs must
+/// not hold the probe thread, so both routes are asked hidden with a deadline.
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+#[cfg(windows)]
+fn run_hidden(program: &str, args: &[&str], timeout: std::time::Duration) -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    let mut child = std::process::Command::new(program)
+        .args(args)
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .ok()?;
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => {
+                let mut out = String::new();
+                use std::io::Read;
+                child.stdout.take()?.read_to_string(&mut out).ok()?;
+                return Some(out);
+            }
+            Ok(Some(_)) => return None,
+            Ok(None) => {}
+            Err(_) => {
+                let _ = child.kill();
+                return None;
+            }
+        }
+        if std::time::Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            return None;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
+#[cfg(windows)]
+fn total_ram() -> Option<u64> {
+    // The fast route first; `wmic` is gone from current Windows 11 builds, so its absence is the
+    // expected case and costs one short failed spawn.
+    if let Some(out) = run_hidden("wmic", &["ComputerSystem", "get", "TotalPhysicalMemory"], std::time::Duration::from_secs(3))
+        && let Some(n) = out.split_whitespace().find_map(|w| w.parse::<u64>().ok())
+        && n >= (1 << 28)
+    {
+        return Some(n);
+    }
+    let args = ["-NoProfile", "-NonInteractive", "-Command", "(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory"];
+    let out = run_hidden("powershell", &args, std::time::Duration::from_secs(5))?;
+    out.trim().parse::<u64>().ok().filter(|n| *n >= (1 << 28))
+}
+
+#[cfg(target_os = "linux")]
+fn total_ram() -> Option<u64> {
+    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let kb: u64 = text.lines().find_map(|l| l.strip_prefix("MemTotal:"))?.split_whitespace().next()?.parse().ok()?;
+    Some(kb * 1024)
+}
+
+#[cfg(target_os = "macos")]
+fn total_ram() -> Option<u64> {
+    let out = std::process::Command::new("sysctl").args(["-n", "hw.memsize"]).output().ok()?;
+    String::from_utf8(out.stdout).ok()?.trim().parse().ok()
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn total_ram() -> Option<u64> {
+    // Windows and the browser have no std route to the machine's memory: the setting stands.
+    None
+}
+
+/// Where the machine's memory is remembered between launches: next to the app's settings.
+#[cfg(not(target_arch = "wasm32"))]
+fn ram_cache_path() -> Option<std::path::PathBuf> {
+    Some(filmcraft_engine::autosave::default_data_dir()?.join("machine-memory.txt"))
+}
+
+/// A remembered answer, if one was written and looks like a machine's memory at all. A missing or
+/// unreadable file just means probing as usual.
+#[cfg(not(target_arch = "wasm32"))]
+fn cached_ram() -> Option<u64> {
+    let text = std::fs::read_to_string(ram_cache_path()?).ok()?;
+    parse_cached_ram(&text)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn cached_ram() -> Option<u64> {
+    None
+}
+
+/// Remember the answer: a machine's memory does not change between launches, so the probe runs once
+/// in the app's life. A failure to write is not worth a word to the user.
+#[cfg(not(target_arch = "wasm32"))]
+fn remember_ram(bytes: u64) {
+    let Some(path) = ram_cache_path() else { return };
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if std::fs::write(&path, bytes.to_string()).is_err() {
+        log::debug!("could not remember the machine's memory; it will be asked again next launch");
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn remember_ram(_bytes: u64) {}
+
+/// A cached answer is a plain number of bytes, and only counts when it could be a machine.
+fn parse_cached_ram(text: &str) -> Option<u64> {
+    text.trim().parse::<u64>().ok().filter(|b| *b >= (1 << 28))
+}
+
+/// The machine's memory, once the machine has said. `None` means the answer is not in yet (or
+/// never came), which the clamp treats as a conservative share of the ceiling.
+static MACHINE_RAM: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+
+fn machine_ram() -> Option<u64> {
+    MACHINE_RAM.get().copied()
+}
+
+/// Ask the machine for its memory off the caller's thread, once, and re-apply the budget when the
+/// answer arrives. Only the platforms whose answer costs a process need this.
+#[cfg(all(not(target_arch = "wasm32"), not(any(target_os = "linux", target_os = "macos"))))]
+/// Ask the machine for its memory off the caller's thread, once, and re-apply the budget when the
+/// answer arrives. A failed or unparseable answer leaves the conservative budget in place; nothing
+/// here surfaces to the user.
+fn probe_ram(shared: &Arc<Shared>) {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    let weak = Arc::downgrade(shared);
+    ONCE.call_once(move || {
+        let spawned = std::thread::Builder::new().name("filmcraft-ram".into()).spawn(move || {
+            if let Some(bytes) = total_ram() {
+                let _ = MACHINE_RAM.set(bytes);
+                remember_ram(bytes);
+                if let Some(shared) = weak.upgrade() {
+                    let (setting, reserved) = *shared.budget_setting.lock().unwrap_or_else(|e| e.into_inner());
+                    let bytes = cache_budget(setting, Some(bytes), reserved);
+                    FrameServer::apply_budget_to(&shared, bytes);
+                }
+            } else {
+                log::debug!("the machine did not say how much memory it has; the frame cache keeps its conservative budget");
+            }
+        });
+        if spawned.is_err() {
+            log::debug!("could not start the memory probe; the frame cache keeps its conservative budget");
+        }
+    });
+}
+
 impl FrameServer {
-    /// Settings ▸ Memory ▸ frame cache budget (bytes); evicts down to it right away.
-    pub fn set_cache_budget(&self, bytes: usize) {
-        let mut c = self.shared.done.lock().unwrap_or_else(PoisonError::into_inner);
-        c.budget = bytes.max(16 << 20);
+    /// Settings ▸ Memory ▸ frame cache budget (bytes), clamped to what this machine can spare;
+    /// evicts down to it right away.
+    pub fn set_cache_budget(&self, bytes: usize, reserved: u64) {
+        let (setting, reserved) = (bytes as u64, reserved);
+        *self.shared.budget_setting.lock().unwrap_or_else(|e| e.into_inner()) = (setting, reserved);
+        if MACHINE_RAM.get().is_none() {
+            if let Some(bytes) = cached_ram() {
+                let _ = MACHINE_RAM.set(bytes);
+            }
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            if MACHINE_RAM.get().is_none()
+                && let Some(total) = total_ram()
+            {
+                let _ = MACHINE_RAM.set(total);
+                remember_ram(total);
+            }
+            #[cfg(all(not(target_arch = "wasm32"), not(any(target_os = "linux", target_os = "macos"))))]
+            probe_ram(&self.shared);
+        }
+        Self::apply_budget_to(&self.shared, cache_budget(setting, machine_ram(), reserved));
+    }
+
+    /// Set the cache to `bytes` and evict down to it right away.
+    fn apply_budget_to(shared: &Arc<Shared>, bytes: u64) {
+        let mut c = shared.done.lock().unwrap_or_else(PoisonError::into_inner);
+        c.budget = (bytes as usize).max(16 << 20);
         if c.bytes > c.budget
             && let Some((k, v)) = c.map.iter().next().map(|(k, (v, _))| (*k, v.clone()))
         {
@@ -499,8 +699,11 @@ impl FrameServer {
         let shared = Arc::new(Shared {
             queue: Mutex::new(VecDeque::new()),
             cv: Condvar::new(),
-            done: Mutex::new(Cache { map: HashMap::new(), bytes: 0, budget: 768 << 20, clock: 0 }),
+            // Starts at the floor: the Settings ceiling is applied as soon as preferences load,
+            // so the first frames never take a big slice of a small machine.
+            done: Mutex::new(Cache { map: HashMap::new(), bytes: 0, budget: MIN_BUDGET as usize, clock: 0 }),
             plans: Mutex::new(PlanCache::default()),
+            budget_setting: Mutex::new((768 << 20, 4 << 30)),
             in_flight: Mutex::new(Vec::new()),
             profiling: AtomicBool::new(false),
             records: Mutex::new(Vec::new()),
@@ -1377,3 +1580,33 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod cache_budget_tests {
+    use super::{cache_budget, parse_cached_ram};
+
+    #[test]
+    fn the_frame_cache_budget_shrinks_to_what_the_machine_can_spare() {
+        // 8 GB with 4 GB reserved: the cache gets at most an eighth of the remaining 4 GB.
+        assert_eq!(cache_budget(768 << 20, Some(8 << 30), 4 << 30), 512 << 20);
+        // A machine with room to spare keeps the ceiling the user set.
+        assert_eq!(cache_budget(768 << 20, Some(64 << 30), 4 << 30), 768 << 20);
+        // Never below the Settings minimum, even on a machine that can spare almost nothing.
+        assert_eq!(cache_budget(768 << 20, Some(2 << 30), 4 << 30), 64 << 20);
+        // No answer yet (Windows before the probe, or a probe that failed): a quarter of the
+        // ceiling, never the ceiling itself.
+        assert_eq!(cache_budget(768 << 20, None, 4 << 30), 192 << 20);
+        assert_eq!(cache_budget(1 << 30, None, 0), 256 << 20);
+        // A tiny ceiling still respects the floor.
+        assert_eq!(cache_budget(100 << 20, None, 4 << 30), 64 << 20);
+    }
+
+    #[test]
+    fn a_remembered_answer_is_used_only_when_it_could_be_a_machine() {
+        assert_eq!(parse_cached_ram("17179869184\n"), Some(16 << 30));
+        assert_eq!(parse_cached_ram("  8589934592  "), Some(8 << 30));
+        // Junk, an empty file and an impossible number all mean: ask the machine again.
+        assert_eq!(parse_cached_ram(""), None);
+        assert_eq!(parse_cached_ram("not a number"), None);
+        assert_eq!(parse_cached_ram("1024"), None);
+    }
