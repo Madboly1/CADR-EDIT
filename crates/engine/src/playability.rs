@@ -222,8 +222,8 @@ impl Session {
             a.quiet = Some(now);
             return None;
         }
-        let Some(seq) = self.state.active_sequence else { return None };
-        let Some(mut budget) = Budget::of(&self.project, seq) else { return None };
+        let seq = self.state.active_sequence?;
+        let mut budget = Budget::of(&self.project, seq)?;
         if let Some(ms) = self.measured_frame_ms {
             budget = budget.measured(ms);
         }
