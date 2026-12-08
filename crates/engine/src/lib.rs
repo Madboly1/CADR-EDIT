@@ -581,9 +581,6 @@ pub struct Session {
     pub export_queue: export_tools::ExportQueue,
     /// Exports run a batch at a time by [`Session::pump_jobs`] (hosts without threads: web).
     pub stepped: Vec<SteppedJob>,
-    /// Speech recogniser for `transcript.generate` (None = the Whisper model named by the command,
-    /// feature `whisper`). Hosts and tests install one here.
-    pub transcriber: Option<Arc<dyn filmcraft_speech::Transcriber>>,
     /// Encrypted at-rest secret store (e.g. BYOK Gemini API key; never serialized to preferences).
     pub secrets: secret_store::SecretStore,
     /// HTTP transport for Gemini BYOK requests (None = default `ureq` client; tests inject a mock).
@@ -694,7 +691,6 @@ impl Session {
             export_presets: Default::default(),
             export_queue: Default::default(),
             stepped: Vec::new(),
-            transcriber: None,
             secrets: secret_store::SecretStore::default(),
             gemini_transport: None,
             visual_transport: None,
@@ -878,14 +874,6 @@ impl Session {
             }
             return Err(e);
         }
-        // Only an editing command can introduce clips for the sequence-only scope. Loading a
-        // document or restoring an undo snapshot must not run recognition or change that snapshot.
-        let transcription_before = (self.exec_depth == 0
-            && spec.journal
-            && self.prefs.media_analysis.auto_transcribe
-            && self.prefs.media_analysis.auto_transcribe_scope == "sequenceClips"
-            && !matches!(id, "edit.undo" | "edit.redo" | "file.newProject" | "file.openDemoProject" | "file.open" | "file.revert" | "file.recover"))
-        .then(|| self.project.clone());
         let outermost = self.exec_depth == 0;
         if outermost {
             self.command_origin = Some(id.to_string());
@@ -906,15 +894,6 @@ impl Session {
         // source graphics: an edited instance updates the shared layers and the other instances
         if r.is_ok() && journal && id.starts_with("graphics.") && !self.project.source_graphics.is_empty() {
             graphic_templates::sync_source_graphics(self);
-        }
-        if r.is_ok()
-            && let Some(before) = transcription_before
-            && !Arc::ptr_eq(&before, &self.project)
-            && let Err(e) = transcript::auto_transcribe_sequence_clips(self, &before)
-        {
-            let message = format!("Automatic transcription: {e}");
-            self.log.push(panels::Level::Warning, id, message.clone());
-            self.events.push(Event::Toast { message, error: true });
         }
         if self.exec_depth == 0
             && let Err(e) = &r
