@@ -143,5 +143,4 @@ fn set_delete_and_models() {
     s.execute("transcript.delete", json!({"items": [item.0]})).unwrap();
     assert!(s.project.transcripts.is_empty());
     assert!(s.execute("transcript.delete", json!({})).is_err());
-
 }
