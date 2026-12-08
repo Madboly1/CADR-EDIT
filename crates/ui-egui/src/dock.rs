@@ -1133,4 +1133,4 @@ mod naming_tests {
             assert_eq!(loaded, panel);
         }
     }
-    }
+}
