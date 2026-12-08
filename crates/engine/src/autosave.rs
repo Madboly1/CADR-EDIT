@@ -1304,4 +1304,4 @@ mod worker_failure_tests {
         s.shutdown();
         fs::remove_dir_all(dir).unwrap();
     }
-    }
+}
