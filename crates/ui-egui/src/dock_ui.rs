@@ -226,7 +226,7 @@ impl FilmcraftApp {
     /// Project, or a native file dialog. egui's `Modal` blocks input only in the main window, so
     /// the dock area blocks its native windows meanwhile.
     fn modal_open(&self, ctx: &egui::Context) -> bool {
-        matches!(self.dialog, Some(crate::Dialog::Preferences | crate::Dialog::Recovery | crate::Dialog::RevertConfirm))
+        matches!(self.dialog, Some(crate::Dialog::Preferences | crate::Dialog::Recovery | crate::Dialog::RevertConfirm | crate::Dialog::ProxyOffer))
             || self.ui.clip_dialog.as_ref().is_some_and(|dialog| crate::panels::clip_dialogs::is_save_prompt(&dialog.command))
             || self.native_dialog_open()
             || ctx.memory(|memory| memory.top_modal_layer().is_some())
@@ -740,4 +740,4 @@ mod active_tab_style_tests {
             }
         });
     }
-}
+        }
