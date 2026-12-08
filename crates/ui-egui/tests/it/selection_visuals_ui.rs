@@ -69,18 +69,18 @@ impl Shot {
     }
 }
 
-/// The panel tab strip with the AI panel chosen, then with another panel chosen, and the AI panel
+/// The panel tab strip with the AI Captions panel chosen, then with another panel chosen, and the AI panel
 /// itself so the chips are in the frame.
 #[test]
 fn chosen_tab_and_chosen_chip_are_visible() {
     let mut s = Shot::new();
-    s.invoke("window.panel.ai");
+    s.invoke("window.panel.aicaptions");
     s.snapshot("selection-ai-tab-active");
 
     // The pointer resting on a tab that is not chosen: hover has to read as hover, and has to be
     // told apart from both the chosen tab and the plain ones. Which panels share the strip depends
     // on the layout, so the tab is taken from what is actually on screen.
-    match s.hover_another_tab("panel.tab.Ai") {
+    match s.hover_another_tab("panel.tab.AiCaptions") {
         Some(id) => {
             eprintln!("hovering {id}");
             s.snapshot("selection-hover-tab");
@@ -95,18 +95,38 @@ fn chosen_tab_and_chosen_chip_are_visible() {
     s.invoke("window.panel.info");
     s.snapshot("selection-info-tab-active");
 
-    s.invoke("window.panel.ai");
+    s.invoke("window.panel.aicaptions");
     s.snapshot("selection-ai-panel-chips");
 }
 
-/// The Visuals (AI) flow where it belongs: inside the AI panel. This is the state the user asked
+/// The Visuals (AI) flow where it belongs: in its own docked panel. This is the state the user asked
 /// for, so it is rendered like the tab and chip states - the panel shows the flow, and no window
 /// floats over the editor. Reached the same way the Visuals card reaches it.
 #[test]
 fn visuals_flow_is_docked_in_the_ai_panel() {
     let mut s = Shot::new();
-    s.invoke("window.panel.ai");
+    s.invoke("window.panel.aivisuals");
     filmcraft_ui_egui::visuals_ui::open(s.harness.state_mut());
     s.frames(6);
     s.snapshot("visuals-in-ai-panel");
+}
+
+/// The three AI panels as the Window menu opens them, in both directions: the split is a visible
+/// change, so the images are what it is judged on.
+#[test]
+fn the_three_ai_panels_render() {
+    let mut s = Shot::new();
+    let panels =
+        [("window.panel.aicaptions", "ai-panel-captions"), ("window.panel.aivisuals", "ai-panel-visuals"), ("window.panel.aisilence", "ai-panel-silence")];
+    for (id, name) in panels {
+        s.invoke(id);
+        s.frames(2);
+        s.snapshot(name);
+    }
+    s.invoke("app.language.arabic");
+    for (id, name) in panels {
+        s.invoke(id);
+        s.frames(2);
+        s.snapshot(&format!("{name}-ar"));
+    }
 }
