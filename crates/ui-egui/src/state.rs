@@ -419,10 +419,15 @@ impl AutoRes {
             self.reset();
             return -1;
         }
+        // Seconds of playback, not seconds of rendering: a frame that renders faster than the
+        // sequence period still takes a whole period to reach the screen, and the clock a person
+        // feels is the playback one. Counting render time here made a calm spell need ~25 s of
+        // playback before the picture climbed back, and made a miss take as long to add up.
+        let elapsed_s = dt_ms.max(frame_ms) / 1000.0;
         if median > frame_ms {
             // Over the line but not blown past it: a level that misses the budget is not a level to
             // stay on, but it has to keep missing before the picture is dropped a step.
-            self.miss += dt_ms / 1000.0;
+            self.miss += elapsed_s;
             self.calm = 0.0;
             if self.miss >= Self::MISS_SECONDS {
                 self.reset();
@@ -432,7 +437,7 @@ impl AutoRes {
         }
         self.miss = 0.0;
         if median * Self::NEXT_LEVEL_PIXELS < frame_ms {
-            self.calm += dt_ms / 1000.0;
+            self.calm += elapsed_s;
             if self.calm >= Self::CALM_SECONDS {
                 self.reset();
                 return 1;
