@@ -390,7 +390,7 @@ impl AutoRes {
 
     /// Feed one frame interval in milliseconds against the budget: -1 step down, 1 step up, 0 stay.
     pub fn push(&mut self, dt_ms: f64, budget_ms: f64) -> i8 {
-        if !(dt_ms > 0.0) || !(budget_ms > 0.0) {
+        if dt_ms.is_nan() || dt_ms <= 0.0 || budget_ms.is_nan() || budget_ms <= 0.0 {
             return 0;
         }
         self.samples.push(dt_ms);
