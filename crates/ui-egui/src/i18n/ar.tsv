@@ -155,8 +155,13 @@
 	Colour	اللون
 	Dashed	متقطع
 	Arrow	سهم
+	Flight arc	قوس الطيران
+	Plane	الطائرة
+	Stop at the end	يتوقف في النهاية
 	Map style	ستايل الخريطة
 	Embedded data, no internet	بيانات مدمجة، بدون إنترنت
+	Country	الدولة
+	Any country, by name	أي دولة، بالاسم
 	Projection	الإسقاط
 	Mercator	ميكروتور
 	Equidistant	متساوي
