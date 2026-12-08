@@ -111,9 +111,9 @@ impl PanelKind {
             PanelKind::TextToSpeech => "Text to Speech",
             PanelKind::Properties => "Properties",
             PanelKind::Text => "Text",
-            PanelKind::AiCaptions => "AI Captions",
-            PanelKind::AiVisuals => "Visuals (AI)",
-            PanelKind::AiSilence => "Silence Cut",
+            PanelKind::AiCaptions => "Captions",
+            PanelKind::AiVisuals => "Visuals",
+            PanelKind::AiSilence => "Silence",
             PanelKind::Ai => "AI",
             PanelKind::Events => "Events",
             PanelKind::Progress => "Progress",
@@ -1133,4 +1133,4 @@ mod naming_tests {
             assert_eq!(loaded, panel);
         }
     }
-}
+        }
