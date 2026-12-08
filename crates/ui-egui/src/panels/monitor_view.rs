@@ -1093,6 +1093,33 @@ mod tests {
     }
 
     #[test]
+    #[test]
+    fn automatic_resolution_steps_down_when_frames_miss_the_budget() {
+        let mut a = crate::state::AutoRes::default();
+        let steps: Vec<i8> = (0..24).map(|_| a.push(20.0, 16.7)).collect();
+        assert_eq!(steps.iter().filter(|s| **s == -1).count(), 3, "{steps:?}");
+        assert!(steps.iter().all(|s| *s <= 0), "{steps:?}");
+    }
+
+    #[test]
+    fn automatic_resolution_climbs_back_when_frames_hold_with_room() {
+        let mut a = crate::state::AutoRes::default();
+        let mut ups = 0;
+        for _ in 0..900 {
+            if a.push(5.0, 16.7) == 1 {
+                ups += 1;
+            }
+        }
+        assert!(ups >= 1, "never climbed back");
+    }
+
+    #[test]
+    fn automatic_resolution_ignores_a_stopped_clock() {
+        let mut a = crate::state::AutoRes::default();
+        assert_eq!(a.push(0.0, 16.7), 0);
+        assert_eq!(a.push(20.0, 0.0), 0);
+    }
+
     fn effective_resolution_follows_paused_and_high_quality() {
         let mut v = MonitorView::default();
         assert_eq!(v.effective_res(false), PlaybackRes::Full);
