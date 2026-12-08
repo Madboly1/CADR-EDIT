@@ -68,7 +68,10 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut left_end = x;
     // In-window menus when there is no native menu bar.
     if app.ui.show_menu_bar {
-        let menu_rect = mr(Rect::from_min_max(pos2(x + 6.0, rect.min.y + 7.0), pos2(x + 520.0, rect.max.y - 7.0)));
+        // The bar stops short of the centred title and of the right-hand cluster (five 38 pt buttons
+        // plus the workspace name), so at the 900px floor the menus can never run under them.
+        let menu_right = (rect.max.x - 14.0 - 5.0 * 38.0 - 132.0).max(x + 60.0);
+        let menu_rect = mr(Rect::from_min_max(pos2(x + 6.0, rect.min.y + 7.0), pos2(menu_right, rect.max.y - 7.0)));
         let layout = crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center));
         let mut mu = ui.new_child(egui::UiBuilder::new().max_rect(menu_rect).layout(layout));
         mu.style_mut().visuals.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
