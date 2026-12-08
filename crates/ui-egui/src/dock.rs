@@ -602,6 +602,8 @@ pub trait LayoutExt {
     fn restore_timeline(&mut self);
     /// Add a panel as a tab next to `near` (else Project, Program or the first docked panel).
     fn open_near(&mut self, panel: PanelKind, near: PanelKind);
+    /// Add a panel in a group of its own below `anchor`'s group in the same dock column.
+    fn open_in_own_group(&mut self, panel: PanelKind, anchor: PanelKind);
 }
 
 impl LayoutExt for Layout {
@@ -660,6 +662,18 @@ impl LayoutExt for Layout {
             .find(|candidate| docked.contains(candidate))
             .or_else(|| docked.panels().first().map(|first| **first));
         let _ = self.apply(Action::Open { panel, anchor });
+    }
+
+    fn open_in_own_group(&mut self, panel: PanelKind, anchor: PanelKind) {
+        let docked = Layout { root: self.root.clone(), floating: vec![] };
+        let anchor = [anchor, PanelKind::Project, PanelKind::Program].into_iter().find(|candidate| docked.contains(candidate));
+        match anchor {
+            Some(anchor) => {
+                let placement = craft_ui::docking::Placement::Group { below: true, height: Some(230.0) };
+                let _ = self.apply(Action::OpenAt { panel, anchor, placement });
+            }
+            None => self.open_near(panel, PanelKind::Project),
+        }
     }
 }
 
