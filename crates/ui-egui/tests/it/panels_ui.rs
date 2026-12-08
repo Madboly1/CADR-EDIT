@@ -1053,36 +1053,36 @@ fn opening_a_clip_in_source_clears_another_panels_maximize() {
     assert_eq!(d.app().ui.focused, PanelKind::Source);
 }
 
-/// The AI panel gathers the editor's AI actions in one place: four cards, each with its own
-/// primary button, and the Gemini cards say whether a key is set. The Text panel keeps its own
-/// copies of the same actions, so this is an additional way in, not a move.
+/// The AI actions, one docked panel each: captions, visuals and silence cut. Each is opened from
+/// the Window menu, each has its own primary button, and the Gemini ones say whether a key is set.
+/// The Text panel keeps its own copies of the same actions, so these are additional ways in, not a
+/// move. Motion presets have one home, the Effects panel's Presets bin (`motion.*` in scripted.rs).
 #[test]
-fn ai_panel_has_the_four_cards_and_their_actions() {
+fn the_ai_actions_each_have_a_panel_of_their_own() {
     let mut d = Driver::demo();
-    d.ok("ui.menu.invoke", json!({"id": "window.panel.Ai"}));
+    d.ok("ui.menu.invoke", json!({"id": "window.panel.AiCaptions"}));
     d.frames(3);
-    assert!(d.has("panel.tab.Ai"), "the AI panel has no tab");
-    assert_eq!(d.ok("ui.inspect", json!({}))["ui"]["focused"], json!("Ai"));
-    for key in [
-        "ai.card.captions",
-        "ai.card.visuals",
-        "ai.card.silence",
-        "ai.card.motion",
-        "ai.captions.generate",
-        "ai.visuals.open",
-        "ai.silence.detect",
-        "ai.silence.clear",
-        "ai.silence.apply",
-        "ai.motion.apply",
-        "ai.captions.key",
-        "ai.visuals.key",
-        "ai.captions.language.ar",
-        "ai.motion.kind.fadeIn",
-        "ai.motion.easing.easeOut",
-    ] {
-        assert!(!d.ids(key).is_empty(), "ai panel: no {key}");
+    assert!(d.has("panel.tab.AiCaptions"), "the AI Captions panel has no tab");
+    assert_eq!(d.ok("ui.inspect", json!({}))["ui"]["focused"], json!("AiCaptions"));
+    for key in ["ai.card.captions", "ai.captions.generate", "ai.captions.key", "ai.captions.language.ar", "ai.captions.wordByWord"] {
+        assert!(!d.ids(key).is_empty(), "AI Captions: no {key}");
     }
-    // the old ways in still work: the Text panel's Captions tab and Silence tab are untouched
+
+    d.ok("ui.menu.invoke", json!({"id": "window.panel.AiSilence"}));
+    d.frames(3);
+    assert!(d.has("panel.tab.AiSilence"), "the Silence Cut panel has no tab");
+    for key in ["ai.card.silence", "ai.silence.detect", "ai.silence.clear", "ai.silence.apply"] {
+        assert!(!d.ids(key).is_empty(), "Silence Cut: no {key}");
+    }
+
+    d.ok("ui.menu.invoke", json!({"id": "window.panel.AiVisuals"}));
+    d.frames(3);
+    assert!(d.has("panel.tab.AiVisuals"), "the Visuals (AI) panel has no tab");
+    for key in ["ai.card.visuals", "ai.visuals.open", "ai.visuals.key"] {
+        assert!(!d.ids(key).is_empty(), "Visuals (AI): no {key}");
+    }
+
+    // the old ways in still work: the Text panel's Captions tab is untouched
     d.ok("ui.menu.invoke", json!({"id": "window.panel.Text"}));
     d.frames(3);
     assert!(d.has("panel.tab.Text"));
