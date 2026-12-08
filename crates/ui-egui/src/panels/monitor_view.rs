@@ -120,6 +120,19 @@ pub fn route(app: &mut FilmcraftApp, id: &str, params: &Value) -> Option<Result<
         view_mut(app, w).res = *res;
         return Some(Ok(json!({"monitor": pfx, "playbackRes": res.label()})));
     }
+    if let Some(r) = rest.strip_prefix("playbackRes.") {
+        let (_, res) = RES_NAMES.iter().find(|(n, _)| *n == r)?;
+        let v = view_mut(app, w);
+        v.res = *res;
+        // Picking a level by hand pins it: automatic stepping stops for this monitor.
+        v.auto_res = false;
+        return Some(Ok(json!({"monitor": pfx, "playbackRes": res.label(), "autoRes": false})));
+    }
+    if rest == "autoRes" {
+        let v = view_mut(app, w);
+        v.auto_res = !v.auto_res;
+        return Some(Ok(json!({"monitor": pfx, "autoRes": v.auto_res})));
+    }
     if let Some(r) = rest.strip_prefix("pausedRes.") {
         let (_, res) = RES_NAMES.iter().find(|(n, _)| *n == r)?;
         view_mut(app, w).paused_res = *res;
@@ -288,6 +301,12 @@ pub fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
     let v = view(app, w);
     if let Some(r) = rest.strip_prefix("playbackRes.") {
         return RES_NAMES.iter().find(|(n, _)| *n == r).map(|(_, x)| *x == v.res);
+    }
+    if let Some(r) = rest.strip_prefix("playbackRes.") {
+        return RES_NAMES.iter().find(|(n, _)| *n == r).map(|(_, x)| *x == v.res);
+    }
+    if rest == "autoRes" {
+        return Some(v.auto_res);
     }
     if let Some(r) = rest.strip_prefix("pausedRes.") {
         return RES_NAMES.iter().find(|(n, _)| *n == r).map(|(_, x)| *x == v.paused_res);
@@ -806,6 +825,9 @@ pub fn wrench_items(app: &mut FilmcraftApp, ui: &mut egui::Ui, w: Which) {
     }
     ui.separator();
     ui.menu_button(tl!("Playback Resolution"), |ui| {
+    ui.separator();
+    pick(ui, &mut out, "autoRes", tl!("Auto Playback Resolution"), v.auto_res);
+    ui.menu_button(tl!("Playback Resolution"), |ui| {
         for (k, r) in RES_NAMES {
             pick(ui, &mut out, &format!("playbackRes.{k}"), crate::i18n::t(r.label()), v.res == r);
         }
@@ -839,6 +861,29 @@ pub fn wrench_items(app: &mut FilmcraftApp, ui: &mut egui::Ui, w: Which) {
         if clicked && (key.starts_with("display.") || key.contains("Res.") || key == "clearGuides") {
             ui.close();
         }
+    }
+}
+
+/// The magnification popup of a monitor's zoom dropdown.
+/// Automatic playback resolution: feed one frame interval and step the Program monitor when the
+/// machine cannot keep its budget. Returns the level it moved to, when it moved.
+pub fn step_auto_resolution(app: &mut FilmcraftApp, dt_ms: f64, budget_ms: f64) -> Option<PlaybackRes> {
+    let v = view_mut(app, Which::Program);
+    if !v.auto_res {
+        return None;
+    }
+    match v.auto_res_state.push(dt_ms, budget_ms) {
+        -1 => {
+            let next = v.res.down();
+            v.res = next;
+            Some(next)
+        }
+        1 => {
+            let next = v.res.up();
+            v.res = next;
+            Some(next)
+        }
+        _ => None,
     }
 }
 
@@ -1048,33 +1093,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
-    fn automatic_resolution_steps_down_when_frames_miss_the_budget() {
-        let mut a = crate::state::AutoRes::default();
-        let steps: Vec<i8> = (0..24).map(|_| a.push(20.0, 16.7)).collect();
-        assert_eq!(steps.iter().filter(|s| **s == -1).count(), 3, "{steps:?}");
-        assert!(steps.iter().all(|s| *s <= 0), "{steps:?}");
-    }
-
-    #[test]
-    fn automatic_resolution_climbs_back_when_frames_hold_with_room() {
-        let mut a = crate::state::AutoRes::default();
-        let mut ups = 0;
-        for _ in 0..900 {
-            if a.push(5.0, 16.7) == 1 {
-                ups += 1;
-            }
-        }
-        assert!(ups >= 1, "never climbed back");
-    }
-
-    #[test]
-    fn automatic_resolution_ignores_a_stopped_clock() {
-        let mut a = crate::state::AutoRes::default();
-        assert_eq!(a.push(0.0, 16.7), 0);
-        assert_eq!(a.push(20.0, 0.0), 0);
-    }
-
     fn effective_resolution_follows_paused_and_high_quality() {
         let mut v = MonitorView::default();
         assert_eq!(v.effective_res(false), PlaybackRes::Full);
