@@ -274,9 +274,10 @@ impl FilmcraftApp {
         if self.session.prefs.playback.auto_render_previews {
             let busy = self.playback.playing || ctx.input(|i| i.pointer.any_down());
             self.session.auto_previews(busy);
-            if !busy && ctx.input(|i| i.viewport().focused.unwrap_or(true)) {
-                // the quiet period needs another frame after the last interaction
-                ctx.request_repaint_after(std::time::Duration::from_millis(250));
+            if let Some(wait) = self.session.auto_previews_wake_in() {
+                // One frame when the quiet period ends, never a poll: with nothing left to
+                // prepare the app goes idle, and the frame workers wake it when a preview lands.
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
             }
         }
         self.session.poll_persistence();
