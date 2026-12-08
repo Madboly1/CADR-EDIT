@@ -133,6 +133,13 @@ struct AutoState {
     job: Option<u64>,
     /// When the app was last busy: the render waits [`AUTO_DELAY_SECS`] after it.
     quiet: Option<web_time::Instant>,
+    /// Nothing was left to prepare as of the last pass. While this holds the render asks for no
+    /// frame at all, so an app that has prepared everything goes quiet instead of ticking; an
+    /// edit, a playhead move or a new job clears it.
+    idle: bool,
+    /// The segment the next pass continues from, so passes spread along the sequence instead of
+    /// redoing the neighbourhood of the playhead.
+    cursor: usize,
 }
 
 /// Whether the automatic preview render may start this frame. Pure, so every rule is testable
@@ -866,23 +873,30 @@ fn start_job(s: &mut Session, seq: ItemId, todo: Vec<Todo>, label: String, wait:
 
 /// The frames the automatic render prepares: the segment under the playhead first, then the ones
 /// around it, skipping anything that plays natively, up to `max` frames.
-pub(crate) fn auto_todo(store: &PreviewStore, segs: &[Segment], playhead: i64, max: i64) -> Vec<Todo> {
-    let Some(here) = segs.iter().position(|s| s.contains_frame(playhead)) else { return Vec::new() };
+pub(crate) fn auto_todo(store: &PreviewStore, segs: &[Segment], playhead: i64, max: i64, cursor: usize) -> (Vec<Todo>, usize) {
+    let Some(here) = segs.iter().position(|s| s.contains_frame(playhead)) else { return (Vec::new(), cursor) };
+    if segs.is_empty() {
+        return (Vec::new(), cursor);
+    }
+    // The segment under the playhead first, so the near term is ready; then keep walking the
+    // sequence from where the last pass stopped, so the previews spread along the timeline
+    // instead of the same neighbourhood being redone every pass.
+    let start = cursor % segs.len();
     let mut order = vec![here];
-    for k in 1..segs.len() {
-        if here + k < segs.len() {
-            order.push(here + k);
-        }
-        if let Some(j) = here.checked_sub(k) {
+    for k in 0..segs.len() {
+        let j = (start + k) % segs.len();
+        if j != here {
             order.push(j);
         }
     }
     let mut todo = Vec::new();
     let mut budget = max;
+    let mut next = start;
     for j in order {
         if budget <= 0 {
             break;
         }
+        next = (j + 1) % segs.len();
         let g = &segs[j];
         if g.need == Need::None {
             continue;
@@ -896,7 +910,7 @@ pub(crate) fn auto_todo(store: &PreviewStore, segs: &[Segment], playhead: i64, m
             budget -= len;
         }
     }
-    todo
+    (todo, next)
 }
 
 impl Session {
@@ -908,9 +922,9 @@ impl Session {
     pub fn auto_previews(&mut self, busy: bool) -> Option<u64> {
         let now = web_time::Instant::now();
         let enabled = self.prefs.playback.auto_render_previews;
-        let (rev, mine, quiet) = {
+        let (rev, mine, quiet, cursor) = {
             let a = self.previews.auto.lock().unwrap_or_else(|e| e.into_inner());
-            (a.rev, a.job, a.quiet)
+            (a.rev, a.job, a.quiet, a.cursor)
         };
         let ours =
             mine.and_then(|id| self.jobs.iter().find(|j| j.id == id)).filter(|j| !j.progress.finished.load(Ordering::Relaxed)).map(|j| j.progress.clone());
@@ -925,7 +939,8 @@ impl Session {
             let mut a = self.previews.auto.lock().unwrap_or_else(|e| e.into_inner());
             if !enabled || busy || dirty {
                 a.quiet = None;
-            } else if a.quiet.is_none() {
+                a.idle = false;
+            } else if a.quiet.is_none() && !a.idle {
                 a.quiet = Some(now);
             }
             return None;
@@ -934,8 +949,13 @@ impl Session {
         let rate = self.project.sequence(seq)?.settings.frame_rate;
         let playhead = self.state.playheads.get(&seq).copied().unwrap_or(Tick::ZERO);
         let segs = self.previews.segments(&self.project, seq);
-        let todo = auto_todo(&self.previews, &segs, rate.frame_at(playhead), AUTO_MAX_FRAMES);
+        let (todo, next) = auto_todo(&self.previews, &segs, rate.frame_at(playhead), AUTO_MAX_FRAMES, cursor);
         if todo.is_empty() {
+            // Everything around the playhead is prepared: no deadline, and nothing to wake for
+            // until the project or the playhead changes.
+            let mut a = self.previews.auto.lock().unwrap_or_else(|e| e.into_inner());
+            a.quiet = None;
+            a.idle = true;
             return None;
         }
         let keep: HashSet<String> = segs.iter().map(|g| g.hash.clone()).collect();
@@ -947,7 +967,18 @@ impl Session {
         a.rev = self.revision;
         a.job = Some(id);
         a.quiet = Some(now);
+        a.cursor = next;
+        a.idle = false;
         Some(id)
+    }
+
+    /// How long until the automatic preview render wants its next frame, when it is waiting out
+    /// the quiet period. `None` once it has nothing to wait for, so an idle app can sleep instead
+    /// of polling: the frame workers wake it when a preview is written.
+    pub fn auto_previews_wake_in(&self) -> Option<f64> {
+        let quiet = self.previews.auto.lock().unwrap_or_else(|e| e.into_inner()).quiet?;
+        let waited = web_time::Instant::now().saturating_duration_since(quiet).as_secs_f64();
+        Some((AUTO_DELAY_SECS - waited).max(0.05))
     }
 }
 
