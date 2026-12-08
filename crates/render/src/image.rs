@@ -110,6 +110,21 @@ impl Image {
         if self.w == 0 || self.h == 0 || w == 0 || h == 0 {
             return Image::new(w, h);
         }
+        // A placement that puts the source on the canvas one pixel to one pixel needs no filtering
+        // and no sampling: it is a copy. This is the usual case at reduced playback resolution,
+        // where the source is asked for exactly the canvas size, and sampling it costs 29.5 ms of
+        // a 41.7 ms frame at 1080p against 2 ms for the copy.
+        if self.w == w
+            && self.h == h
+            && (m.a - 1.0).abs() < 1e-9
+            && (m.d - 1.0).abs() < 1e-9
+            && m.b == 0.0
+            && m.c == 0.0
+            && m.e.abs() < 1e-9
+            && m.f.abs() < 1e-9
+        {
+            return self.clone();
+        }
         let Some(inv) = m.inverse() else { return Image::new(w, h) };
         // minification factor
         let sx = (m.a * m.a + m.b * m.b).sqrt();
