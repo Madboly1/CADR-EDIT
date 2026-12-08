@@ -30,8 +30,8 @@ only on `serde` and `thiserror` (and checks for wasm).
 ## Measured quality and speed (M7.12, 2026-10-08)
 
 50 original sentences (`tests/data/sentences.txt`: numbers, money, times, dates, phone numbers,
-acronyms, names) spoken by each voice through the full pipeline, transcribed by Whisper-base
-(FilmCraft's own, `filmcraft-speech`), word error rate after lowercasing and removing punctuation
+acronyms, names) spoken by each voice through the full pipeline, transcribed by an outside
+recogniser, word error rate after lowercasing and removing punctuation
 (number formatting such as "six" vs "6" still counts as an error):
 
 | Voice | WER | | Voice | WER |
