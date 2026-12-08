@@ -524,6 +524,7 @@ pub(super) static CATEGORIES: &[Category] = &[
             pending("playback.enableTransmit", "Enable External Video Output"),
             b("playback.disableVideoInBackground", "Disable video output when in the background", false),
             b("playback.draftDecode", "Draft decoding at reduced playback resolution (H.264: faster, some frames less filtered)", true),
+            b("playback.autoRenderPreviews", "Render previews in the background", true),
             f("playback.hardwareDecoding", "Hardware decoding", Kind::Choice(HW_DECODE), true),
             Row::Note(
                 "Hardware decoding: Auto uses the system's video decoder (VideoToolbox on macOS, Media Foundation on Windows, VA-API or NVDEC for H.264 and HEVC on Linux) for the streams it supports, and CADR Studio's own decoder for everything else or if the hardware fails. Media that is already open keeps its decoder until it is reopened.",
