@@ -36,6 +36,11 @@ pub enum PanelKind {
     TextToSpeech,
     Properties,
     Text,
+    /// The AI actions, one docked panel each.
+    AiCaptions,
+    AiVisuals,
+    AiSilence,
+    /// Kept so a layout saved before the split still loads: it draws the AI Captions panel.
     Ai,
     Events,
     Progress,
@@ -47,7 +52,7 @@ pub enum PanelKind {
 }
 
 impl PanelKind {
-    pub const ALL: [PanelKind; 30] = [
+    pub const ALL: [PanelKind; 32] = [
         PanelKind::Project,
         PanelKind::MediaBrowser,
         PanelKind::Libraries,
@@ -71,7 +76,9 @@ impl PanelKind {
         PanelKind::TextToSpeech,
         PanelKind::Properties,
         PanelKind::Text,
-        PanelKind::Ai,
+        PanelKind::AiCaptions,
+        PanelKind::AiVisuals,
+        PanelKind::AiSilence,
         PanelKind::Events,
         PanelKind::Progress,
         PanelKind::ReferenceMonitor,
@@ -104,6 +111,9 @@ impl PanelKind {
             PanelKind::TextToSpeech => "Text to Speech",
             PanelKind::Properties => "Properties",
             PanelKind::Text => "Text",
+            PanelKind::AiCaptions => "AI Captions",
+            PanelKind::AiVisuals => "Visuals (AI)",
+            PanelKind::AiSilence => "Silence Cut",
             PanelKind::Ai => "AI",
             PanelKind::Events => "Events",
             PanelKind::Progress => "Progress",
@@ -123,6 +133,11 @@ impl PanelKind {
         }
         if n == "videoscopes" || n == "lumetriscopes" {
             return Some(PanelKind::LumetriScopes);
+        }
+        // A layout or workspace saved before the AI split names the one AI panel; it opens as the
+        // captions panel, which is where those controls are now.
+        if n == "ai" {
+            return Some(PanelKind::Ai);
         }
         Self::ALL.iter().copied().find(|p| format!("{p:?}").to_ascii_lowercase() == n || p.title().to_ascii_lowercase().replace(' ', "") == n)
     }
@@ -1118,4 +1133,4 @@ mod naming_tests {
             assert_eq!(loaded, panel);
         }
     }
-}
+    }
