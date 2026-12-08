@@ -17,8 +17,8 @@ use filmcraft_time::{FrameRate, TICKS_PER_SECOND, Tick, TimeRange};
 use crate::commands::{CommandSpec, bad, f64_p, has_seq};
 use crate::{EngineError, Result, Session};
 
-/// Analysis sample rate (16 kHz mono, matching `filmcraft_speech::SAMPLE_RATE`).
-pub const ANALYSIS_SAMPLE_RATE: u32 = filmcraft_speech::SAMPLE_RATE;
+/// Analysis sample rate (16 kHz mono).
+pub const ANALYSIS_SAMPLE_RATE: u32 = 16_000;
 
 /// Analysis window duration in milliseconds (10 ms = 160 samples at 16 kHz).
 const WINDOW_MS: usize = 10;
