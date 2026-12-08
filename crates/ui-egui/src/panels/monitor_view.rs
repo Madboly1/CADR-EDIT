@@ -117,11 +117,6 @@ pub fn route(app: &mut FilmcraftApp, id: &str, params: &Value) -> Option<Result<
     let pfx = prefix(w);
     if let Some(r) = rest.strip_prefix("playbackRes.") {
         let (_, res) = RES_NAMES.iter().find(|(n, _)| *n == r)?;
-        view_mut(app, w).res = *res;
-        return Some(Ok(json!({"monitor": pfx, "playbackRes": res.label()})));
-    }
-    if let Some(r) = rest.strip_prefix("playbackRes.") {
-        let (_, res) = RES_NAMES.iter().find(|(n, _)| *n == r)?;
         let v = view_mut(app, w);
         v.res = *res;
         // Picking a level by hand pins it: automatic stepping stops for this monitor.
@@ -299,9 +294,6 @@ pub fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
     let rest = id.strip_prefix("view.")?;
     let w = which_of(app, &Value::Null);
     let v = view(app, w);
-    if let Some(r) = rest.strip_prefix("playbackRes.") {
-        return RES_NAMES.iter().find(|(n, _)| *n == r).map(|(_, x)| *x == v.res);
-    }
     if let Some(r) = rest.strip_prefix("playbackRes.") {
         return RES_NAMES.iter().find(|(n, _)| *n == r).map(|(_, x)| *x == v.res);
     }
@@ -885,7 +877,6 @@ pub fn step_auto_resolution(app: &mut FilmcraftApp, dt_ms: f64, budget_ms: f64) 
 }
 
 /// The magnification popup of a monitor's zoom dropdown.
-/// The magnification popup of a monitor's zoom dropdown.
 pub fn zoom_menu(app: &mut FilmcraftApp, resp: &egui::Response, w: Which) {
     let zoom = view(app, w).zoom;
     let mut out: Picks = Vec::new();
@@ -1091,7 +1082,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
     fn automatic_resolution_steps_down_when_frames_miss_the_budget() {
         let mut a = crate::state::AutoRes::default();
         let steps: Vec<i8> = (0..24).map(|_| a.push(20.0, 16.7)).collect();
@@ -1118,6 +1108,7 @@ mod tests {
         assert_eq!(a.push(20.0, 0.0), 0);
     }
 
+    #[test]
     fn effective_resolution_follows_paused_and_high_quality() {
         let mut v = MonitorView::default();
         assert_eq!(v.effective_res(false), PlaybackRes::Full);
