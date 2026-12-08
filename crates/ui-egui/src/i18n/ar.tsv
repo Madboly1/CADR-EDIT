@@ -510,3 +510,163 @@
 	Loudness Normalization	تسوية اللاودنس
 	Target Loudness	اللاودنس المستهدف
 	True Peak Limit	حد True Peak
+	Appearance Settings…	إعدادات المظهر…
+	Active	الحالي
+	Remove from favorites	إزالة من المفضلة
+	Add to favorites	إضافة للمفضلة
+	System Default	افتراضي النظام
+	Default location	المكان الافتراضي
+	Font family	نوع الخط
+	This preference is not available yet.	الإعداد ده لسه مش متاح.
+	Label Color Presets	بريسيتات ألوان الليبل
+	{name} (Modified)	{name} (متعدّل)
+	Revert to the preset's colors and names	رجّع ألوان وأسماء البريسيت الأصلية
+	Import a preset file…	استيراد ملف بريسيت…
+	Imported “{name}”	تم استيراد “{name}”
+	Export the labels to a preset file…	تصدير الليبلات في ملف بريسيت…
+	Exported to {path}	تم التصدير إلى {path}
+	Show the presets folder	افتح فولدر البريسيتات
+	Delete this preset	حذف البريسيت ده
+	Deleted preset “{active}”	تم حذف البريسيت “{active}”
+	Label Colors	ألوان الليبل
+	Decoded frames held for the monitors and thumbnails: {used} of {budget}.	الفريمات المفكوكة المحفوظة للشاشات والصور المصغرة: {used} من {budget}.
+	CADR Studio keeps the rest of the RAM free for other applications.	CADR Studio بيسيب باقي الرام للتطبيقات التانية.
+	not available in this session	مش متاح في الجلسة دي
+	Currently: {loc} — {files} file(s), {size}	حاليًا: {loc} — {files} ملف، {size}
+	 ({ch} output channels)	 ({ch} قناة خرج)
+	Programme left → device output {l}, right → device output {r}{dev}. Outputs beyond the device's channels fall back to 1 and 2.	البرنامج شمال → خرج الجهاز {l}، ويمين → خرج الجهاز {r}{dev}. أي خرج بره قنوات الجهاز بيرجع لـ 1 و2.
+	Auto-saves go to: {dir}	الحفظ التلقائي بيروح لـ: {dir}
+	Recovery copy: {dir}	نسخة الاسترجاع: {dir}
+	Last auto-save {a} · last recovery copy {j}	آخر حفظ تلقائي {a} · آخر نسخة استرجاع {j}
+	Last auto-save {a}	آخر حفظ تلقائي {a}
+	Last recovery copy {j}	آخر نسخة استرجاع {j}
+	Enter new key to replace	اكتب مفتاح جديد للاستبدال
+	Paste your Gemini API key	الصق مفتاح Gemini API بتاعك
+	Save Key	حفظ المفتاح
+	Gemini API key saved securely.	تم حفظ مفتاح Gemini API بأمان.
+	Gemini API key stored for this session only (not saved to disk).	مفتاح Gemini API محفوظ للجلسة دي بس (مش بيتكتب على القرص).
+	Clear Key	مسح المفتاح
+	Gemini API key cleared.	تم مسح مفتاح Gemini API.
+	Status: Configured ({masked}) · Storage: {backend}	الحالة: تم الإعداد ({masked}) · التخزين: {backend}
+	Status: Not configured · Storage: {backend}	الحالة: مش متظبط · التخزين: {backend}
+	Remove Media Cache Files	حذف ملفات كاش الميديا
+	Deleted {n} file(s), {size}.	تم حذف {n} ملف، {size}.
+	Preferences	التفضيلات
+	Reset…	إعادة ضبط…
+	All media is online.	كل الميديا أونلاين.
+	{name} (copy)	{name} (نسخة)
+	Offline	أوفلاين
+	Missing	مفقود
+	Link Media	ربط الميديا
+	{n} clip(s) can't find their media. Locate them, search a folder, or leave them offline.	{n} كليب مش لاقي الميديا بتاعته. حدد مكانها، أو ابحث في فولدر، أو سيبها أوفلاين.
+	Clip Name	اسم الكليب
+	Status	الحالة
+	Match file properties:	المطابقة بخصائص الملف:
+	File Extension	امتداد الملف
+	Clip ID (fingerprint)	معرّف الكليب (البصمة)
+	Duration	المدة
+	Media Start	بداية الميديا
+	Frame Size / Rate	حجم الفريم / الفريم ريت
+	Align Timecode	محاذاة التايم كود
+	Relink others automatically	ربط الباقي تلقائيًا
+	Search in:	بحث في:
+	Exact name matches only	الأسماء المطابقة بالظبط بس
+	Search	بحث
+	No candidates yet — Search a folder or Locate the file.	مفيش نتائج لسه — ابحث في فولدر أو حدد الملف.
+	✔ same file	✔ نفس الملف
+	✔ matches	✔ مطابق
+	✖ different file	✖ ملف مختلف
+	Offline All	الكل أوفلاين
+	Locate…	تحديد الموقع…
+	Link	ربط
+	Nothing found with that name.	مفيش حاجة بالاسم ده.
+	Make Offline	تحويل لأوفلاين
+	Make {n} selected clip(s) offline. Their clips show the offline slate until you link them again.	تحويل {n} كليب محدد لأوفلاين. الكليبات هتظهر بشاشة أوفلاين لحد ما تربطها تاني.
+	Media files remain on disk	ملفات الميديا هتفضل على الجهاز
+	Media files are deleted	ملفات الميديا هتتحذف
+	{n} clip(s) selected.	محدد: {n} كليب.
+	Format and size	الصيغة والحجم
+	Destination	الوجهة
+	Next to the original media, in a Proxies folder	جنب الميديا الأصلية، في فولدر Proxies
+	Proxies are made in the background and attached when done. Export always uses full-resolution media.	البروكسي بيتعمل في الخلفية وبيتربط لما يخلص. التصدير دايمًا بيستخدم الميديا بالدقة الكاملة.
+	Creating {n} proxy file(s)…	بيتم عمل {n} ملف بروكسي…
+	Project Manager	مدير المشروع
+	Sequences	السيكوينسات
+	Resulting Project	المشروع الناتج
+	Collect Files and Copy to New Location	جمع الملفات ونسخها لمكان جديد
+	Consolidate and Transcode	دمج وإعادة ترميز
+	Options	الخيارات
+	Exclude Unused Clips	استبعاد الكليبات غير المستخدمة
+	Include Handles:	تضمين هوامش:
+	 frames	 فريم
+	Include Proxies	تضمين البروكسي
+	Include Preview Files	تضمين ملفات المعاينة
+	Destination Path	مسار الوجهة
+	Disk space: original {original} · resulting {result} ({n} files)	مساحة القرص: الأصلي {original} · الناتج {result} ({n} ملف)
+	Disk space: —	مساحة القرص: —
+	Calculate	حساب
+	Project Manager: writing {path}	مدير المشروع: بيتم الكتابة في {path}
+	Linked {n} clip(s)	تم ربط {n} كليب
+	Paste Attributes	لصق الخصائص
+	Remove Attributes	إزالة الخصائص
+	New Offline File	ملف أوفلاين جديد
+	Nested Sequence Name	اسم السيكوينس المتداخل
+	Make Subclip	عمل سَب-كليب
+	Edit Subclip	تعديل السَب-كليب
+	Modify Clip: Audio Channels	تعديل الكليب: قنوات الصوت
+	Modify Clip: Timecode	تعديل الكليب: التايم كود
+	Frame Hold Options	خيارات تثبيت الفريم
+	Field Options	خيارات الحقول
+	Clip Speed / Duration	سرعة الكليب / المدة
+	Rename	تغيير الاسم
+	Save Project	حفظ المشروع
+	Motion	الحركة
+	Opacity	العتامة
+	Volume	مستوى الصوت
+	Channel Volume	مستوى صوت القناة
+	Panner	البانر
+	Adaptive	تكيفي
+	In Point	نقطة الدخول
+	Out Point	نقطة الخروج
+	Playhead	رأس التشغيل
+	Source Timecode	تايم كود المصدر
+	Sequence Time	وقت السيكوينس
+	Select one clip (or a linked clip) in the Timeline, or one item in the Project panel, to rename	اختار كليب واحد (أو كليب متربط) في التايم لاين، أو عنصر واحد في بانل المشروع، لتغيير الاسم
+	Ticked attributes are removed from the selected clips.	الخصائص المعلّمة بتتشال من الكليبات المحددة.
+	Video Attributes	خصائص الفيديو
+	Audio Attributes	خصائص الصوت
+	No effects	مفيش مؤثرات
+	Scale Attribute Times	تحجيم توقيت الخصائص
+	File Name:	اسم الملف:
+	Clip Name:	اسم الكليب:
+	Contains:	يحتوي على:
+	Frame Rate:	الفريم ريت:
+	Media Start:	بداية الميديا:
+	Subclip: {name}	سَب-كليب: {name}
+	Start:	البداية:
+	End:	النهاية:
+	Restrict Trims To Subclip Boundaries	قصّر التريم على حدود السَب-كليب
+	Convert to Master Clip	تحويل لماستر كليب
+	Clip Channel Format:	صيغة قنوات الكليب:
+	Number of Audio Clips:	عدد كليبات الصوت:
+	Media Source Channels	قنوات مصدر الميديا
+	Ch. {n}	قناة {n}
+	Clip {n}	كليب {n}
+	Source channels the selected audio clips play:	قنوات المصدر اللي كليبات الصوت المحددة بتشغلها:
+	Set Timecode:	ضبط التايم كود:
+	Use the file's timecode	استخدام تايم كود الملف
+	Hold On	تثبيت عند
+	Timecode:	التايم كود:
+	Hold Filters	تثبيت الفلاتر
+	Reverse Field Dominance	عكس ترتيب الحقول
+	Processing Options	خيارات المعالجة
+	Always Deinterlace	إزالة الإنترليس دايمًا
+	Flicker Removal	إزالة الوميض
+	Speed:	السرعة:
+	Enter a positive duration within the supported speed range.	اكتب مدة موجبة في نطاق السرعة المدعوم.
+	Reverse Speed	عكس السرعة
+	Maintain Audio Pitch	الحفاظ على البيتش
+	Ripple Edit, Shifting Trailing Clips	ريبل إديت، مع تحريك الكليبات اللي بعدها
+	Time Interpolation	الاستيفاء الزمني
+	Save changes to “{project_name}” before closing?	أحفظ التغييرات في “{project_name}” قبل الإغلاق؟
+	Don't Save	ماتحفظش
