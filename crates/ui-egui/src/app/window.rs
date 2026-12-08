@@ -43,6 +43,11 @@ impl FilmcraftApp {
             self.ui.dock.restore_timeline();
         }
         if !self.ui.dock.contains(&p) {
+            // The three AI panels share one tab strip of their own, below the group they open from,
+            // so that group keeps the room its longer labels need. Opening a second one joins the
+            // first; the first one creates the group.
+            let ai = [PanelKind::AiCaptions, PanelKind::AiVisuals, PanelKind::AiSilence, PanelKind::Ai];
+            let sibling = ai.into_iter().find(|k| self.ui.dock.is_docked(*k));
             let near = match p {
                 // a side panel beside Properties (or Essential Sound), never over the Program monitor
                 PanelKind::TextToSpeech => [PanelKind::Properties, PanelKind::EssentialSound, PanelKind::EssentialGraphics]
@@ -66,7 +71,16 @@ impl FilmcraftApp {
                 | PanelKind::Timecode => PanelKind::Source,
                 _ => PanelKind::Project,
             };
-            self.ui.dock.open_near(p, near);
+            if let Some(sibling) = sibling {
+                // a second AI panel joins the strip the first one made
+                self.ui.dock.open_near(p, sibling);
+            } else if ai.contains(&p) {
+                // the first one gets a group of its own, below the group it would have joined, so
+                // that group keeps the room its longer labels need
+                self.ui.dock.open_in_own_group(p, PanelKind::Source);
+            } else {
+                self.ui.dock.open_near(p, near);
+            }
         }
         if let Some(rect) = refloat.filter(|r| r.iter().all(|v| v.is_finite())) {
             let rect = [rect[0], rect[1], rect[2].max(160.0), rect[3].max(120.0)];
