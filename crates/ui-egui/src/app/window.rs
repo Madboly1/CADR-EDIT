@@ -58,6 +58,9 @@ impl FilmcraftApp {
                 | PanelKind::AudioTrackMixer
                 | PanelKind::Text
                 | PanelKind::Ai
+                | PanelKind::AiCaptions
+                | PanelKind::AiVisuals
+                | PanelKind::AiSilence
                 | PanelKind::Map
                 | PanelKind::ReferenceMonitor
                 | PanelKind::Timecode => PanelKind::Source,
