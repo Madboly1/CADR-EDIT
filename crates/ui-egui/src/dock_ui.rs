@@ -740,4 +740,4 @@ mod active_tab_style_tests {
             }
         });
     }
-        }
+}
