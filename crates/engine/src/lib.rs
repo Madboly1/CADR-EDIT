@@ -541,6 +541,12 @@ pub struct Session {
     /// Export job → the offline items it drew the slate for, filled when the export finishes
     /// (#1054; `offlineMedia` in `file.exportMedia` and queue results).
     pub export_offline: std::collections::HashMap<u64, Arc<std::sync::Mutex<Vec<media_pool::OfflineMedia>>>>,
+    /// This machine's own median frame interval during playback, in milliseconds, as the monitor's
+    /// automatic resolution measured it. `None` until playback has filled a window: proxy decisions
+    /// then fall back to the cost table's estimate.
+    pub measured_frame_ms: Option<f64>,
+    /// The automatic proxy build's state between passes (`prefs.media.auto_proxies` = `auto`).
+    pub auto_proxy: std::sync::Arc<std::sync::Mutex<playability::AutoProxy>>,
     /// User preferences (`prefs.*` commands) and where they persist (None = not persisted).
     pub prefs: autosave::Preferences,
     pub prefs_path: Option<std::path::PathBuf>,
@@ -671,6 +677,8 @@ impl Session {
             journal: Vec::new(),
             jobs: Vec::new(),
             export_offline: Default::default(),
+            measured_frame_ms: None,
+            auto_proxy: Default::default(),
             prefs: Default::default(),
             prefs_path: None,
             persistence: None,
@@ -1554,4 +1562,4 @@ mod private_temp_dir_tests {
         assert_eq!(std::fs::metadata(&d).unwrap().permissions().mode() & 0o777, 0o700);
         assert_eq!(d, super::private_temp_dir().unwrap());
     }
-}
+  }
