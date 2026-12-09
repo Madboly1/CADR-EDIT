@@ -3539,3 +3539,125 @@
 	Select Camera 5	اختيار الكاميرا 5
 	Select Camera 6	اختيار الكاميرا 6
 	Select Camera 7	اختيار الكاميرا 7
+
+# Selection, trim, playback and keyboard commands.
+	Select Camera 8	اختيار الكاميرا 8
+	Select Camera 9	اختيار الكاميرا 9
+	Select Clip at Playhead	تحديد الكليب عند رأس التشغيل
+	Select Find Box	تحديد مربع البحث
+	Select Next Clip	تحديد الكليب التالي
+	Select Next Panel	تحديد البانل التالي
+	Select Previous Clip	تحديد الكليب السابق
+	Select Previous Panel	تحديد البانل السابق
+	Select to Next Line	تحديد حتى السطر التالي
+	Select to Next Word	تحديد حتى الكلمة التالية
+	Select to Previous Line	تحديد حتى السطر السابق
+	Select to Previous Word	تحديد حتى الكلمة السابقة
+	Select to Segment End	تحديد حتى نهاية الجزء
+	Select to Segment Start	تحديد حتى بداية الجزء
+	Selection Tool	أداة التحديد
+	Set Comparison Reference	تعيين مرجع المقارنة
+	Set Creative Look	تعيين اللوك الإبداعي
+	Set Input LUT	تعيين LUT الإدخال
+	Set Project Panel View	تعيين طريقة عرض بانل المشروع
+	Show Next Screen	إظهار الشاشة التالية
+	Show Previous Screen	إظهار الشاشة السابقة
+	Show Program Transcript	إظهار تفريغ شاشة العرض
+	Shuttle Left	تشغيل سريع لليسار
+	Shuttle Right	تشغيل سريع لليمين
+	Shuttle Slow Left	تشغيل بطيء لليسار
+	Shuttle Slow Right	تشغيل بطيء لليمين
+	Shuttle Stop	إيقاف التشغيل السريع
+	Slide Clip Selection Left Five Frames	تحريك الكليب المحدد لليسار 5 فريمات
+	Slide Clip Selection Left One Frame	تحريك الكليب المحدد لليسار فريم واحد
+	Slide Clip Selection Right Five Frames	تحريك الكليب المحدد لليمين 5 فريمات
+	Slide Clip Selection Right One Frame	تحريك الكليب المحدد لليمين فريم واحد
+	Slide Tool	أداة Slide
+	Slip Clip Selection Left Five Frames	تحريك مصدر الكليب المحدد لليسار 5 فريمات
+	Slip Clip Selection Left One Frame	تحريك مصدر الكليب المحدد لليسار فريم واحد
+	Slip Clip Selection Right Five Frames	تحريك مصدر الكليب المحدد لليمين 5 فريمات
+	Slip Clip Selection Right One Frame	تحريك مصدر الكليب المحدد لليمين فريم واحد
+	Slip Tool	أداة Slip
+	Social Vertical 1080×1920	فيديو سوشيال رأسي 1080×1920
+	Soft Vignette	فيجنيت ناعم
+	Source In/Out	نقطتا البداية والنهاية للمصدر
+	Split Caption	تقسيم الكابشن
+	Square Pixels (1.0)	بكسلات مربعة (1.0)
+	Stack Clips	تجميع الكليبات فوق بعض
+	Start Export Queue	بدء قائمة التصدير
+	Start Voice-over Recording	بدء تسجيل الفويس أوفر
+	Step Back Five Frames	رجوع 5 فريمات
+	Step Back One Frame	رجوع فريم واحد
+	Step Forward Five Frames	تقديم 5 فريمات
+	Step Forward One Frame	تقديم فريم واحد
+	Stop Export Queue	إيقاف قائمة التصدير
+	Stop Multi-Camera Recording	إيقاف تسجيل الكاميرات المتعددة
+	Stop Voice-over Recording	إيقاف تسجيل الفويس أوفر
+	Sync Voice-over Capture	مزامنة تسجيل الفويس أوفر
+	TIFF	TIFF
+	TIFF Sequence	سلسلة صور TIFF
+	TextPanel	بانل النص
+	Thumbnail Size Next	تكبير حجم الصورة المصغرة للدرجة التالية
+	Thumbnail Size Previous	تصغير حجم الصورة المصغرة للدرجة السابقة
+	Toggle All Audio Targets	تفعيل/إيقاف كل أهداف الصوت
+	Toggle All Source Audio	تفعيل/إيقاف كل صوت المصدر
+	Toggle All Source Video	تفعيل/إيقاف كل فيديو المصدر
+	Toggle All Video Targets	تفعيل/إيقاف كل أهداف الفيديو
+	Toggle Audio During Scrubbing	تشغيل/كتم الصوت أثناء السحب
+	Toggle Full Screen	تبديل وضع ملء الشاشة
+	Toggle Mute for All Targeted Audio Tracks	كتم/تشغيل كل مسارات الصوت المستهدفة
+	Toggle Solo for All Targeted Audio Tracks	تفعيل/إلغاء Solo لكل مسارات الصوت المستهدفة
+	Toggle Source/Program Monitor Focus	التبديل بين التركيز على شاشة المصدر وشاشة العرض
+	Toggle Target Audio 1	تفعيل/إيقاف هدف الصوت 1
+	Toggle Target Audio 2	تفعيل/إيقاف هدف الصوت 2
+	Toggle Target Audio 3	تفعيل/إيقاف هدف الصوت 3
+	Toggle Target Audio 4	تفعيل/إيقاف هدف الصوت 4
+	Toggle Target Audio 5	تفعيل/إيقاف هدف الصوت 5
+	Toggle Target Audio 6	تفعيل/إيقاف هدف الصوت 6
+	Toggle Target Audio 7	تفعيل/إيقاف هدف الصوت 7
+	Toggle Target Audio 8	تفعيل/إيقاف هدف الصوت 8
+	Toggle Target Video 1	تفعيل/إيقاف هدف الفيديو 1
+	Toggle Target Video 2	تفعيل/إيقاف هدف الفيديو 2
+	Toggle Target Video 3	تفعيل/إيقاف هدف الفيديو 3
+	Toggle Target Video 4	تفعيل/إيقاف هدف الفيديو 4
+	Toggle Target Video 5	تفعيل/إيقاف هدف الفيديو 5
+	Toggle Target Video 6	تفعيل/إيقاف هدف الفيديو 6
+	Toggle Target Video 7	تفعيل/إيقاف هدف الفيديو 7
+	Toggle Target Video 8	تفعيل/إيقاف هدف الفيديو 8
+	Toggle Track Output for All Targeted Video Tracks	تفعيل/إيقاف خرج كل مسارات الفيديو المستهدفة
+	Toggle Trim Type	تبديل نوع القص
+	Toggle View	تبديل طريقة العرض
+	Track Select Backward Tool	أداة تحديد المسارات للخلف
+	Track Select Forward Tool	أداة تحديد المسارات للأمام
+	Track Selected Mask	تتبّع الماسك المحدد
+	Trim Next Edit to Playhead	قص المونتاج التالي عند رأس التشغيل
+	Trim Previous Edit to Playhead	قص المونتاج السابق عند رأس التشغيل
+	Trimming	القص
+	Type Tool	أداة الكتابة
+	Unstack Clips	فك تجميع الكليبات
+	Upper First	الأعلى أولًا
+	VBR, 1 pass	معدل بت متغير، مرور واحد
+	VBR, 2 pass	معدل بت متغير، مرورين
+	CRF (constant quality)	CRF (جودة ثابتة)
+	Vimeo 1080p Full HD	Vimeo 1080p Full HD
+	Vimeo 2160p 4K Ultra HD	Vimeo 2160p 4K Ultra HD
+	Voice-over Record	تسجيل فويس أوفر
+	Voiceover	فويس أوفر
+	WAV, stereo 48 kHz 16-bit PCM	WAV، ستيريو 48 kHz و16-bit PCM
+	WAV, stereo 48 kHz 24-bit PCM	WAV، ستيريو 48 kHz و24-bit PCM
+	Warm Tint	صبغة دافئة
+	Warm highlights, brown shadows	إضاءات دافئة وظلال بنية
+	Waveform Audio	صوت Waveform
+	Waveform Audio 48 kHz 16-bit	صوت Waveform بتردد 48 kHz وعمق 16-bit
+	Waveform Audio 48 kHz 24-bit	صوت Waveform بتردد 48 kHz وعمق 24-bit
+	Web & Social	الويب والسوشيال
+	Work Area	منطقة العمل
+	Write Automation	تسجيل الأتمتة
+	YouTube 1080p Full HD	YouTube 1080p Full HD
+	YouTube 2160p 4K Ultra HD	YouTube 2160p 4K Ultra HD
+	Zoom Program Monitor to 100%	تكبير شاشة العرض إلى 100%
+	Zoom Program Monitor to Fit	ملاءمة شاشة العرض مع المساحة
+	Zoom Source Monitor to 100%	تكبير شاشة المصدر إلى 100%
+	Zoom Source Monitor to Fit	ملاءمة شاشة المصدر مع المساحة
+	Zoom Tool	أداة الزووم
+	with:	باستخدام:
