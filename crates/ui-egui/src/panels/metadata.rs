@@ -60,8 +60,14 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
     let g = ui.painter().layout_no_wrap(tlf!("Clip: {name}", name), Tokens::semibold(14.0), t.text);
     let gw = g.size().x;
-    ui.painter().galley(egui::pos2(hr.min.x, hr.center().y - g.size().y / 2.0), g, t.text);
-    ui.painter().line_segment([egui::pos2(hr.min.x + gw + 10.0, hr.center().y), egui::pos2(hr.max.x, hr.center().y)], egui::Stroke::new(2.0, t.separator));
+    let gx = crate::rtl::pick(hr.min.x, hr.max.x - gw);
+    ui.painter().galley(egui::pos2(gx, hr.center().y - g.size().y / 2.0), g, t.text);
+    let rule = if crate::rtl::panel_is_rtl() {
+        [egui::pos2(hr.min.x, hr.center().y), egui::pos2((gx - 10.0).max(hr.min.x), hr.center().y)]
+    } else {
+        [egui::pos2((gx + gw + 10.0).min(hr.max.x), hr.center().y), egui::pos2(hr.max.x, hr.center().y)]
+    };
+    ui.painter().line_segment(rule, egui::Stroke::new(2.0, t.separator));
     elems.push(("metadata.header".into(), hr, format!("Clip: {name}")));
     let label_w = 120.0;
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
