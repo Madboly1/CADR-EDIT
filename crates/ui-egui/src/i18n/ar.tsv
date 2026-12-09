@@ -3661,3 +3661,125 @@
 	Zoom Source Monitor to Fit	ملاءمة شاشة المصدر مع المساحة
 	Zoom Tool	أداة الزووم
 	with:	باستخدام:
+
+# Graphics templates, language and project metadata.
+	Interface Language	لغة الواجهة
+	System Language	لغة النظام
+	Cinematic	سينمائي
+	Film Emulation	محاكاة الأفلام
+	Technical	تقني
+	Teal Shadows, Warm Skin	ظلال تركواز وبشرة دافئة
+	Night Exterior	مشهد خارجي ليلي
+	Golden Dusk	غروب ذهبي
+	Steel Blue	أزرق فولاذي
+	Hard Sun	شمس حادة
+	Faded Print	طباعة باهتة
+	Silver Retention	احتفاظ فضي
+	Cross Processed	معالجة متقاطعة
+	Warm Negative	نيجاتيف دافئ
+	Neutral Mono	أحادي محايد
+	Hard Mono	أحادي بتباين قوي
+	Sepia Tone	درجة سيبيا
+	Cold Mono	أحادي بارد
+	Lift Shadows	رفع الظلال
+	Protect Highlights	حماية الإضاءات
+	Half Saturation	نصف التشبع
+	Boost Vibrance	تعزيز حيوية الألوان
+	Legal Range Squeeze	ضغط نطاق الألوان إلى النطاق القياسي
+	A boxed label with a round pointer; move the label and the pointer follows.	عنوان داخل صندوق بمؤشر دائري؛ حرّك العنوان والمؤشر هيتحرك معاه.
+	A rounded tag that fits its text, with a status dot.	شارة بحواف دائرية على قد النص وبها نقطة حالة.
+	A title on a rounded card with a soft shadow.	عنوان على بطاقة دائرية الحواف بظل ناعم.
+	Accent Color	لون التمييز
+	Bar Color	لون الشريط
+	Box Color	لون الصندوق
+	Box Opacity	شفافية الصندوق
+	Callout – Pointer	تعليق توضيحي – مؤشر
+	Callout – Tag	تعليق توضيحي – شارة
+	Callouts	التعليقات التوضيحية
+	Credits	شكر وتقدير
+	Dot Color	لون النقطة
+	Heading	عنوان رئيسي
+	Large centred title, accent rule and subtitle.	عنوان كبير في المنتصف، وخط تمييز، وعنوان فرعي.
+	Lower Third – Rule	عنوان سفلي – خط
+	Lower Third – Slab	عنوان سفلي – شريط
+	Lower Thirds	العناوين السفلية
+	Name Color	لون الاسم
+	Name Size	حجم الاسم
+	Name and role on a coloured slab that widens with the name.	الاسم والوظيفة على شريط ملون بيزيد عرضه حسب طول الاسم.
+	Name over a thin rule that always matches the name's width.	الاسم فوق خط رفيع عرضه دايمًا على قد الاسم.
+	Pointer Color	لون المؤشر
+	Role	الوظيفة
+	Rule Color	لون الخط
+	Show Dot	إظهار النقطة
+	Show Role	إظهار الوظيفة
+	Slab Color	لون الشريط
+	Tag Color	لون الشارة
+	Title Color	لون العنوان
+	Title Size	حجم العنوان
+	Title – Boxed	عنوان – داخل صندوق
+	Title – Centered	عنوان – في المنتصف
+	Titles	العناوين
+	Select an item to preview it	حدد عنصر عشان تعاينه
+	End Credits	شكر وتقدير ختامي
+	End Credits – Roll	شكر وتقدير ختامي – تمرير رأسي
+	Ticker – Crawl	شريط إخباري – تمرير أفقي
+	Centred credits that roll up from below the frame and leave at the top.	نص شكر وتقدير في المنتصف بيطلع من تحت الفريم ويختفي من فوق.
+	A news-style line that crawls in from the right and leaves at the left.	سطر بأسلوب الأخبار يدخل من اليمين ويخرج من اليسار.
+	out	خروج
+	in	دخول
+	no Chinese font is installed on this system; the interface stays in English	مفيش خط صيني متثبت على النظام ده؛ الواجهة هتفضل بالإنجليزي
+	no Korean font is installed on this system; the interface stays in English	مفيش خط كوري متثبت على النظام ده؛ الواجهة هتفضل بالإنجليزي
+	no Japanese font is installed on this system; the interface stays in English	مفيش خط ياباني متثبت على النظام ده؛ الواجهة هتفضل بالإنجليزي
+	Show	إظهار
+	Sort	ترتيب
+	Reverse the order	عكس الترتيب
+	Grab bag	متنوعات
+	Table	جدول
+	No contributor data was built into this copy.	مفيش بيانات عن المساهمين في النسخة دي.
+	No model credits were built into this copy.	مفيش بيانات عن مصادر الموديلات في النسخة دي.
+	Company	الشركة
+	Version	الإصدار
+	Commits	الكوميتات
+	% of all commits	% من إجمالي الكوميتات
+	Lines +/−	السطور المضافة/المحذوفة
+	Audio output failed: playing without sound (check Settings > Audio Hardware)	فشل إخراج الصوت: التشغيل هيكون من غير صوت (راجع الإعدادات > أجهزة الصوت)
+	Audio output is not responding: playing without sound (check Settings > Audio Hardware)	إخراج الصوت مش بيستجيب: التشغيل هيكون من غير صوت (راجع الإعدادات > أجهزة الصوت)
+	About	حول البرنامج
+	Contributors	المساهمون
+	Models	الموديلات
+	Text Properties	خصائص النص
+	Text Box Height	ارتفاع مربع النص
+	Paragraph Text	نص فقرة
+	Point Text	نص نقطي
+	Text Layer Type	نوع طبقة النص
+	Text Styling	تنسيق النص
+	 · {time} left	 · متبقي {time}
+	Discard take	حذف التسجيل
+	Voice-over take discarded	تم حذف تسجيل الفويس أوفر
+	Binary assets added	تمت إضافة ملفات ثنائية
+	Binary assets removed	تمت إزالة ملفات ثنائية
+	Deselect All Project Items	إلغاء تحديد كل عناصر المشروع
+	Display name	الاسم المعروض
+	First commit	أول كوميت
+	H.265 (HEVC)	H.265 (HEVC)
+	Last commit	آخر كوميت
+	Line delta	فرق عدد السطور
+	Lines added	السطور المضافة
+	Lines deleted	السطور المحذوفة
+	Merged PRs	طلبات الدمج المدمجة
+	Name (A–Z)	الاسم (A–Z)
+	Real name	الاسم الحقيقي
+	Select All Project Items	تحديد كل عناصر المشروع
+	Username	اسم المستخدم
+	Vertical Type Tool	أداة الكتابة الرأسية
+	Go to previous keyframe	الانتقال للكي فريم السابق
+	Go to next keyframe	الانتقال للكي فريم التالي
+	Add keyframe	إضافة كي فريم
+	Remove keyframe	إزالة كي فريم
+	Turn on animation and add keyframe	تشغيل الأنيميشن وإضافة كي فريم
+	Click to select, or click in empty space and drag to marquee select. Use Shift, Alt, and Ctrl for other options.	اضغط للتحديد، أو اضغط في مساحة فاضية واسحب لتحديد مجموعة. استخدم Shift وAlt وCtrl لخيارات تانية.
+	Click to zoom in; Alt-click to zoom out.	اضغط للتقريب؛ Alt مع الضغط للتبعيد.
+	Drag: move · Alt-click: smooth/corner · Ctrl-click: delete	اسحب للتحريك · Alt مع الضغط: ناعم/زاوية · Ctrl مع الضغط: حذف
+	Drag inward to round the corners	اسحب للداخل عشان تدوّر الزوايا
+	Sequence Settings	إعدادات السيكوينس
+	Color Management	إدارة الألوان
