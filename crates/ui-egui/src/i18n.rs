@@ -59,7 +59,8 @@ pub enum Language {
     /// Swedish.
     Sv,
     Tr,
-    /// Arabic. Text only: the layout is not mirrored. Shaping and fonts come from `rtl.rs`.
+    /// Arabic. UI text uses the RTL shaping and layout helpers in `rtl.rs`; panels must opt into
+    /// mirrored geometry where their layout is directional. Timeline time order stays LTR.
     Ar,
 }
 
