@@ -894,3 +894,205 @@
 	Save a Copy…	حفظ نسخة…
 	Save as Template…	حفظ كقالب…
 	Save Guides as Template…	حفظ الأدلة كقالب…
+	Caribbean	كاريبي
+	Cerulean	أزرق سماوي
+	Export As Motion Graphics Template…	تصدير كقالب موشن جرافيك…
+	CADR Studio Help…	مساعدة CADR Studio…
+	Forest	أخضر غامق
+	Get Media File Properties for	عرض خصائص الميديا لـ
+	Go to Next Caption Segment	الانتقال لمقطع الكابشن التالي
+	Go to Next Marker	الانتقال للماركر التالي
+	Go to Previous Caption Segment	الانتقال لمقطع الكابشن السابق
+	Go to Previous Marker	الانتقال للماركر السابق
+	Green	أخضر
+	Guide Templates	قوالب الأدلة
+	Delete Redoable Actions	حذف العمليات القابلة للإعادة
+	Delete the dimmed actions after the current state? They cannot be redone.	تحذف العمليات المعتمة بعد الحالة الحالية؟ مش هتقدر تعيدها بعد كده.
+	Install Motion Graphics Template…	تثبيت قالب موشن جرافيك…
+	Join the ArtCraft Discord…	انضم لسيرفر ArtCraft على Discord…
+	Lavender	لافندر
+	Learning	التعلّم
+	Medium	متوسط
+	Motion Graphics Template…	قالب موشن جرافيك…
+	Native renderer active (aerender not found)	الرندر الداخلي شغال (ملف aerender مش موجود)
+	Purple	بنفسجي
+	Red	أحمر
+	Render via After Effects (aerender)	رندر باستخدام After Effects (aerender)
+	Replace Fonts in Projects…	استبدال الخطوط في المشاريع…
+	Rose	وردي
+	Scale to Frame Size	ملاءمة حجم الفريم
+	Scene Edit Detection…	اكتشاف نقاط القص بين المشاهد…
+	Scratch Disks…	أقراص التخزين المؤقت…
+	Search Bin	بين البحث
+	Select	تحديد
+	Select All	تحديد الكل
+	Select All Matching	تحديد كل العناصر المطابقة
+	Select Label Group	تحديد مجموعة الليبل
+	Select Next Graphic	تحديد الجرافيك التالي
+	Select Next Layer	تحديد الطبقة التالية
+	Select Previous Graphic	تحديد الجرافيك السابق
+	Select Previous Layer	تحديد الطبقة السابقة
+	Selection Follows Playhead	التحديد بيتبع رأس التشغيل
+	Selection as CADR Studio Project…	تصدير التحديد كمشروع CADR Studio…
+	Selection…	التحديد…
+	Send Backward	إرسال للخلف
+	Send to Back	إرسال إلى الخلفية
+	Sequence From Clip	إنشاء سيكوينس من الكليب
+	Sequence Settings…	إعدادات السيكوينس…
+	Sequence…	السيكوينس…
+	Show Active Caption Tracks Only	إظهار تراكات الكابشن النشطة بس
+	Show All Caption Tracks	إظهار كل تراكات الكابشن
+	Show All Marker Colors	إظهار كل ألوان الماركرز
+	Show Duplicate Frame Markers	إظهار ماركرز الفريمات المكررة
+	Show Guides	إظهار الأدلة
+	Show Rulers	إظهار المساطر
+	Show Through Edits	إظهار القصات المتصلة
+	Simplify Sequence…	تبسيط السيكوينس…
+	Snap in Program Monitor	الالتقاط في شاشة البرنامج
+	Snap in Timeline	الالتقاط في التايم لاين
+	Source Settings…	إعدادات المصدر…
+	Speed/Duration…	السرعة والمدة…
+	Synchronize…	مزامنة…
+	System Compatibility Report…	تقرير توافق النظام…
+	Tan	بني فاتح
+	Teal	تركواز
+	Timecode…	التايم كود…
+	Timeline…	التايم لاين…
+	Toggle Proxies	تشغيل/إيقاف البروكسي
+	Top	أعلى
+	Transcribe Sequence…	تفريغ السيكوينس نصيًا…
+	Transcribe…	تفريغ نصي…
+	Transparency Grid	شبكة الشفافية
+	Transparent Video…	فيديو شفاف…
+	Trim Edit	تعديل نقطة القص
+	Trim…	تريم…
+	Undo	تراجع
+	Ungroup	فك التجميع
+	Universal Counting Leader…	شريط العدّ التمهيدي…
+	Update Metadata…	تحديث البيانات الوصفية…
+	Upgrade Caption to Graphic	تحويل الكابشن لجرافيك
+	Upgrade to Source Graphic	تحويل إلى جرافيك مصدر
+	Use Native Renderer	استخدام الرندر الداخلي
+	Vertical Text	نص رأسي
+	Video In	مدخل الفيديو
+	Video Options	خيارات الفيديو
+	Video Out	مخرج الفيديو
+	Video and Audio Waveform Split	فصل موجة الفيديو والصوت
+	Violet	موف
+	Workspaces	مساحات العمل
+	Yellow	أصفر
+	Zoom In	تكبير
+	Zoom Out	تصغير
+	Zoom to Sequence	تكبير لعرض السيكوينس بالكامل
+	{name} - Edited	{name} - تم التعديل
+	Full screen	ملء الشاشة
+	Master volume: use the Audio Track Mixer	مستوى الصوت الرئيسي: استخدم مازج تراك الصوت
+	Quick Export	إكسبورت سريع
+	Join the ArtCraft Discord (discord.gg/artcraft)	انضم لسيرفر ArtCraft على Discord (discord.gg/artcraft)
+	Interpret Footage	تفسير خصائص الفيديو
+	Color Management · {n} item	إدارة الألوان · عنصر {n}
+	Color Management · {n} items	إدارة الألوان · {n} عناصر
+	Media colour space (from file metadata): {detected}	مساحة ألوان الميديا (من بيانات الملف): {detected}
+	Override media colour space:	تغيير مساحة ألوان الميديا يدويًا:
+	Use file metadata	استخدام بيانات الملف
+	Sequence Color Management	إدارة ألوان السيكوينس
+	Working Color Space	مساحة الألوان المستخدمة
+	Wide gamut color (composite in BT.2020)	نطاق ألوان واسع (دمج باستخدام BT.2020)
+	Auto tone map media (HDR and log into SDR)	ضبط درجات ألوان الميديا تلقائيًا (HDR وLog إلى SDR)
+	Audio Gain	مستوى الصوت
+	Set Gain to:	ضبط المستوى على:
+	Adjust Gain by:	تعديل المستوى بمقدار:
+	Normalize Max Peak to:	توحيد أعلى Peak إلى:
+	Normalize All Peaks to:	توحيد كل مستويات Peak إلى:
+	Peak Amplitude: {peak}	أعلى سعة للصوت: {peak}
+	Standard	قياسي
+	Add Tracks	إضافة تراكات
+	Amount	الكمية
+	Placement	الموضع
+	Track type	نوع التراك
+	Add video tracks	إضافة تراكات فيديو
+	Add audio tracks	إضافة تراكات صوت
+	Add audio submix tracks	إضافة تراكات تجميع صوت
+	After {name}	بعد {name}
+	Before First Track	قبل أول تراك
+	Delete Tracks	حذف التراكات
+	Video Tracks	تراكات الفيديو
+	Audio Tracks	تراكات الصوت
+	Delete Video Tracks	حذف تراكات الفيديو
+	Delete Audio Tracks	حذف تراكات الصوت
+	All Empty Tracks	كل التراكات الفاضية
+	Caption Tracks	تراكات الكابشن
+	Delete Caption Tracks	حذف تراكات الكابشن
+	Delete Caption Track	حذف تراك الكابشن
+	Delete Empty Caption Tracks	حذف تراكات الكابشن الفاضية
+	Version {version}	الإصدار {version}
+	A clean-room, pure-Rust non-linear video editor. Part of the ArtCraft family.	برنامج مونتاج غير خطي مكتوب بالكامل بلغة Rust، ومن عائلة ArtCraft.
+	Join the ArtCraft Discord	انضم لسيرفر ArtCraft على Discord
+	Source code on GitHub	الكود المصدري على GitHub
+	Report an issue	الإبلاغ عن مشكلة
+	MIT OR Apache-2.0. Fonts: Inter, Noto Serif and JetBrains Mono (SIL OFL 1.1).	ترخيص MIT أو Apache-2.0. الخطوط: Inter وNoto Serif وJetBrains Mono (SIL OFL 1.1).
+	just now	حالًا
+	{n} s ago	منذ {n} ثانية
+	{n} min ago	منذ {n} دقيقة
+	{n} h ago	منذ {n} ساعة
+	All Events	كل الأحداث
+	Warnings and Errors	التحذيرات والأخطاء
+	Errors Only	الأخطاء بس
+	Clear All	مسح الكل
+	No events.	مفيش أحداث.
+	Show finished jobs	إظهار المهام المكتملة
+	Cancelled	اتلغت
+	Failed: {e}	فشلت: {e}
+	No background jobs.	مفيش مهام شغالة في الخلفية.
+	Recover Unsaved Changes	استعادة التغييرات غير المحفوظة
+	Untitled	بدون عنوان
+	CADR Studio was closed while “{name}” had unsaved changes.	اتقفل CADR Studio وفيه تغييرات مش محفوظة في “{name}”.
+	CADR Studio quit unexpectedly while “{name}” had unsaved changes.	CADR Studio قفل بشكل مفاجئ وفيه تغييرات مش محفوظة في “{name}”.
+	Recover unsaved changes from {when}?	تستعيد التغييرات غير المحفوظة من {when}؟
+	The project had not been saved yet.	المشروع لسه ما اتحفظش قبل كده.
+	{n} sessions have unsaved changes:	فيه تغييرات غير محفوظة في {n} جلسات:
+	Discard	تجاهل التغييرات
+	Recover	استعادة
+	Are you sure you want to discard your changes to '{file}'?	متأكد إنك عايز تتجاهل التغييرات اللي عملتها في '{file}'؟
+	Replace File	استبدال الملف
+	“{file}” already exists in “{folder}”. Do you want to replace it?	الملف “{file}” موجود بالفعل في “{folder}”. عايز تستبدله؟
+	Replace	استبدال
+	Yes	أيوه
+	No	لأ
+	Community	المجتمع
+	Join us on Discord	انضم لينا على Discord
+	Select a clip to view its metadata.	اختار كليب عشان تشوف بياناته.
+	Clip: {name}	الكليب: {name}
+	Open	فتح
+	(no sequence)	(مفيش سيكوينس)
+	Show or hide {color} markers	إظهار أو إخفاء ماركرز {color}
+	{tc}  Chapter	{tc}  فصل
+	No markers. Press M to add one.	مفيش ماركرز. اضغط M عشان تضيف واحد.
+	All markers are hidden by the colour filter.	كل الماركرز مخفية بسبب فلتر الألوان.
+	Type:	النوع:
+	Video:	الفيديو:
+	Codec:	الكوديك:
+	Settings:	الإعدادات:
+	Playhead:	رأس التشغيل:
+	Video {n}:	فيديو {n}:
+	Audio {n}:	صوت {n}:
+	UI:	الواجهة:
+	{fps} fps · {n} frames queued	{fps} فريم/ث · {n} فريم في قائمة الانتظار
+	{panel} — coming in a later milestone	{panel} — هيتوفر في إصدار لاحق
+	Close Panel	قفل البانل
+	Close Other Timeline Panels	قفل بانلز التايم لاين التانية
+	Close All	قفل الكل
+	Maximize Frame	تكبير الإطار
+	Restore Frame	استعادة حجم الإطار
+	Restore Workspace	استعادة مساحة العمل
+	Reveal Sequence in Project	إظهار السيكوينس في المشروع
+	Video Thumbnails	صور مصغرة للفيديو
+	Audio Waveforms	موجات الصوت
+	Work Area Bar	شريط نطاق العمل
+	Start: {tc}	البداية: {tc}
+	End: {tc}	النهاية: {tc}
+	Duration: {tc}	المدة: {tc}
+	Delete Preset	حذف البريسيت
+	Export Preset…	تصدير البريسيت…
+	Import Presets…	استيراد بريسيتات…
+	Effect presets	بريسيتات الإفكتس
