@@ -10,13 +10,17 @@
 //! Every value was already bounded by the recipe validator; this builder still never panics and
 //! skips anything inconsistent instead of applying it half-way.
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as B64;
 use filmcraft_geom::Vec2;
 use filmcraft_project::keyframe::Keyframe;
 use filmcraft_project::{EffectInstance, Param, ParamValue, SequenceSettings, TrackKind, graphic};
 use filmcraft_time::{FrameRate, Tick, TimeRange};
 use serde_json::{Value, json};
 
-use crate::commands::{CommandSpec, always, bad, str_p};
+use crate::commands::{CommandSpec, always, bad, bool_p, str_p};
+use crate::gemini::{active_transport, call_gemini_with_fallback, endpoint_url, extract_candidate_text, require_api_key, strip_code_fences};
+use crate::image_to_svg::{MAX_IMAGE_BYTES, sniff_image_mime};
 use crate::motion_recipe::{AnimParam, KeyValue, LayerKind, MotionRecipe, ParamTrack, RecipeLayer, parse_recipe};
 use crate::{EngineError, Result, Session};
 
@@ -36,8 +40,14 @@ pub fn commands() -> Vec<CommandSpec> {
         query(
             "motion.prompt",
             "Build Motion Prompt",
-            r#"{"description":str (the scene, any language),"reference":str? (one line about the optional reference image),"width":px?,"height":px?,"fps":rate?}"#,
+            r#"{"description":str (the scene, any language),"reference":str? (one line about the optional reference image),"referencePath":str? (an image Gemini describes for the prompt, needs confirmSend),"confirmSend":bool?,"width":px?,"height":px?,"fps":rate?}"#,
             motion_prompt,
+        ),
+        query(
+            "motion.describeReference",
+            "Describe Motion Reference Image (Gemini)",
+            r#"{"path":str,"confirmSend":bool,"instruction":str?,"model":str?}"#,
+            motion_describe_reference,
         ),
         spec(
             "motion.fromRecipe",
@@ -48,16 +58,87 @@ pub fn commands() -> Vec<CommandSpec> {
     ]
 }
 
-fn motion_prompt(_s: &mut Session, p: &Value) -> Result<Value> {
+fn motion_prompt(s: &mut Session, p: &Value) -> Result<Value> {
     let description = str_p(p, "description").ok_or_else(|| bad("motion.prompt", "need `description`"))?;
     if description.trim().is_empty() {
         return Err(bad("motion.prompt", "`description` is empty"));
     }
-    let reference = str_p(p, "reference");
+    // The description is checked first so an image is never sent for a prompt that cannot be built.
+    let described = str_p(p, "referencePath").filter(|x| !x.trim().is_empty()).map(|path| describe_reference(s, path, p)).transpose()?;
+    let reference = described.as_deref().or_else(|| str_p(p, "reference"));
     let width = crate::commands::f64_p(p, "width").unwrap_or(1080.0) as u32;
     let height = crate::commands::f64_p(p, "height").unwrap_or(1920.0) as u32;
     let fps = crate::commands::f64_p(p, "fps").unwrap_or(30.0);
-    Ok(json!({"prompt": build_prompt(description, reference, (width, height, fps))}))
+    let mut out = json!({"prompt": build_prompt(description, reference, (width, height, fps))});
+    if let Some(d) = &described {
+        out["reference"] = json!(d);
+    }
+    Ok(out)
+}
+
+/// Longest description of a reference image kept (characters).
+const MAX_REFERENCE_CHARS: usize = 1200;
+
+const DESCRIBE_PROMPT: &str = "Describe this reference image for a motion designer who will rebuild it as an animated scene. \
+Reply in plain prose, at most 120 words, with no markdown: the layout, the main elements from back to front, \
+the colours, the style (flat, glass, glow, gradient) and any text visible in it.";
+
+/// The request body: one text part and one inline image part. Nothing else.
+pub fn build_describe_body(image: &[u8], mime: &str, note: &str) -> Value {
+    let mut text = DESCRIBE_PROMPT.to_string();
+    let note = note.trim();
+    if !note.is_empty() {
+        text.push_str("\nUser note: ");
+        text.push_str(&note.chars().take(400).collect::<String>());
+    }
+    json!({
+        "contents": [{
+            "parts": [
+                { "text": text },
+                { "inline_data": { "mime_type": mime, "data": B64.encode(image) } }
+            ]
+        }],
+        "generationConfig": { "temperature": 0.2 },
+    })
+}
+
+/// One line of plain text from a model reply: fences and line breaks removed, length capped.
+fn clean_description(reply: &str) -> String {
+    let flat = strip_code_fences(reply).split_whitespace().collect::<Vec<_>>().join(" ");
+    flat.chars().take(MAX_REFERENCE_CHARS).collect()
+}
+
+/// Send the reference image to the user's own Gemini key and return its description. Only with
+/// `confirmSend: true` for this call: nothing is read, keyed or sent without an explicit yes, and
+/// only the image, one fixed instruction and the user's optional note leave the machine.
+fn describe_reference(s: &Session, path: &str, p: &Value) -> Result<String> {
+    const CMD: &str = "motion.describeReference";
+    if bool_p(p, "confirmSend") != Some(true) {
+        return Err(bad(CMD, "sending the reference image to Google needs `confirmSend: true` for this image"));
+    }
+    let meta = std::fs::metadata(path).map_err(|e| EngineError::Other(format!("cannot read image: {e}")))?;
+    if meta.len() as usize > MAX_IMAGE_BYTES {
+        return Err(EngineError::Other(format!("image is larger than {} MB; nothing was sent", MAX_IMAGE_BYTES / 1024 / 1024)));
+    }
+    let bytes = std::fs::read(path).map_err(|e| EngineError::Other(format!("cannot read image: {e}")))?;
+    let mime = sniff_image_mime(&bytes).ok_or_else(|| EngineError::Other("only PNG, JPEG or WebP images are supported; nothing was sent".into()))?;
+    let api_key = require_api_key(s)?;
+    let model = str_p(p, "model").filter(|m| !m.trim().is_empty()).unwrap_or(&s.prefs.media_analysis.gemini_model).to_string();
+    let url = endpoint_url(&model)?;
+    let note = str_p(p, "instruction").unwrap_or("");
+    let transport = active_transport(s)?;
+    let env = call_gemini_with_fallback(transport.as_ref(), &url, &api_key, |_| build_describe_body(&bytes, mime, note))?;
+    let description = clean_description(&extract_candidate_text(&env)?);
+    if description.is_empty() {
+        return Err(EngineError::Other("Gemini returned no description of the image".into()));
+    }
+    Ok(description)
+}
+
+fn motion_describe_reference(s: &mut Session, p: &Value) -> Result<Value> {
+    let path = str_p(p, "path").filter(|x| !x.trim().is_empty()).ok_or_else(|| bad("motion.describeReference", "`path` is required"))?;
+    let description = describe_reference(s, path, p)?;
+    Ok(json!({"description": description}))
 }
 
 fn motion_from_recipe(s: &mut Session, p: &Value) -> Result<Value> {
@@ -473,5 +554,97 @@ mod tests {
     #[test]
     fn schema_version_is_pinned() {
         assert_eq!(RECIPE_VERSION, 1);
+    }
+}
+
+#[cfg(test)]
+mod reference_tests {
+    use std::sync::{Arc, Mutex};
+
+    use serde_json::{Value, json};
+
+    use super::*;
+    use crate::gemini::GeminiTransport;
+    use crate::media_test_util::tmp_dir;
+
+    struct Mock {
+        calls: Mutex<Vec<Value>>,
+        reply: (u16, String),
+    }
+    impl GeminiTransport for Mock {
+        fn post_json(&self, _url: &str, _key: &str, body: &Value) -> std::result::Result<(u16, String), String> {
+            self.calls.lock().unwrap().push(body.clone());
+            Ok(self.reply.clone())
+        }
+    }
+
+    const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+
+    fn session(text: &str, with_key: bool) -> (Session, Arc<Mock>, String) {
+        let dir = tmp_dir("motion-ref");
+        let img = dir.join("ref.png");
+        std::fs::write(&img, PNG).unwrap();
+        let mut s = Session::default();
+        if with_key {
+            s.execute("gemini.setApiKey", json!({"key": "AIzaSy-MOCK-ONLY-KEY-0003"})).unwrap();
+        }
+        let reply = (200, json!({"candidates": [{"content": {"parts": [{"text": text}]}}]}).to_string());
+        let m = Arc::new(Mock { calls: Mutex::new(Vec::new()), reply });
+        s.gemini_transport = Some(m.clone());
+        (s, m, img.to_string_lossy().to_string())
+    }
+
+    #[test]
+    fn nothing_is_sent_without_confirm_send_for_this_call() {
+        let (mut s, m, img) = session("a phone on black", true);
+        assert!(s.execute("motion.describeReference", json!({"path": img})).is_err());
+        assert!(s.execute("motion.describeReference", json!({"path": img, "confirmSend": false})).is_err());
+        assert!(s.execute("motion.prompt", json!({"description": "x", "referencePath": img})).is_err());
+        assert!(m.calls.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn nothing_is_sent_without_a_user_key_or_for_a_non_image() {
+        let (mut s, m, img) = session("a phone on black", false);
+        assert!(s.execute("motion.describeReference", json!({"path": img, "confirmSend": true})).is_err());
+        let (mut s2, m2, _) = session("a phone on black", true);
+        let txt = tmp_dir("motion-ref-txt").join("a.txt");
+        std::fs::write(&txt, b"hello").unwrap();
+        assert!(s2.execute("motion.describeReference", json!({"path": txt.to_string_lossy(), "confirmSend": true})).is_err());
+        assert!(m.calls.lock().unwrap().is_empty() && m2.calls.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_request_carries_only_the_instruction_the_note_and_the_image() {
+        let (mut s, m, img) = session("```\nOrange glow on black.\n\nA phone rises.\n```", true);
+        let r = s.execute("motion.describeReference", json!({"path": img, "confirmSend": true, "instruction": "SaaS look"})).unwrap();
+        assert_eq!(r["description"], "Orange glow on black. A phone rises.");
+        let calls = m.calls.lock().unwrap();
+        assert_eq!(calls.len(), 1);
+        let parts = calls[0]["contents"][0]["parts"].as_array().unwrap();
+        assert_eq!(parts.len(), 2);
+        assert!(parts[0]["text"].as_str().unwrap().contains("User note: SaaS look"));
+        assert_eq!(parts[1]["inline_data"]["mime_type"], "image/png");
+        assert_eq!(calls[0].as_object().unwrap().len(), 2, "contents and generationConfig only");
+    }
+
+    #[test]
+    fn the_description_goes_into_the_prompt_and_the_prompt_stays_buildable_without_an_image() {
+        let (mut s, m, img) = session("Glass cards over an orange glow.", true);
+        let r = s.execute("motion.prompt", json!({"description": "a phone rises", "referencePath": img, "confirmSend": true})).unwrap();
+        assert_eq!(r["reference"], "Glass cards over an orange glow.");
+        assert!(r["prompt"].as_str().unwrap().contains("(Glass cards over an orange glow.)"));
+        assert_eq!(m.calls.lock().unwrap().len(), 1);
+        let plain = s.execute("motion.prompt", json!({"description": "a phone rises", "reference": "dark, minimal"})).unwrap();
+        assert!(plain.get("reference").is_none());
+        assert!(plain["prompt"].as_str().unwrap().contains("(dark, minimal)"));
+        assert_eq!(m.calls.lock().unwrap().len(), 1, "no image, no call");
+    }
+
+    #[test]
+    fn an_empty_scene_sends_nothing() {
+        let (mut s, m, img) = session("x", true);
+        assert!(s.execute("motion.prompt", json!({"description": "  ", "referencePath": img, "confirmSend": true})).is_err());
+        assert!(m.calls.lock().unwrap().is_empty());
     }
 }
