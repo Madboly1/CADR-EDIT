@@ -782,6 +782,9 @@ pub struct UiState {
     /// The Map panel: the view, the marker, the route and its keyframes.
     #[serde(default)]
     pub map: crate::panels::map_panel::MapState,
+    /// The Motion (AI) panel: the look, the link, the prompt and the reply.
+    #[serde(default)]
+    pub motion_ai: crate::panels::motion_ai::MotionAiState,
     /// The Image to editable shapes (AI) dialog.
     #[serde(skip)]
     pub image_svg: crate::image_to_svg_ui::ImageSvgState,
@@ -1230,6 +1233,7 @@ impl Default for UiState {
             media_browser: Default::default(),
             text_ai: Default::default(),
             map: Default::default(),
+            motion_ai: Default::default(),
             image_svg: Default::default(),
             visuals: Default::default(),
             fullscreen_program: false,
