@@ -2685,3 +2685,125 @@
 	ProcAmp	ProcAmp
 	Projecting cap	نهاية بارزة
 	Projects	المشاريع
+
+# RGB, transitions, render and sequence settings.
+	Pull Motion	سحب الحركة
+	Pulls highlights and whites down	يقلل الإضاءات والأجزاء البيضاء
+	Push	دفع
+	Push (Legacy)	دفع (قديم)
+	Q	Q
+	RAM reserved for other applications	الرام المحجوزة للتطبيقات التانية
+	RGB	RGB
+	RGB Split	فصل قنوات RGB
+	RGB-White	أبيض RGB
+	Radial	شعاعي
+	Radial Blur	بلور شعاعي
+	Radial Ramp	تدرج شعاعي
+	Radial Wipe	مسح شعاعي
+	Radial Wipe (Legacy)	مسح شعاعي (قديم)
+	Radio Announcer	مذيع راديو
+	Radio Voice	صوت راديو
+	Radius	نصف القطر
+	Ramp	تدرج
+	Ramp Shape	شكل التدرج
+	Random	عشوائي
+	Random Seed	قيمة العشوائية
+	Range	النطاق
+	Ray	شعاع
+	Ray Color	لون الشعاع
+	Ray Length	طول الشعاع
+	Rays	أشعة
+	Rays Only	الأشعة فقط
+	Read	قراءة
+	Rec. 2100	Rec. 2100
+	Rec. 601	Rec. 601
+	Rec. 709	Rec. 709
+	Red Blurriness	نعومة الأحمر
+	Red Curve	منحنى الأحمر
+	Red Offset	إزاحة الأحمر
+	Red Power	قوة الأحمر
+	Red Slope	ميل الأحمر
+	Red-Blue	أحمر-أزرق
+	Red-Const	أحمر-ثابت
+	Red-Green	أحمر-أخضر
+	Red-Red	أحمر-أحمر
+	Reduce Axis	تقليل المحور
+	Reduce Interlace Flicker	تقليل وميض التشابك
+	Reflected	منعكس
+	Reflection Angle	زاوية الانعكاس
+	Reflection Center	مركز الانعكاس
+	Refraction	انكسار
+	Reframe Offset	إزاحة إعادة التأطير
+	Reframe Zoom	زووم إعادة التأطير
+	Refresh growing Files Every	تحديث الملفات اللي حجمها بيزيد كل
+	Relaxed	خفيف
+	Release Time	زمن التحرير
+	Relief	بروز
+	Remaining	متبقي
+	Remove Fringe	إزالة الحواف اللونية
+	Render Edit in Audition files to:	رندر ملفات التعديل في Audition إلى:
+	Render audio when rendering video	رندر الصوت أثناء رندر الفيديو
+	Repair	إصلاح
+	Repeat Edge Pixels	تكرار بكسلات الحواف
+	Replace Color	استبدال اللون
+	Replace With Clip From Source Monitor	استبدال بكليب من شاشة المصدر
+	Replicate	تكرار
+	Responsive Design - Position	تصميم متجاوب - الموضع
+	Responsive Design - Time	تصميم متجاوب - التوقيت
+	Restore open sequences when opening projects	استعادة السيكوينس المفتوحة عند فتح المشاريع
+	Result	النتيجة
+	Retro	ريترو
+	Reveal Nested Sequence	إظهار السيكوينس المتداخلة
+	Reveal Original Image	إظهار الصورة الأصلية
+	Reveal in Project	إظهار في المشروع
+	Reverb Amount	مقدار الصدى
+	Reverse	عكس
+	Right - Left	يمين - يسار
+	Right - Right	يمين - يمين
+	Right channel to device output	القناة اليمنى إلى مخرج الجهاز
+	Right to left	من اليمين لليسار
+	Ripple trim adds edits to keep both sides of trim in sync	قص Ripple بيضيف تعديلات عشان يحافظ على تزامن الناحيتين
+	Roll (Z Axis)	دوران حول محور Z
+	Room Size	حجم الغرفة
+	Rotation Amount	مقدار الدوران
+	Roughen	تخشين
+	Roughen Color	لون التخشين
+	Roughen Edges	تخشين الحواف
+	Round cap	نهاية دائرية
+	Round join	وصلة دائرية
+	Rounded Crop	قص بحواف دائرية
+	Rows	صفوف
+	Rusty	صدئ
+	Rusty Color	لون الصدأ
+	SFX	مؤثرات صوتية
+	Saturation at 50 %	التشبع عند 50%
+	Save .cfa and .pek media cache files next to original media files when possible	حفظ ملفات كاش الميديا .cfa و.pek بجوار ملفات الميديا الأصلية لو أمكن
+	Scale (Degrees)	التحجيم (بالدرجات)
+	Scale Amount	مقدار التحجيم
+	Scale From	تحجيم من
+	Scale Height	تحجيم الارتفاع
+	Scale Match	مطابقة التحجيم
+	Scale To	تحجيم إلى
+	Scale Width	تحجيم العرض
+	Scale to frame size	تحجيم لحجم الفريم
+	Scan Lines	خطوط المسح
+	Scene	مشهد
+	Scientific Filter	فلتر علمي
+	Scratch disk location for Captured Audio	مكان حفظ الملفات المؤقتة للصوت المسجل
+	Screen	شاشة
+	Seconds	ثواني
+	Segments	مقاطع
+	Semi-tones	أنصاف النغمات
+	Sequence Name	اسم السيكوينس
+	Sequence Timecode	تايم كود السيكوينس
+	Set focus on the Timeline when performing Insert/Overwrite edits	نقل التركيز للتايم لاين عند تنفيذ Insert أو Overwrite
+	Set to frame size	ضبط على حجم الفريم
+	Setting	إعداد
+	Settings	الإعدادات
+	Shadow Angle	زاوية الظل
+	Shadow Blue Balance	توازن الأزرق في الظلال
+	Shadow Blur	بلور الظل
+	Shadow Color	لون الظل
+	Shadow Distance	مسافة الظل
+	Shadow Green Balance	توازن الأخضر في الظلال
+	Shadow Only	الظل فقط
