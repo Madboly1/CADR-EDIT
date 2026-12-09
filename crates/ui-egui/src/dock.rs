@@ -673,7 +673,41 @@ impl LayoutExt for Layout {
         // Below the anchor's frame, not a tab in it: a fifth tab there took the width the longer
         // labels needed. The panel is never lost to a refusal; the caller puts it in the strip.
         let placement = craft_ui::docking::Placement::Split(craft_ui::docking::Zone::Bottom);
-        self.apply(Action::OpenAt { panel, anchor, placement }).is_ok()
+        if self.apply(Action::OpenAt { panel, anchor, placement }).is_err() {
+            return false;
+        }
+        // The new frame asks for the height its card draws in rather than half the anchor's: at
+        // half, the card's last row is cut by the body's scroll viewport instead of being read.
+        // A refused resize leaves the split as the split made it.
+        if let Some(mut path) = self.root.as_ref().and_then(|root| path_of(root, panel)) {
+            path.pop();
+            let _ = self.apply(Action::ResizeSplit { path, size: SplitSize::FixedSecond(AI_FRAME_HEIGHT) });
+        }
+        true
+    }
+}
+
+/// Height an AI panel's own frame asks for: the tallest card draws its title, its language chips
+/// and both of its checkboxes without the last row being cut by the card's scroll viewport.
+const AI_FRAME_HEIGHT: f32 = 260.0;
+
+/// Path from the root to the tab group holding `panel`: false for a split's first child, true for
+/// its second. None for a panel in a dock or an accordion, which this does not walk.
+fn path_of(node: &Node<PanelKind>, panel: PanelKind) -> Option<Vec<bool>> {
+    match node {
+        Node::Split { first, second, .. } => path_of(first, panel)
+            .map(|mut p| {
+                p.insert(0, false);
+                p
+            })
+            .or_else(|| {
+                path_of(second, panel).map(|mut p| {
+                    p.insert(0, true);
+                    p
+                })
+            }),
+        Node::Tabs { panels, .. } => panels.contains(&panel).then(Vec::new),
+        _ => None,
     }
 }
 
