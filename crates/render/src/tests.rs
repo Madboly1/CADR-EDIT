@@ -761,11 +761,11 @@ fn cpu_composite_cost_of_a_frame() {
     }
 }
 
-/// Timings of the CPU compositor, printed so a change to [`crate::plan::execute_cpu`] can be
-/// measured on the machine in front of you instead of assumed:
-/// `cargo test -p filmcraft-render --lib profile_cpu_compositor -- --nocapture`.
-/// Nothing here asserts a speed; it prints milliseconds per frame for the two shapes a preview
-/// asks for most, one full-frame layer and three layers composited over each other.
+// Timings of the CPU compositor, printed so a change to [`crate::plan::execute_cpu`] can be
+// measured on the machine in front of you instead of assumed:
+// `cargo test -p filmcraft-render --lib profile_cpu_compositor -- --nocapture`.
+// Nothing here asserts a speed; it prints milliseconds per frame for the two shapes a preview
+// asks for most, one full-frame layer and three layers composited over each other.
 
 const W: usize = 1920;
 const H: usize = 1080;
