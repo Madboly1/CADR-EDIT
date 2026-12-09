@@ -1831,3 +1831,125 @@
 	Bevel Alpha	حافة بارزة لألفا
 	Bevel join	وصلة مشطوفة
 	Binauralizer - Ambisonics	تحويل Ambisonics لصوت ثنائي الأذن
+
+# Video and audio effect names.
+	Bins	البِنز
+	Black	أسود
+	Black & White	أبيض وأسود
+	Black Input Level	مستوى الأسود للإدخال
+	Black and white	أبيض وأسود
+	Black and white with crushed blacks and strong contrast	أبيض وأسود مع سواد أعمق وتباين قوي
+	Bleach Bypass	تأثير Bleach Bypass
+	Bleach-bypass style: desaturated with hard contrast	ستايل Bleach Bypass: ألوان أقل وتباين حاد
+	Blend	مزج
+	Blend Mode	وضع المزج
+	Blend With Original	مزج مع الأصل
+	Blending Mode	وضع المزج
+	Block Dissolve	تلاشي على شكل مربعات
+	Block Height	ارتفاع المربع
+	Block Motion	حركة المربعات
+	Block Size	حجم المربع
+	Block Width	عرض المربع
+	Blocks	مربعات
+	Blue Blurriness	نعومة الأزرق
+	Blue Curve	منحنى الأزرق
+	Blue Offset	إزاحة الأزرق
+	Blue Power	قوة الأزرق
+	Blue Slope	ميل الأزرق
+	Blue-Blue	أزرق-أزرق
+	Blue-Const	أزرق-ثابت
+	Blue-Green	أزرق-أخضر
+	Blue-Red	أزرق-أحمر
+	Blur & Sharpen	بلور وحدّة
+	Blur Amount	مقدار البلور
+	Blur Angle	زاوية البلور
+	Blur Dimensions	أبعاد البلور
+	Blur Dissolve	تلاشي ضبابي
+	Blur Layer	طبقة البلور
+	Blur Length	طول البلور
+	Blurriness	درجة الضبابية
+	Bokeh Blur	بلور بوكيه
+	Boost	تعزيز
+	Border	الإطار
+	Border Color	لون الإطار
+	Border Width	سمك الإطار
+	Bottom Center	منتصف الأسفل
+	Bottom Left	أسفل اليسار
+	Bottom Right	أسفل اليمين
+	Bounce	ارتداد
+	Branching	تفرّع
+	Bright	ساطع
+	Bright Air	هواء ساطع
+	Bright Studio	استوديو ساطع
+	Brightness & Contrast	السطوع والتباين
+	British Stack	تكديس بريطاني
+	Brush Hardness	حدة الفرشاة
+	Brush Opacity	شفافية الفرشاة
+	Brush Position	موضع الفرشاة
+	Brush Size	حجم الفرشاة
+	Brush Spacing (secs)	المسافة بين ضربات الفرشاة (ثواني)
+	Brush Strokes	ضربات الفرشاة
+	Bubbles	فقاعات
+	Bulge	انتفاخ
+	Bulge Smoother	تنعيم الانتفاخ
+	Bump Height	ارتفاع البروز
+	Burn Alpha	حرق ألفا
+	Burn Chroma	حرق الكروما
+	Burn Color	حرق اللون
+	Butt cap	نهاية مسطحة
+	Butterworth	باتروورث
+	CEA-608	CEA-608
+	CEA-708	CEA-708
+	Cache analysis results for re-use	حفظ نتائج التحليل في الكاش لاستخدامها مرة تانية
+	Camera Angle	زاوية الكاميرا
+	Camera Blur	بلور الكاميرا
+	Camera Shake	اهتزاز الكاميرا
+	Capitalisation	حالة الأحرف
+	Cathedral	كاتدرائية
+	Cell Pattern	نمط الخلايا
+	Center Channel Pan	توزيع القناة الوسطى
+	Center Gradient	تدرج من المنتصف
+	Center Input	إدخال من المنتصف
+	Center Out	من المنتصف للخارج
+	Center Point (Latitude)	نقطة المنتصف (خط العرض)
+	Center Point (Longitude)	نقطة المنتصف (خط الطول)
+	Center Split	انقسام من المنتصف
+	Center of Sphere	مركز الكرة
+	Cents	سنت
+	Change to Color	تحويل إلى لون
+	Changes are copied in the background a moment after each edit. If CADR Studio quits unexpectedly, they are offered the next time it starts.	التغييرات بتتحفظ في الخلفية بعد كل تعديل بلحظات. لو CADR Studio قفل بشكل مفاجئ، هتظهرلك لاستعادتها أول ما تفتحه تاني.
+	Channel	القناة
+	Channel Blur	بلور القناة
+	Channel Mix	مزج القنوات
+	Channel Mixer	مازج القنوات
+	Chaos	عشوائية
+	Chebyshev	تشيبيشيف
+	Checker Wipe	مسح بنمط رقعة الشطرنج
+	Checkerboard	رقعة شطرنج
+	Chinese	الصينية
+	Choke	تضييق
+	Chorus	كورَس صوتي
+	Chorus/Flanger	كورَس/فلانجر
+	Chroma	كروما
+	Chroma Leak	تسرّب الكروما
+	Chromatic Aberration (Blue)	انحراف لوني (أزرق)
+	Chromatic Aberration (Green)	انحراف لوني (أخضر)
+	Chromatic Aberration (Red)	انحراف لوني (أحمر)
+	Cineon Converter	محول Cineon
+	Circle	دائرة
+	Clarity	الوضوح
+	Clean Combo	صوت نقي ومتوازن
+	Clean Up Noisy Dialogue	تنقية الحوار من النويز
+	Clear Muddiness	إزالة كتمة الصوت
+	Client	العميل
+	Clip Level	مستوى الكليب
+	Clipping	قص الإشارة
+	Clock Wipe	مسح دائري
+	Clock Wipe (Legacy)	مسح دائري (قديم)
+	Clockwise	مع عقارب الساعة
+	Clone	استنساخ
+	Closed Captions	كابشن مغلق
+	Color & Alpha	اللون وألفا
+	Color 1	اللون 1
+	Color 2	اللون 2
+	Color 3	اللون 3
