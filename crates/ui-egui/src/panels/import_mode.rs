@@ -93,10 +93,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 // of running on into the next one.
                 let inner = cw - 32.0;
                 let title_galley = card_text(ui, title, Tokens::semibold(14.0), t.text, inner);
-                ui.painter().galley(r.min + vec2(16.0, 110.0 - title_galley.size().y / 2.0), title_galley, t.text);
+                let title_x = crate::rtl::pick(r.min.x + 16.0, r.max.x - 16.0 - title_galley.size().x);
+                ui.painter().galley(pos2(title_x, r.min.y + 110.0 - title_galley.size().y / 2.0), title_galley, t.text);
                 let sub_galley = card_text(ui, sub, Tokens::ui(11.5), t.text_dim, inner);
-                ui.painter().with_clip_rect(r.shrink(4.0)).galley(r.min + vec2(16.0, 132.0 - sub_galley.size().y / 2.0), sub_galley, t.text_dim);
-                crate::icons::paint(ui.painter(), Rect::from_min_size(r.min + vec2(16.0, 18.0), vec2(56.0, 56.0)), *icon, Color32::from_rgb(140, 150, 255));
+                let sub_x = crate::rtl::pick(r.min.x + 16.0, r.max.x - 16.0 - sub_galley.size().x);
+                ui.painter().with_clip_rect(r.shrink(4.0)).galley(pos2(sub_x, r.min.y + 132.0 - sub_galley.size().y / 2.0), sub_galley, t.text_dim);
+                let icon_rect = crate::rtl::mirror(r, Rect::from_min_size(r.min + vec2(16.0, 18.0), vec2(56.0, 56.0)));
+                crate::icons::paint(ui.painter(), icon_rect, *icon, Color32::from_rgb(140, 150, 255));
                 if resp.clicked() {
                     let _ = crate::menus::invoke(app, &ctx, cmd, json!({}));
                     // Project-replacing commands (`file.openDemoProject`) switch to Edit inside
