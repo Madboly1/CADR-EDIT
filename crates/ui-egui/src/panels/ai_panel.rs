@@ -225,7 +225,8 @@ fn silence_card(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
 fn action_enabled(app: &FilmcraftApp, card: Card) -> bool {
     match card {
         Card::Captions | Card::Visuals => app.session.secrets.is_configured(GEMINI_API_KEY),
-        Card::Silence => app.ui.text_ai.silence_ranges.iter().any(|r| r.included),
+        // with no preview the button detects and cuts in one step
+        Card::Silence => true,
     }
 }
 
@@ -241,7 +242,11 @@ fn run_action(app: &mut FilmcraftApp, card: Card) {
         }
         Card::Visuals => crate::visuals_ui::open(app),
         Card::Silence => {
-            text_ai::apply_silence_cut(app);
+            if app.ui.text_ai.silence_ranges.is_empty() {
+                text_ai::cut_silences_now(app);
+            } else {
+                text_ai::apply_silence_cut(app);
+            }
             app.ui.status = app.ui.text_ai.silence_status.clone();
         }
     }
