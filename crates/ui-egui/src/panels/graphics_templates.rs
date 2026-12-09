@@ -213,7 +213,7 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut b = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(vec2(10.0, 6.0))).id_salt("gfx-browse"));
     b.set_clip_rect(rect);
     let st = &mut app.ui.gfx_templates;
-    b.horizontal(|ui| {
+    crate::rtl::row_centered(&mut b, |ui| {
         let r = crate::widgets::accessible_name(
             ui.add(egui::TextEdit::singleline(&mut st.query).hint_text(tl!("Search templates")).desired_width((ui.available_width() - 230.0).max(110.0))),
             "Search templates",
@@ -283,10 +283,10 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                         let k = (ir.width() / sz.x).min(ir.height() / sz.y);
                         let tr = Rect::from_center_size(ir.center(), sz * k);
                         ui.painter().image(tex.id(), tr, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-                        ui.painter().text(pos2(r.min.x + 6.0, ir.max.y + 6.0), Align2::LEFT_TOP, crate::i18n::t(&e.template.name), Tokens::ui(11.5), t.text);
+                        ui.painter().text(pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0), ir.max.y + 6.0), crate::rtl::anchor(Align2::LEFT_TOP), crate::i18n::t(&e.template.name), Tokens::ui(11.5), t.text);
                         let category = crate::i18n::t(&e.template.category);
                         let sub = if e.path.is_some() { tlf!("{category} · My Template", category) } else { category.to_string() };
-                        ui.painter().text(pos2(r.min.x + 6.0, ir.max.y + 20.0), Align2::LEFT_TOP, sub, Tokens::ui(10.0), t.text_faint);
+                        ui.painter().text(pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0), ir.max.y + 20.0), crate::rtl::anchor(Align2::LEFT_TOP), sub, Tokens::ui(10.0), t.text_faint);
                         if on {
                             ui.painter().rect_stroke(r, 4.0, Stroke::new(1.5, t.accent), StrokeKind::Inside);
                         }
@@ -333,9 +333,9 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                             let tr = Rect::from_center_size(ir.center(), sz * k);
                             ui.painter().image(tex.id(), tr, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
                         }
-                        ui.painter().text(pos2(r.min.x + 6.0, ir.max.y + 6.0), Align2::LEFT_TOP, &e.name, Tokens::ui(11.5), t.text);
+                        ui.painter().text(pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0), ir.max.y + 6.0), crate::rtl::anchor(Align2::LEFT_TOP), &e.name, Tokens::ui(11.5), t.text);
                         let sub = format!(".mogrt · {}x{} · {:.0} fps", e.width, e.height, e.frame_rate);
-                        ui.painter().text(pos2(r.min.x + 6.0, ir.max.y + 20.0), Align2::LEFT_TOP, sub, Tokens::ui(10.0), t.text_faint);
+                        ui.painter().text(pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0), ir.max.y + 20.0), crate::rtl::anchor(Align2::LEFT_TOP), sub, Tokens::ui(10.0), t.text_faint);
                         if on {
                             ui.painter().rect_stroke(r, 4.0, Stroke::new(1.5, t.accent), StrokeKind::Inside);
                         }
@@ -427,11 +427,11 @@ fn hex(c: [f32; 4]) -> String {
 
 fn row_label(ui: &mut egui::Ui, label: &str, t: &Tokens) -> egui::Ui {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::hover());
-    ui.painter().text(pos2(r.min.x + 18.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(label), Tokens::ui(12.0), t.text_dim);
+    ui.painter().text(pos2(crate::rtl::pick(r.min.x + 18.0, r.max.x - 18.0), r.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), crate::i18n::t(label), Tokens::ui(12.0), t.text_dim);
     ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(Rect::from_min_max(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.max.x - 6.0, r.max.y - 3.0)))
-            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+            .max_rect(Rect::from_min_max(crate::rtl::pick(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.min.x + 6.0, r.min.y + 3.0)), crate::rtl::pick(pos2(r.max.x - 6.0, r.max.y - 3.0), pos2(r.max.x - 130.0, r.max.y - 3.0))))
+            .layout(crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center))),
     )
 }
 
