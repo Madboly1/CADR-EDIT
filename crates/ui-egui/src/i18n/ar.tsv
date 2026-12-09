@@ -2197,3 +2197,125 @@
 	Frame Color	لون الفريم
 	Frame Count	عدد الفريمات
 	Frame Layout	تخطيط الفريم
+
+# Frame, colour, HDR and audio effects.
+	Frame Width	عرض الفريم
+	Frame cache for monitors and thumbnails	كاش الفريمات للشاشات والصور المصغرة
+	Frames	فريمات
+	Framing	تأطير
+	Frequency	التردد
+	From	من
+	From East	من الشرق
+	From North	من الشمال
+	From South	من الجنوب
+	From West	من الغرب
+	From the Left	من اليسار
+	From the Right	من اليمين
+	Front + LFE	أمامي + LFE
+	Front + Rear	أمامي + خلفي
+	Front + Rear + LFE	أمامي + خلفي + LFE
+	Front Only	أمامي فقط
+	Fuzz	تشويش
+	GB	جيجابايت
+	Gamma	جاما
+	Gamma Correction	تصحيح جاما
+	Gamut Warning	تحذير نطاق الألوان
+	Gamut Warning Color	لون تحذير نطاق الألوان
+	Gap	فجوة
+	Gap Color	لون الفجوة
+	Gaussian Blur	بلور جاوسي
+	Gaussian Blur (Legacy)	بلور جاوسي (قديم)
+	Generate	توليد
+	Generate Timecode	إنشاء تايم كود
+	Generate waveforms and conform audio using multithreading	إنشاء أشكال الموجة وتجهيز الصوت باستخدام تعدد المهام
+	Generate waveforms automatically during import	إنشاء أشكال الموجة تلقائيًا أثناء الاستيراد
+	Ghosts	ظلال شبحية
+	Glass	زجاج
+	Glint	لمعة
+	Glitch	جليتش
+	Glow	توهج
+	Glow Brightness	سطوع التوهج
+	Glow Color	لون التوهج
+	Glow Only	التوهج فقط
+	Glow Radius	نصف قطر التوهج
+	Glow Saturation	تشبع التوهج
+	Glow Width	عرض التوهج
+	Golden Hour	الساعة الذهبية
+	Good	جيد
+	Gradient	تدرج لوني
+	Gradient End	نهاية التدرج
+	Gradient Layer	طبقة التدرج
+	Gradient Placement	موضع التدرج
+	Gradient Scatter	تشتت التدرج
+	Gradient Shape	شكل التدرج
+	Gradient Start	بداية التدرج
+	Gradient Wipe	انتقال مسح متدرج
+	Gradient Wipe (Legacy)	انتقال مسح متدرج (قديم)
+	Grain Size	حجم الحبيبات
+	Graphic Equalizer (10 Bands)	إيكولايزر رسومي (10 نطاقات)
+	Graphic Equalizer (20 Bands)	إيكولايزر رسومي (20 نطاق)
+	Graphic Equalizer (30 Bands)	إيكولايزر رسومي (30 نطاق)
+	Green Blurriness	نعومة الأخضر
+	Green Curve	منحنى الأخضر
+	Green Offset	إزاحة الأخضر
+	Green Power	قوة الأخضر
+	Green Slope	ميل الأخضر
+	Green-Blue	أخضر-أزرق
+	Green-Const	أخضر-ثابت
+	Green-Green	أخضر-أخضر
+	Green-Red	أخضر-أحمر
+	Grid	الشبكة
+	Grow	تكبير
+	Growing Files	الملفات اللي حجمها بيزيد
+	Grunge	جرونج
+	Grunge & Distort	جرونج وتشويه
+	GuitarSuite	GuitarSuite
+	HDR Graphics White (Nits)	الأبيض للجرافيك في HDR (Nits)
+	HLS Vectorscope + Histogram	فكتورسكوب HLS + هيستوجرام
+	HSL Secondary	تصحيح HSL الثانوي
+	Hard	حاد
+	Hard Clip	قص حاد
+	Hard Light	ضوء قوي
+	Hard Limiter	محدد صوت قوي
+	Hard Mix	مزج قوي
+	Hardware decoding	فك الترميز بالهاردوير
+	Hardware decoding: Auto uses the system's video decoder (VideoToolbox on macOS, Media Foundation on Windows, VA-API or NVDEC for H.264 and HEVC on Linux) for the streams it supports, and CADR Studio's own decoder for everything else or if the hardware fails. Media that is already open keeps its decoder until it is reopened.	فك الترميز بالهاردوير: وضع تلقائي بيستخدم مشغل الفيديو الخاص بالنظام (VideoToolbox على macOS، وMedia Foundation على Windows، وVA-API أو NVDEC لـ H.264 وHEVC على Linux) للصيغ اللي بيدعمها، وبيستخدم مشغل CADR Studio في باقي الحالات أو لو الهاردوير فشل. الميديا المفتوحة بالفعل هتفضل على نفس المشغل لحد ما تقفلها وتفتحها تاني.
+	Head Size	حجم الرأس
+	Heart	قلب
+	Height	الارتفاع
+	Hexagon	سداسي
+	Hide Back Face	إخفاء الوجه الخلفي
+	Hide CADR Studio	إخفاء CADR Studio
+	Hide Others	إخفاء النوافذ الأخرى
+	High	مرتفع
+	High Cutoff	حد الترددات العالية
+	High Frequency Cut	قطع الترددات العالية
+	High Frequency Damping	تخميد الترددات العالية
+	High Pass	تمرير الترددات العالية
+	High Shelf	رف الترددات العالية
+	High Shelf Gain	كسب رف الترددات العالية
+	High contrast with held highlights and deep shadows	تباين قوي مع الحفاظ على الإضاءات وظلال عميقة
+	Highlight	إضاءة
+	Highlight Blue Balance	توازن الأزرق في الإضاءات
+	Highlight Brightness	سطوع الإضاءات
+	Highlight Color	لون الإضاءات
+	Highlight Green Balance	توازن الأخضر في الإضاءات
+	Highlight Red Balance	توازن الأحمر في الإضاءات
+	Highlight Rolloff	تدرج الإضاءات
+	Highlight Threshold	حد الإضاءات
+	Highlight Tint	صبغة الإضاءات
+	Highlights Lightness	سطوع الإضاءات
+	Highpass	تمرير الترددات العالية
+	Hindi digits	الأرقام الهندية
+	Horizontal 16:9	أفقي 16:9
+	Horizontal Alignment	محاذاة أفقية
+	Horizontal Blocks	مربعات أفقية
+	Horizontal Decentering	إزاحة أفقية عن المركز
+	Horizontal Displacement	إزاحة أفقية
+	Horizontal Flip	قلب أفقي
+	Horizontal Margin	هامش أفقي
+	Horizontal and Vertical	أفقي ورأسي
+	Hue Center	مركز درجة اللون
+	Hue Tolerance	تسامح درجة اللون
+	I/O Buffer Size	حجم مخزن الإدخال/الإخراج
+	Ignore Alpha	تجاهل ألفا
