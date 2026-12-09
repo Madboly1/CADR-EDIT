@@ -15,6 +15,8 @@ const RECENT_ROW_H: f32 = 30.0;
 
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
+    let rtl_text_x = |left: f32, right: f32| crate::rtl::pick(left, right);
+    let rtl_anchor = crate::rtl::anchor(Align2::LEFT_CENTER);
     ui.painter().rect_filled(rect, t.radius, t.panel_bg);
     let recent_paths: Vec<String> = app.session.prefs.general.recent_projects.iter().take(RECENT_ROWS).cloned().collect();
     let recent_rows = recent_paths.len().max(1);
@@ -27,7 +29,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let ctx = ui.ctx().clone();
 
             // Header
-            ui.painter().text(area.min + vec2(24.0, 28.0), Align2::LEFT_CENTER, tl!("Home"), Tokens::semibold(22.0), t.text);
+            ui.painter().text(pos2(rtl_text_x(area.min.x + 24.0, area.max.x - 24.0), area.min.y + 28.0), rtl_anchor, tl!("Home"), Tokens::semibold(22.0), t.text);
 
             // Primary project actions: New Project, Open Project…, and (mid-session) return to open project
             let mut x = area.min.x + 24.0;
@@ -36,7 +38,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             if action_button(
                 app,
                 ui,
-                Rect::from_min_size(pos2(x, btn_y), vec2(160.0, btn_h)),
+                crate::rtl::mirror(area, Rect::from_min_size(pos2(x, btn_y), vec2(160.0, btn_h))),
                 "import.file.newProject",
                 Icon::NewItem,
                 tl!("New Project"),
@@ -45,7 +47,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 let _ = crate::menus::invoke(app, &ctx, "file.newProject", json!({}));
             }
             x += 172.0;
-            if action_button(app, ui, Rect::from_min_size(pos2(x, btn_y), vec2(170.0, btn_h)), "import.file.open", Icon::Folder, tl!("Open Project…"), false)
+            if action_button(app, ui, crate::rtl::mirror(area, Rect::from_min_size(pos2(x, btn_y), vec2(170.0, btn_h))), "import.file.open", Icon::Folder, tl!("Open Project…"), false)
             {
                 let _ = crate::menus::invoke(app, &ctx, "file.open", json!({}));
             }
@@ -54,7 +56,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 let title = if app.session.is_dirty() { tlf!("{name} - Edited", name = app.session.project.name) } else { app.session.project.name.clone() };
                 let label = tlf!("Edit: {title}", title);
                 let max_w = (area.max.x - x - 24.0).clamp(120.0, 320.0);
-                if action_button(app, ui, Rect::from_min_size(pos2(x, btn_y), vec2(max_w, btn_h)), "import.currentProject", Icon::Sequence, &label, false) {
+                if action_button(app, ui, crate::rtl::mirror(area, Rect::from_min_size(pos2(x, btn_y), vec2(max_w, btn_h))), "import.currentProject", Icon::Sequence, &label, false) {
                     app.ui.mode = Mode::Edit;
                 }
             }
@@ -63,10 +65,10 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let import_y = recent(app, ui, area, 114.0, &recent_paths);
 
             // Media & demo sources
-            ui.painter().text(area.min + vec2(24.0, import_y), Align2::LEFT_CENTER, tl!("Import"), Tokens::semibold(15.0), t.text);
+            ui.painter().text(pos2(rtl_text_x(area.min.x + 24.0, area.max.x - 24.0), area.min.y + import_y), rtl_anchor, tl!("Import"), Tokens::semibold(15.0), t.text);
             ui.painter().text(
-                area.min + vec2(24.0, import_y + 24.0),
-                Align2::LEFT_CENTER,
+                pos2(rtl_text_x(area.min.x + 24.0, area.max.x - 24.0), area.min.y + import_y + 24.0),
+                rtl_anchor,
                 tl!("Add media to your project. Drop files or folders anywhere in the window, or choose a source below."),
                 Tokens::ui(12.5),
                 t.text_dim,
@@ -83,7 +85,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let cw = ((area.width() - 48.0 - 3.0 * gap) / 4.0).clamp(150.0, 260.0);
             let cards_y = import_y + 44.0;
             for (i, (title, cmd, sub, icon, edit_immediately)) in cards.iter().enumerate() {
-                let r = Rect::from_min_size(area.min + vec2(24.0 + i as f32 * (cw + gap), cards_y), vec2(cw, 150.0));
+                let r = crate::rtl::mirror(area, Rect::from_min_size(area.min + vec2(24.0 + i as f32 * (cw + gap), cards_y), vec2(cw, 150.0)));
                 let resp = ui.interact(r, egui::Id::unique(("imp", *cmd)), Sense::click());
                 app.auto.add(&format!("import.{cmd}"), r, title);
                 ui.painter().rect_filled(r, 8.0, if resp.hovered() { t.hover } else { t.tl_header_bg });
@@ -112,6 +114,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 /// One line of card text, cut at `width` with a "…" when it does not fit.
 fn card_text(ui: &egui::Ui, text: &str, font: egui::FontId, color: Color32, width: f32) -> std::sync::Arc<egui::Galley> {
     let mut job = egui::text::LayoutJob::simple_singleline(text.to_string(), font, color);
+    job.direction = egui::epaint::text::TextDirection::Auto;
+    job.halign = crate::rtl::pick(egui::Align::LEFT, egui::Align::RIGHT);
     job.wrap = egui::text::TextWrapping::truncate_at_width(width);
     ui.painter().layout_job(job)
 }
@@ -138,8 +142,10 @@ fn action_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, auto_id:
     }
     let fg = if primary { Color32::WHITE } else { t.text };
     let p = ui.painter().with_clip_rect(rect.shrink(4.0));
-    crate::icons::paint(&p, Rect::from_center_size(pos2(rect.min.x + 20.0, rect.center().y), vec2(15.0, 15.0)), icon, fg);
-    p.text(pos2(rect.min.x + 36.0, rect.center().y), Align2::LEFT_CENTER, label, Tokens::semibold(13.0), fg);
+    let icon_x = crate::rtl::pick(rect.min.x + 20.0, rect.max.x - 20.0);
+    let label_x = crate::rtl::pick(rect.min.x + 36.0, rect.max.x - 36.0);
+    crate::icons::paint(&p, Rect::from_center_size(pos2(icon_x, rect.center().y), vec2(15.0, 15.0)), icon, fg);
+    p.text(pos2(label_x, rect.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), label, Tokens::semibold(13.0), fg);
     resp.clicked()
 }
 
@@ -148,15 +154,15 @@ fn action_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, auto_id:
 /// Returns where the next section starts.
 fn recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, area: Rect, y: f32, paths: &[String]) -> f32 {
     let t = app.tokens;
-    ui.painter().text(area.min + vec2(24.0, y), Align2::LEFT_CENTER, tl!("Recent"), Tokens::semibold(15.0), t.text);
+    ui.painter().text(pos2(crate::rtl::pick(area.min.x + 24.0, area.max.x - 24.0), area.min.y + y), crate::rtl::anchor(Align2::LEFT_CENTER), tl!("Recent"), Tokens::semibold(15.0), t.text);
     if paths.is_empty() {
-        ui.painter().text(area.min + vec2(24.0, y + 26.0), Align2::LEFT_CENTER, tl!("No recent projects"), Tokens::ui(12.5), t.text_dim);
+        ui.painter().text(pos2(crate::rtl::pick(area.min.x + 24.0, area.max.x - 24.0), area.min.y + y + 26.0), crate::rtl::anchor(Align2::LEFT_CENTER), tl!("No recent projects"), Tokens::ui(12.5), t.text_dim);
         return y + 18.0 + RECENT_ROW_H + 28.0;
     }
     let row_w = 920.0_f32.min(area.width() - 32.0).max(0.0);
     let mut open = None;
     for (i, path) in paths.iter().enumerate() {
-        let row = Rect::from_min_size(area.min + vec2(16.0, y + 18.0 + i as f32 * RECENT_ROW_H), vec2(row_w, RECENT_ROW_H));
+        let row = crate::rtl::mirror(area, Rect::from_min_size(area.min + vec2(16.0, y + 18.0 + i as f32 * RECENT_ROW_H), vec2(row_w, RECENT_ROW_H)));
         let name = crate::menus::recent_name(path);
         let resp =
             ui.interact(row, egui::Id::unique(("imp-recent", i)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(path.as_str());
@@ -165,9 +171,12 @@ fn recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, area: Rect, y: f32, paths: 
             ui.painter().rect_filled(row, 4.0, t.hover);
         }
         let p = ui.painter().with_clip_rect(row);
-        crate::icons::paint(&p, Rect::from_center_size(pos2(row.min.x + 16.0, row.center().y), vec2(14.0, 14.0)), Icon::Sequence, t.text_dim);
-        let name_r = p.text(pos2(row.min.x + 34.0, row.center().y), Align2::LEFT_CENTER, &name, Tokens::semibold(13.0), t.text);
-        p.text(pos2(name_r.max.x + 14.0, row.center().y), Align2::LEFT_CENTER, path.as_str(), Tokens::ui(11.5), t.text_dim);
+        let icon_x = crate::rtl::pick(row.min.x + 16.0, row.max.x - 16.0);
+        crate::icons::paint(&p, Rect::from_center_size(pos2(icon_x, row.center().y), vec2(14.0, 14.0)), Icon::Sequence, t.text_dim);
+        let name_x = crate::rtl::pick(row.min.x + 34.0, row.max.x - 34.0);
+        let name_r = p.text(pos2(name_x, row.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), &name, Tokens::semibold(13.0), t.text);
+        let path_x = crate::rtl::pick(name_r.max.x + 14.0, name_r.min.x - 14.0);
+        p.text(pos2(path_x, row.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), path.as_str(), Tokens::ui(11.5), t.text_dim);
         if resp.clicked() {
             open = Some(path.clone());
         }
