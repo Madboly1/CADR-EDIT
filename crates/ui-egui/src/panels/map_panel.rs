@@ -829,7 +829,9 @@ fn marker(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             let snap = ui.checkbox(&mut app.ui.map.snap_to_city, tl!("Snap to the nearest city"));
             app.auto.add("map.marker.snap", snap.rect, "Snap to the nearest city");
             ui.label(RichText::new(tl!("Name")).size(10.5).color(t.text_dim));
-            let r = ui.add(egui::TextEdit::singleline(&mut app.ui.map.marker_name).desired_width(90.0));
+            let r = ui.add(egui::TextEdit::singleline(&mut app.ui.map.marker_name)
+                .align(crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER))
+                .desired_width(90.0));
             app.auto.add_response("map.marker.name", &r, "Marker name");
         });
         crate::rtl::row_centered(ui, |ui| {
@@ -937,7 +939,10 @@ fn style(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
         ui.label(RichText::new(tl!("Embedded data, no internet")).size(10.0).color(t.text_faint));
         crate::rtl::row_centered(ui, |ui| {
             ui.label(RichText::new(tl!("Country")).size(10.5).color(t.text_dim));
-            let r = ui.add(egui::TextEdit::singleline(&mut app.ui.map.featured).hint_text(tl!("Any country, by name")).desired_width(150.0));
+            let r = ui.add(egui::TextEdit::singleline(&mut app.ui.map.featured)
+                .hint_text(tl!("Any country, by name"))
+                .align(crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER))
+                .desired_width(150.0));
             app.auto.add_response("map.country", &r, tl!("Any country, by name"));
         });
         crate::rtl::row_wrapped(ui, |ui| {
