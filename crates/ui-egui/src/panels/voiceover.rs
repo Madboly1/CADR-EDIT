@@ -250,9 +250,14 @@ fn settings_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
     egui::Window::new(tl!("Voice-Over Record Settings")).id(id).collapsible(false).resizable(false).centered(ctx).show(ctx, |ui| {
         egui::Grid::new("voiceover-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
             ui.label(tl!("Name:"));
-            let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.prefs.name)
-                .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
-                .desired_width(220.0)), "Name");
+            let r = crate::widgets::accessible_name(
+                ui.add(
+                    egui::TextEdit::singleline(&mut d.prefs.name)
+                        .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
+                        .desired_width(220.0),
+                ),
+                "Name",
+            );
             elems.push(("voiceover.name".into(), r.rect, d.prefs.name.clone()));
             ui.end_row();
             ui.label(tl!("Source:"));
