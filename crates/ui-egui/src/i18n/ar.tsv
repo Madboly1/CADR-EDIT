@@ -2441,3 +2441,125 @@
 	Low	منخفض
 	Low Frequency Cut	قطع الترددات المنخفضة
 	Low Pass	تمرير الترددات المنخفضة
+
+# Media cache, luma, mastering and noise controls.
+	Low Shelf	رف الترددات المنخفضة
+	Low Shelf Gain	كسب رف الترددات المنخفضة
+	Lower Left	أسفل اليسار
+	Lower Right	أسفل اليمين
+	Lowpass	تمرير الترددات المنخفضة
+	Luma	الإضاءة
+	Luma Curve	منحنى الإضاءة
+	Luma Fade	تلاشي الإضاءة
+	Luma Key	مفتاح الإضاءة
+	Luma Source	مصدر الإضاءة
+	Luma and Chroma	الإضاءة والكروما
+	Luminance	السطوع
+	Luminance Threshold	حد السطوع
+	Luminosity	الإضاءة
+	MB	ميجابايت
+	Magenta	ماجنتا
+	Magnify	تكبير
+	Magnify (Legacy)	تكبير (قديم)
+	Maintain pitch while shuttling	الحفاظ على طبقة الصوت أثناء التنقل السريع
+	Major Radius	نصف القطر الأكبر
+	Male	ذكر
+	Mango	مانجو
+	Map Black To	تحويل الأسود إلى
+	Map White To	تحويل الأبيض إلى
+	Maps full-range levels into 16–235 (video range) with a luma curve	تحويل مستويات النطاق الكامل إلى 16–235 (نطاق الفيديو) باستخدام منحنى الإضاءة
+	Mask Only	الماسك فقط
+	Master Amplitude	السعة الرئيسية
+	Mastering	ماسترينج
+	Match frame sets in point	مطابقة الفريمات بتعيين نقطة البداية
+	Matte	مات
+	Matte Alpha	ألفا المات
+	Matte Cleanup	تنظيف المات
+	Matte Generation	إنشاء المات
+	Matte Luma	إضاءة المات
+	Maximum	الحد الأقصى
+	Maximum Amplitude	أقصى سعة للإشارة
+	Maximum Block Size	أقصى حجم للمربع
+	Maximum Blur	أقصى بلور
+	Maximum Project Versions	أقصى عدد لنسخ المشروع
+	Maximum Reduction	أقصى تقليل
+	Maximum Scale	أقصى تحجيم
+	Media Analysis	تحليل الميديا
+	Media Analysis & Transcription	تحليل الميديا والتفريغ النصي
+	Media Cache	كاش الميديا
+	Media Cache Database	قاعدة بيانات كاش الميديا
+	Media Cache Files	ملفات كاش الميديا
+	Media Cache Management	إدارة كاش الميديا
+	Media Duration	مدة الميديا
+	Media End	نهاية الميديا
+	Media Time	زمن الميديا
+	Media Timecode	تايم كود الميديا
+	Media Type	نوع الميديا
+	Media analysis and transcriptions will be cached in the Media Cache folder. Reanalysis won't be required if the media is imported into another project on this computer.	نتائج تحليل الميديا والتفريغ النصي هتتحفظ في فولدر كاش الميديا. مش هتحتاج تعيد التحليل لو استوردت نفس الميديا في مشروع تاني على نفس الكمبيوتر.
+	Median	وسيط
+	Medium Room	غرفة متوسطة
+	Memory	الذاكرة
+	Metadata & Timecode Burn-in	البيانات الوصفية وحرق التايم كود على الصورة
+	Method	الطريقة
+	Metrics Kerning	ضبط المسافات حسب مقاييس الخط
+	Mid	متوسط
+	Mid Point	نقطة المنتصف
+	Midtone Blue Balance	توازن الأزرق في الدرجات المتوسطة
+	Midtone Green Balance	توازن الأخضر في الدرجات المتوسطة
+	Midtone Red Balance	توازن الأحمر في الدرجات المتوسطة
+	Midtones Lightness	سطوع الدرجات المتوسطة
+	Minimum	الحد الأدنى
+	Minimum time	أقل مدة
+	Minimum time interval thinning	تقليل الكي فريمز حسب أقل فاصل زمني
+	Minor Radius	نصف القطر الأصغر
+	Mirror	انعكاس
+	Mirror Alternate	انعكاس بالتبادل
+	Missing font replacement	استبدال الخط المفقود
+	Miter join	وصلة حادة
+	Miter limit	حد الوصلة الحادة
+	Mixed Crystals	بلورات مختلطة
+	Mode	الوضع
+	Modern High Gain	كسب عالي حديث
+	Modulation	تعديل الإشارة
+	Modulation Rate	معدل التعديل
+	Mono Media	ميديا أحادية الصوت
+	Monochrome	أحادي اللون
+	Monochrome toned cyan-blue	أحادي اللون بدرجات سماوي وأزرق
+	Monochrome toned warm brown	أحادي اللون بدرجات بني دافئ
+	Monoscopic	أحادي الرؤية
+	Monospace only	خطوط ثابتة العرض فقط
+	More colour in the less saturated areas	ألوان أكتر في المناطق الأقل تشبعًا
+	Mosaic	فسيفساء
+	Mosaic (Legacy)	فسيفساء (قديم)
+	Motion Blur	بلور الحركة
+	Motion Camera	كاميرا الحركة
+	Motion Preset	بريسيت حركة
+	Motion Tween	استيفاء الحركة
+	Move	تحريك
+	Movie	فيلم
+	Movie (audio and video)	فيلم (صوت وفيديو)
+	Multiband Compressor	كمبروسر متعدد النطاقات
+	Multichannel Mono Media	ميديا متعددة القنوات أحادية الصوت
+	Multiply	ضرب
+	Multitap Delay	تأخير متعدد النقرات
+	Music	موسيقى
+	Mute input during timeline recording	كتم صوت الإدخال أثناء التسجيل في التايم لاين
+	Narrow	ضيق
+	Neon Color	لون نيون
+	Neon Wipe	مسح نيون
+	Next to original media files	بجوار ملفات الميديا الأصلية
+	Night	ليل
+	No Motion	بدون حركة
+	No Scroll	بدون تمرير
+	No plugins are installed. Changes will take effect the next time you start CADR Studio.	مفيش بلاجنز متثبتة. التغييرات هتظهر بعد ما تشغل CADR Studio تاني.
+	Noise	نويز
+	Noise & Grain	نويز وحبيبات
+	Noise (Legacy)	نويز (قديم)
+	Noise Level	مستوى النويز
+	Noise Reduction/Restoration	تقليل النويز واستعادة الصوت
+	Noise Type	نوع النويز
+	Non-Additive Dissolve	تلاشي غير إضافي
+	Normal	عادي
+	Notch 1	نطاق مرفوض 1
+	Notch 2	نطاق مرفوض 2
+	Notch 3	نطاق مرفوض 3
