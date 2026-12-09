@@ -2563,3 +2563,125 @@
 	Notch 1	نطاق مرفوض 1
 	Notch 2	نطاق مرفوض 2
 	Notch 3	نطاق مرفوض 3
+
+# Output, playback and effects library labels.
+	Notch 4	نطاق مرفوض 4
+	Notch 5	نطاق مرفوض 5
+	Notch 6	نطاق مرفوض 6
+	Notch Filter	فلتر رفض نطاق ترددي
+	Notch Width	عرض النطاق المرفوض
+	Number Of Echoes	عدد مرات الصدى
+	Number of Harmonics	عدد التوافقيات
+	Obsolete	قديم وغير مستخدم
+	Octagon	مثمن
+	Offset	إزاحة
+	Offset (Turbulence)	إزاحة (اضطراب)
+	Offset From	إزاحة من
+	Offset To	إزاحة إلى
+	Omni	شامل الاتجاهات
+	On	تشغيل
+	On Original Image	على الصورة الأصلية
+	On Transparent	على خلفية شفافة
+	Open Air	مكان مفتوح
+	Open Most Recent	فتح آخر مشروع
+	Open in new window	فتح في نافذة جديدة
+	Open in place	فتح في نفس المكان
+	Open new tab	فتح تاب جديد
+	Opens up the shadows	يفتح الظلال
+	Order	الترتيب
+	Orientation	الاتجاه
+	Outer	خارجي
+	Outgoing	صادر
+	Output	الإخراج
+	Output Mapping	توزيع المخارج
+	Outside	بالخارج
+	Outside Color	اللون الخارجي
+	Overflow	تجاوز الحدود
+	Overlay	تراكب
+	Overshoot	تجاوز
+	Page Peel	تقليب صفحة
+	Page Scroll	تمرير الصفحة
+	Page Turn	قلب الصفحة
+	Paint Bucket	دلو الطلاء
+	Paint On Black	الرسم على الأسود
+	Paint On Original Image	الرسم على الصورة الأصلية
+	Paint On Transparent	الرسم على خلفية شفافة
+	Paint On White	الرسم على الأبيض
+	Paint Style	ستايل الرسم
+	Paint Surface	سطح الرسم
+	Pan (Y Axis)	تحريك رأسي (محور Y)
+	Panel Wipe	مسح اللوحة
+	Panels	البانلز
+	Panner - Ambisonics	موزّع الصوت - Ambisonics
+	Parade	باريد
+	Parade (RGB)	باريد (RGB)
+	Parametric Equalizer	إيكولايزر بارامتري
+	Passband Ripple	تموج نطاق التمرير
+	Path	المسار
+	Path Points	نقاط المسار
+	Pause Media Encoder queue during playback	إيقاف قائمة Media Encoder مؤقتًا أثناء التشغيل
+	Peak Frequency	تردد الذروة
+	Peak Gain	كسب الذروة
+	Pedestal	مستوى القاعدة
+	Pentagon	خماسي
+	Per line	لكل سطر
+	Percent Blur	نسبة البلور
+	Perspective	منظور
+	Phase Difference	فرق الطور
+	Phaser	فيزر
+	Phone Call	مكالمة هاتفية
+	Phosphor	فوسفور
+	Phosphor Color	لون الفوسفور
+	Photocopy	تصوير ضوئي
+	Photocopy Color	لون التصوير الضوئي
+	Pillow	وسادة
+	Pin All	تثبيت الكل
+	Pin Horizontal	تثبيت أفقي
+	Pin Light	ضوء التثبيت
+	Pin Vertical	تثبيت رأسي
+	Pinning	التثبيت
+	Pitch Shifter	تغيير طبقة الصوت
+	Plate	بلات
+	Plateau Wipe	مسح مسطح
+	Plateaus	مستويات مسطحة
+	Plates	بلاتات
+	Play after rendering previews	التشغيل بعد رندر المعاينات
+	Play audio while scrubbing in Source and Program Monitors	تشغيل الصوت أثناء السحب في شاشتي المصدر والعرض
+	Playback	التشغيل
+	Playhead position determines trim monitor loop playback	موضع رأس التشغيل هو اللي بيحدد تكرار التشغيل في شاشة القص
+	Plugins	البلاجنز
+	Podcast Voice	صوت بودكاست
+	Point 1	النقطة 1
+	Point 1 Color	لون النقطة 1
+	Point 1 Latitude	خط عرض النقطة 1
+	Point 1 Longitude	خط طول النقطة 1
+	Point 2	النقطة 2
+	Point 2 Color	لون النقطة 2
+	Point 2 Latitude	خط عرض النقطة 2
+	Point 2 Longitude	خط طول النقطة 2
+	Point 3	النقطة 3
+	Point 3 Color	لون النقطة 3
+	Point 3 Latitude	خط عرض النقطة 3
+	Point 3 Longitude	خط طول النقطة 3
+	Point 4	النقطة 4
+	Point 5	النقطة 5
+	Point 6	النقطة 6
+	Point 7	النقطة 7
+	Point 8	النقطة 8
+	Points	النقاط
+	Policy	السياسة
+	Pop Motion	حركة Pop
+	Portuguese	البرتغالية
+	Position & Rotation	الموضع والدوران
+	Position Amount	مقدار تغيير الموضع
+	Position, Scale & Rotation	الموضع والتحجيم والدوران
+	Position, Scale, Rotation	الموضع والتحجيم والدوران
+	Posterize	تقليل تدرجات الألوان
+	Posterize Time	تقليل معدل الفريمات
+	Pre-Delay	تأخير مسبق
+	Presence Lift	رفع وضوح الصوت
+	Preserve Luminosity	الحفاظ على السطوع
+	Preserve Scale	الحفاظ على التحجيم
+	ProcAmp	ProcAmp
+	Projecting cap	نهاية بارزة
+	Projects	المشاريع
