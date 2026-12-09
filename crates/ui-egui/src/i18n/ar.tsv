@@ -3295,3 +3295,125 @@
 	Apple ProRes 4444 with Alpha	Apple ProRes 4444 مع قناة ألفا
 	Apple ProRes 4444 XQ	Apple ProRes 4444 XQ
 	Application	التطبيق
+
+# Editing commands, shortcuts and export presets.
+	Apply Guide Template	تطبيق قالب الأدلة الإرشادية
+	Auto Save Now	حفظ تلقائي دلوقتي
+	Auto-Match Loudness	مطابقة جهارة الصوت تلقائيًا
+	Avid DNxHR	Avid DNxHR
+	Avid DNxHR HQ	Avid DNxHR HQ
+	Avid DNxHR LB	Avid DNxHR LB
+	Avid DNxHR SQ	Avid DNxHR SQ
+	Avid-style OP-Atom: DNxHR HQ picture file plus one 24-bit 48 kHz PCM file per channel (_A1, _A2…)	صيغة OP-Atom بأسلوب Avid: ملف صورة DNxHR HQ بالإضافة لملف صوت PCM ‏24-bit 48 kHz لكل قناة (_A1، _A2…)
+	BMP	BMP
+	BMP Sequence	سلسلة صور BMP
+	Baseline	خط الأساس
+	Begin Text Editing for a Graphic Layer	بدء تعديل النص في طبقة الجرافيك
+	Begins With	يبدأ بـ
+	Blur In	بلور للداخل
+	Blur Out	بلور للخارج
+	Brightens inside a feathered circular mask	تفتيح المنطقة داخل ماسك دائري بحواف ناعمة
+	Broadcast	بث
+	CBR	معدل بت ثابت (CBR)
+	Cancel Dynamic Trim	إلغاء القص الديناميكي
+	Cancel Queued Export	إلغاء التصدير الموجود في القائمة
+	Center Left	منتصف اليسار
+	Center Right	منتصف اليمين
+	Center align text	توسيط النص
+	Change Mask	تغيير الماسك
+	Clear All Events	مسح كل الأحداث
+	Clear Edit Point Selection	إلغاء تحديد نقاط المونتاج
+	Clear Finished Exports	مسح عمليات التصدير المنتهية
+	Clear Poster Frame	مسح فريم الغلاف
+	Close Bin	إغلاق البِن
+	Close Sequence	إغلاق السيكوينس
+	Contains	يحتوي على
+	Cut to Camera 1	القطع إلى الكاميرا 1
+	Cut to Camera 2	القطع إلى الكاميرا 2
+	Cut to Camera 3	القطع إلى الكاميرا 3
+	Cut to Camera 4	القطع إلى الكاميرا 4
+	Cut to Camera 5	القطع إلى الكاميرا 5
+	Cut to Camera 6	القطع إلى الكاميرا 6
+	Cut to Camera 7	القطع إلى الكاميرا 7
+	Cut to Camera 8	القطع إلى الكاميرا 8
+	Cut to Camera 9	القطع إلى الكاميرا 9
+	D1/DV NTSC (0.9091)	D1/DV NTSC (0.9091)
+	D1/DV PAL (1.0940)	D1/DV PAL (1.0940)
+	DVCPRO HD (1.5)	DVCPRO HD (1.5)
+	Darkens outside a feathered oval mask	تغميق المنطقة خارج ماسك بيضاوي بحواف ناعمة
+	Decrease Audio Tracks Height	تقليل ارتفاع مسارات الصوت
+	Decrease Clip Volume	تقليل صوت الكليب
+	Decrease Clip Volume Many	تقليل صوت الكليب بمقدار كبير
+	Decrease Font Size by Five Units	تصغير الخط خمس درجات
+	Decrease Font Size by One Unit	تصغير الخط درجة واحدة
+	Decrease Leading by Five Units	تقليل المسافة بين السطور خمس درجات
+	Decrease Leading by One Unit	تقليل المسافة بين السطور درجة واحدة
+	Decrease Video Tracks Height	تقليل ارتفاع مسارات الفيديو
+	Delete Captions	حذف الكابشن
+	Delete Graphic Layer	حذف طبقة الجرافيك
+	Delete Guide Template	حذف قالب الأدلة
+	Delete Media Cache Files	حذف ملفات كاش الميديا
+	Discard Unsaved Changes	تجاهل التغييرات غير المحفوظة
+	Does Not Contain	لا يحتوي على
+	Download Speech Model	تنزيل موديل الكلام
+	Dynamic Trim Stop	إيقاف القص الديناميكي
+	Edit Caption Text	تعديل نص الكابشن
+	Ellipse Tool	أداة الشكل البيضاوي
+	Ends With	ينتهي بـ
+	Entire Source	المصدر بالكامل
+	EssentialSound	الصوت الأساسي
+	Export Frame	تصدير فريم
+	Extend Next Edit To Playhead	تمديد المونتاج التالي لرأس التشغيل
+	Extend Previous Edit To Playhead	تمديد المونتاج السابق لرأس التشغيل
+	Extend Selected Edit to Playhead	تمديد المونتاج المحدد لرأس التشغيل
+	Extend Selection Down	توسيع التحديد لأسفل
+	Extend Selection Left	توسيع التحديد لليسار
+	Extend Selection Right	توسيع التحديد لليمين
+	Extend Selection Up	توسيع التحديد لأعلى
+	Gaussian Blur from 0 to 60 over the last second	بلور جاوسي من 0 إلى 60 خلال الثانية الأخيرة
+	Gaussian Blur from 60 to 0 over the first second	بلور جاوسي من 60 إلى 0 خلال الثانية الأولى
+	Generate Ducking Keyframes	إنشاء كي فريمز خفض الصوت تلقائيًا
+	Go to Next Edit Point	انتقال لنقطة المونتاج التالية
+	Go to Next Edit Point on Any Track	انتقال لنقطة المونتاج التالية في أي مسار
+	Go to Previous Edit Point	انتقال لنقطة المونتاج السابقة
+	Go to Previous Edit Point on Any Track	انتقال لنقطة المونتاج السابقة في أي مسار
+	Go to Selected Clip End	انتقال لنهاية الكليب المحدد
+	Go to Selected Clip Start	انتقال لبداية الكليب المحدد
+	Go to Sequence End	انتقال لنهاية السيكوينس
+	Go to Sequence Start	انتقال لبداية السيكوينس
+	H.264	H.264
+	AV1	AV1
+	H.264 1920×1080 for video sharing sites, VBR 1 pass, 16 Mbps	H.264 بدقة 1920×1080 لمواقع مشاركة الفيديو، VBR مرور واحد، 16 Mbps
+	H.264 1920×1080, VBR 1 pass, 20 Mbps target, AAC 320 kbps	H.264 بدقة 1920×1080، VBR مرور واحد، مستهدف 20 Mbps، وAAC بمعدل 320 kbps
+	H.264 1920×1080, VBR 2 pass, 18 Mbps	H.264 بدقة 1920×1080، VBR مرورين، 18 Mbps
+	H.264 3840×2160 for video sharing sites, VBR 1 pass, 45 Mbps	H.264 بدقة 3840×2160 لمواقع مشاركة الفيديو، VBR مرور واحد، 45 Mbps
+	H.264 3840×2160, VBR 1 pass, 60 Mbps target, AAC 320 kbps	H.264 بدقة 3840×2160، VBR مرور واحد، مستهدف 60 Mbps، وAAC بمعدل 320 kbps
+	H.264 3840×2160, VBR 2 pass, 50 Mbps	H.264 بدقة 3840×2160، VBR مرورين، 50 Mbps
+	H.264 9:16 portrait for short-form social video, scaled to fill, 12 Mbps	H.264 رأسي 9:16 للفيديوهات القصيرة، تحجيم لملء الإطار، 12 Mbps
+	H.264 at the sequence's frame size and rate; 0.05 bits per pixel	H.264 بنفس مقاس ومعدل فريمات السيكوينس؛ 0.05 بت لكل بكسل
+	H.264 at the sequence's frame size and rate; 0.1 bits per pixel	H.264 بنفس مقاس ومعدل فريمات السيكوينس؛ 0.1 بت لكل بكسل
+	H.264 at the sequence's frame size and rate; bitrate adapts to the frame size (0.2 bits per pixel)	H.264 بنفس مقاس ومعدل فريمات السيكوينس؛ معدل البت بيتغير حسب حجم الفريم (0.2 بت لكل بكسل)
+	HD Anamorphic 1080 (1.333)	HD أنامورفيك 1080 (1.333)
+	Hand Tool	أداة اليد
+	High Quality 1080p HD	جودة عالية 1080p HD
+	High Quality 2160p 4K	جودة عالية 2160p 4K
+	Image Sequence	سلسلة صور
+	Increase Audio Tracks Height	زيادة ارتفاع مسارات الصوت
+	Increase Clip Volume	زيادة صوت الكليب
+	Increase Clip Volume Many	زيادة صوت الكليب بمقدار كبير
+	Increase Font Size by Five Units	تكبير الخط خمس درجات
+	Increase Font Size by One Unit	تكبير الخط درجة واحدة
+	Increase Leading by Five Units	زيادة المسافة بين السطور خمس درجات
+	Increase Leading by One Unit	زيادة المسافة بين السطور درجة واحدة
+	Increase Video Tracks Height	زيادة ارتفاع مسارات الفيديو
+	Large blocks resolving to the picture over the first second	مربعات كبيرة بتتحول للصورة خلال الثانية الأولى
+	Left align text	محاذاة النص لليسار
+	Looping GIF, 640×360 at 15 fps	GIF متكرر، 640×360 بمعدل 15 fps
+	Lower First	الأقل أولًا
+	MXF OP-Atom	MXF OP-Atom
+	MXF OP-Atom DNxHR (Avid)	MXF OP-Atom DNxHR (Avid)
+	MXF OP1a	MXF OP1a
+	MXF OP1a DNxHR HQ	MXF OP1a DNxHR HQ
+	MXF OP1a H.264	MXF OP1a H.264
+	MXF OP1a ProRes 422 HQ	MXF OP1a ProRes 422 HQ
+	MXF OP1a, DNxHR HQ (8-bit 4:2:2), 24-bit 48 kHz PCM, start timecode	MXF OP1a، DNxHR HQ (8-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz، تايم كود البداية
