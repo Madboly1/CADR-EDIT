@@ -17,6 +17,9 @@ on:
   push:
     branches: ["cadr/development"]
     paths: [".github/workflows/updater-upgrade-test.yml"]
+  # Manual runs: the push trigger above only fires when this file itself changes, so without this
+  # the nine steps could only be re-run by touching the file.
+  workflow_dispatch:
 
 permissions:
   contents: read
