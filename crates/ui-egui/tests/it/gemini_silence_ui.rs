@@ -386,3 +386,34 @@ fn silence_tab_preview_adjust_apply_and_undo_with_av_sync() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_ai_panels_cut_button_detects_and_cuts_in_one_step_and_one_undo_restores_it() {
+    // 1.0s tone, 1.5s silence, 1.0s tone, 1.5s silence, 1.0s tone (6.0s total)
+    let segments = [(1.0, 0.5_f32), (1.5, 0.0_f32), (1.0, 0.5_f32), (1.5, 0.0_f32), (1.0, 0.5_f32)];
+    let (s, dir) = linked_wav_session("silence-one-step", &segments);
+    let orig_dur = s.active_sequence().unwrap().duration();
+
+    let mut d = Driver::from_session(s);
+    d.ok("ui.menu.invoke", json!({"id": "window.panel.AiSilence"}));
+    d.frames(3);
+    assert!(d.harness.state().ui.text_ai.silence_ranges.is_empty(), "nothing is previewed");
+
+    // no Detect first: the one button finds the silences and cuts them
+    d.ok("ui.click", json!({"id": "ai.silence.apply"}));
+    d.frames(3);
+    let q = d.harness.state().session.active_sequence().unwrap();
+    q.check().unwrap();
+    assert!(q.duration() < orig_dur, "the silences are cut");
+    assert_eq!(q.video_tracks[0].items.len(), 3);
+    assert_eq!(q.audio_tracks[0].items.len(), 3);
+
+    // one undo restores the sequence
+    d.ok("engine.execute", json!({"command": "edit.undo", "params": {}}));
+    let q_undo = d.harness.state().session.active_sequence().unwrap();
+    assert_eq!(q_undo.duration(), orig_dur);
+    assert_eq!(q_undo.video_tracks[0].items.len(), 1);
+    assert_eq!(q_undo.audio_tracks[0].items.len(), 1);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
