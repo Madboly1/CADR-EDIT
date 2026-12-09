@@ -776,7 +776,9 @@ fn canvas(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
 fn search(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     let resp = {
         let st = &mut app.ui.map;
-        ui.add(egui::TextEdit::singleline(&mut st.query).hint_text(tl!("Search a city or coordinates")).desired_width(f32::INFINITY))
+        ui.add(egui::TextEdit::singleline(&mut st.query).hint_text(tl!("Search a city or coordinates"))
+            .align(crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER))
+            .desired_width(f32::INFINITY))
     };
     app.auto.add_response("map.search", &resp, "Search a city or coordinates");
 
