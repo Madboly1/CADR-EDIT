@@ -670,3 +670,227 @@
 	Time Interpolation	الاستيفاء الزمني
 	Save changes to “{project_name}” before closing?	أحفظ التغييرات في “{project_name}” قبل الإغلاق؟
 	Don't Save	ماتحفظش
+	About CADR Studio	عن CADR Studio
+	Add Audio Submix Track	إضافة تراك تجميعي للصوت
+	Add Caption at Playhead	إضافة كابشن عند رأس التشغيل
+	Add Chapter Marker…	إضافة ماركر فصل…
+	Add Edit	إضافة نقطة قص
+	Add Edit to All Tracks	إضافة نقطة قص لكل التراكات
+	Add Flash Cue Marker…	إضافة ماركر Flash Cue…
+	Add Frame Hold	تثبيت الفريم
+	Add Guide…	إضافة دليل…
+	Add Marker	إضافة ماركر
+	Add New Caption Track…	إضافة تراك كابشن جديد…
+	Add Range Marker	إضافة ماركر نطاق
+	Add Range Marker to In and Out	إضافة ماركر من In لـ Out
+	Add Tracks…	إضافة تراكات…
+	Adjustment Layer…	طبقة ضبط…
+	Align to Selection	محاذاة مع التحديد
+	Align to Video Frame	محاذاة مع فريم الفيديو
+	Align to Video Frame as Group	محاذاة كجروب مع فريم الفيديو
+	All Panels	كل البانلز
+	Appearance	المظهر
+	Appearance…	المظهر…
+	Apply Audio Transition	تطبيق ترانزيشن صوت
+	Apply Default Transitions to Selection	تطبيق الترانزيشن الافتراضي على التحديد
+	Apply Video Transition	تطبيق ترانزيشن فيديو
+	Arrange	ترتيب
+	ArtCraft Website	موقع ArtCraft
+	Assembly	تجميع
+	Attach Proxies…	ربط البروكسي…
+	Audio Channels…	قنوات الصوت…
+	Audio Gain…	مستوى الصوت…
+	Audio Hardware…	أجهزة الصوت…
+	Audio In	مدخل الصوت
+	Audio Options	خيارات الصوت
+	Audio Out	مخرج الصوت
+	Audio Waveform	موجة الصوت
+	Auto Save…	حفظ تلقائي…
+	Automate to Sequence…	إضافة تلقائية للسيكوينس…
+	Bars and Tone…	بارات ونغمة مرجعية…
+	Bin	بين
+	Bin From Selection	إنشاء بين من التحديد
+	Black Video…	فيديو أسود…
+	Blue	أزرق
+	Bottom	أسفل
+	Breakout to Mono	فصل لقنوات Mono
+	Bring Forward	تقديم للأمام
+	Bring to Front	إحضار للمقدمة
+	Brown	بني
+	Captions and Graphics	الكابشن والجرافيك
+	Captions…	الكابشن…
+	Center at Cut	توسيط عند نقطة القص
+	Start at Cut	البداية عند نقطة القص
+	End at Cut	النهاية عند نقطة القص
+	Custom Start	بداية مخصصة
+	Center Horizontally	توسيط أفقي
+	Center Vertically	توسيط رأسي
+	Clear Guides	مسح الأدلة
+	Clear In	مسح In
+	Clear In and Out	مسح In و Out
+	Clear Markers	مسح الماركرز
+	Clear Out	مسح Out
+	Clear Selected Marker	مسح الماركر المحدد
+	Close All Other Projects	قفل كل المشاريع التانية
+	Close All Projects	قفل كل المشاريع
+	Close Gap	إغلاق الفراغ
+	Close Project	قفل المشروع
+	Color Management…	إدارة الألوان…
+	Color Matte…	خلفية بلون ثابت…
+	Comparison View	عرض المقارنة
+	Composite Video	دمج الفيديو
+	Consolidate Duplicates	تجميع النسخ المكررة
+	Copy Paste Includes Sequence Markers	النسخ واللصق يشمل ماركرز السيكوينس
+	Create Captions from Transcript…	إنشاء كابشن من التفريغ النصي…
+	Create Multi-Camera Source Sequence…	إنشاء سيكوينس مصدر متعدد الكاميرات…
+	Create Proxies…	إنشاء بروكسي…
+	Cut	قص
+	Darkest	الأغمق
+	Delete Render Files	حذف ملفات الرندر
+	Delete Render Files In to Out	حذف ملفات الرندر من In لـ Out
+	Delete Tracks…	حذف تراكات…
+	Delete Transcript	حذف التفريغ النصي
+	Demo Footage	فيديوهات تجريبية
+	Demo Project	مشروع تجريبي
+	Deselect All	إلغاء تحديد الكل
+	Detach Proxies	فصل البروكسي
+	Display Mode	وضع العرض
+	Distribute	توزيع
+	Distribute Horizontally	توزيع أفقي
+	Distribute Space Horizontally	توزيع المسافات أفقيًا
+	Distribute Space Vertically	توزيع المسافات رأسيًا
+	Distribute Vertically	توزيع رأسي
+	Duplicate	تكرار
+	Dynamic Audio Waveforms	موجات صوت متحركة
+	Edit Offline…	تعديل الملف الأوفلاين…
+	Edit Original	تعديل الملف الأصلي
+	Edit Subclip…	تعديل الساب كليب…
+	Editing	المونتاج
+	Ellipse	شكل بيضاوي
+	Enable	تفعيل
+	Enable Remix	تفعيل الريمكس
+	Export	إكسبورت
+	Extract	استخراج
+	Extract Audio	استخراج الصوت
+	Field Options…	خيارات الحقول…
+	File…	ملف…
+	Fill frame	ملء الفريم
+	Find Next	بحث عن التالي
+	Find…	بحث…
+	Fit	ملاءمة
+	Fit to frame	ملاءمة مع الفريم
+	Flatten	دمج الطبقات
+	Frame Blending	مزج الفريمات
+	Frame Hold Options…	خيارات تثبيت الفريم…
+	Frame Sampling	أخذ عينات الفريمات
+	From Bin	من البين
+	From Source Monitor	من شاشة المصدر
+	From Source Monitor, Match Frame	مطابقة الفريم من شاشة المصدر
+	From file…	من ملف…
+	Full	كامل
+	Generate Audio Waveform	إنشاء موجة الصوت
+	Go to Gap	الانتقال للفراغ
+	Go to In	الانتقال إلى In
+	Go to Out	الانتقال إلى Out
+	Go to Split	الانتقال لنقطة القص
+	Graphics…	الجرافيك…
+	Group	تجميع
+	Hide All Caption Tracks	إخفاء كل تراكات الكابشن
+	High Quality Playback	تشغيل بجودة عالية
+	Clear History	مسح السجل
+	Import From	استيراد من
+	Import Image Sequence…	استيراد تسلسل صور…
+	Import from Media Browser	استيراد من مستعرض الميديا
+	Import…	استيراد…
+	Ingest Settings…	إعدادات تجهيز الميديا…
+	Insert	إدراج
+	Insert Frame Hold Segment	إدراج جزء فريم ثابت
+	Interpret Footage…	تفسير خصائص الفيديو…
+	Keyboard Shortcuts…	اختصارات الكيبورد…
+	Label	الليبل
+	Labels…	الليبلز…
+	Left	شمال
+	Lift	رفع
+	Link Media…	ربط الميديا…
+	Refresh Changed Media	تحديث الميديا المتغيرة
+	Linked Selection	تحديد مرتبط
+	Lock Guides	قفل الأدلة
+	Magnification	مستوى التكبير
+	Make Offline…	فصل الميديا…
+	Make Subclip…	إنشاء ساب كليب…
+	Make Subsequence	إنشاء سيكوينس فرعية
+	Manage Guides…	إدارة الأدلة…
+	Mark Clip	تحديد الكليب
+	Mark In	تحديد In
+	Mark Out	تحديد Out
+	Mark Selection	تحديد الجزء المختار
+	Mark Split	تحديد نقطة القص
+	Match Frame	مطابقة الفريم
+	Media Analysis & Transcription…	تحليل الميديا والتفريغ النصي…
+	Media Cache…	كاش الميديا…
+	Media…	الميديا…
+	Memory…	الذاكرة…
+	Merge Clips…	دمج الكليبات…
+	Modify	تعديل
+	Multi-Camera	متعدد الكاميرات
+	Multi-Camera View	عرض متعدد الكاميرات
+	Nest…	تحويل إلى نيست…
+	New	جديد
+	New Layer	طبقة جديدة
+	New Project Panel	بانل مشروع جديد
+	Next in Sequence	التالي في السيكوينس
+	Next in Track	التالي في التراك
+	Normalize Mix Track…	توحيد مستوى صوت تراك الميكس…
+	Offline File…	ملف أوفلاين…
+	Open Recent	فتح الملفات الأخيرة
+	Clear Recent Files	مسح الملفات الأخيرة
+	Optical Flow	التدفق البصري
+	Overwrite	استبدال
+	Paste	لصق
+	Paste Attributes…	لصق الخصائص…
+	Paste Insert	لصق مع إزاحة
+	Paused Resolution	دقة العرض وقت الإيقاف
+	Playback Resolution	دقة التشغيل
+	Playback…	التشغيل…
+	Plugins…	الإضافات…
+	Polygon	مضلع
+	Previous in Sequence	السابق في السيكوينس
+	Previous in Track	السابق في التراك
+	Project Manager…	مدير المشروع…
+	Project…	المشروع…
+	Reconnect Full Resolution Media…	إعادة ربط الميديا بالدقة الأصلية…
+	Recover Unsaved Changes…	استعادة التغييرات غير المحفوظة…
+	Rectangle	مستطيل
+	Redo	إعادة
+	Remix	ريمكس
+	Remix Properties…	خصائص الريمكس…
+	Remove Attributes…	إزالة الخصائص…
+	Remove Filler Words	إزالة كلمات الحشو
+	Remove Pauses	إزالة السكتات
+	Remove Unused	إزالة العناصر غير المستخدمة
+	Rename…	إعادة تسمية…
+	Render Audio	رندر الصوت
+	Render Effects In to Out	رندر المؤثرات من In لـ Out
+	Render In to Out	رندر من In لـ Out
+	Render Selection	رندر التحديد
+	Replace With Clip	استبدال بكليب
+	Report an Issue…	الإبلاغ عن مشكلة…
+	Reset All Parameters	إعادة ضبط كل القيم
+	Reset Duration	إعادة ضبط المدة
+	Reset to Saved Layout	استعادة توزيع البانلز المحفوظ
+	Restore Captions from Source Clip	استعادة الكابشن من كليب المصدر
+	Reveal Log Files…	فتح ملفات السجل…
+	Reverse Match Frame	مطابقة الفريم العكسية
+	Revert	تراجع عن التغييرات
+	Revert Remix	إلغاء الريمكس
+	Review	مراجعة
+	Right	يمين
+	Ripple Delete	حذف مع تحريك الكليبات
+	Ripple Delete Head Frame	حذف أول فريم مع تحريك الكليبات
+	Ripple Sequence Markers	تحريك ماركرز السيكوينس
+	Safe Margins	حدود الأمان
+	Save All	حفظ الكل
+	Save As…	حفظ باسم…
+	Save a Copy…	حفظ نسخة…
+	Save as Template…	حفظ كقالب…
+	Save Guides as Template…	حفظ الأدلة كقالب…
