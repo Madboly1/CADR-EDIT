@@ -602,6 +602,9 @@ pub trait LayoutExt {
     fn restore_timeline(&mut self);
     /// Add a panel as a tab next to `near` (else Project, Program or the first docked panel).
     fn open_near(&mut self, panel: PanelKind, near: PanelKind);
+    /// Add a panel in a frame of its own below `anchor`'s frame, so the tab strip above keeps the
+    /// width its labels need. False when the layout refused it, so the caller falls back to a tab.
+    fn open_in_own_frame(&mut self, panel: PanelKind, anchor: PanelKind) -> bool;
 }
 
 impl LayoutExt for Layout {
@@ -660,6 +663,17 @@ impl LayoutExt for Layout {
             .find(|candidate| docked.contains(candidate))
             .or_else(|| docked.panels().first().map(|first| **first));
         let _ = self.apply(Action::Open { panel, anchor });
+    }
+
+    fn open_in_own_frame(&mut self, panel: PanelKind, anchor: PanelKind) -> bool {
+        let docked = Layout { root: self.root.clone(), floating: vec![] };
+        let Some(anchor) = [anchor, PanelKind::Project, PanelKind::Program].into_iter().find(|candidate| docked.contains(candidate)) else {
+            return false;
+        };
+        // Below the anchor's frame, not a tab in it: a fifth tab there took the width the longer
+        // labels needed. The panel is never lost to a refusal; the caller puts it in the strip.
+        let placement = craft_ui::docking::Placement::Split(craft_ui::docking::Zone::Bottom);
+        self.apply(Action::OpenAt { panel, anchor, placement }).is_ok()
     }
 }
 
