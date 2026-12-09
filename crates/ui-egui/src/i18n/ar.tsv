@@ -3968,3 +3968,40 @@
 	Removed {removed} silent range(s) ({secs} s) with A/V sync preserved. Undo anytime.	اتشال {removed} مقطع ساكت ({secs} ث) والصوت متزامن مع الصورة. تقدر ترجع بـ Undo في أي وقت.
 	Route point added · {n} points	اتضافت نقطة على المسار · {n} نقطة
 	{projection} · Natural Earth · WGS84	{projection} · Natural Earth · WGS84
+
+# The Motion (AI) panel: the look from a style, picture or link, the scene from the clip's audio.
+	Motion (AI)	موشن (AI)
+	The look comes from a style, a picture, or a link. The scene comes from the audio of the clip you select. Nothing is sent unless you tick the box.	اللوك بييجي من ستايل أو صورة أو لينك. والمشهد بييجي من صوت الكليب اللي بتختاره. مفيش حاجة بتتبعت غير لما تعلم على المربع.
+	Describe the scene you want, in any language	اوصف المشهد اللي عايزه، بأي لغة
+	pick one or more	اختار واحد أو أكتر
+	Motion style	ستايل الموشن
+	Style: {name}	الستايل: {name}
+	Choose image…	اختار صورة…
+	No image	من غير صورة
+	https://…	https://…
+	Use link	استخدم اللينك
+	YouTube links are read by Gemini itself. Other pages are read by the app first. If a link cannot be opened, nothing is sent.	لينكات يوتيوب Gemini بيقراها بنفسه. الصفحات التانية التطبيق بيقراها الأول. لو اللينك مش بيتفتح، مفيش حاجة بتتبعت.
+	YouTube link. Gemini reads the video from the link; nothing is downloaded.	لينك يوتيوب. Gemini بيقرا الفيديو من اللينك؛ مفيش تحميل.
+	The app reads this page first, and the text goes with the prompt.	التطبيق بيقرا الصفحة دي الأول، والنص بيروح مع البرومبت.
+	The link must start with https://	اللينك لازم يبدأ بـ https://
+	Paste a link that starts with https://	الصق لينك يبدأ بـ https://
+	{name} · {secs} s selected	{name} · {secs} ث محدد
+	Select a clip on the timeline; its audio is what the scene is built from.	اختار كليب على التايم لاين؛ صوته هو اللي المشهد بيتبني منه.
+	Only the audio of the selected clip ({secs} s) goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded. On unpaid use Google may keep and review inputs.	صوت الكليب المحدد ({secs} ث) بس هو اللي بيروح لجوجل (Gemini) بمفتاحك، ومعاه نص البرومبت واللينك. الفيديو نفسه عمره ما بيترفع. في الاستخدام المجاني جوجل ممكن تحتفظ بالمدخلات وتراجعها.
+	Only the audio of the clip you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded.	صوت الكليب اللي بتختاره بس هو اللي بيروح لجوجل (Gemini) بمفتاحك، ومعاه نص البرومبت واللينك. الفيديو نفسه عمره ما بيترفع.
+	I understand this clip's audio goes to Google	فاهم إن صوت الكليب ده بيروح لجوجل
+	Send this clip's audio	ابعت صوت الكليب ده
+	Build prompt only	اعمل البرومبت بس
+	A long YouTube video costs more on your own key; a short clip or a single moment is better.	فيديو يوتيوب الطويل بيكلف أكتر على مفتاحك؛ مقطع قصير أو لحظة واحدة أحسن.
+	Prompt	البرومبت
+	Prompt copied.	البرومبت اتنسخ.
+	The prompt appears here.	البرومبت هيظهر هنا.
+	Gemini's reply	رد Gemini
+	Gemini's reply appears here; paste one here to build from it	رد Gemini هيظهر هنا؛ الصقه هنا لو عايز تبني عليه
+	Build sequence	اعمل السيكوينس
+	Built on the timeline.	اتعمل على التايم لاين.
+	Landed on the timeline over the selection.	اتحط على التايم لاين فوق التحديد.
+	Landed on the timeline over the selection · {secs} s	اتحط على التايم لاين فوق التحديد · {secs} ث
+	Describe the scene first.	اوصف المشهد الأول.
+	Prompt built. Copy it into Gemini, then paste the reply below.	البرومبت جاهز. انسخه في Gemini وبعدين الصق الرد تحت.
+	Gemini answered. Build the sequence when the recipe reads right.	Gemini رد. اعمل السيكوينس لما الوصف يبقى مظبوط.
