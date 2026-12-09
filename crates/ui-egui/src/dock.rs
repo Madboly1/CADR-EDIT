@@ -49,10 +49,13 @@ pub enum PanelKind {
     ProjectNotes,
     /// The offline map of Egypt, docked like every other panel.
     Map,
+    /// The Motion (AI) panel: a scene from the selection's audio, a look from a style, a picture
+    /// or a link.
+    MotionAi,
 }
 
 impl PanelKind {
-    pub const ALL: [PanelKind; 32] = [
+    pub const ALL: [PanelKind; 33] = [
         PanelKind::Project,
         PanelKind::MediaBrowser,
         PanelKind::Libraries,
@@ -85,6 +88,7 @@ impl PanelKind {
         PanelKind::Timecode,
         PanelKind::ProjectNotes,
         PanelKind::Map,
+        PanelKind::MotionAi,
     ];
     pub fn title(self) -> &'static str {
         match self {
@@ -121,6 +125,7 @@ impl PanelKind {
             PanelKind::Timecode => "Timecode",
             PanelKind::ProjectNotes => "Project Notes",
             PanelKind::Map => "Map",
+            PanelKind::MotionAi => "Motion (AI)",
         }
     }
     pub fn id(self) -> String {
