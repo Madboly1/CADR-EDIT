@@ -185,7 +185,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
             WorkspaceDialog::SaveAs { name } => {
                 crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
-                    let r = ui.text_edit_singleline(name);
+                    let r = ui.add(egui::TextEdit::singleline(name).horizontal_align(crate::rtl::pick(egui::Align::Min, egui::Align::Max)));
                     push("workspaces.save.name", &r, "Name");
                 });
                 crate::rtl::row_centered(ui, |ui| {
