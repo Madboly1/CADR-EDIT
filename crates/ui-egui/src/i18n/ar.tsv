@@ -3783,3 +3783,182 @@
 	Drag inward to round the corners	اسحب للداخل عشان تدوّر الزوايا
 	Sequence Settings	إعدادات السيكوينس
 	Color Management	إدارة الألوان
+
+# Sequence settings, markers, presets and diagnostics.
+	VR Properties	خصائص الواقع الافتراضي
+	Editing Mode:	وضع المونتاج:
+	Timebase:	معدل الإطارات:
+	Frame Size:	مقاس الفريم:
+	Pixel Aspect Ratio:	نسبة أبعاد البكسل:
+	Fields:	الحقول:
+	Channel Format:	صيغة القنوات:
+	Number of Channels:	عدد القنوات:
+	Preview File Format:	صيغة ملف المعاينة:
+	Working Color Space:	مساحة اللون المستخدمة:
+	Projection:	الإسقاط:
+	Layout:	التخطيط:
+	Captured View:	زاوية العرض المسجلة:
+	Video Previews	معاينات الفيديو
+	No Fields (Progressive Scan)	بدون حقول (مسح تدريجي)
+	Custom ({ratio})	مخصص ({ratio})
+	{rate} frames/second	{rate} فريم في الثانية
+	{rate} fps Drop-Frame Timecode	تايم كود Drop-Frame بمعدل {rate} fps
+	{rate} fps Non Drop-Frame Timecode	تايم كود Non Drop-Frame بمعدل {rate} fps
+	{rate} fps Timecode	تايم كود بمعدل {rate} fps
+	horizontal	أفقي
+	vertical	رأسي
+	Scale motion effects proportionally when changing frame size	تحجيم إفكتس الحركة بنفس النسبة عند تغيير مقاس الفريم
+	Maximum Bit Depth	أقصى عمق بت
+	Maximum Render Quality	أعلى جودة رندر
+	Composite in Linear Color	دمج الألوان في مساحة خطية
+	Auto Tone Map Media (HDR and log into SDR)	ضبط درجات ألوان الميديا تلقائيًا (HDR وLog إلى SDR)
+	Configure…	تهيئة…
+	Not supported in CADR Studio yet	لسه مش مدعوم في CADR Studio
+	CADR Studio always composites in linear light	CADR Studio دايمًا بيعمل الدمج في إضاءة خطية
+	Loop marked range	تكرار تشغيل النطاق المحدد
+	Play Source	تشغيل المصدر
+	Source Play/Stop	تشغيل/إيقاف المصدر
+	Stop Source	إيقاف المصدر
+	New Sequence	سيكوينس جديدة
+	Tracks	المسارات
+	tracks	مسارات
+	Clear Transition	مسح الترانزيشن
+	Set Transition Duration	تحديد مدة الترانزيشن
+	Appearance Mode	وضع المظهر
+	Dark Theme	الثيم الداكن
+	Light Theme	الثيم الفاتح
+	Next Appearance Mode	وضع المظهر التالي
+	Sync with system	مزامنة مع النظام
+	UI Scale	تحجيم الواجهة
+	Auto (system)	تلقائي (حسب النظام)
+	In	دخول
+	Out	خروج
+	Export Markers as CSV…	تصدير العلامات كملف CSV…
+	Fill Type	نوع التعبئة
+	Gradient Angle	زاوية التدرج
+	Linear Gradient	تدرج خطي
+	Solid	لون ثابت
+	Edit Narration	تعديل التعليق الصوتي
+	Dock Panel	إرساء البانل
+	Undock Panel	فصل البانل
+	Docking Action	إجراء الإرساء
+	Resize floating panel	تغيير حجم البانل العائم
+	Get Project Notes	عرض ملاحظات المشروع
+	Edit Project Notes	تعديل ملاحظات المشروع
+	Notes for this project: to-dos, instructions, frame numbers… Saved with the project.	ملاحظات المشروع: مهام، تعليمات، أرقام فريمات… بتتحفظ مع المشروع.
+	Use Effect Shutter Angle	استخدام زاوية الغالق الخاصة بالإفكت
+	Safe graphics mode: {mode}	وضع جرافيكس آمن: {mode}
+	An earlier start failed with the default graphics. Updating the graphics driver usually fixes this.	فشل تشغيل سابق باستخدام إعدادات الجرافيكس الافتراضية. تحديث تعريف كارت الشاشة غالبًا بيحل المشكلة.
+	Use Default Graphics	استخدام إعدادات الجرافيكس الافتراضية
+	The default graphics are used from the next start.	هيتم استخدام إعدادات الجرافيكس الافتراضية من التشغيل الجاي.
+	DirectX 12 only	DirectX 12 فقط
+	software rendering	رندر بالسوفت وير
+	integrated GPU	كارت شاشة مدمج
+	Saves this session's log and shows it in your file manager.	يحفظ سجل الجلسة دي ويفتح مكانه في مدير الملفات.
+	Shows a report on this computer.	يعرض تقرير عن الكمبيوتر ده.
+	Couldn't open your web browser	مش قادر أفتح متصفح الإنترنت
+	Open this address in your browser yourself:	افتح العنوان ده بنفسك في المتصفح:
+	Reset Interface Zoom	إعادة ضبط زووم الواجهة
+	Track Color	لون المسار
+	Open a sequence to search its graphics	افتح سيكوينس عشان تبحث في الجرافيك بتاعها
+	No text graphics in this sequence. Add text with the Type tool.	مفيش جرافيك نصي في السيكوينس دي. ضيف نص باستخدام أداة الكتابة.
+	No matching text.	مفيش نص مطابق.
+	Edit Marker…	تعديل العلامة…
+	In:	البداية:
+	Marker Color:	لون العلامة:
+	Options:	الخيارات:
+	Comment Marker	علامة تعليق
+	Chapter Marker	علامة فصل
+	Segmentation Marker	علامة تقسيم
+	Web Link	رابط ويب
+	Flash Cue Point	نقطة إشارة Flash
+	Invalid duration: {error}	مدة غير صحيحة: {error}
+	Show Video Names	إظهار أسماء الفيديو
+	Show Audio Names	إظهار أسماء الصوت
+	Video Names	أسماء الفيديو
+	Audio Names	أسماء الصوت
+	The control server is disabled: FILMCRAFT_CONTROL_TOKEN must contain 64 random hex characters (see docs/control-protocol.md)	سيرفر التحكم متوقف: لازم FILMCRAFT_CONTROL_TOKEN يحتوي على 64 حرفًا عشوائيًا من النظام الست عشري (راجع docs/control-protocol.md)
+	Clip Mismatch Warning	تحذير عدم تطابق الكليب
+	This clip does not match the sequence settings.	الكليب ده مش متوافق مع إعدادات السيكوينس.
+	Clip: {settings}	الكليب: {settings}
+	Sequence: {settings}	السيكوينس: {settings}
+	Change the sequence to match the clip's settings?	تغيير إعدادات السيكوينس عشان تطابق إعدادات الكليب؟
+	Change Sequence Settings	تغيير إعدادات السيكوينس
+	Keep Existing Settings	الاحتفاظ بالإعدادات الحالية
+	Temporal Interpolation	الاستيفاء الزمني
+	Select items to clear	حدد العناصر اللي عايز تمسحها
+	Opens in your web browser: {url}	بيفتح في متصفح الإنترنت: {url}
+	A range marker needs a positive duration	علامة النطاق لازم يكون ليها مدة أكبر من صفر
+	Add Custom Color	إضافة لون مخصص
+	Add and apply	إضافة وتطبيق
+	Add color	إضافة لون
+	Add custom color	إضافة لون مخصص
+	Add custom color…	إضافة لون مخصص…
+	Author	المؤلف
+	Chapter	الفصل
+	Choose Color…	اختيار لون…
+	Choose color with system picker	اختيار لون باستخدام أداة النظام
+	Color picker	أداة اختيار اللون
+	Color selected markers	تغيير لون العلامات المحددة
+	Custom Color…	لون مخصص…
+	Delete Marker	حذف العلامة
+	Delete selected markers	حذف العلامات المحددة
+	Edit Custom Color	تعديل اللون المخصص
+	Edit Marker	تعديل العلامة
+	Edit color	تعديل اللون
+	Editing or removing a swatch leaves assigned colors unchanged.	تعديل أو حذف عينة اللون مش بيغير الألوان المستخدمة بالفعل.
+	Enter six hex digits, for example FF80C0.	اكتب 6 أرقام أو حروف Hex، مثال: FF80C0.
+	Hex	Hex
+	Hex color	لون Hex
+	Manage Colors	إدارة الألوان
+	Manage Colors…	إدارة الألوان…
+	Marker owner is unavailable	صاحب العلامة مش متاح
+	No markers	مفيش علامات
+	No matching markers	مفيش علامات مطابقة
+	No saved colors	مفيش ألوان محفوظة
+	No sequence open	مفيش سيكوينس مفتوحة
+	No source clip open	مفيش كليب مصدر مفتوح
+	Notes	ملاحظات
+	Project Colors	ألوان المشروع
+	Range marker	علامة نطاق
+	Remove saved color	إزالة اللون المحفوظ
+	Save color	حفظ اللون
+	Search markers	البحث في العلامات
+	Search name, notes, author	ابحث بالاسم أو الملاحظات أو المؤلف
+	Select all	تحديد الكل
+	Select all visible markers	تحديد كل العلامات الظاهرة
+	Sequence: {name}	السيكوينس: {name}
+	Source: {name}	المصدر: {name}
+	Source: {name} (shared source markers)	المصدر: {name} (علامات مصدر مشتركة)
+	System color picker unavailable: {error}	أداة اختيار اللون في النظام مش متاحة: {error}
+	Time is outside the supported range	الوقت خارج النطاق المدعوم
+	Remove Custom Color	إزالة اللون المخصص
+	Edit Markers	تعديل العلامات
+	Delete Markers	حذف العلامات
+	Marker changed or was removed. Reopen it to continue.	العلامة اتغيرت أو اتمسحت. افتحها تاني عشان تكمل.
+	URL	URL
+	Open Link	فتح الرابط
+	Opens this address in your web browser	بيفتح العنوان ده في متصفح الإنترنت
+	Enter a valid HTTP or HTTPS URL without credentials	اكتب رابط HTTP أو HTTPS صحيح من غير بيانات تسجيل دخول
+	Previous	السابق
+	Next	التالي
+	Enter a valid HH:MM:SS:FF timecode	اكتب تايم كود صحيح بالتنسيق HH:MM:SS:FF
+	Open Presets Folder	فتح فولدر البريسيتات
+	Scan Presets Folder	فحص فولدر البريسيتات
+	From preset file:	من ملف بريسيت:
+	No presets folder: the app has no data directory	مفيش فولدر بريسيتات: البرنامج معندوش فولدر بيانات
+	Imported {n} preset(s)	تم استيراد {n} بريسيت
+	Imported {n} preset(s); {skipped} skipped	تم استيراد {n} بريسيت؛ وتم تخطي {skipped}
+	Imported {n} preset(s); {warnings} with unsupported parameters	تم استيراد {n} بريسيت؛ وفيه {warnings} بإعدادات غير مدعومة
+	Imported {n} preset(s); {skipped} skipped, {warnings} with unsupported parameters	تم استيراد {n} بريسيت؛ تم تخطي {skipped}، وفيه {warnings} بإعدادات غير مدعومة
+	Imported {n} preset(s); not imported: {error}	تم استيراد {n} بريسيت؛ ولم يتم استيراد: {error}
+	Preset library updated: {imported} loaded, {removed} removed	تم تحديث مكتبة البريسيتات: تحميل {imported} وإزالة {removed}
+	Preset library updated	تم تحديث مكتبة البريسيتات
+	Preset library is up to date	مكتبة البريسيتات محدثة بالفعل
+	High 10	High 10
+	All Intra	كل فريم مستقل
+	H.264 High 10 Master	ملف ماستر H.264 High 10
+	H.264 High 10 Intra	H.264 High 10 Intra
+	H.264 High 10 (10-bit 4:2:0) at the sequence's size, constant quality CRF 16, AAC 320 kbps; a 10-bit master	H.264 High 10 (10-bit 4:2:0) بمقاس السيكوينس، جودة ثابتة CRF 16، وصوت AAC بمعدل 320 kbps؛ ملف ماستر 10-bit
+	H.264 High 10 Intra (10-bit 4:2:0, every frame a keyframe), CRF 12, AAC 320 kbps; an edit-friendly intermediate	H.264 High 10 Intra (10-bit 4:2:0، كل فريم كي فريم)، CRF 12، وصوت AAC بمعدل 320 kbps؛ ملف وسيط مناسب للمونتاج
+	Shows CADR Studio version and licence information.	يعرض إصدار CADR Studio ومعلومات الترخيص.
