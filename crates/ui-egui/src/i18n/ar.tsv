@@ -2319,3 +2319,125 @@
 	Hue Tolerance	تسامح درجة اللون
 	I/O Buffer Size	حجم مخزن الإدخال/الإخراج
 	Ignore Alpha	تجاهل ألفا
+
+# Image, keying, light and trim controls.
+	Image Control	التحكم في الصورة
+	Immersive Video	فيديو غامر
+	Import numbered stills as image sequences	استيراد الصور المرقمة كسلاسل صور
+	Impulse	استجابة نبضية
+	In a Room	داخل غرفة
+	In the Media Cache	في كاش الميديا
+	In the project	في المشروع
+	In/Out Duration	مدة البداية والنهاية
+	Include captions on import	تضمين الكابشن أثناء الاستيراد
+	Incoming	وارد
+	Indeterminate Media Timebase	معدل إطارات ميديا غير محدد
+	Initial Delay	التأخير الأولي
+	Inner	داخلي
+	Inner Radius	نصف القطر الداخلي
+	Input Boost	تعزيز الإدخال
+	Inset	إدخال للداخل
+	Inside	بالداخل
+	Inside Color	اللون الداخلي
+	Inter	خط Inter
+	Interior Room Tone	الصوت المحيط داخل الغرفة
+	Internal Black Point	نقطة الأسود الداخلية
+	Internal White Point	نقطة الأبيض الداخلية
+	Interpolation	الاستيفاء
+	Intersect	تقاطع
+	Inverse Falloff	تدرج عكسي
+	Invert	عكس
+	Invert Alpha	عكس ألفا
+	Invert Blur	عكس البلور
+	Invert Fill	عكس التعبئة
+	Invert Gradient	عكس التدرج
+	Invert Left	عكس اليسار
+	Invert Right	عكس اليمين
+	Iris	قزحية
+	Iris Box	قزحية مربعة
+	Iris Cross	قزحية متقاطعة
+	Iris Diamond	قزحية ماسية
+	Iris Radius	نصف قطر القزحية
+	Iris Rotation	دوران القزحية
+	Iris Round	قزحية دائرية
+	Iris Shape	شكل القزحية
+	Italian	الإيطالية
+	Japanese	اليابانية
+	JetBrains Mono	خط JetBrains Mono
+	Join Through Edits	وصل عبر نقاط المونتاج
+	Ripple Trim In	قص البداية مع تحريك الكليبات التالية
+	Ripple Trim Out	قص النهاية مع تحريك الكليبات التالية
+	Roll Edit	تعديل رول
+	Trim In	قص البداية
+	Trim Out	قص النهاية
+	Kaleidoscope	كاليدوسكوب
+	Keep a recovery copy of unsaved changes	الاحتفاظ بنسخة استعادة من التغييرات غير المحفوظة
+	Key Color	لون المفتاح
+	Keying	العزل بالمفتاح اللوني
+	Korean	الكورية
+	Label Defaults	إعدادات التصنيفات الافتراضية
+	Label speakers	إضافة أسماء للمتحدثين
+	Large Hall	قاعة كبيرة
+	Large Trim Offset	إزاحة قص كبيرة
+	Large Volume Adjustment	تعديل كبير لمستوى الصوت
+	Latch	تثبيت
+	Layer Name	اسم الطبقة
+	Leave Color	اللون المستثنى
+	Left - Left	يسار - يسار
+	Left - Right	يسار - يمين
+	Left channel to device output	القناة اليسرى إلى مخرج الجهاز
+	Left to Right	من اليسار لليمين
+	Left to right	من اليسار لليمين
+	Legacy	قديم
+	Lens Blur	بلور العدسة
+	Lens Distortion	تشويه العدسة
+	Lens Flare	وهج العدسة
+	Lens Type	نوع العدسة
+	Level 1	المستوى 1
+	Level 2	المستوى 2
+	Level 3	المستوى 3
+	Level 4	المستوى 4
+	Levels	المستويات
+	Lifted blacks, softer contrast, muted colour	أسود مرفوع وتباين أنعم وألوان هادية
+	Light 1	إضاءة 1
+	Light 2	إضاءة 2
+	Light 3	إضاءة 3
+	Light 4	إضاءة 4
+	Light 5	إضاءة 5
+	Light Angle	زاوية الإضاءة
+	Light Color	لون الإضاءة
+	Light Intensity	شدة الإضاءة
+	Light Leak	تسرب ضوئي
+	Light Leaks	تسربات ضوئية
+	Light Sweep	مرور ضوئي
+	Light Type	نوع الإضاءة
+	Lighten	تفتيح
+	Lighter Color	اللون الأفتح
+	Lighting Effects	تأثيرات الإضاءة
+	Lightning	برق
+	Lights & Blurs	إضاءات وبلور
+	Lights & Glows	إضاءات وتوهجات
+	Line Thickness	سمك الخط
+	Linear Burn	حرق خطي
+	Linear Dodge (Add)	تفتيح خطي (إضافة)
+	Linear Light	ضوء خطي
+	Linear Ramp	تدرج خطي
+	Linear Wipe	مسح خطي
+	Linear Wipe (Legacy)	مسح خطي (قديم)
+	Linear keyframe thinning	تقليل كثافة الكي فريمز الخطية
+	Linear to Log	من خطي إلى Log
+	Liquid Distortion	تشويه سائل
+	Local Projects	المشاريع المحلية
+	Log Note	تسجيل ملاحظة
+	Log to Linear	من Log إلى خطي
+	Log to Log	من Log إلى Log
+	Logo Cutout	قص الشعار
+	Long Shadow	ظل طويل
+	Look-Ahead Time	زمن الاستباق
+	Loudness	جهارة الصوت
+	Loudness Maximizer	تعظيم جهارة الصوت
+	Loudness Meter	مقياس جهارة الصوت
+	Louver	شرائح
+	Low	منخفض
+	Low Frequency Cut	قطع الترددات المنخفضة
+	Low Pass	تمرير الترددات المنخفضة
