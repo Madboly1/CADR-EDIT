@@ -2807,3 +2807,125 @@
 	Shadow Distance	مسافة الظل
 	Shadow Green Balance	توازن الأخضر في الظلال
 	Shadow Only	الظل فقط
+
+# Shadow, shape, stabilization and stereo controls.
+	Shadow Opacity	شفافية الظل
+	Shadow Red Balance	توازن الأحمر في الظلال
+	Shadow Size	حجم الظل
+	Shadow Tint	صبغة الظل
+	Shadows Lightness	سطوع الظلال
+	Shake	اهتزاز
+	Shape Dissolve	تلاشي الأشكال
+	Shape Flow	تدفق الشكل
+	Shape Size	حجم الشكل
+	Shapes	الأشكال
+	Shard Size	حجم الشظايا
+	Sharp Colors	ألوان حادة
+	Sharpen Amount	مقدار زيادة الحدة
+	Shift Center To	نقل المركز إلى
+	Shift clips that overlap trim point during ripple trimming	تحريك الكليبات المتداخلة مع نقطة القص أثناء قص Ripple
+	Shot	لقطة
+	Show "Project:" and "Bin:" in Project panel tab	إظهار "Project:" و"Bin:" في تاب بانل المشروع
+	Show Clip Mismatch Warning dialog	إظهار تحذير عدم تطابق الكليب
+	Show Event Indicator	إظهار مؤشر الأحداث
+	Show Focus Area	إظهار منطقة التركيز
+	Show Home	إظهار الرئيسية
+	Show Mask Tracker Preview	إظهار معاينة تتبّع الماسك
+	Show Only Noise	إظهار النويز فقط
+	Show Open Dialog	إظهار نافذة الفتح
+	Show Project Load Error Dialog	إظهار نافذة خطأ تحميل المشروع
+	Show Rich Tool Tips	إظهار تلميحات الأدوات التفصيلية
+	Show Tool Tips	إظهار تلميحات الأدوات
+	Show Workspace Reset Warning dialog on double click	إظهار تحذير إعادة ضبط مساحة العمل عند الدبل كليك
+	Show system compatibility issues at startup	إظهار مشاكل توافق النظام عند بدء التشغيل
+	Shrink	تصغير
+	Shutter Angle	زاوية الغالق
+	Similarity	التشابه
+	Simple Notch Filter	فلتر رفض نطاق بسيط
+	Simple Parametric EQ	إيكولايزر بارامتري بسيط
+	Simple Text	نص بسيط
+	Single-band Compressor	كمبروسر أحادي النطاق
+	Sinusoidal	جيبي
+	Skew	إمالة
+	Skew Axis	محور الإمالة
+	Slats	شرائح
+	Slice	شريحة
+	Slices	شرائح
+	Slide	انزلاق
+	Slide (Legacy)	انزلاق (قديم)
+	Slope	الميل
+	Slow	بطيء
+	Slower Motion	حركة أبطأ
+	Small Room	غرفة صغيرة
+	Smart Limit	حد ذكي
+	Smart Tools	أدوات ذكية
+	Smart quotes	علامات اقتباس ذكية
+	Smooth Motion	حركة ناعمة
+	Smooth Scroll	تمرير سلس
+	Smoothness	النعومة
+	Snap playhead in Timeline when Snap is enabled	محاذاة رأس التشغيل في التايم لاين لما تكون خاصية Snap مفعّلة
+	Soft	ناعم
+	Soft Clamp	تحديد ناعم
+	Soft Edges (Best Quality)	حواف ناعمة (أفضل جودة)
+	Soft Light	ضوء ناعم
+	Soft Wipe	مسح ناعم
+	Soften Harshness	تنعيم الحدة
+	Softness	النعومة
+	Solarize	تأثير سولاريز
+	Solid Colors	ألوان ثابتة
+	Source Point	نقطة المصدر
+	Source Text	نص المصدر
+	Spacer	مسافة فاصلة
+	Speaker Angle	زاوية السماعة
+	Speaker Labeling	تسمية المتحدثين
+	Special	خاص
+	Special Effects	مؤثرات خاصة
+	Speech model	موديل الكلام
+	Speed	السرعة
+	Spherize	تحويل إلى شكل كروي
+	Spiky	مدبب
+	Spill	تسرّب اللون
+	Spill Suppression	إزالة تسرّب اللون
+	Spin	دوران
+	Spin Direction	اتجاه الدوران
+	Spin Motion	حركة الدوران
+	Split	تقسيم
+	Split (Legacy)	تقسيم (قديم)
+	Spotlight	ضوء كاشف
+	Spread	انتشار
+	Spring Motion	حركة نابضية
+	Square	مربع
+	Square (Width Only)	مربع (العرض فقط)
+	Square 1:1	مربع 1:1
+	Stabilization	تثبيت
+	Stabilize Only	تثبيت فقط
+	Stabilize, Crop	تثبيت وقص
+	Stabilize, Crop, Auto-scale	تثبيت وقص وتحجيم تلقائي
+	Stabilize, Synthesize Edges	تثبيت وتوليد الحواف
+	Stages	مراحل
+	Star	نجمة
+	Star Wipe	مسح نجمي
+	Start Angle	زاوية البداية
+	Start Color	لون البداية
+	Start Point	نقطة البداية
+	Start at 0	ابدأ من 0
+	Start at 1	ابدأ من 1
+	Start of Ramp	بداية التدرج
+	Start with an Empty Project	ابدأ بمشروع فارغ
+	Starting Intensity	شدة البداية
+	Static Plates	طبقات ثابتة
+	Step forward/back many	تقديم/ترجيع عدة فريمات
+	Stereo Expand	توسيع الستيريو
+	Stereo Expander	موسّع الستيريو
+	Stereo Imagery	الصورة الستيريو
+	Stereo Media	ميديا ستيريو
+	Stereo Phasing	تغيير طور الستيريو
+	Stereoscopic - Over/Under	مجسم - فوق/تحت
+	Stereoscopic - Side by Side	مجسم - جنب بعض
+	Still	صورة ثابتة
+	Still Image Default Duration	المدة الافتراضية للصورة الثابتة
+	Stone Church	كنيسة حجرية
+	Stopband Attenuation	توهين نطاق الإيقاف
+	Straight Color	لون مباشر
+	Strength	القوة
+	Stretch	تمديد
