@@ -689,7 +689,7 @@ impl LayoutExt for Layout {
 
 /// Height an AI panel's own frame asks for: the tallest card draws its title, its language chips
 /// and both of its checkboxes without the last row being cut by the card's scroll viewport.
-const AI_FRAME_HEIGHT: f32 = 260.0;
+const AI_FRAME_HEIGHT: f32 = 320.0;
 
 /// Path from the root to the tab group holding `panel`: false for a split's first child, true for
 /// its second. None for a panel in a dock or an accordion, which this does not walk.
