@@ -760,3 +760,77 @@ fn cpu_composite_cost_of_a_frame() {
         println!("  blend 1080p f32 over a 1080p canvas: {:.1} ms", t.elapsed().as_secs_f64() * 1000.0 / n as f64);
     }
 }
+
+/// Timings of the CPU compositor, printed so a change to [`crate::plan::execute_cpu`] can be
+/// measured on the machine in front of you instead of assumed:
+/// `cargo test -p filmcraft-render --lib profile_cpu_compositor -- --nocapture`.
+/// Nothing here asserts a speed; it prints milliseconds per frame for the two shapes a preview
+/// asks for most, one full-frame layer and three layers composited over each other.
+
+const W: usize = 1920;
+const H: usize = 1080;
+
+/// An 8-bit 4:2:0 frame of the shape real media decodes to: a luma gradient and near-neutral
+/// chroma, so the conversion does the same work on every pixel.
+fn profile_hd_frame(seed: u8) -> Arc<VideoFrame> {
+    use filmcraft_color::ColorInfo;
+    use filmcraft_frame::{Chroma, PixelData};
+    use filmcraft_time::Tick;
+    let luma: Vec<u8> = (0..W * H).map(|i| (((i + seed as usize * 7) % 219) + 16) as u8).collect();
+    let (cw, ch) = (W / 2, H / 2);
+    let cb: Vec<u8> = (0..cw * ch).map(|i| (100 + (i + seed as usize) % 40) as u8).collect();
+    let cr: Vec<u8> = (0..cw * ch).map(|i| (140 + (i + seed as usize) % 30) as u8).collect();
+    Arc::new(VideoFrame {
+        width: W as u32,
+        height: H as u32,
+        data: PixelData::Yuv8 { planes: [Arc::new(luma), Arc::new(cb), Arc::new(cr)], chroma: Chroma::C420, alpha: None },
+        color: ColorInfo::REC709,
+        par: (1, 1),
+        pts: Tick::ZERO,
+    })
+}
+
+/// Median milliseconds of `runs` timed runs, after two warm-up runs.
+fn profile_per_frame_ms(runs: usize, mut run: impl FnMut()) -> f64 {
+    use std::time::Instant;
+    for _ in 0..2 {
+        run();
+    }
+    let mut times: Vec<f64> = (0..runs)
+        .map(|_| {
+            let start = Instant::now();
+            run();
+            start.elapsed().as_secs_f64() * 1e3
+        })
+        .collect();
+    times.sort_by(f64::total_cmp);
+    times[times.len() / 2]
+}
+
+#[test]
+fn profile_cpu_compositor() {
+    let frame = profile_hd_frame(0);
+    let one_layer = plan::FramePlan::Layers { width: W, height: H, layers: vec![plan::PlanLayer::new(frame.clone(), Affine::IDENTITY, 1.0, Blend::Normal)] };
+    let three_layers = plan::FramePlan::Layers {
+        width: W,
+        height: H,
+        layers: vec![
+            plan::PlanLayer::new(frame.clone(), Affine::IDENTITY, 1.0, Blend::Normal),
+            plan::PlanLayer::new(profile_hd_frame(1), Affine::IDENTITY, 0.6, Blend::Normal),
+            plan::PlanLayer::new(profile_hd_frame(2), Affine::IDENTITY, 0.4, Blend::Normal),
+        ],
+    };
+    let convert = profile_per_frame_ms(5, || {
+        std::hint::black_box(frame.to_linear_f32_decimated_with(1, None));
+    });
+    let single = profile_per_frame_ms(5, || {
+        std::hint::black_box(plan::execute_cpu(&one_layer));
+    });
+    let three = profile_per_frame_ms(5, || {
+        std::hint::black_box(plan::execute_cpu(&three_layers));
+    });
+    println!("cpu compositor, {W}x{H} 8-bit 4:2:0, median of 5 runs");
+    println!("  frame to linear f32 alone:  {convert:>7.1} ms");
+    println!("  one full-frame layer:       {single:>7.1} ms");
+    println!("  three layers:               {three:>7.1} ms");
+}
