@@ -1276,3 +1276,50 @@
 	Multi-Camera Record on	تشغيل تسجيل الكاميرات المتعددة
 	Multi-Camera Record off	إيقاف تسجيل الكاميرات المتعددة
 	{first} - Merged	{first} - مدمج
+	Voice-over record (right-click: Voice-Over Record Settings…)	تسجيل فويس أوفر (كليك يمين لفتح إعدادات تسجيل الفويس أوفر…)
+	{first} Multicam	{first} متعدد الكاميرات
+	In Points	نقاط In
+	Out Points	نقاط Out
+	Clip Marker	ماركر الكليب
+	Merge Clips	دمج الكليبات
+	Create Multi-Camera Source Sequence	إنشاء سيكوينس مصدر متعدد الكاميرات
+	Synchronize Clips	مزامنة الكليبات
+	{n} clip(s): {names}	عدد الكليبات: {n} — {names}
+	{n} clip(s) selected; the clip on the reference track stays put.	تم تحديد {n} كليب؛ الكليب الموجود على التراك المرجعي هيفضل في مكانه.
+	Synchronize Point	نقطة المزامنة
+	Ignore Hours	تجاهل الساعات
+	first marker	أول ماركر
+	Offset Audio by:	إزاحة الصوت بمقدار:
+	Offset:	الإزاحة:
+	Reference track:	التراك المرجعي:
+	lowest (V1…)	الأقل (V1…)
+	Remove Audio from AV Clip	فصل الصوت عن كليب الفيديو والصوت
+	Camera 1	الكاميرا 1
+	All Cameras	كل الكاميرات
+	Switch Audio	تبديل الصوت
+	Camera Names	أسماء الكاميرات
+	Enumerate Cameras	ترقيم الكاميرات
+	Camera Angle Metadata	بيانات زاوية الكاميرا
+	Move source clips to Processed Clips bin	نقل كليبات المصدر إلى بين الكليبات المعالجة
+	Synchronized {n} clip group(s)	تمت مزامنة {n} مجموعة كليبات
+	Merged clip created	تم إنشاء كليب مدمج
+	Multi-camera source sequence with {n} camera(s)	سيكوينس مصدر متعدد الكاميرات بعدد {n} كاميرا
+	No multi-camera clip at the playhead	مفيش كليب متعدد الكاميرات عند رأس التشغيل
+	Camera {n} — {name}	الكاميرا {n} — {name}
+	Page {page} of {pages}	صفحة {page} من {pages}
+	Previous page	الصفحة السابقة
+	Next page	الصفحة التالية
+	Multi-Camera Record On/Off (0)	تشغيل/إيقاف تسجيل الكاميرات المتعددة (0)
+	Record	تسجيل
+	Edit Cameras	تعديل الكاميرات
+	Cameras shown in the Multi-Camera view (uncheck to hide).	الكاميرات اللي بتظهر في عرض الكاميرات المتعددة (شيل علامة الصح لإخفائها).
+	Recorded {n} multi-camera cut(s)	تم تسجيل {n} قصّة بالكاميرات المتعددة
+	Clamp Signal	تحديد مستوى الإشارة
+	Presets	بريسيتات
+	Source Monitor	شاشة المصدر
+	Program Monitor	شاشة البرنامج
+	Clip Mixer	مازج الكليب
+	Project Panel	بانل المشروع
+	Effects Panel	بانل الإفكتس
+	Effect Controls Panel	بانل إعدادات الإفكت
+	Media Browser Panel	بانل مستعرض الميديا
