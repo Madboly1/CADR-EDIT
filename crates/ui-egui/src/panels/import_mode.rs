@@ -29,7 +29,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let ctx = ui.ctx().clone();
 
             // Header
-            ui.painter().text(pos2(rtl_text_x(area.min.x + 24.0, area.max.x - 24.0), area.min.y + 28.0), rtl_anchor, tl!("Home"), Tokens::semibold(22.0), t.text);
+            ui.painter().text(
+                pos2(rtl_text_x(area.min.x + 24.0, area.max.x - 24.0), area.min.y + 28.0),
+                rtl_anchor,
+                tl!("Home"),
+                Tokens::semibold(22.0),
+                t.text,
+            );
 
             // Primary project actions: New Project, Open Project…, and (mid-session) return to open project
             let mut x = area.min.x + 24.0;
@@ -47,8 +53,15 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 let _ = crate::menus::invoke(app, &ctx, "file.newProject", json!({}));
             }
             x += 172.0;
-            if action_button(app, ui, crate::rtl::mirror(area, Rect::from_min_size(pos2(x, btn_y), vec2(170.0, btn_h))), "import.file.open", Icon::Folder, tl!("Open Project…"), false)
-            {
+            if action_button(
+                app,
+                ui,
+                crate::rtl::mirror(area, Rect::from_min_size(pos2(x, btn_y), vec2(170.0, btn_h))),
+                "import.file.open",
+                Icon::Folder,
+                tl!("Open Project…"),
+                false,
+            ) {
                 let _ = crate::menus::invoke(app, &ctx, "file.open", json!({}));
             }
             x += 182.0;
@@ -56,7 +69,15 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 let title = if app.session.is_dirty() { tlf!("{name} - Edited", name = app.session.project.name) } else { app.session.project.name.clone() };
                 let label = tlf!("Edit: {title}", title);
                 let max_w = (area.max.x - x - 24.0).clamp(120.0, 320.0);
-                if action_button(app, ui, crate::rtl::mirror(area, Rect::from_min_size(pos2(x, btn_y), vec2(max_w, btn_h))), "import.currentProject", Icon::Sequence, &label, false) {
+                if action_button(
+                    app,
+                    ui,
+                    crate::rtl::mirror(area, Rect::from_min_size(pos2(x, btn_y), vec2(max_w, btn_h))),
+                    "import.currentProject",
+                    Icon::Sequence,
+                    &label,
+                    false,
+                ) {
                     app.ui.mode = Mode::Edit;
                 }
             }
@@ -65,7 +86,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let import_y = recent(app, ui, area, 114.0, &recent_paths);
 
             // Media & demo sources
-            ui.painter().text(pos2(rtl_text_x(area.min.x + 24.0, area.max.x - 24.0), area.min.y + import_y), rtl_anchor, tl!("Import"), Tokens::semibold(15.0), t.text);
+            ui.painter().text(
+                pos2(rtl_text_x(area.min.x + 24.0, area.max.x - 24.0), area.min.y + import_y),
+                rtl_anchor,
+                tl!("Import"),
+                Tokens::semibold(15.0),
+                t.text,
+            );
             ui.painter().text(
                 pos2(rtl_text_x(area.min.x + 24.0, area.max.x - 24.0), area.min.y + import_y + 24.0),
                 rtl_anchor,
@@ -157,9 +184,21 @@ fn action_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, auto_id:
 /// Returns where the next section starts.
 fn recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, area: Rect, y: f32, paths: &[String]) -> f32 {
     let t = app.tokens;
-    ui.painter().text(pos2(crate::rtl::pick(area.min.x + 24.0, area.max.x - 24.0), area.min.y + y), crate::rtl::anchor(Align2::LEFT_CENTER), tl!("Recent"), Tokens::semibold(15.0), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(area.min.x + 24.0, area.max.x - 24.0), area.min.y + y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        tl!("Recent"),
+        Tokens::semibold(15.0),
+        t.text,
+    );
     if paths.is_empty() {
-        ui.painter().text(pos2(crate::rtl::pick(area.min.x + 24.0, area.max.x - 24.0), area.min.y + y + 26.0), crate::rtl::anchor(Align2::LEFT_CENTER), tl!("No recent projects"), Tokens::ui(12.5), t.text_dim);
+        ui.painter().text(
+            pos2(crate::rtl::pick(area.min.x + 24.0, area.max.x - 24.0), area.min.y + y + 26.0),
+            crate::rtl::anchor(Align2::LEFT_CENTER),
+            tl!("No recent projects"),
+            Tokens::ui(12.5),
+            t.text_dim,
+        );
         return y + 18.0 + RECENT_ROW_H + 28.0;
     }
     let row_w = 920.0_f32.min(area.width() - 32.0).max(0.0);
