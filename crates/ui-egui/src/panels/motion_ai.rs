@@ -411,6 +411,9 @@ fn build_prompt_only(app: &mut FilmcraftApp) {
         params["height"] = json!(q.settings.height);
         params["fps"] = json!(q.settings.frame_rate.as_f64());
     }
+    if let Some((_, secs)) = selected_clip(app) {
+        params["seconds"] = json!(secs);
+    }
     if !app.ui.motion_ai.style.is_empty() {
         params["style"] = json!(app.ui.motion_ai.style);
     }
