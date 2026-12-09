@@ -332,7 +332,9 @@ fn field_row_height(ui: &mut egui::Ui, label: &str, min_height: f32, contents: i
 
 fn fields(app: &mut FilmcraftApp, ui: &mut egui::Ui, draft: &mut Draft, rate: filmcraft_time::FrameRate) {
     field_row(ui, tl!("Name"), |ui| {
-        let response = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut draft.name).desired_width(f32::INFINITY)), tl!("Name"));
+        let response = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut draft.name)
+            .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
+            .desired_width(f32::INFINITY)), tl!("Name"));
         app.auto.add_response("markerProperties.name", &response, tl!("Name"));
         if draft.focus_name {
             response.request_focus();
@@ -342,7 +344,9 @@ fn fields(app: &mut FilmcraftApp, ui: &mut egui::Ui, draft: &mut Draft, rate: fi
     ui.add_space(6.0);
     // Useful for multi-user projects: attribution belongs to the marker, not the current OS user.
     field_row(ui, tl!("Author"), |ui| {
-        let response = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut draft.author).desired_width(f32::INFINITY)), tl!("Author"));
+        let response = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut draft.author)
+            .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
+            .desired_width(f32::INFINITY)), tl!("Author"));
         app.auto.add_response("markerProperties.author", &response, tl!("Author"));
     });
     ui.add_space(10.0);
@@ -364,7 +368,9 @@ fn fields(app: &mut FilmcraftApp, ui: &mut egui::Ui, draft: &mut Draft, rate: fi
     field_row(ui, tl!("Notes"), |ui| {
         egui::ScrollArea::vertical().id_salt("marker-notes").max_height(120.0).auto_shrink([false, false]).show(ui, |ui| {
             let mut response = crate::widgets::accessible_name(
-                ui.add(egui::TextEdit::multiline(&mut draft.comment).desired_width(f32::INFINITY).desired_rows(8)),
+                ui.add(egui::TextEdit::multiline(&mut draft.comment)
+                    .align(crate::rtl::pick(egui::Align2::LEFT_TOP, egui::Align2::RIGHT_TOP))
+                    .desired_width(f32::INFINITY).desired_rows(8)),
                 tl!("Notes"),
             );
             // Register the visible editor area so automation can still focus a long scrolled note.
