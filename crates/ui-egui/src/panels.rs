@@ -179,6 +179,7 @@ fn show_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: Rec
         PanelKind::AiVisuals => ai_panel::show_visuals(app, ui, rect),
         PanelKind::AiSilence => ai_panel::show_silence(app, ui, rect),
         PanelKind::Map => map_panel::show(app, ui, rect),
+        PanelKind::MotionAi => motion_ai::show(app, ui, rect),
         PanelKind::EssentialSound => essential_sound::show(app, ui, rect),
         PanelKind::TextToSpeech => tts::show(app, ui, rect),
         PanelKind::ProjectNotes => notes::show(app, ui, rect),
@@ -506,4 +507,5 @@ pub mod custom_colors;
 pub mod marker_properties;
 
 pub mod markers_panel;
+pub mod motion_ai;
 pub mod palette_manager;
