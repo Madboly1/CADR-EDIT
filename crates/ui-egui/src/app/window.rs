@@ -66,7 +66,16 @@ impl FilmcraftApp {
                 | PanelKind::Timecode => PanelKind::Source,
                 _ => PanelKind::Project,
             };
-            self.ui.dock.open_near(p, near);
+            // The three AI panels share a strip of their own, below the frame they would have
+            // joined, so that frame keeps the width its longer labels need: the first one opens
+            // the frame, the rest join it, and a refused frame falls back to the tab.
+            let ai = [PanelKind::AiCaptions, PanelKind::AiVisuals, PanelKind::AiSilence, PanelKind::Ai];
+            let sibling = ai.into_iter().find(|k| self.ui.dock.is_docked(*k));
+            if let Some(sibling) = sibling {
+                self.ui.dock.open_near(p, sibling);
+            } else if !ai.contains(&p) || !self.ui.dock.open_in_own_frame(p, PanelKind::Source) {
+                self.ui.dock.open_near(p, near);
+            }
         }
         if let Some(rect) = refloat.filter(|r| r.iter().all(|v| v.is_finite())) {
             let rect = [rect[0], rect[1], rect[2].max(160.0), rect[3].max(120.0)];
