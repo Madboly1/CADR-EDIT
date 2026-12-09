@@ -2929,3 +2929,125 @@
 	Straight Color	لون مباشر
 	Strength	القوة
 	Stretch	تمديد
+
+# Transitions, subtitles, and utility effects.
+	Stretch Gradient to Fit	تمديد التدرج لملء المساحة
+	Stretch Map to Fit	تمديد الخريطة لملء المساحة
+	Stretch Width or Height	تمديد العرض أو الارتفاع
+	Stretch Wipe	مسح متمدد
+	Stretch to Fit Frame	تمديد لملء الفريم
+	Stripe	شريط
+	Stripes	أشرطة
+	Strobe Color	لون الوميض
+	Strobe Duration (secs)	مدة الوميض (ثواني)
+	Strobe Light	ضوء متقطع
+	Strobe Period (secs)	فترة الوميض (ثواني)
+	Stroke 2 Color	لون الحد 2
+	Stroke 2 Type	نوع الحد 2
+	Stroke 2 Width	عرض الحد 2
+	Stroke Angle	زاوية الحد
+	Stroke Color	لون الحد
+	Stroke Density	كثافة الحدود
+	Stroke Length	طول الحد
+	Stroke Length (secs)	طول الحد (ثواني)
+	Stroke Only	الحدود فقط
+	Stroke Randomness	عشوائية الحدود
+	Stroke Type	نوع الحد
+	Stroke Width	عرض الحد
+	Stroke line cap	شكل نهاية الخط
+	Stroke line join	شكل وصلة الخط
+	Studio Reverb	صدى الاستوديو
+	Stylize	إضفاء طابع فني
+	Subclip End	نهاية الكليب الفرعي
+	Subclip Start	بداية الكليب الفرعي
+	Subspace Warp	تشويه الفضاء الفرعي
+	Subtitle	ترجمة نصية
+	Subtract	طرح
+	Sum multichannel outputs to mono in Source Monitor	دمج مخارج الصوت متعددة القنوات في قناة Mono داخل شاشة المصدر
+	Super Narrow	ضيق جدًا
+	Surface Gloss	لمعان السطح
+	Surface Material	خامة السطح
+	Surround Reverb	صدى محيطي
+	Swap	تبديل
+	Swap Channels	تبديل القنوات
+	Swivel	دوران محوري
+	Synthetic	اصطناعي
+	TV Power	طاقة التلفزيون
+	Tape	شريط
+	Tape Name	اسم الشريط
+	Tape/Tube	شريط/أنبوب
+	Target Aspect	نسبة الأبعاد المستهدفة
+	Target Color	اللون المستهدف
+	Target Field of View	مجال الرؤية المستهدف
+	Teal & Orange	تركواز وبرتقالي
+	Telephone	هاتف
+	Teletext	تليتكست
+	Template Properties	خصائص القالب
+	Text Animator	محرّك النص
+	Text Color	لون النص
+	The media cache holds render previews of unsaved projects and other files CADR Studio can recreate. Deleting them is always safe; CADR Studio rebuilds them as needed.	كاش الميديا بيحتفظ بمعاينات الرندر للمشاريع غير المحفوظة وملفات تانية يقدر CADR Studio يعيد إنشاءها. حذفها آمن، والبرنامج هيعيد بناءها وقت الحاجة.
+	Thickness	السُمك
+	Tile Gradient	تدرج موزع على مربعات
+	Tilt	إمالة
+	Tilt (X Axis)	إمالة (محور X)
+	Time	الوقت
+	Time and Pitch	الوقت وطبقة الصوت
+	Timecode Conversion	تحويل التايم كود
+	Timeline Mouse Scrolling	تمرير التايم لاين بالماوس
+	Timeline Playback Auto-Scrolling	التمرير التلقائي للتايم لاين أثناء التشغيل
+	Tint Color	لون الصبغة
+	To	إلى
+	Tolerance	التسامح
+	Tone	النغمة
+	Top Center	منتصف الأعلى
+	Top Left	أعلى اليسار
+	Top Right	أعلى اليمين
+	Touch	لمس
+	Track Matte Key	مفتاح مات المسار
+	Transcription	التفريغ النصي
+	Transcription preferences	إعدادات التفريغ النصي
+	Transform	تحويل
+	Transformers	أدوات التحويل
+	Transience	العابر
+	Transition Completion	اكتمال الانتقال
+	Transition Softness	نعومة الانتقال
+	Transparency	الشفافية
+	Trash	سلة المحذوفات
+	Travel Motion	حركة انتقالية
+	Treble	الترددات العالية
+	Triangle	مثلث
+	Trim	قص
+	Tube	أنبوب
+	Tube-modeled Compressor	كمبروسر بمحاكاة الأنابيب
+	Tubular	أنبوبي
+	Turbulent	مضطرب
+	Turbulent Displace	إزاحة مضطربة
+	Turbulent Sharp	اضطراب حاد
+	Turbulent Smooth	اضطراب ناعم
+	Turbulent Smoother	تنعيم الاضطراب
+	Tweed	تويت
+	Twirl	التفاف
+	Twirl (Legacy)	التفاف (قديم)
+	Twirl Center	مركز الالتفاف
+	Twirl Radius	نصف قطر الالتفاف
+	Twist	ليّ
+	Twist Smoother	تنعيم الليّ
+	Typewriter	آلة كاتبة
+	Uniform Scale	تحجيم موحد
+	Uniform Spacing	مسافات موحدة
+	Unsharp Mask	ماسك زيادة الحدة
+	Update it at least every	تحديثه على الأقل كل
+	Update timeline dynamically during ripple edits.	تحديث التايم لاين بشكل ديناميكي أثناء تعديلات Ripple.
+	Upper Frequency	التردد الأعلى
+	Upper Left	أعلى اليسار
+	Upper Right	أعلى اليمين
+	Use Color Noise	استخدام نويز لوني
+	Use End Color	استخدام لون النهاية
+	Use File	استخدام ملف
+	Use Glow Color	استخدام لون التوهج
+	Use Media Source	استخدام مصدر الميديا
+	Use Tint Color	استخدام لون الصبغة
+	Utility	أدوات مساعدة
+	VHS Damage	تلف شريط VHS
+	VR Blur	بلور الواقع الافتراضي
+	VR Chroma Leaks	تسربات كروما الواقع الافتراضي
