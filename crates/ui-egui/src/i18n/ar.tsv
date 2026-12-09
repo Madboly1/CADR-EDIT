@@ -1,8 +1,8 @@
 # Arabic (ar) catalog. Columns, separated by a TAB:  context <TAB> source <TAB> translation
 #
-# Format as in es.tsv. Wording follows the CADR CUT panels, with Egyptian-friendly editing terms
-# such as كابشن, تايم لاين, سيكوينس. Untranslated strings show in English. The layout mirrors when
-# the interface language is Arabic; this file only supplies the words.
+# Format as in es.tsv. Wording uses Egyptian Arabic with common video-editing terms such as
+# كابشن, تايم لاين, سيكوينس. Untranslated strings show in English. RTL geometry is handled by the
+# UI panels' direction helpers; the timeline's time axis remains left-to-right.
 #
 # Clean-room: every entry was written from the plain meaning of the English text. No proprietary
 # localisation resource, string table or product UI was consulted or copied.
