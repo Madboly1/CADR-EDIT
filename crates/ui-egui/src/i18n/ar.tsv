@@ -1445,3 +1445,130 @@
 	Composite	دمج
 	Comparison	مقارنة
 	Video and Waveform	فيديو وشكل الموجة
+
+# Effect controls, graphics, typography and audio mixer.
+	Source · {name}	المصدر · {name}
+	Reset Effect	إعادة ضبط الإفكت
+	Reset Parameter	إعادة ضبط القيمة
+	Save Preset…	حفظ بريسيت…
+	Custom Setup	إعدادات مخصصة
+	Edit…	تعديل…
+	Show graphs	إظهار الرسوم البيانية
+	Toggle animation	تشغيل/إيقاف الأنيميشن
+	Eyedropper (pick a color from the Program monitor)	القطّارة (اختار لون من شاشة العرض)
+	Eyedropper: no picture to sample	القطّارة: مفيش صورة نقدر ناخد منها لون
+	Add/Remove Keyframe	إضافة/حذف كي فريم
+	Bezier	بيزييه
+	Auto Bezier	بيزييه تلقائي
+	Continuous Bezier	بيزييه متصل
+	Select a clip to grade	حدد كليب عشان تعمل له كولور جريدنج
+	Select a clip to see its properties	حدد كليب عشان تشوف خصائصه
+	Anchor point	نقطة الارتكاز
+	Rotation	الدوران
+	Speed {n}%	السرعة {n}%
+	Value	القيمة
+	Velocity	السرعة
+	Default	افتراضي
+	Custom ({n} points)	مخصص ({n} نقطة)
+	Select a graphic clip, or use the Type tool (T) on the Program monitor	حدد كليب جرافيك، أو استخدم أداة الكتابة (T) على شاشة العرض
+	Create new graphic	إنشاء جرافيك جديد
+	New Text Layer	طبقة نص جديدة
+	New Text	نص جديد
+	New Rectangle	مستطيل جديد
+	New Ellipse	شكل بيضاوي جديد
+	Delete Layer	حذف الطبقة
+	Select a layer to edit its properties.	حدد طبقة عشان تعدّل خصائصها.
+	Align Left	محاذاة لليسار
+	Align Center Horizontally	توسيط أفقي
+	Align Right	محاذاة لليمين
+	Align Top	محاذاة لأعلى
+	Align Center Vertically	توسيط رأسي
+	Align Bottom	محاذاة لأسفل
+	Font	الخط
+	Font Style	نمط الخط
+	Font Size	حجم الخط
+	Alignment	المحاذاة
+	Left Align Text	محاذاة النص لليسار
+	Center Align Text	توسيط النص
+	Right Align Text	محاذاة النص لليمين
+	Justify	ضبط النص
+	Tracking	المسافة بين الحروف
+	Leading	المسافة بين السطور
+	Baseline Shift	إزاحة خط الأساس
+	Text Box Width	عرض مربع النص
+	Style	الستايل
+	Faux Bold	عريض وهمي
+	Faux Italic	مائل وهمي
+	All Caps	كل الحروف كابيتال
+	Small Caps	حروف كابيتال صغيرة
+	Underline	تسطير
+	Strikethrough	يتوسطه خط
+	OpenType	OpenType
+	Kerning	ضبط المسافة بين حرفين
+	Ligatures	وصل الحروف
+	Shape	الشكل
+	Size	الحجم
+	Corner Radius	استدارة الزوايا
+	Polygon Sides	عدد أضلاع المضلع
+	Fill	التعبئة
+	Stroke	حدود الشكل
+	Stroke 2	الحدود 2
+	Background	الخلفية
+	   Opacity	   الشفافية
+	   Size	   الحجم
+	   Corner Radius	   استدارة الزوايا
+	Shadow	الظل
+	   Angle	   الزاوية
+	   Distance	   المسافة
+	   Blur	   البلور
+	Search templates	البحث في القوالب
+	All Categories	كل التصنيفات
+	Install…	تثبيت…
+	Install Motion Graphics Template (.fcgt)	تثبيت قالب موشن جرافيك (.fcgt)
+	No templates match.	مفيش قوالب مطابقة.
+	{category} · My Template	{category} · قالبي
+	Apply	تطبيق
+	{n} editable properties	{n} خاصية قابلة للتعديل
+	   Template: {name}	   القالب: {name}
+	Intro Duration	مدة المقدمة
+	Outro Duration	مدة الخاتمة
+	Roll	تمرير
+	Start Off Screen	ابدأ خارج الشاشة
+	End Off Screen	انتهِ خارج الشاشة
+	Preroll	قبل التشغيل
+	Postroll	بعد التشغيل
+	Video Frame	فريم الفيديو
+	Pin To	تثبيت على
+	Pinned Edges	الحواف المثبتة
+	CADR Studio Graphics Template	قالب جرافيك CADR Studio
+	{n} Font	الخط: {n}
+	{n} Size	الحجم: {n}
+	{n} Color	اللون: {n}
+	{n} Position	الموضع: {n}
+	Show {n}	إظهار {n}
+	My Templates	قوالبي
+	Export As Motion Graphics Template	تصدير كقالب موشن جرافيك
+	Category:	التصنيف:
+	Editable properties:	الخصائص القابلة للتعديل:
+	Saved as a CADR Studio graphics template (.fcgt) in your templates folder.	اتحفظ كقالب جرافيك لـ CADR Studio (.fcgt) في فولدر القوالب.
+	Exported graphics template to {path}	تم تصدير قالب الجرافيك إلى {path}
+	Replace Fonts in Projects	استبدال الخطوط في المشاريع
+	Fonts used in the project:	الخطوط المستخدمة في المشروع:
+	{f} (missing)	{f} (مش موجود)
+	Replace:	استبدال بـ:
+	Replaced {n} font uses	تم استبدال الخط في {n} موضع
+	Show/Hide Effects and Sends	إظهار/إخفاء الإفكتس والإرسالات
+	Audio Track Mixer menu	قائمة مازج مسارات الصوت
+	Show/Hide Tracks…	إظهار/إخفاء المسارات…
+	Meter Input(s) Only	قياس المدخلات فقط
+	Show/Hide Tracks	إظهار/إخفاء المسارات
+	Show All	إظهار الكل
+	Post-Fader	بعد الفيدر
+	Remove Effect	إزالة الإفكت
+	Fill the slots above first	املأ الخانات اللي فوق الأول
+	pre 	قبل 
+	Pre-Fader	قبل الفيدر
+	Mute Send	كتم الإرسال
+	Remove Send	إزالة الإرسال
+	New Submix	مازج فرعي جديد
+	Pan / balance (drag; double-click: centre)	توزيع الصوت يمين/شمال (اسحب؛ دبل كليك للتوسيط)
