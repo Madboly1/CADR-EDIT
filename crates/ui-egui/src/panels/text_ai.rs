@@ -505,14 +505,23 @@ pub(crate) fn generate_captions(app: &mut FilmcraftApp) {
     }
 }
 
+/// The clips the silence tools work on: what he selected, else `None` for the whole sequence.
+fn silence_scope(app: &FilmcraftApp) -> Option<Vec<u64>> {
+    let clips: Vec<u64> = app.session.state.selection.iter().map(|c| c.0).collect();
+    (!clips.is_empty()).then_some(clips)
+}
+
 /// Detect the silent ranges at the shared silence settings, for the preview list.
 /// The Text panel's Silence tab and the AI panel both call this.
 pub(crate) fn detect_silences(app: &mut FilmcraftApp) {
-    let params = json!({
+    let mut params = json!({
         "thresholdDb": app.ui.text_ai.threshold_db,
         "minSilenceSeconds": app.ui.text_ai.min_silence_s,
         "paddingSeconds": app.ui.text_ai.padding_s,
     });
+    if let Some(clips) = silence_scope(app) {
+        params["clips"] = json!(clips);
+    }
     match app.session.execute("silence.detect", params) {
         Ok(v) => {
             let mut list = Vec::new();
@@ -578,11 +587,14 @@ pub(crate) fn apply_silence_cut(app: &mut FilmcraftApp) {
 /// Detect and cut in one step at the shared silence settings, with no preview first: the one
 /// undoable `silence.apply` transaction the preview route ends in, so one undo restores it.
 pub(crate) fn cut_silences_now(app: &mut FilmcraftApp) {
-    let params = json!({
+    let mut params = json!({
         "thresholdDb": app.ui.text_ai.threshold_db,
         "minSilenceSeconds": app.ui.text_ai.min_silence_s,
         "paddingSeconds": app.ui.text_ai.padding_s,
     });
+    if let Some(clips) = silence_scope(app) {
+        params["clips"] = json!(clips);
+    }
     match app.session.execute("silence.apply", params) {
         Ok(v) => {
             let removed = v["removed"].as_u64().unwrap_or(0);
