@@ -2075,3 +2075,125 @@
 	Display Color Management	إدارة ألوان الشاشة
 	Display Color Settings	إعدادات ألوان الشاشة
 	Display out of sync indicators for unlinked clips	إظهار علامات عدم التزامن للكليبات غير المرتبطة
+
+# Distortion, fades, audio processing and frame controls.
+	Dissolve	تلاشي
+	Dissolve Blocks	تلاشي المربعات
+	Distance to Image	المسافة للصورة
+	Distort	تشويه
+	Distortion	التشويه
+	Distortion Complexity	تعقيد التشويه
+	Distortion Rate	معدل التشويه
+	Distortion Type	نوع التشويه
+	Divide	قسمة
+	Do not delete cache files automatically	عدم حذف ملفات الكاش تلقائيًا
+	Don't label speakers	عدم وضع أسماء للمتحدثين
+	Double-click	دبل كليك
+	Draft decoding at reduced playback resolution (H.264: faster, some frames less filtered)	فك ترميز بجودة أقل أثناء المعاينة (H.264: أسرع، لكن بعض الفريمات بتكون أقل تنقية)
+	Drive	محرك الأقراص
+	Drop Shadow	ظل ساقط
+	Dry	جاف
+	Dry Out	إخراج الصوت الجاف
+	Dry Up a Roomy Voice	تقليل إحساس الصدى في الصوت
+	Duck Deep Under Dialogue	خفض الصوت بشكل كبير تحت الحوار
+	Duck Under Dialogue	خفض الصوت تحت الحوار
+	Duck Under Voice and Effects	خفض الصوت تحت التعليق والمؤثرات
+	Ducking	خفض تلقائي للصوت
+	Dutch	الهولندية
+	Dynamic Link	ربط ديناميكي
+	Dynamics Processing	معالجة الداينامكس
+	Early Reflections	الانعكاسات المبكرة
+	Earthquake	زلزال
+	Ease In and Out	تسارع وتباطؤ تدريجي
+	Echo	صدى
+	Echo Glow	توهج مع صدى
+	Echo Operator	معالج الصدى
+	Echo Time (seconds)	زمن الصدى (بالثواني)
+	Echoes	أصداء
+	Edge Color	لون الحافة
+	Edge Feather	تنعيم الحافة
+	Edge Glow	توهج الحافة
+	Edge Sharpness	حدة الحافة
+	Edge Softness	نعومة الحافة
+	Edge Thickness	سمك الحافة
+	Edge Thin	ترقيق الحافة
+	Edge Threshold	حد الحافة
+	Edge Type	نوع الحافة
+	Edge Width	عرض الحافة
+	Elliptical	بيضاوي
+	Emboss	نقش بارز
+	Enable HSL Secondary	تفعيل تصحيح HSL الثانوي
+	Enable ProRes hardware accelerated encoding, if available	تفعيل ترميز ProRes بتسريع الهاردوير لو متاح
+	Enable clip and XMP metadata linking	تفعيل ربط بيانات الكليب وXMP الوصفية
+	Enable developer mode	تفعيل وضع المطور
+	Enable hardware accelerated decoding (requires restart)	تفعيل فك الترميز بتسريع الهاردوير (يتطلب إعادة التشغيل)
+	Enable language auto-detection	تفعيل اكتشاف اللغة تلقائيًا
+	Enable proxies	تفعيل البروكسي
+	End Color	لون النهاية
+	End Point	نقطة النهاية
+	End of Ramp	نهاية التدرج
+	Error	خطأ
+	Evolution	التطور
+	Evolution Options	خيارات التطور
+	Exciter Amount	مقدار تحسين الترددات
+	Exciter Mode	وضع تحسين الترددات
+	Exclusion	استبعاد
+	Exponential Fade	تلاشي أُسّي
+	Extended Dynamic Range Monitoring	مراقبة النطاق الديناميكي الممتد
+	FFT Filter	فلتر FFT
+	Fade	تلاشي
+	Fade Out	اختفاء تدريجي
+	Faded Matte	مات باهت
+	Falloff	التدرج في الشدة
+	Far Away	بعيد
+	Fast	سريع
+	Faster Motion	حركة أسرع
+	Feedback	تغذية راجعة
+	Feedback 1	تغذية راجعة 1
+	Feedback 2	تغذية راجعة 2
+	Feedback 3	تغذية راجعة 3
+	Feedback 4	تغذية راجعة 4
+	Feet + Frames 16mm	قدم + فريم (16mm)
+	Feet + Frames 35mm	قدم + فريم (35mm)
+	Female	أنثى
+	Fill Background	تعبئة الخلفية
+	Fill Color	لون التعبئة
+	Fill Left with Right	ملء اليسار من اليمين
+	Fill Point	نقطة التعبئة
+	Fill Right with Left	ملء اليمين من اليسار
+	Fill Selector	محدد التعبئة
+	Film Dissolve	تلاشي سينمائي
+	Film Dissolve (Legacy)	تلاشي سينمائي (قديم)
+	Film Roll	لفة فيلم
+	Filter	فلتر
+	Filter Frequency	تردد الفلتر
+	Filter Resonance	رنين الفلتر
+	Filter and EQ	فلتر وإيكولايزر
+	Final Delay	التأخير النهائي
+	Find Edges	اكتشاف الحواف
+	Flanger	فلانجر
+	Flare	وهج العدسة
+	Flare Brightness	سطوع وهج العدسة
+	Flare Center	مركز وهج العدسة
+	Flare Color	لون وهج العدسة
+	Flash	وميض
+	Flicker	وميض متقطع
+	Flickers	ومضات متقطعة
+	Flip Motion	قلب الحركة
+	Flip Over	قلب
+	Float	عائم
+	Focus	تركيز
+	Focus Blur	بلور التركيز
+	Focus Point	نقطة التركيز
+	Focus Shape	شكل التركيز
+	Focus Size	حجم التركيز
+	Fold Motion	حركة الطي
+	Foldback	ارتداد صوتي
+	Four Scopes (RGB, 8 bit)	أربع مقاييس (RGB، 8-bit)
+	Four Scopes (YUV, float, no clamp)	أربع مقاييس (YUV، عائم، بدون تحديد)
+	Fractal Influence	تأثير الفراكتال
+	Fractal Type	نوع الفراكتال
+	Frame	فريم
+	Frame Color	لون الفريم
+	Frame Count	عدد الفريمات
+	Frame Layout	تخطيط الفريم
