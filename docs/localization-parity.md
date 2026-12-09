@@ -71,8 +71,8 @@ printed by `cargo xtask ci`) lists each language's missing strings.
 Premiere also ships Italian, which we cover like Spanish, and Russian, which now covers the whole
 interface (native review welcome).
 
-**Localization dimension:** Arabic now covers all 3,723 Spanish reference keys (100%; 3,909 total Arabic entries including CADR-specific strings). It still needs a full panel-by-panel RTL walkthrough and native-speaker review before it can be marked full. 9 of the 12 key languages near-complete (English, Spanish, Japanese,
-Simplified Chinese, French, Portuguese (Brazil), Indonesian, Korean, German), 3 none (Hindi, Arabic,
+**Localization dimension:** Arabic now covers all 3,723 Spanish reference keys (100%; 3,909 total Arabic entries including CADR-specific strings). It still needs a full panel-by-panel RTL walkthrough and native-speaker review before it can be marked full. 10 of the 12 key languages near-complete (English, Spanish, Japanese,
+Simplified Chinese, French, Portuguese (Brazil), Indonesian, Korean, German, Arabic), 2 none (Hindi,
 Vietnamese); against Premiere's 10 languages we cover 10 at catalog level, Russian pending native
 review. **~35%, 150–230 h** for the twelve key languages to `full` plus Russian review, of which the
 script work (RTL and complex shaping in the egui interface) is the largest and least parallel part.
