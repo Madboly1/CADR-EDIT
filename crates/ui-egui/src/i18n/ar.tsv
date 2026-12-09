@@ -1704,3 +1704,130 @@
 	(RGB) Gamma	جاما (RGB)
 	(RGB) Input Black Level	مستوى الأسود للإدخال (RGB)
 	(RGB) Input White Level	مستوى الأبيض للإدخال (RGB)
+
+# Common effects, preferences and audio settings.
+	(RGB) Output Black Level	مستوى الأسود للإخراج (RGB)
+	(RGB) Output White Level	مستوى الأبيض للإخراج (RGB)
+	+ Cmd	+ Cmd
+	+ Opt	+ Opt
+	10 Bit Black Point	نقطة الأسود 10-bit
+	10 Bit White Point	نقطة الأبيض 10-bit
+	105mm Prime	عدسة ثابتة 105mm
+	29.97 fps Drop-Frame	تايم كود Drop-Frame بمعدل 29.97 fps
+	29.97 fps Non Drop-Frame	تايم كود Non Drop-Frame بمعدل 29.97 fps
+	35mm Prime	عدسة ثابتة 35mm
+	3D Roll	لفة ثلاثية الأبعاد
+	3D Rotate	دوران ثلاثي الأبعاد
+	3D Spin	دوران سريع ثلاثي الأبعاد
+	3D Spinback	دوران للخلف ثلاثي الأبعاد
+	4-Color Gradient	تدرج بأربعة ألوان
+	5.1 Media	ميديا 5.1
+	5.1 Mixdown Type	نوع دمج الصوت 5.1
+	50-300mm Zoom	زووم 50-300mm
+	59.94 fps Drop-Frame	تايم كود Drop-Frame بمعدل 59.94 fps
+	59.94 fps Non Drop-Frame	تايم كود Non Drop-Frame بمعدل 59.94 fps
+	ASC CDL	ASC CDL
+	Accessible color contrast	تباين ألوان مناسب لسهولة القراءة
+	Animate zoom, scrolling and menus	تحريك الزووم والتمرير والقوائم
+	Action-Safe Margin	هامش المنطقة الآمنة
+	Active Monitor	الشاشة النشطة
+	Add tracks automatically when editing source clips onto the Timeline	إضافة المسارات تلقائيًا عند إدراج كليبات المصدر في التايم لاين
+	Place files dropped onto the Timeline directly on the Timeline	وضع الملفات المسحوبة على التايم لاين مباشرةً
+	1 file	ملف واحد
+	{n} files	{n} ملفات
+	Additional Scale	مقياس إضافي
+	Additive Dissolve	انتقال تلاشي إضافي
+	Additive Dissolve (Legacy)	انتقال تلاشي إضافي (قديم)
+	Adjust	ضبط
+	Advanced	متقدم
+	Aggressive	قوي
+	Align and Transform	محاذاة وتحويل
+	All lines	كل السطور
+	Allow Selection tool to choose Roll and Ripple trims without modifier key	السماح لأداة التحديد باختيار قص Roll وRipple من غير الضغط على زر إضافي
+	Allow current tool to change trim type of previously selected edit point	السماح للأداة الحالية بتغيير نوع القص لنقطة المونتاج المحددة قبل كده
+	Allow duplicate media during project import	السماح بتكرار الميديا أثناء استيراد المشروع
+	Alpha Adjust	ضبط ألفا
+	Alpha Blurriness	نعومة ألفا
+	Alpha Channel	قناة ألفا
+	Alpha Glow	توهج ألفا
+	Always import embedded CEA-708 closed captions with wide aspect.	استيراد الكابشن المغلق المضمّن CEA-708 دائمًا بنسبة عرض عريضة.
+	Always override audio tags	تجاوز تصنيفات الصوت دائمًا
+	Ambience	الأجواء المحيطة
+	Ambience Intensity	شدة الأجواء المحيطة
+	Ambience Light Color	لون إضاءة الأجواء
+	Amount of Noise	كمية النويز
+	Amount to Decolor	مقدار إزالة اللون
+	Amount to Tint	مقدار الصبغة
+	Amplifier	مضخّم
+	Amplify	تضخيم
+	Amplitude	سعة الإشارة
+	Amplitude and Compression	سعة الإشارة والضغط
+	Analog	أنالوج
+	Analog Delay	تأخير أنالوج
+	Analyze all imported media to search for visuals or audio	تحليل كل الميديا المستوردة للبحث عن عناصر بصرية أو صوت
+	Anamorphic	أنامورفيك
+	Anchor	مرساة
+	Anchor Point	نقطة الارتكاز
+	Angle	الزاوية
+	Anti-aliasing Quality	جودة تنعيم الحواف
+	Anti-flicker Filter	فلتر تقليل الوميض
+	Antialiasing for Best Quality	تنعيم الحواف لأفضل جودة
+	Asymmetry	عدم التماثل
+	At Startup	عند بدء التشغيل
+	At playback end, return to beginning when restarting playback	عند نهاية التشغيل، ارجع للبداية لما تبدأ التشغيل من جديد
+	Attempt to force hardware to document sample rate	محاولة فرض معدل العينة المحدد على جهاز الصوت
+	Audio Codec	كودك الصوت
+	Audio Duration	مدة الصوت
+	Audio Effects	إفكتس الصوت
+	Audio Hardware	أجهزة الصوت
+	Audio In Point	نقطة بداية الصوت
+	Audio Info	معلومات الصوت
+	Audio Out Point	نقطة نهاية الصوت
+	Audio Time Units	وحدات زمن الصوت
+	Audio Transition Default Duration	المدة الافتراضية لانتقالات الصوت
+	Audio Transitions	انتقالات الصوت
+	Audio Usage	استخدام الصوت
+	Auto Align	محاذاة تلقائية
+	Auto Reframe	إعادة تأطير تلقائية
+	Auto Save	حفظ تلقائي
+	Auto Save also saves the current project(s)	الحفظ التلقائي بيحفظ المشروع الحالي كمان
+	Auto-tag audio types in the timeline	تصنيف أنواع الصوت تلقائيًا في التايم لاين
+	Auto-transcribe all imported clips	تفريغ كل الكليبات المستوردة تلقائيًا
+	Auto-transcribe only clips in sequences	تفريغ الكليبات الموجودة في السيكوينس بس تلقائيًا
+	Automatch Time	وقت المطابقة التلقائية
+	Automatic Click Remover	إزالة الطقطقة تلقائيًا
+	Automatically Hide Dependent Clips	إخفاء الكليبات المرتبطة تلقائيًا
+	Automatically Save Every	الحفظ التلقائي كل
+	Automatically delete cache files older than	حذف ملفات الكاش الأقدم من تلقائيًا
+	Automatically delete oldest cache files when cache exceeds	حذف أقدم ملفات الكاش تلقائيًا لما حجم الكاش يتجاوز
+	Automatically refresh growing files	تحديث الملفات اللي حجمها بيزيد تلقائيًا
+	Automatically resume playback for growing files in Source Monitor	استكمال تشغيل الملفات اللي حجمها بيزيد تلقائيًا في شاشة المصدر
+	Automatically save projects	حفظ المشاريع تلقائيًا
+	Automatically transcribe clips	تفريغ الكليبات تلقائيًا
+	Automation Keyframe Optimization	تحسين كي فريمز الأتمتة
+	Background Color	لون الخلفية
+	Background Corner Radius	استدارة زوايا الخلفية
+	Background Opacity	شفافية الخلفية
+	Background Size	حجم الخلفية
+	Background fill	تعبئة الخلفية
+	Balance	توازن
+	Balanced Voice	صوت متوازن
+	Band 1	النطاق 1
+	Band 2	النطاق 2
+	Band 3	النطاق 3
+	Band 4	النطاق 4
+	Band 5	النطاق 5
+	Band Pass	تمرير نطاق ترددي
+	Band Slide	انزلاق النطاق
+	Band Stop	منع نطاق ترددي
+	Bandpass	تمرير نطاق ترددي
+	Barn Doors	ستارة متحركة
+	Basic	أساسي
+	Basic 3D	ثلاثي الأبعاد أساسي
+	Basic Correction	تصحيح أساسي
+	Bass	البيس
+	Behind	خلف
+	Bessel	بيسل
+	Bevel Alpha	حافة بارزة لألفا
+	Bevel join	وصلة مشطوفة
+	Binauralizer - Ambisonics	تحويل Ambisonics لصوت ثنائي الأذن
