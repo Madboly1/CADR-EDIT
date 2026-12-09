@@ -3417,3 +3417,125 @@
 	MXF OP1a H.264	MXF OP1a H.264
 	MXF OP1a ProRes 422 HQ	MXF OP1a ProRes 422 HQ
 	MXF OP1a, DNxHR HQ (8-bit 4:2:2), 24-bit 48 kHz PCM, start timecode	MXF OP1a، DNxHR HQ (8-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz، تايم كود البداية
+
+# Multicam, keyboard commands and export formats.
+	MXF OP1a, H.264 High long GOP (0.3 bits per pixel), 24-bit 48 kHz PCM	MXF OP1a، H.264 High long GOP (0.3 بت لكل بكسل)، صوت PCM ‏24-bit 48 kHz
+	MXF OP1a, ProRes 422 HQ, 24-bit 48 kHz PCM, start timecode	MXF OP1a، ProRes 422 HQ، صوت PCM ‏24-bit 48 kHz، تايم كود البداية
+	Main	رئيسي
+	Mark In (Hover Scrub)	تحديد نقطة البداية (معاينة بالسحب)
+	Mark Out (Hover Scrub)	تحديد نقطة النهاية (معاينة بالسحب)
+	Masks	الماسكات
+	Match Source – Adaptive High Bitrate	مطابقة المصدر – معدل بت عالي متكيف
+	Match Source – Adaptive Low Bitrate	مطابقة المصدر – معدل بت منخفض متكيف
+	Match Source – Adaptive Medium Bitrate	مطابقة المصدر – معدل بت متوسط متكيف
+	Matches	تطابقات
+	Maximize or Restore Active Frame	تكبير أو استعادة الفريم النشط
+	Maximize or Restore Frame Under Cursor	تكبير أو استعادة الفريم تحت المؤشر
+	Media Browser Settings	إعدادات مستعرض الميديا
+	MediaBrowser	مستعرض الميديا
+	MediaCache	كاش الميديا
+	Merge Captions	دمج الكابشن
+	Mixer	مازج الصوت
+	Mosaic In	فسيفساء للداخل
+	Move All Audio Targets Down	تحريك كل أهداف الصوت لأسفل
+	Move All Audio Targets Up	تحريك كل أهداف الصوت لأعلى
+	Move All Video Targets Down	تحريك كل أهداف الفيديو لأسفل
+	Move All Video Targets Up	تحريك كل أهداف الفيديو لأعلى
+	Move Selection Down	تحريك التحديد لأسفل
+	Move Selection End	الانتقال لنهاية التحديد
+	Move Selection Home	الانتقال لبداية التحديد
+	Move Selection Left	تحريك التحديد لليسار
+	Move Selection Page Down	تحريك التحديد صفحة لأسفل
+	Move Selection Page Up	تحريك التحديد صفحة لأعلى
+	Move Selection Right	تحريك التحديد لليمين
+	Move Selection Up	تحريك التحديد لأعلى
+	Multi-Camera Record On/Off Toggle	تشغيل/إيقاف تسجيل الكاميرات المتعددة
+	Multicam	كاميرات متعددة
+	Navigate to End of Segment	الانتقال لنهاية الجزء
+	Navigate to Next Line	الانتقال للسطر التالي
+	Navigate to Next Word	الانتقال للكلمة التالية
+	Navigate to Previous Line	الانتقال للسطر السابق
+	Navigate to Previous Word	الانتقال للكلمة السابقة
+	Navigate to Start of Segment	الانتقال لبداية الجزء
+	Navigation	التنقل
+	Next Multi-Camera Page	صفحة الكاميرات المتعددة التالية
+	Nudge Clip Selection Down	تحريك تحديد الكليب لأسفل
+	Nudge Clip Selection Left Five Frames	تحريك تحديد الكليب لليسار 5 فريمات
+	Nudge Clip Selection Left One Frame	تحريك تحديد الكليب لليسار فريم واحد
+	Nudge Clip Selection Right Five Frames	تحريك تحديد الكليب لليمين 5 فريمات
+	Nudge Clip Selection Right One Frame	تحريك تحديد الكليب لليمين فريم واحد
+	Nudge Clip Selection Up	تحريك تحديد الكليب لأعلى
+	Nudge Selected Object down by five	تحريك العنصر المحدد لأسفل 5 درجات
+	Nudge Selected Object down by one	تحريك العنصر المحدد لأسفل درجة واحدة
+	Nudge Selected Object to left by five	تحريك العنصر المحدد لليسار 5 درجات
+	Nudge Selected Object to left by one	تحريك العنصر المحدد لليسار درجة واحدة
+	Nudge Selected Object to right by five	تحريك العنصر المحدد لليمين 5 درجات
+	Nudge Selected Object to right by one	تحريك العنصر المحدد لليمين درجة واحدة
+	Nudge Selected Object up by five	تحريك العنصر المحدد لأعلى 5 درجات
+	Nudge Selected Object up by one	تحريك العنصر المحدد لأعلى درجة واحدة
+	Nudge Volume +1dB	زيادة الصوت 1dB
+	Nudge Volume +3dB	زيادة الصوت 3dB
+	Nudge Volume -1dB	خفض الصوت 1dB
+	Nudge Volume -3dB	خفض الصوت 3dB
+	Numbered BMP stills (24-bit)	صور BMP مرقمة (24-bit)
+	JPEG	JPEG
+	Targa	Targa
+	DPX	DPX
+	JPEG Sequence	سلسلة صور JPEG
+	Targa Sequence	سلسلة صور Targa
+	DPX Sequence	سلسلة صور DPX
+	Numbered JPEG stills (quality 90)	صور JPEG مرقمة (جودة 90)
+	Numbered Targa stills (24-bit, uncompressed)	صور Targa مرقمة (24-bit، بدون ضغط)
+	Numbered DPX stills (10-bit RGB)	صور DPX مرقمة (10-bit RGB)
+	OpenEXR	OpenEXR
+	OpenEXR Sequence	سلسلة صور OpenEXR
+	Numbered OpenEXR stills (half float, linear, uncompressed)	صور OpenEXR مرقمة (Half Float، خطية، بدون ضغط)
+	Numbered PNG stills at the sequence's frame size	صور PNG مرقمة بنفس مقاس فريمات السيكوينس
+	Numbered TIFF stills (RGB, 8-bit)	صور TIFF مرقمة (RGB، 8-bit)
+	Opacity 0 → 100 % over the first second	الشفافية من 0 إلى 100% خلال الثانية الأولى
+	Opacity 100 → 0 % over the last second	الشفافية من 100 إلى 0% خلال الثانية الأخيرة
+	Open Bin	فتح البِن
+	Open Search	فتح البحث
+	PNG	PNG
+	PNG Sequence	سلسلة صور PNG
+	Panel	بانل
+	Pen Tool	أداة القلم
+	PiP 35% Upper Right	صورة داخل صورة 35% أعلى اليمين
+	Picture-in-picture: 35 % scale in the upper right	صورة داخل صورة: تحجيم 35% في أعلى اليمين
+	Play Around	تشغيل حول نقطة التشغيل
+	Play In to Out with Preroll/Postroll	تشغيل من البداية للنهاية مع وقت قبل وبعد التشغيل
+	Play from Playhead to Out Point	تشغيل من رأس التشغيل لنقطة النهاية
+	Play/Stop	تشغيل/إيقاف
+	Previous Multi-Camera Page	صفحة الكاميرات المتعددة السابقة
+	Progressive	تدريجي
+	ProjectPanel	بانل المشروع
+	QuickTime (Motion JPEG)	QuickTime (Motion JPEG)
+	QuickTime, APV 422-10 (10-bit 4:2:2), 24-bit 48 kHz PCM	QuickTime، APV 422-10 (10-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, APV 422-12 (12-bit 4:2:2), 24-bit 48 kHz PCM	QuickTime، APV 422-12 (12-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, DNxHR HQ (8-bit 4:2:2), 24-bit 48 kHz PCM	QuickTime، DNxHR HQ (8-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, DNxHR LB (8-bit 4:2:2), 24-bit 48 kHz PCM	QuickTime، DNxHR LB (8-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, DNxHR SQ (8-bit 4:2:2), 24-bit 48 kHz PCM	QuickTime، DNxHR SQ (8-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 422 HQ, 24-bit 48 kHz PCM	QuickTime، ProRes 422 HQ، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 422 LT, 24-bit 48 kHz PCM	QuickTime، ProRes 422 LT، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 422 Proxy, 24-bit 48 kHz PCM	QuickTime، ProRes 422 Proxy، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 4444 (4:4:4), 24-bit 48 kHz PCM	QuickTime، ProRes 4444 (4:4:4)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 4444 (4:4:4) with alpha channel, 24-bit 48 kHz PCM	QuickTime، ProRes 4444 (4:4:4) مع قناة ألفا، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 4444 XQ (4:4:4), 24-bit 48 kHz PCM	QuickTime، ProRes 4444 XQ (4:4:4)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 422, 24-bit 48 kHz PCM	QuickTime، ProRes 422، صوت PCM ‏24-bit 48 kHz
+	Quit CADR Studio	إغلاق CADR Studio
+	Rate Stretch Tool	أداة تمديد السرعة
+	Razor Tool	أداة الشفرة
+	Rectangle Tool	أداة المستطيل
+	Remix Tool	أداة إعادة توزيع الموسيقى
+	Right align text	محاذاة النص لليمين
+	Ripple Edit Tool	أداة Ripple Edit
+	Ripple Trim Next Edit to Playhead	قص Ripple للمونتاج التالي عند رأس التشغيل
+	Ripple Trim Previous Edit to Playhead	قص Ripple للمونتاج السابق عند رأس التشغيل
+	Rolling Edit Tool	أداة Rolling Edit
+	Select Camera 1	اختيار الكاميرا 1
+	Select Camera 2	اختيار الكاميرا 2
+	Select Camera 3	اختيار الكاميرا 3
+	Select Camera 4	اختيار الكاميرا 4
+	Select Camera 5	اختيار الكاميرا 5
+	Select Camera 6	اختيار الكاميرا 6
+	Select Camera 7	اختيار الكاميرا 7
