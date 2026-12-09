@@ -49,6 +49,7 @@ mod meters_ui;
 mod mixer_ui;
 mod monitor_auto_res_ui;
 mod monitor_geometry;
+mod motion_ai_ui;
 mod multicam_ui;
 mod native_dialogs_ui;
 mod native_menu_text_keys;
