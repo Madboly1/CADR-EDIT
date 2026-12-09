@@ -3173,3 +3173,125 @@
 	Save Changes to this Workspace	حفظ التغييرات في مساحة العمل دي
 	Save as New Workspace…	حفظ كمساحة عمل جديدة…
 	Automate To Sequence	ترتيب تلقائي في سيكوينس
+
+# Keyboard shortcuts, export queue and formats.
+	Normalize Mix Track	توحيد مستوى مسار الميكس
+	Flash Cue Marker	علامة إشارة Flash
+	Avid Log Exchange	Avid Log Exchange
+	{name} Selection.fcproj	تحديد {name}.fcproj
+	 (removed from {list})	 (اتشال من {list})
+	{key} can't be used as a shortcut	مينفعش تستخدم {key} كاختصار
+	Keyboard Shortcuts	اختصارات الكيبورد
+	{active} (modified)	{active} (متعدل)
+	Loaded “{name}”	تم تحميل “{name}”
+	My Shortcuts	اختصاراتي
+	Export…	تصدير…
+	Export: no file chosen (agents: shortcuts.export {path})	التصدير: مفيش ملف متحدد (للأتمتة: shortcuts.export {path})
+	Import: no file chosen (agents: shortcuts.import {path})	الاستيراد: مفيش ملف متحدد (للأتمتة: shortcuts.import {path})
+	Keyboard: US (macOS)	تخطيط الكيبورد: أمريكي (macOS)
+	Keyboard: US	تخطيط الكيبورد: أمريكي
+	Save preset as:	حفظ البريسيت باسم:
+	Commands:	الأوامر:
+	{panel} Panel	بانل {panel}
+	Application shortcuts work whatever panel has focus	اختصارات البرنامج بتشتغل مهما كان البانل النشط
+	Panel shortcuts override application shortcuts while that panel has focus	اختصارات البانل بتكون لها الأولوية طول ما البانل نشط
+	Modifier held / selected	زر التعديل المضغوط / المحدد
+	Search commands or keys	ابحث عن أوامر أو أزرار
+	Selected: {command}	المحدد: {command}
+	Command	الأمر
+	Shortcut	الاختصار
+	Type a shortcut… (Esc cancels)	اضغط الاختصار… (Esc للإلغاء)
+	Add another shortcut	إضافة اختصار تاني
+	No matching commands	مفيش أوامر مطابقة
+	Key:	الزر:
+	Modifiers	أزرار التعديل
+	Nothing is assigned to this key	مفيش اختصار مرتبط بالزر ده
+	Click a key on the keyboard to see its shortcuts	اضغط على زر في الكيبورد عشان تشوف اختصاراته
+	Assign {key} to {command}	تعيين {key} للأمر {command}
+	Conflict: {key} is assigned to {commands} ({ctx})	تعارض: الزر {key} متعيّن للأوامر {commands} ({ctx})
+	 and 	 و
+	Click a command's Shortcut cell and press keys to assign it; + adds another shortcut.	اضغط على خانة الاختصار للأمر وبعدها اضغط الأزرار المطلوبة؛ علامة + بتضيف اختصار تاني.
+	Cleared {n} shortcut(s) of {command}	تم مسح {n} اختصار للأمر {command}
+	No export preset named `{name}`	مفيش بريسيت تصدير بالاسم `{name}`
+	Open a sequence to export	افتح سيكوينس عشان تصدّر
+	Destinations	أماكن التصدير
+	Queue ({n})	قائمة التصدير ({n})
+	Send exports here with Send to Queue, then start the queue.	ابعت عمليات التصدير هنا من خلال «إرسال لقائمة التصدير»، وبعدها ابدأ القائمة.
+	Ready	جاهز
+	Encoding {n}%	جاري الترميز {n}%
+	Start Queue	بدء قائمة التصدير
+	Stop	إيقاف
+	Clear Finished	مسح المنتهي
+	WebVTT (.vtt)	WebVTT (.vtt)
+	Audio only	صوت فقط
+	Scaling	التحجيم
+	Scale To Fit	تحجيم لملء الإطار
+	Scale To Fill	تحجيم لملء الإطار بالكامل
+	Stretch To Fill	تمديد لملء الإطار
+	Summary	ملخص
+	Sequence, {w}x{h}, {fps} fps, {rate} Hz	سيكوينس، {w}x{h}، {fps} fps، {rate} Hz
+	Estimated file size: {size}	حجم الملف المتوقع: {size}
+	Send to Queue	إرسال لقائمة التصدير
+	Exporting {path}	جاري تصدير {path}
+	Added to the export queue	اتضاف لقائمة التصدير
+	Preset Manager	إدارة البريسيتات
+	Search presets	ابحث في البريسيتات
+	Favorites only	المفضلة بس
+	Show in the Preset menu	إظهار في قائمة البريسيتات
+	User	المستخدم
+	Save current settings as:	حفظ الإعدادات الحالية باسم:
+	Export presets	تصدير البريسيتات
+	Import: no file chosen (agents: export.presets.import {path})	الاستيراد: مفيش ملف متحدد (للأتمتة: export.presets.import {path})
+	Export: no file chosen (agents: export.presets.export {path, names})	التصدير: مفيش ملف متحدد (للأتمتة: export.presets.export {path, names})
+	Quick Export: open a sequence first	التصدير السريع: افتح سيكوينس الأول
+	File Name & Location	اسم الملف ومكان الحفظ
+	Quick Export: {path}	التصدير السريع: {path}
+	Graphics problem: switched to software compositing	مشكلة في الجرافيكس: تم التحويل للمعالجة بالسوفت وير
+	GPU acceleration is unavailable; preview renders on the CPU	تسريع GPU مش متاح؛ المعاينة هتتعمل بالـ CPU
+	Exporting	جاري التصدير
+	Click to select, or click in empty space and drag to marquee select. Use Shift, Opt, and Cmd for other options.	اضغط للتحديد، أو اضغط في مساحة فاضية واسحب لتحديد مجموعة. استخدم Shift وOpt وCmd لخيارات تانية.
+	Click to select all clips to the right in all tracks. Shift-click for a single track.	اضغط لتحديد كل الكليبات اللي على اليمين في كل المسارات. Shift مع الضغط لتحديد مسار واحد.
+	Click to select all clips to the left in all tracks. Shift-click for a single track.	اضغط لتحديد كل الكليبات اللي على الشمال في كل المسارات. Shift مع الضغط لتحديد مسار واحد.
+	Drag an edit point to ripple trim; later clips move to keep the gap closed.	اسحب نقطة المونتاج لعمل Ripple Trim؛ الكليبات اللي بعدها هتتحرك عشان الفجوة تفضل مقفولة.
+	Drag an edit point to roll it: the out of one clip and the in of the next move together.	اسحب نقطة المونتاج لعمل Roll؛ نهاية كليب وبداية اللي بعده بيتحركوا مع بعض.
+	Drag an edge to change the clip's speed so it fills the new duration.	اسحب طرف الكليب عشان تغيّر سرعته ويملأ المدة الجديدة.
+	Drag the edge of a music clip to remix it to the new duration at musically matching beats.	اسحب طرف كليب الموسيقى عشان يعيد توزيعها على المدة الجديدة مع الحفاظ على توافق الإيقاع.
+	Click to split a clip. Shift-click to split all tracks.	اضغط لتقسيم كليب. Shift مع الضغط لتقسيم كل المسارات.
+	Drag a clip to slip its source in/out without moving it.	اسحب الكليب لتغيير نقطتي البداية والنهاية من المصدر من غير ما تحرك مكانه.
+	Drag a clip to slide it between its neighbours.	اسحب الكليب لتحريكه بين الكليبات اللي جنبه.
+	Drag to scroll the timeline.	اسحب لتمرير التايم لاين.
+	Click to zoom in; Opt-click to zoom out.	اضغط للتقريب؛ Opt مع الضغط للتبعيد.
+	CADR Studio hit an error	حصل خطأ في CADR Studio
+	Details: {path}	التفاصيل: {path}
+	Opened {url}	تم فتح {url}
+	Step Back 1 Frame	رجوع فريم واحد
+	Step Forward 1 Frame	تقديم فريم واحد
+	Match Playhead	مطابقة رأس التشغيل
+	Gang to Program	ربط بشاشة العرض
+	AAC Audio	صوت AAC
+	AAC Audio 48 kHz 320 kbps	صوت AAC بتردد 48 kHz وجودة 320 kbps
+	MPEG-4 audio (.m4a), stereo 48 kHz AAC-LC at 320 kbps	صوت MPEG-4 (.m4a)، ستيريو 48 kHz AAC-LC بمعدل 320 kbps
+	MP3	MP3
+	MP3 48 kHz 320 kbps	MP3 بتردد 48 kHz وجودة 320 kbps
+	MPEG audio (.mp3), joint stereo 48 kHz at 320 kbps	صوت MPEG (.mp3)، ستيريو مشترك 48 kHz بمعدل 320 kbps
+	AIFF	AIFF
+	AIFF 48 kHz 16-bit	AIFF بتردد 48 kHz وعمق 16-bit
+	AIFF, stereo 48 kHz 16-bit PCM	AIFF، ستيريو 48 kHz و16-bit PCM
+	FLAC	FLAC
+	FLAC 48 kHz 24-bit	FLAC بتردد 48 kHz وعمق 24-bit
+	FLAC, stereo 48 kHz 24-bit, lossless	FLAC، ستيريو 48 kHz و24-bit بدون فقدان جودة
+	APV	APV
+	APV 422-10	APV 422-10
+	APV 422-12	APV 422-12
+	Anamorphic 2:1 (2.0)	أنامورفيك 2:1 (2.0)
+	Animated GIF	GIF متحرك
+	Animated GIF 640×360	GIF متحرك 640×360
+	Apple ProRes	Apple ProRes
+	Apple ProRes 422	Apple ProRes 422
+	Apple ProRes 422 HQ	Apple ProRes 422 HQ
+	Apple ProRes 422 LT	Apple ProRes 422 LT
+	Apple ProRes 422 Proxy	Apple ProRes 422 Proxy
+	Apple ProRes 4444	Apple ProRes 4444
+	Apple ProRes 4444 with Alpha	Apple ProRes 4444 مع قناة ألفا
+	Apple ProRes 4444 XQ	Apple ProRes 4444 XQ
+	Application	التطبيق
