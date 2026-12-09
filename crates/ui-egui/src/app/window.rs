@@ -62,6 +62,7 @@ impl FilmcraftApp {
                 | PanelKind::AiVisuals
                 | PanelKind::AiSilence
                 | PanelKind::Map
+                | PanelKind::MotionAi
                 | PanelKind::ReferenceMonitor
                 | PanelKind::Timecode => PanelKind::Source,
                 _ => PanelKind::Project,
@@ -69,7 +70,7 @@ impl FilmcraftApp {
             // The three AI panels share a strip of their own, below the frame they would have
             // joined, so that frame keeps the width its longer labels need: the first one opens
             // the frame, the rest join it, and a refused frame falls back to the tab.
-            let ai = [PanelKind::AiCaptions, PanelKind::AiVisuals, PanelKind::AiSilence, PanelKind::Ai];
+            let ai = [PanelKind::AiCaptions, PanelKind::AiVisuals, PanelKind::AiSilence, PanelKind::MotionAi, PanelKind::Ai];
             let sibling = ai.into_iter().find(|k| self.ui.dock.is_docked(*k));
             if let Some(sibling) = sibling {
                 self.ui.dock.open_near(p, sibling);
