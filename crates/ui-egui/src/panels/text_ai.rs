@@ -467,13 +467,19 @@ pub fn show_gemini_captions(app: &mut FilmcraftApp, ui: &mut Ui, rect: Rect) {
 /// Run Gemini caption generation with the settings the captions UI shares, and store the
 /// result in it. The Text panel's Gemini screen and the AI panel both call this.
 pub(crate) fn generate_captions(app: &mut FilmcraftApp) {
-    let params = json!({
+    let mut params = json!({
         "model": app.session.prefs.media_analysis.gemini_model,
         "language": app.ui.text_ai.language,
         "wordByWord": app.ui.text_ai.word_by_word,
         "removeFillers": app.ui.text_ai.remove_fillers,
         "customFillers": app.session.prefs.media_analysis.custom_fillers,
     });
+    // With clips selected, caption what he selected, not the whole sequence: the engine already
+    // takes the clip list and mixes only their audio.
+    let selection: Vec<u64> = app.session.state.selection.iter().map(|c| c.0).collect();
+    if !selection.is_empty() {
+        params["clips"] = json!(selection);
+    }
     match app.session.execute("gemini.generateCaptions", params) {
         Ok(v) => {
             let raw_lines: Vec<TimedLine> = serde_json::from_value(v.get("rawLines").cloned().unwrap_or_else(|| v["lines"].clone())).unwrap_or_default();
