@@ -1323,3 +1323,125 @@
 	Effects Panel	بانل الإفكتس
 	Effect Controls Panel	بانل إعدادات الإفكت
 	Media Browser Panel	بانل مستعرض الميديا
+
+# Audio, colour and mask controls.
+	Parade ({kind})	باريد ({kind})
+	Waveform ({kind})	شكل الموجة ({kind})
+	Parade Type	نوع الباريد
+	Waveform Type	نوع شكل الموجة
+	Vectorscope Targets	أهداف الفكتورسكوب
+	Colour Space	مساحة اللون
+	Brightness	السطوع
+	Signal Scale	مقياس الإشارة
+	Histogram	هيستوجرام
+	Time Remapping	إعادة ضبط سرعة الكليب
+	A file dialog is already open	في نافذة اختيار ملفات مفتوحة بالفعل
+	Timeline: (no sequences)	التايم لاين: مفيش سيكوينس مفتوح
+	Browse	استعراض
+	Select audio clips, then click a preset to apply it.	حدد كليبات الصوت، وبعدها اضغط على بريسيت لتطبيقه.
+	{name} (user)	{name} (مخصص)
+	Select audio clips to edit them here	حدد كليبات صوت عشان تعدّلها هنا
+	Multiple Clips Selected	تم تحديد أكتر من كليب
+	The selected clips have different audio types. Assign one type to edit them together.	الكليبات المحددة أنواع الصوت فيها مختلفة. اختار نوع واحد عشان تعدّلها مع بعض.
+	Assign an audio type to the selection:	اختار نوع الصوت للكليبات المحددة:
+	Clear Audio Type	مسح نوع الصوت
+	Preset:	البريسيت:
+	(Custom)	(مخصص)
+	Preset name	اسم البريسيت
+	Reduce Noise	تقليل النويز
+	Reduce Rumble	تقليل صوت الاهتزاز
+	DeHum	إزالة الهمهمة الكهربائية
+	DeEss	تقليل صوت السين والشين الحاد
+	Reduce Reverb	تقليل الصدى
+	Dynamics	داينامكس
+	EQ	إيكولايزر
+	Enhance Speech	تحسين وضوح الكلام
+	Low Tone	نغمة منخفضة
+	High Tone	نغمة مرتفعة
+	Reverb	صدى
+	Stereo Width	اتساع الستيريو
+	Remixing music to a target duration is not available yet. Trim the clip and add a crossfade instead.	إعادة توزيع الموسيقى عشان توصل لمدة محددة مش متاحة حاليًا. قص الكليب وضيف كروس فيد بدل كده.
+	Pan	تحريك الصوت يمين وشمال
+	Auto-Match	مطابقة تلقائية
+	Not matched yet	لسه متمشّت المطابقة
+	Matches each of the {n} clips on its own.	بيعمل مطابقة لكل كليب من الـ {n} لوحده.
+	Duck against:	خفّض الصوت وقت:
+	Untagged	من غير تصنيف
+	Sensitivity	الحساسية
+	Reduce By	تقليل بمقدار
+	Fades	الفيدز
+	Generate Keyframes	إنشاء كي فريمز
+	Clip Volume	مستوى صوت الكليب
+	(no clip selected)	(مفيش كليب متحدد)
+	Master · {name}	ماستر · {name}
+	Input LUT	LUT الإدخال
+	Color	اللون
+	Temperature	حرارة اللون
+	Tint	صبغة اللون
+	Saturation	التشبع
+	Exposure	التعريض
+	Contrast	التباين
+	Highlights	الإضاءات
+	Shadows	الظلال
+	Whites	الأبيض
+	Blacks	الأسود
+	HDR	HDR
+	HDR White	الأبيض في HDR
+	HDR Specular	اللمعات في HDR
+	Look	اللوك
+	Look LUT	LUT اللوك
+	Intensity	الشدة
+	Adjustments	التعديلات
+	Faded Film	تأثير فيلم باهت
+	Sharpen	زيادة الحدة
+	Vibrance	حيوية الألوان
+	RGB Curves	منحنيات RGB
+	HDR Range	نطاق HDR
+	Hue Saturation Curves	منحنيات درجة اللون والتشبع
+	Hue vs Sat	درجة اللون مقابل التشبع
+	Hue vs Hue	درجة اللون مقابل درجة اللون
+	Hue vs Luma	درجة اللون مقابل الإضاءة
+	Luma vs Sat	الإضاءة مقابل التشبع
+	Sat vs Sat	التشبع مقابل التشبع
+	Midtones	درجات اللون المتوسطة
+	Key	كي
+	Hue	درجة اللون
+	Hue Range	نطاق درجة اللون
+	Saturation Min	أقل تشبع
+	Luma Min	أقل إضاءة
+	Luma Max	أعلى إضاءة
+	Soften	تنعيم
+	Show Mask	إظهار الماسك
+	Off	إيقاف
+	Color/Gray	لون/رمادي
+	Color/Black	لون/أسود
+	White/Black	أبيض/أسود
+	Refine	تحسين
+	Denoise	إزالة النويز
+	Blur	بلور
+	Correction	تصحيح
+	Hue Shift	تغيير درجة اللون
+	Midpoint	نقطة المنتصف
+	Roundness	الاستدارة
+	Feather	تنعيم الحواف
+	LUT	LUT
+	Color Match	مطابقة الألوان
+	Reference	مرجع
+	Face Detection (protect skin tones)	اكتشاف الوجوه (لحماية درجات لون البشرة)
+	Apply Match	تطبيق المطابقة
+	Create ellipse mask	إنشاء ماسك بيضاوي
+	Create 4-point polygon mask	إنشاء ماسك مضلع بأربع نقاط
+	Free draw bezier	رسم مسار بيزييه حر
+	Click in the Program monitor to place mask points (drag for curves); click the first point or press Enter to close	اضغط في شاشة العرض عشان تحط نقاط الماسك (واسحب لعمل منحنيات). اضغط على أول نقطة أو Enter عشان تقفل المسار.
+	Delete Mask	حذف الماسك
+	Inverted	معكوس
+	Drag: move · Alt-click: smooth/corner · Cmd-click: delete	اسحب للتحريك · Alt مع الضغط: ناعم/زاوية · Cmd مع الضغط: حذف
+	Track selected mask backward	تتبّع الماسك المحدد للخلف
+	Track selected mask backward 1 frame	تتبّع الماسك المحدد فريم واحد للخلف
+	Track selected mask forward 1 frame	تتبّع الماسك المحدد فريم واحد للأمام
+	Track selected mask forward	تتبّع الماسك المحدد للأمام
+	Stop tracking	إيقاف التتبّع
+	Tracking method: {method}	طريقة التتبّع: {method}
+	Composite	دمج
+	Comparison	مقارنة
+	Video and Waveform	فيديو وشكل الموجة
