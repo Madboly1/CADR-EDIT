@@ -569,6 +569,32 @@ pub(crate) fn apply_silence_cut(app: &mut FilmcraftApp) {
     }
 }
 
+/// Detect and cut in one step at the shared silence settings, with no preview first: the one
+/// undoable `silence.apply` transaction the preview route ends in, so one undo restores it.
+pub(crate) fn cut_silences_now(app: &mut FilmcraftApp) {
+    let params = json!({
+        "thresholdDb": app.ui.text_ai.threshold_db,
+        "minSilenceSeconds": app.ui.text_ai.min_silence_s,
+        "paddingSeconds": app.ui.text_ai.padding_s,
+    });
+    match app.session.execute("silence.apply", params) {
+        Ok(v) => {
+            let removed = v["removed"].as_u64().unwrap_or(0);
+            let secs = v["seconds"].as_f64().unwrap_or(0.0);
+            app.ui.text_ai.silence_error = false;
+            app.ui.text_ai.silence_status = if removed == 0 {
+                tl!("No silent ranges found at these settings.").into()
+            } else {
+                tlf!("Removed {removed} silent range(s) ({secs} s) with A/V sync preserved. Undo anytime.", removed = removed, secs = format!("{secs:.2}"))
+            };
+        }
+        Err(e) => {
+            app.ui.text_ai.silence_error = true;
+            app.ui.text_ai.silence_status = e.to_string();
+        }
+    }
+}
+
 /// Silence cut presets from the CADR CUT plugin: (id, label, min silence s, threshold dB, margin s).
 /// The margin is the average of CUT's "before" and "after" margins (Kadr has one padding value).
 pub(crate) const SILENCE_PRESETS: [(&str, &str, f64, f64, f64); 3] =
