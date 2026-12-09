@@ -4005,3 +4005,52 @@
 	Describe the scene first.	اوصف المشهد الأول.
 	Prompt built. Copy it into Gemini, then paste the reply below.	البرومبت جاهز. انسخه في Gemini وبعدين الصق الرد تحت.
 	Gemini answered. Build the sequence when the recipe reads right.	Gemini رد. اعمل السيكوينس لما الوصف يبقى مظبوط.
+
+# The panels' remaining strings: caption export, graphics templates, LUT export, the update check, the image-to-shapes flow and the translation panel itself.
+	1 frame ({seconds} s)	فريم واحد ({seconds} ث)
+	{frames} frames ({seconds} s)	{frames} فريم ({seconds} ث)
+	Add Track	ضيف تراك
+	Delete Track	امسح التراك
+	Caption Track	تراك الكابشن
+	Caption Export Settings	إعدادات تصدير الكابشن
+	Auto Playback Resolution	دقة التشغيل التلقائية
+	Check for Updates…	اتأكد من التحديثات…
+	Looks for a newer CADR Studio release and offers to update.	بيدور على إصدار أحدث من CADR Studio ويعرض التحديث.
+	Copy the file path	انسخ مسار الملف
+	Could not save	مش قادر أحفظ
+	Saved to	اتحفظ في
+	Saved automatically to	اتحفظ أوتوماتيك في
+	Cube LUT	LUT بصيغة Cube
+	Export .cube…	صدّر .cube…
+	Exported {path} as {format}, from its file extension	اتصدّر {path} بصيغة {format}، على حسب امتداد الملف
+	{name} already exists, so nothing was exported. To replace it, choose it in the save dialog.	{name} موجود بالفعل، فمفيش حاجة اتصدّرت. عشان تستبدله، اختاره في نافذة الحفظ.
+	Easy Ease	ايزي إيز
+	Set as Default Transition	خليه الانتقال الافتراضي
+	Full Screen Program Monitor	مونيتور البروجرام بشاشة كاملة
+	Generate with Gemini (BYOK)…	ولّد بـ Gemini (بمفتاحك)…
+	Graphics Template (.fcgt, .mogrt)	تمبلت جرافيكس (.fcgt, .mogrt)
+	Motion Graphics Template	تمبلت موشن جرافيكس
+	Motion Graphics Template (.mogrt)	تمبلت موشن جرافيكس (.mogrt)
+	Motion Graphics Templates (.mogrt)	تمبلتات موشن جرافيكس (.mogrt)
+	Motion Graphics Template. Text is drawn here; other layers need After Effects.	تمبلت موشن جرافيكس. النص بيتعرض هنا؛ الطبقات التانية محتاجة After Effects.
+	Install Motion Graphics Template (.fcgt or .mogrt)	ثبّت تمبلت موشن جرافيكس (.fcgt أو .mogrt)
+	Image to editable shapes (AI)	صورة لأشكال قابلة للتعديل (AI)
+	Image to editable shapes (AI)…	صورة لأشكال قابلة للتعديل (AI)…
+	{n} shapes ready, {k} skipped. Preview only, nothing is added yet.	{n} شكل جاهز، و{k} اتخطى. معاينة بس، مفيش حاجة اتضافت لسه.
+	I understand this image goes to Google	فاهم إن الصورة دي بتروح لجوجل
+	Send this image to Google	ابعت الصورة دي لجوجل
+	The image you choose is sent to Google (Gemini) with your own key. On unpaid use Google may keep and review inputs. Do not use private or client material.	الصورة اللي بتختارها بتتبعت لجوجل (Gemini) بمفتاحك. في الاستخدام المجاني جوجل ممكن تحتفظ بالمدخلات وتراجعها. متستخدمش مواد خاصة أو بتاعة عملاء.
+	No image chosen	مفيش صورة مختارة
+	Optional note	ملاحظة اختيارية
+	Optional note, e.g. flat icon style	ملاحظة اختيارية، مثلاً ستايل أيقونة مسطحة
+	Responsive Design – Time remaps the graphic's layer keyframes; clip effects like Opacity and Motion keep media time	Responsive Design – الوقت بيعيد توقيت كي فريمات طبقات الجرافيك؛ إفكتات الكليب زي الشفافية والموشن بتفضل على وقت الميديا
+	Source In/Out is only 1 frame. Choose Entire Source to export the whole sequence.	المحدد من السورس فريم واحد بس. اختار السورس كله عشان تصدّر السيكوينس كامل.
+	Nothing matches.	مفيش حاجة مطابقة.
+	Edit: {title}	تعديل: {title}
+	Translate This Panel…	ترجم البانل ده…
+	Translated	مترجم
+	Type the Arabic for each string. Leave a box empty to keep the shipped text.	اكتب العربي لكل نص. سيب الخانة فاضية عشان يفضل النص الأصلي.
+	Arabic for this panel	العربي للبانل ده
+	Draw the panel once with this window open and its strings appear here.	افتح البانل مرة والنافذة دي مفتوحة، وهتظهر نصوصه هنا.
+	follows the window	بيتبع النافذة
+	this panel only	البانل ده بس
