@@ -3051,3 +3051,125 @@
 	VHS Damage	تلف شريط VHS
 	VR Blur	بلور الواقع الافتراضي
 	VR Chroma Leaks	تسربات كروما الواقع الافتراضي
+
+# VR, video formats and workspace commands.
+	VR Chromatic Aberrations	انحرافات لونية للواقع الافتراضي
+	VR Color Gradients	تدرجات ألوان للواقع الافتراضي
+	VR De-Noise	إزالة النويز للواقع الافتراضي
+	VR Digital Glitch	جليتش رقمي للواقع الافتراضي
+	VR Fractal Noise	نويز فراكتال للواقع الافتراضي
+	VR Glow	توهج للواقع الافتراضي
+	VR Gradient Wipe	مسح متدرج للواقع الافتراضي
+	VR Iris Wipe	مسح قزحي للواقع الافتراضي
+	VR Light Leaks	تسربات ضوئية للواقع الافتراضي
+	VR Light Rays	أشعة ضوئية للواقع الافتراضي
+	VR Mobius Zoom	زووم موبيوس للواقع الافتراضي
+	VR Plane to Sphere	تحويل مستوى إلى كرة للواقع الافتراضي
+	VR Projection	إسقاط الواقع الافتراضي
+	VR Random Blocks	مربعات عشوائية للواقع الافتراضي
+	VR Rotate Sphere	تدوير كرة الواقع الافتراضي
+	VR Sharpen	زيادة الحدة للواقع الافتراضي
+	VR Spherical Blur	بلور كروي للواقع الافتراضي
+	Validate Content Credentials on import	التحقق من بيانات اعتماد المحتوى أثناء الاستيراد
+	Vectorscope (YUV)	فكتورسكوب (YUV)
+	Vectorscope + Waveform YC	فكتورسكوب + شكل الموجة YC
+	Vectorscope HLS	فكتورسكوب HLS
+	Vectorscope YUV	فكتورسكوب YUV
+	Venetian Blinds	ستائر شرائح
+	Vertical 4:5	رأسي 4:5
+	Vertical 9:16	رأسي 9:16
+	Vertical Alignment	محاذاة رأسية
+	Vertical Blocks	مربعات رأسية
+	Vertical Decentering	إزاحة رأسية عن المركز
+	Vertical Displacement	إزاحة رأسية
+	Vertical Flip	قلب رأسي
+	Vertical Margin	هامش رأسي
+	Very Narrow	ضيق جدًا
+	Video 1	فيديو 1
+	Video 2	فيديو 2
+	Video 3	فيديو 3
+	Video 4	فيديو 4
+	Video 5	فيديو 5
+	Video 6	فيديو 6
+	Video 7	فيديو 7
+	Video 8	فيديو 8
+	Video Duration	مدة الفيديو
+	Video Effects	إفكتس الفيديو
+	Video In Point	نقطة بداية الفيديو
+	Video Info	معلومات الفيديو
+	Video Out Point	نقطة نهاية الفيديو
+	Video Transition Default Duration	المدة الافتراضية لانتقالات الفيديو
+	Video Transitions	انتقالات الفيديو
+	Video Usage	استخدام الفيديو
+	Vignette	فيجنيت
+	Vivid Light	ضوء حيوي
+	Vocal Booth	غرفة تسجيل صوت
+	Vocal Enhancer	تحسين الصوت البشري
+	Voice	صوت
+	Voice in a Hall	صوت داخل قاعة
+	Volumetric Rays	أشعة حجمية
+	Warm Film	فيلم دافئ
+	Warm Room	غرفة دافئة
+	Warm Voice	صوت دافئ
+	Warm print stock with gentle roll-off	ألوان طباعة دافئة مع تدرج ناعم للإضاءات
+	Warm, soft late-afternoon light	إضاءة دافئة وناعمة لوقت آخر النهار
+	Warning	تحذير
+	Wave	موجة
+	Wave Height	ارتفاع الموجة
+	Wave Speed	سرعة الموجة
+	Wave Warp	تشويه متموج
+	Wave Width	عرض الموجة
+	Waveform	شكل الموجة
+	Waveform (Luma)	شكل الموجة (الإضاءة)
+	Waveform (RGB)	شكل الموجة (RGB)
+	Wavelength	الطول الموجي
+	Wet	مبلل
+	Wet Out	إخراج الصوت المعالج
+	When Opening a Project	عند فتح مشروع
+	Whip	انتقال خاطف
+	Whip (Legacy)	انتقال خاطف (قديم)
+	White	أبيض
+	White Input Level	مستوى الأبيض للإدخال
+	White Is High	الأبيض هو الأعلى
+	Wide Outdoor	مكان خارجي واسع
+	Widener	موسّع
+	Wiggle	اهتزاز عشوائي
+	Wipe	مسح
+	Wipe Angle	زاوية المسح
+	Wonder Glow	توهج مميز
+	Wrap Back	الالتفاف للخلف
+	Write	كتابة
+	Write XMP ID to files on import	كتابة معرّف XMP في الملفات أثناء الاستيراد
+	Write clip markers to XMP	كتابة علامات الكليب في XMP
+	Write-on	رسم تدريجي
+	X Rotation	دوران X
+	Y Rotation	دوران Y
+	YC	YC
+	YC no Chroma	YC بدون كروما
+	YUV	YUV
+	Yellow-green highlights and blue-lifted shadows from crossed channel curves	إضاءات أصفر مخضر وظلال مرفوعة للأزرق باستخدام منحنيات قنوات متقاطعة
+	Z Position	موضع Z
+	Z Rotation	دوران Z
+	Zoom Amount	مقدار الزووم
+	Zoom Blur	بلور زووم
+	Zoom Strength	قوة الزووم
+	days	أيام
+	frames	فريمات
+	milliseconds	مللي ثانية
+	minute(s)	دقيقة/دقائق
+	second(s)	ثانية/ثواني
+	seconds	ثواني
+	AAF…	AAF…
+	Audio…	صوت…
+	Avid Log Exchange…	Avid Log Exchange…
+	Color…	ألوان…
+	EDL…	EDL…
+	Edit Workspaces…	تعديل مساحات العمل…
+	FCPXML…	FCPXML…
+	Final Cut Pro XML…	Final Cut Pro XML…
+	General…	عام…
+	OMF…	OMF…
+	OpenTimelineIO…	OpenTimelineIO…
+	Save Changes to this Workspace	حفظ التغييرات في مساحة العمل دي
+	Save as New Workspace…	حفظ كمساحة عمل جديدة…
+	Automate To Sequence	ترتيب تلقائي في سيكوينس
