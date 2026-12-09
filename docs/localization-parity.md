@@ -45,7 +45,7 @@ whole interface, one PR) at ~4–8 h per language for the catalog plus tests.
 | Simplified Chinese | zh-cn | 3,485 (99.6%) | dialogs, Settings, effects, shortcuts, status; engine errors English | CJK font fallback; system IME via winit | not recorded | partial | 6–10 h + review |
 | Spanish | es | 3,592 (the reference catalog) | as above | Latin | not recorded | partial | 4–8 h + review |
 | Hindi | hi | 0 (0%) | — | **no Devanagari shaping in the interface** | — | none | 30–50 h (shaping in UI + catalog + fonts) |
-| Arabic | ar | 907 (24.4%) | core menus, dialogs and selected feature panels; many strings still fall back to English | Arabic fallback fonts and bidi shaping; header/settings use RTL layout helpers, but full panel-by-panel RTL review remains | AI-assisted; native review needed | partial | complete remaining catalog + RTL audit + native review |
+| Arabic | ar | 1,086 (29.2%) | core menus, dialogs and selected feature panels; many strings still fall back to English | Arabic fallback fonts and bidi shaping; header/settings use RTL layout helpers, but full panel-by-panel RTL review remains | AI-assisted; native review needed | partial | complete remaining catalog + RTL audit + native review |
 | French | fr | 3,526 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts) | not recorded; welcome | partial (#498) | review |
 | Portuguese (Brazil) | pt-br | 3,541 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts) | not recorded; welcome | partial (#859) | review |
 | Indonesian | id | 3,541 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts); System Language also maps the legacy `in` code | not recorded; welcome | partial (#867) | review |
@@ -71,7 +71,7 @@ printed by `cargo xtask ci`) lists each language's missing strings.
 Premiere also ships Italian, which we cover like Spanish, and Russian, which now covers the whole
 interface (native review welcome).
 
-**Localization dimension:** Arabic is now a partial catalog (907 of 3,723 Spanish reference keys; 1,085 total Arabic entries including CADR-specific strings); it still needs full catalog coverage, a panel-by-panel RTL audit and native review. 9 of the 12 key languages near-complete (English, Spanish, Japanese,
+**Localization dimension:** Arabic is now a partial catalog (1,086 of 3,723 Spanish reference keys; 1,265 total Arabic entries including CADR-specific strings); it still needs full catalog coverage, a panel-by-panel RTL audit and native review. 9 of the 12 key languages near-complete (English, Spanish, Japanese,
 Simplified Chinese, French, Portuguese (Brazil), Indonesian, Korean, German), 3 none (Hindi, Arabic,
 Vietnamese); against Premiere's 10 languages we cover 10 at catalog level, Russian pending native
 review. **~35%, 150–230 h** for the twelve key languages to `full` plus Russian review, of which the
