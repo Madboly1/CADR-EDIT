@@ -68,13 +68,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let col = if name == tab || resp.hovered() { t.text } else { t.text_dim };
         painter.text(pos2(crate::rtl::pick(x, x), ty), crate::rtl::anchor(Align2::LEFT_CENTER), shown, Tokens::ui(12.5), col);
         if name == tab {
-            painter.line_segment([pos2(x, ty + 10.0), pos2(x + g.size().x, ty + 10.0)], Stroke::new(1.5, t.text));
+            painter.line_segment([pos2(crate::rtl::pick(x, x - g.size().x), ty + 10.0), pos2(crate::rtl::pick(x + g.size().x, x), ty + 10.0)], Stroke::new(1.5, t.text));
         }
         cx.auto.add(&format!("essentialSound.tab.{name}"), r, name);
         if resp.clicked() {
             new_tab = Some(name.to_string());
         }
-        x += g.size().x + 22.0;
+        x += crate::rtl::pick(g.size().x + 22.0, -(g.size().x + 22.0));
     }
     let body = Rect::from_min_max(pos2(rect.min.x, rect.min.y + 32.0), rect.max);
     if tab == "Browse" {
