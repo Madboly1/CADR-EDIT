@@ -44,7 +44,7 @@ pub fn commands() -> Vec<CommandSpec> {
         query(
             "motion.prompt",
             "Build Motion Prompt",
-            r#"{"description":str (the scene, any language),"reference":str? (one line about the optional reference image),"referencePath":str? (an image Gemini describes for the prompt, needs confirmSend),"confirmSend":bool?,"width":px?,"height":px?,"fps":rate?}"#,
+            r#"{"description":str (the scene, any language),"reference":str? (one line about the optional reference image),"referencePath":str? (an image Gemini describes for the prompt, needs confirmSend),"confirmSend":bool?,"width":px?,"height":px?,"fps":rate?,"seconds":secs? (the selection's length, so the prompt names it)}"#,
             motion_prompt,
         ),
         query(
@@ -81,8 +81,10 @@ fn motion_prompt(s: &mut Session, p: &Value) -> Result<Value> {
     let width = crate::commands::f64_p(p, "width").unwrap_or(1080.0) as u32;
     let height = crate::commands::f64_p(p, "height").unwrap_or(1920.0) as u32;
     let fps = crate::commands::f64_p(p, "fps").unwrap_or(30.0);
+    // A selection's length, so the prompt asks for a scene that fills it instead of a guess at one.
+    let seconds = crate::commands::f64_p(p, "seconds").filter(|s| s.is_finite() && *s > 0.0);
     let link = str_p(p, "link").filter(|x| !x.trim().is_empty());
-    let spec = PromptSpec { description, style: style.as_deref(), reference, canvas: (width, height, fps), seconds: None, audio: false, link };
+    let spec = PromptSpec { description, style: style.as_deref(), reference, canvas: (width, height, fps), seconds, audio: false, link };
     let mut out = json!({"prompt": build_prompt(&spec)});
     if let Some(d) = &described {
         out["reference"] = json!(d);
