@@ -404,6 +404,13 @@ fn build_prompt_only(app: &mut FilmcraftApp) {
         return;
     }
     let mut params = json!({"description": scene});
+    // The prompt has to describe the frame the scene will land in, not the builder's default:
+    // a recipe authored portrait would be fitted into a landscape sequence and read wrong.
+    if let Some(q) = app.session.active_sequence() {
+        params["width"] = json!(q.settings.width);
+        params["height"] = json!(q.settings.height);
+        params["fps"] = json!(q.settings.frame_rate.as_f64());
+    }
     if !app.ui.motion_ai.style.is_empty() {
         params["style"] = json!(app.ui.motion_ai.style);
     }
@@ -434,7 +441,8 @@ fn build_sequence(app: &mut FilmcraftApp) {
     }
     match app.session.execute("motion.fromRecipe", params) {
         Ok(v) => {
-            let secs = v["seconds"].as_f64().or_else(|| v["duration"].as_f64());
+            // The engine answers in ticks; the line under the button is for a person, in seconds.
+            let secs = v["seconds"].as_f64().or_else(|| v["duration"].as_f64().map(|t| t / filmcraft_time::TICKS_PER_SECOND as f64));
             app.ui.motion_ai.error = false;
             app.ui.motion_ai.status = match (has_selection, secs) {
                 (true, Some(s)) => tlf!("Landed on the timeline over the selection · {secs} s", secs = format!("{s:.1}")),
