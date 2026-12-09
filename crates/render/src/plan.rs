@@ -704,13 +704,17 @@ pub fn execute_cpu(plan: &FramePlan) -> crate::Image {
         FramePlan::Image(img) => img.clone(),
         FramePlan::Composite { width, height, steps } => {
             let mut canvas = crate::Image::new(*width, *height);
+            let mut empty = true;
             for step in steps {
+                // Only the first step can find the canvas empty, which lets its bottom layer take
+                // the canvas over instead of blending into it.
+                let first = std::mem::replace(&mut empty, false);
                 match step {
-                    PlanStep::Layers(layers) => execute_layers(&mut canvas, layers),
+                    PlanStep::Layers(layers) => execute_layers(&mut canvas, layers, first),
                     PlanStep::Transition { inputs, effect, progress, scale } => {
                         let [a, b] = inputs.each_ref().map(|layers| {
                             let mut input = crate::Image::new(*width, *height);
-                            execute_layers(&mut input, layers);
+                            execute_layers(&mut input, layers, true);
                             input
                         });
                         let mixed = crate::transitions::apply_scaled(effect, &a, &b, *progress, *scale);
@@ -726,8 +730,17 @@ pub fn execute_cpu(plan: &FramePlan) -> crate::Image {
             canvas
         }
         FramePlan::Layers { width, height, layers } => {
-            let mut canvas = crate::Image::new(*width, *height);
-            execute_layers(&mut canvas, layers);
+            // A bottom layer that is the whole frame, opaque and in place, starts the canvas off as
+            // its own working image: no zero-filled canvas to allocate and no blend into it. When it
+            // is the only layer, that image is the frame.
+            let (mut canvas, rest, empty) = match layers.split_first().and_then(|(first, tail)| Some((covering_image(first, *width, *height)?, tail))) {
+                Some((img, tail)) => (img, tail, false),
+                None => (crate::Image::new(*width, *height), layers.as_slice(), true),
+            };
+            if rest.is_empty() && !empty {
+                return canvas;
+            }
+            execute_layers(&mut canvas, rest, empty);
             canvas
         }
     }
@@ -764,13 +777,31 @@ fn turned(img: crate::Image, q: u8) -> crate::Image {
     crate::Image { w: ow, h: oh, px }
 }
 
-fn execute_layers(canvas: &mut crate::Image, layers: &[PlanLayer]) {
+/// `layer`'s working image when the layer is the whole `width`×`height` frame, in place, at full
+/// opacity with normal blend and no effects: compositing it onto an empty canvas would copy it,
+/// so the image itself is what the canvas would hold. None when any of that does not hold.
+fn covering_image(layer: &PlanLayer, width: usize, height: usize) -> Option<crate::Image> {
+    let whole = layer.fx.is_none() && layer.opacity == 1.0 && layer.blend == Blend::Normal && crate::identity_placement(&layer.matrix);
+    if !whole {
+        return None;
+    }
+    let img = linear_image(&layer.frame, 1, layer.input.as_deref());
+    (img.w == width && img.h == height).then_some(img)
+}
+
+fn execute_layers(canvas: &mut crate::Image, layers: &[PlanLayer], canvas_empty: bool) {
     let (width, height) = (canvas.w, canvas.h);
-    for l in layers {
+    for (i, l) in layers.iter().enumerate() {
         let src = match &l.fx {
             Some(fx) => effect_image_with(&l.frame, fx, l.input.as_deref()),
             None => linear_image(&l.frame, 1, l.input.as_deref()),
         };
+        // A premultiplied layer at full opacity with normal blend onto an empty canvas is the
+        // canvas: nothing to mix with, transparent pixels being colour 0 as well.
+        if i == 0 && canvas_empty && src.w == width && src.h == height && l.opacity == 1.0 && l.blend == Blend::Normal && crate::identity_placement(&l.matrix) {
+            *canvas = src;
+            continue;
+        }
         // A layer that lands on the canvas one pixel to one pixel is blended straight from the
         // source: no copy through `transformed` first.
         if src.w == width && src.h == height && crate::identity_placement(&l.matrix) {
