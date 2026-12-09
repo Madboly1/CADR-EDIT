@@ -784,7 +784,10 @@ fn command_list(app: &mut FilmcraftApp, ui: &mut egui::Ui, height: f32, t: &Toke
     crate::rtl::row_centered(ui, |ui| {
         let mut q = app.shortcut_editor.search.clone();
         let r = crate::widgets::accessible_name(
-            ui.add(egui::TextEdit::singleline(&mut q).hint_text(tl!("Search commands or keys")).desired_width(320.0)),
+            ui.add(egui::TextEdit::singleline(&mut q)
+                .hint_text(tl!("Search commands or keys"))
+                .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
+                .desired_width(320.0)),
             "Search commands or keys",
         );
         app.auto.add("shortcuts.search", r.rect, "Search");
