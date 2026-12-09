@@ -30,6 +30,9 @@ const PAD: f32 = 12.0;
 const GAP: f32 = 8.0;
 /// The canvas never gets shorter than this, so the map stays readable in a short panel.
 const CANVAS_MIN_H: f32 = 230.0;
+/// How far the pointer travels before a dragged route takes its next point: far enough that a
+/// stroke does not pile up points in one place, short enough that a curve keeps its shape.
+const DRAG_STEP_PX: f32 = 6.0;
 /// A city label and the marker chip are drawn at this size.
 const LABEL_SIZE: f32 = 10.0;
 /// The map panel's state: the view, the marker, the route, the style and the keyframes.
@@ -642,6 +645,19 @@ impl MapState {
     }
 }
 
+/// Add a route point at `at` when the pointer has travelled far enough from the last one, so a
+/// stroke draws a line instead of a pile of points. Returns whether a point was added.
+fn route_point_at(st: &mut MapState, view: &View, at: egui::Pos2) -> bool {
+    let ll = view.to_lonlat(at);
+    if let Some(last) = st.route.last()
+        && view.to_screen(last[0], last[1]).distance(at) < DRAG_STEP_PX
+    {
+        return false;
+    }
+    st.route.push(ll);
+    true
+}
+
 /// One section of the panel: the recessed card the design puts every group of controls in.
 fn card(ui: &mut Ui, t: &Tokens, title: &str, add: impl FnOnce(&mut Ui)) {
     egui::Frame::new().fill(t.field_bg).stroke(Stroke::new(1.0, t.separator)).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(8)).show(
@@ -691,11 +707,23 @@ fn canvas(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     {
         let st = &mut app.ui.map;
         let view = View::new(rect, st);
-        if resp.dragged() {
+        // While the route is being drawn a drag traces it, and the right button still pans so the
+        // user can reach the rest of the map without leaving the mode.
+        let tracing = st.drawing_route && !resp.dragged_by(egui::PointerButton::Secondary);
+        if resp.dragged() && !tracing {
             let d = resp.drag_delta();
             let ppd = view.ppd();
             st.center[0] = (st.center[0] - d.x as f64 / ppd).clamp(24.0, 38.0);
             st.center[1] = (st.center[1] + d.y as f64 / ppd).clamp(21.0, 32.5);
+        }
+        if tracing
+            && (resp.drag_started() || resp.dragged())
+            && let Some(p) = resp.interact_pointer_pos()
+        {
+            let view = View::new(rect, st);
+            if route_point_at(st, &view, p) {
+                st.status = tlf!("Route point added · {n} points", n = st.route.len());
+            }
         }
         if resp.hovered() {
             let scroll = ui.input(|i| i.smooth_scroll_delta.y);
@@ -1094,4 +1122,41 @@ fn footer(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
         }
     });
     ui.label(RichText::new(tl!("The layer is placed at the playhead and animates through the four keyframes.")).size(10.0).color(t.text_faint));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn view(st: &MapState) -> (Rect, View) {
+        let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 300.0));
+        let v = View::new(rect, st);
+        (rect, v)
+    }
+
+    #[test]
+    fn a_dragged_stroke_adds_a_point_only_after_the_pointer_moves() {
+        let mut st = MapState { route: Vec::new(), ..MapState::default() };
+        let (_, v) = view(&st);
+        let start = pos2(120.0, 140.0);
+        assert!(route_point_at(&mut st, &v, start), "the stroke starts with a point");
+        assert_eq!(st.route.len(), 1);
+        assert!(!route_point_at(&mut st, &v, start + vec2(2.0, 1.0)), "a 2 px wobble adds nothing");
+        assert_eq!(st.route.len(), 1);
+        assert!(route_point_at(&mut st, &v, start + vec2(40.0, 10.0)), "a real move adds the next point");
+        assert_eq!(st.route.len(), 2);
+        let (_, v2) = view(&st);
+        let back = v2.to_screen(st.route[1][0], st.route[1][1]);
+        assert!((back.x - (start.x + 40.0)).abs() < 1.0 && (back.y - (start.y + 10.0)).abs() < 1.0, "the point sits where the pointer was");
+    }
+
+    #[test]
+    fn a_stroke_keeps_the_route_it_already_had() {
+        let mut st = MapState::default();
+        let before = st.route.clone();
+        let (_, v) = view(&st);
+        route_point_at(&mut st, &v, pos2(200.0, 200.0));
+        assert_eq!(st.route.len(), before.len() + 1, "drawing extends the route, it never replaces it");
+        assert_eq!(&st.route[..before.len()], before.as_slice());
+    }
 }
