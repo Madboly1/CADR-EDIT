@@ -310,9 +310,12 @@ fn general(ui: &mut egui::Ui, d: &mut SequenceSettingsDraft, cur: &SequenceSetti
         .fold(0.0, f32::max);
     let list_w = 260.0;
     row(ui, label_w, "Sequence Name:", true, |ui| {
-        let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.name)
-            .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
-            .desired_width(list_w)), "Sequence Name");
+        let r = crate::widgets::accessible_name(
+            ui.add(
+                egui::TextEdit::singleline(&mut d.name).align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER)).desired_width(list_w),
+            ),
+            "Sequence Name",
+        );
         elems.push(("sequenceSettings.name".into(), r.rect, d.name.clone()));
     });
     row(ui, label_w, "Editing Mode:", false, |ui| fixed_combo(ui, elems, "editingMode", "Custom", list_w, NOT_YET));
