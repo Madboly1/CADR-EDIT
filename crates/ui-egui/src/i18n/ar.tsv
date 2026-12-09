@@ -1096,3 +1096,183 @@
 	Export Preset…	تصدير البريسيت…
 	Import Presets…	استيراد بريسيتات…
 	Effect presets	بريسيتات الإفكتس
+	OMF Export Settings	إعدادات تصدير OMF
+	AAF Export Settings	إعدادات تصدير AAF
+	OMF Title:	عنوان OMF:
+	Mixdown video	دمج مسارات الفيديو
+	Audio:	الصوت:
+	Encapsulate	تضمين داخل الملف
+	Separate Audio	فصل الصوت
+	Embed	تضمين
+	Separate Files	ملفات منفصلة
+	Link to Media	ربط بالميديا
+	Audio File Format:	صيغة ملف الصوت:
+	Sample Rate:	معدل العينة:
+	Bits per Sample:	عدد البتات لكل عينة:
+	Rendering:	الرندر:
+	Trim audio files	قص ملفات الصوت
+	Handle Frames:	فريمات إضافية:
+	Render audio clip effects	رندر إفكتس كليب الصوت
+	Breakout to mono	فصل إلى قنوات Mono
+	Save Preset	حفظ البريسيت
+	Scale	المقياس
+	Anchor to In Point	تثبيت عند نقطة In
+	Anchor to Out Point	تثبيت عند نقطة Out
+	Without keyframes	من غير كي فريمز
+	Saved preset “{name}”	تم حفظ البريسيت “{name}”
+	Current duration {seconds} s	المدة الحالية {seconds} ثانية
+	Remix Properties	خصائص الريمكس
+	Target Duration:	المدة المطلوبة:
+	Segments:	المقاطع:
+	Fewer · More	أقل · أكتر
+	Variations:	النسخ المختلفة:
+	Remixed to {seconds} s	تم عمل ريمكس لمدة {seconds} ثانية
+	{mode} · no clip	{mode} · مفيش كليب
+	{mode} · no sequence	{mode} · مفيش سيكوينس
+	Remove Row	حذف الصف
+	Add a timecode row	إضافة صف تايم كود
+	Mute	كتم الصوت
+	Send {n} Level	مستوى الإرسال {n}
+	Show Keyframes	إظهار الكي فريمز
+	Clip Keyframes	كي فريمز الكليب
+	Track Keyframes	كي فريمز التراك
+	Delete	حذف
+	Untitled Workspace	مساحة عمل بدون اسم
+	New Workspace	مساحة عمل جديدة
+	Edit Workspaces	تعديل مساحات العمل
+	Restore Original	استعادة الأصل
+	Search effects	بحث عن إفكت
+	Metadata Display	عرض البيانات الوصفية
+	Save As New View Preset	حفظ كإعداد عرض جديد
+	Manage Saved View Presets	إدارة إعدادات العرض المحفوظة
+	Freeform View Options	خيارات العرض الحر
+	Save Arrangement	حفظ الترتيب
+	Saves the view, columns, sort, thumbnail and font size.	بيحفظ طريقة العرض والأعمدة والترتيب والصور المصغرة وحجم الخط.
+	Grid spacing:	المسافة بين عناصر الشبكة:
+	Default clip size:	حجم الكليب الافتراضي:
+	Snap to grid	محاذاة مع الشبكة
+	Show clip names	إظهار أسماء الكليبات
+	Show durations	إظهار المدد
+	Show:	إظهار:
+	Search fields	بحث في الحقول
+	Project Metadata	بيانات المشروع
+	Add Property…	إضافة خاصية…
+	Column order	ترتيب الأعمدة
+	{n}. (empty)	{n}. (فاضي)
+	Restore	استعادة
+	Overwrite with Current View	استبدال بالعرض الحالي
+	Graphics text search arrives with M10.1–M10.2	البحث في نصوص الجرافيك هيتوفر في M10.1–M10.2
+	Open a sequence to work with captions	افتح سيكوينس عشان تشتغل على الكابشن
+	Add captions	إضافة كابشن
+	Create a caption track or import a caption file.	أنشئ تراك كابشن أو استورد ملف كابشن.
+	Create new caption track	إنشاء تراك كابشن جديد
+	Import captions file…	استيراد ملف كابشن…
+	New {format} track	تراك {format} جديد
+	Add caption at playhead	إضافة كابشن عند رأس التشغيل
+	Split caption at playhead	تقسيم الكابشن عند رأس التشغيل
+	Merge selected captions	دمج الكابشن المحدد
+	Delete selected captions	حذف الكابشن المحدد
+	No captions on this track. Press + to add one at the playhead.	مفيش كابشن على التراك ده. اضغط + لإضافة كابشن عند رأس التشغيل.
+	No matching captions.	مفيش كابشن مطابق.
+	Open a sequence to see its transcript	افتح سيكوينس عشان تشوف التفريغ النصي
+	Transcribe sequence	تفريغ السيكوينس نصيًا
+	Speech-to-text turns the dialogue into editable text.	تحويل الكلام لنص بيحوّل الحوار لنص تقدر تعدّله.
+	This build has no speech-to-text; import a transcript with transcript.set.	النسخة دي مفيهاش تحويل كلام لنص؛ استورد التفريغ باستخدام transcript.set.
+	Extract selected text	استخراج النص المحدد
+	Lift selected text	رفع النص المحدد
+	Create captions	إنشاء كابشن
+	Speaker	المتحدث
+	Box	مربع
+	Align	محاذاة
+	Align left	محاذاة للشمال
+	Align center	توسيط
+	Align right	محاذاة لليمين
+	Position: top	الموضع: فوق
+	Position: middle	الموضع: في النص
+	Position: bottom	الموضع: تحت
+	(gap)	(فراغ)
+	Out: {name}	Out: {name}
+	In: {name}	In: {name}
+	Play Around Edit (Space loops, Shift+K once)	تشغيل حوالين نقطة القص (Space للتكرار، Shift+K مرة واحدة)
+	Trim Backward Many	تريم للخلف بعدة فريمات
+	Trim Backward	تريم للخلف
+	Apply Default Transitions	تطبيق الترانزيشن الافتراضي
+	Apply Default Transitions to Selection (Shift+D)	تطبيق الترانزيشن الافتراضي على التحديد (Shift+D)
+	Trim Forward	تريم للأمام
+	Trim Forward Many	تريم للأمام بعدة فريمات
+	Exit Trim Mode	الخروج من وضع التريم
+	Voice-over Record (right-click: Voice-Over Record Settings…)	تسجيل فويس أوفر (كليك يمين: إعدادات تسجيل الفويس أوفر…)
+	Voice-Over Record Settings…	إعدادات تسجيل الفويس أوفر…
+	Recording voice-over…	جاري تسجيل الفويس أوفر…
+	Voice-over recorded: {p}	تم تسجيل الفويس أوفر: {p}
+	Voice-over recording stopped (nothing recorded)	تم إيقاف تسجيل الفويس أوفر (مفيش تسجيل)
+	Post-roll	وقت بعد التسجيل
+	● Recording	● تسجيل شغال
+	Voice-Over Record Settings	إعدادات تسجيل الفويس أوفر
+	Source:	المصدر:
+	Default Input	المدخل الافتراضي
+	Input:	المدخل:
+	Channel {n}	القناة {n}
+	Countdown Sound Cues	أصوات العد التنازلي
+	Pre-roll:	وقت قبل التسجيل:
+	 seconds	 ثانية
+	Post-roll:	وقت بعد التسجيل:
+	Playback starts the pre-roll before the playhead (or the In point); with In/Out marked, recording punches in and out there.	التشغيل بيبدأ فترة ما قبل التسجيل قبل رأس التشغيل (أو نقطة In)؛ ولو محدد In وOut، التسجيل بيبدأ وينتهي عندهم.
+	Effect	إفكت
+	Clip Fx Editor	محرر إفكتس الكليب
+	Track Fx Editor	محرر إفكتس التراك
+	Master Gain	مستوى الصوت الرئيسي
+	Band {n}	النطاق {n}
+	Solo	سولو
+	Bypass	تجاوز الإفكت
+	Thr	العتبة
+	Ratio	النسبة
+	Att	الهجوم
+	Rel	التحرير
+	Gain	مستوى الصوت
+	Output Gain	مستوى الخرج
+	Limiter	محدد مستوى الصوت
+	Link Channels	ربط القنوات
+	Limiter Threshold	عتبة محدد الصوت
+	Limiter Release	زمن تحرير محدد الصوت
+	Auto Gate	بوابة صوت تلقائية
+	Attack	زمن الهجوم
+	Release	زمن التحرير
+	Hold	زمن التثبيت
+	Compressor	كومبريسور
+	Auto Makeup	تعويض تلقائي للمستوى
+	Makeup	تعويض المستوى
+	Expander	إكسباندر
+	Soft Clip	قص ناعم
+	(no sequences)	(مفيش سيكوينسات)
+	(no clips)	(مفيش كليبات)
+	Show Transport Controls	إظهار أزرار التشغيل
+	Loop	تكرار
+	Multi-Camera Audio Follows Video	صوت الكاميرا بيتبع الفيديو
+	Multi-Camera Record	تسجيل متعدد الكاميرات
+	Multi-Camera Selection Top Down	ترتيب اختيار الكاميرات من فوق لتحت
+	Show Multi-Camera Preview Monitor	إظهار شاشة معاينة الكاميرات المتعددة
+	Auto-Adjust Multi-Camera Playback Quality	ضبط جودة تشغيل الكاميرات المتعددة تلقائيًا
+	Transmit Multi-Camera View	إرسال عرض الكاميرات المتعددة
+	Multi-Camera Layout	تخطيط الكاميرات المتعددة
+	Automatic	تلقائي
+	Edit Cameras…	تعديل الكاميرات…
+	Add Marker (M)	إضافة ماركر (M)
+	Mark In (I)	تحديد In (I)
+	Mark Out (O)	تحديد Out (O)
+	Go to In (Shift+I)	الانتقال إلى In (Shift+I)
+	Step Back 1 Frame (Left)	رجوع فريم واحد (Left)
+	Play-Stop Toggle (Space)	تشغيل/إيقاف (Space)
+	Step Forward 1 Frame (Right)	تقديم فريم واحد (Right)
+	Go to Out (Shift+O)	الانتقال إلى Out (Shift+O)
+	Insert (,)	إدراج (,)
+	Overwrite (.)	استبدال (.)
+	Export Frame (Shift+E)	تصدير فريم (Shift+E)
+	Lift (;)	رفع (;)
+	Extract (')	استخراج (')
+	Export Frame: use Export mode (M6)	تصدير فريم: استخدم وضع الإكسبورت (M6)
+	Button Editor	محرر الأزرار
+	More transport controls	المزيد من أزرار التشغيل
+	Multi-Camera Record on	تشغيل تسجيل الكاميرات المتعددة
+	Multi-Camera Record off	إيقاف تسجيل الكاميرات المتعددة
+	{first} - Merged	{first} - مدمج
