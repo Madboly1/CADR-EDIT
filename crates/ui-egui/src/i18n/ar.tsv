@@ -1572,3 +1572,135 @@
 	Remove Send	إزالة الإرسال
 	New Submix	مازج فرعي جديد
 	Pan / balance (drag; double-click: centre)	توزيع الصوت يمين/شمال (اسحب؛ دبل كليك للتوسيط)
+
+# Recording, media browser, project panel and timeline controls.
+	Solo safe	سولو آمن
+	Enable track for recording	تفعيل المسار للتسجيل
+	Volume (drag; double-click: 0 dB)	مستوى الصوت (اسحب؛ دبل كليك لضبطه على 0 dB)
+	5.1 panner (drag the puck; double-click: front centre)	موزّع صوت 5.1 (اسحب المؤشر؛ دبل كليك للتوسيط الأمامي)
+	Center	المنتصف
+	Go to In Point	انتقال لنقطة البداية
+	Go to Out Point	انتقال لنقطة النهاية
+	Play In to Out	تشغيل من البداية للنهاية
+	Record (voice-over on the record-enabled track)	تسجيل (فويس أوفر على المسار المفعّل للتسجيل)
+	Write keyframes	تسجيل الكي فريمز
+	Something went wrong while drawing the window. Your project is still open; save it to be safe.	حصلت مشكلة أثناء رسم النافذة. مشروعك لسه مفتوح؛ احفظه للاحتياط.
+	Continue	متابعة
+	Go Back	رجوع
+	Go Forward	للأمام
+	Up One Level	مجلد واحد لأعلى
+	File Types Displayed	أنواع الملفات المعروضة
+	List View	عرض القائمة
+	Thumbnail View	عرض الصور المصغرة
+	Open Ingest Settings	فتح إعدادات استيراد الميديا
+	Import as Image Sequence	استيراد كسلسلة صور
+	{sel} of {total} items selected	تم تحديد {sel} من أصل {total} عنصر
+	{total} items	{total} عنصر
+	Cannot open {dir}: {e}	مش قادر أفتح {dir}: {e}
+	Local Drives	الأقراص المحلية
+	Network	الشبكة
+	Recent Directories	المجلدات الأخيرة
+	  (none)	  (مفيش)
+	Remove from Favorites	إزالة من المفضلة
+	Add to Favorites	إضافة للمفضلة
+	Clear Recent Directories	مسح المجلدات الأخيرة
+	Open In Source Monitor	فتح في شاشة المصدر
+	Reveal in Finder	إظهار في مدير الملفات
+	Edit Columns…	تعديل الأعمدة…
+	Hover Scrub	معاينة بالسحب فوق العنصر
+	New Media Browser Panel	بانل مستعرض ميديا جديد
+	Create Folder For Imported Projects	إنشاء فولدر للمشاريع المستوردة
+	Allow Duplicate Media During Project Import	السماح بتكرار الميديا أثناء استيراد المشروع
+	Refresh	تحديث
+	Edit Columns	تعديل الأعمدة
+	Guides	الأدلة الإرشادية
+	(no audio)	(مفيش صوت)
+	Generating waveform…	بيتم إنشاء شكل الموجة…
+	Reference  {tc}	مرجع  {tc}
+	Set	تعيين
+	Set the reference to the playhead	تعيين المرجع عند رأس التشغيل
+	Reference: next frame	المرجع: الفريم التالي
+	Reference: previous frame	المرجع: الفريم السابق
+	RGBA Channels	قنوات RGBA
+	Add Guide	إضافة دليل إرشادي
+	Save Guides as Template	حفظ الأدلة كقالب
+	Manage Guides	إدارة الأدلة الإرشادية
+	Orientation:	الاتجاه:
+	Vertical	رأسي
+	Horizontal	أفقي
+	Position:	الموضع:
+	No saved guide templates.	مفيش قوالب أدلة محفوظة.
+	Bin: {name}	البِن: {name}
+	Up one level	مجلد واحد لأعلى
+	Video Usage: {vu}  Audio Usage: {au}	استخدام الفيديو: {vu}  استخدام الصوت: {au}
+	Icon View	عرض الأيقونات
+	Freeform View	عرض حر
+	Sort Icons	ترتيب الأيقونات
+	Clear (Delete)	مسح (Delete)
+	New Item	عنصر جديد
+	New Bin	بِن جديد
+	Automate to Sequence	ترتيب تلقائي في سيكوينس
+	User Order	ترتيب المستخدم
+	Descending	تنازلي
+	Refresh Project	تحديث المشروع
+	Reveal Project in Finder…	إظهار المشروع في مدير الملفات…
+	New Bin From Selection	إنشاء بِن من التحديد
+	New Search Bin	إنشاء بِن للبحث
+	New Project Shortcut	اختصار مشروع جديد
+	List	قائمة
+	Icon	أيقونة
+	Freeform	عرض حر
+	Preview Area	منطقة المعاينة
+	Thumbnails	صور مصغرة
+	Thumbnails show effects applied	الصور المصغرة بتعرض الإفكتس المطبقة
+	Thumbnail controls for all pointing devices	التحكم في الصور المصغرة لكل أجهزة التأشير
+	Refresh Sort Order	تحديث ترتيب العناصر
+	Metadata Display…	عرض البيانات الوصفية…
+	Save Current View Preset	حفظ إعدادات العرض الحالية كبريسيت
+	Restore View Preset	استعادة بريسيت العرض
+	Project View Preset {n}	بريسيت عرض المشروع {n}
+	Freeform View Options…	خيارات العرض الحر…
+	Media missing	الميديا مش موجودة
+	Unreadable	غير قابل للقراءة
+	Open in Source Monitor	فتح في شاشة المصدر
+	Open in Timeline	فتح في التايم لاين
+	New Sequence From Clip	إنشاء سيكوينس من الكليب
+	Set Poster Frame	تعيين فريم الغلاف
+	Proxy	بروكسي
+	Open in Place	فتح في نفس المكان
+	Open in New Tab	فتح في تاب جديد
+	Open in New Window	فتح في نافذة جديدة
+	{n} items	{n} عنصر
+	Stack	تجميع
+	Unstack	فك التجميع
+	Clip Size	حجم الكليب
+	Larger	أكبر
+	Smaller	أصغر
+	Align to Grid	محاذاة للشبكة
+	Reset to Grid	إعادة ضبط للشبكة
+	Save Arrangement…	حفظ الترتيب…
+	Restore Arrangement	استعادة الترتيب
+	Delete Arrangement	حذف الترتيب
+	Drop media here to create sequence.	اسحب الميديا هنا عشان تنشئ سيكوينس.
+	Double-click a sequence in the Project panel to open it here.	دبل كليك على سيكوينس في بانل المشروع عشان تفتحها هنا.
+	Open Demo Project	فتح مشروع تجريبي
+	Insert and overwrite sequences as nests or individual clips	إدراج واستبدال السيكوينس كنيست أو كليبات منفصلة
+	Snap in Timeline (S)	المحاذاة في التايم لاين (S)
+	Caption track options	خيارات مسار الكابشن
+	Timeline Display Settings	إعدادات عرض التايم لاين
+	Show Video Thumbnails	إظهار صور الفيديو المصغرة
+	Head	البداية
+	Head and Tail	البداية والنهاية
+	Continuous	مستمر
+	Show Audio Waveform	إظهار شكل الموجة الصوتية
+	Expand All Tracks	توسيع كل المسارات
+	Minimize All Tracks	تصغير كل المسارات
+	Unrendered: should play back in real time	من غير رندر: المفروض يشتغل في الوقت الحقيقي
+	Unrendered: render to play back in real time	من غير رندر: اعمل رندر عشان يشتغل في الوقت الحقيقي
+	Rendered preview	معاينة معمول لها رندر
+	✓ Enable	✓ تفعيل
+	Unlink	فصل الربط
+	(Default)	(افتراضي)
+	(RGB) Gamma	جاما (RGB)
+	(RGB) Input Black Level	مستوى الأسود للإدخال (RGB)
+	(RGB) Input White Level	مستوى الأبيض للإدخال (RGB)
