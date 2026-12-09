@@ -3962,3 +3962,9 @@
 	H.264 High 10 (10-bit 4:2:0) at the sequence's size, constant quality CRF 16, AAC 320 kbps; a 10-bit master	H.264 High 10 (10-bit 4:2:0) بمقاس السيكوينس، جودة ثابتة CRF 16، وصوت AAC بمعدل 320 kbps؛ ملف ماستر 10-bit
 	H.264 High 10 Intra (10-bit 4:2:0, every frame a keyframe), CRF 12, AAC 320 kbps; an edit-friendly intermediate	H.264 High 10 Intra (10-bit 4:2:0، كل فريم كي فريم)، CRF 12، وصوت AAC بمعدل 320 kbps؛ ملف وسيط مناسب للمونتاج
 	Shows CADR Studio version and licence information.	يعرض إصدار CADR Studio ومعلومات الترخيص.
+
+# The silence cut status lines and the map route status line.
+	Detected Silences ({checked}/{total} selected · {secs} s)	الصمت اللي اتلقى ({checked}/{total} محدد · {secs} ث)
+	Removed {removed} silent range(s) ({secs} s) with A/V sync preserved. Undo anytime.	اتشال {removed} مقطع ساكت ({secs} ث) والصوت متزامن مع الصورة. تقدر ترجع بـ Undo في أي وقت.
+	Route point added · {n} points	اتضافت نقطة على المسار · {n} نقطة
+	{projection} · Natural Earth · WGS84	{projection} · Natural Earth · WGS84
