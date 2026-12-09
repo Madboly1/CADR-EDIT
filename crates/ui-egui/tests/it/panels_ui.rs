@@ -1064,6 +1064,13 @@ fn the_ai_actions_each_have_a_panel_of_their_own() {
     d.frames(3);
     assert!(d.has("panel.tab.AiCaptions"), "the AI Captions panel has no tab");
     assert_eq!(d.ok("ui.inspect", json!({}))["ui"]["focused"], json!("AiCaptions"));
+    // The strip it would have crowded keeps its four tabs, which is the whole point of the frame
+    // of its own: five tabs there truncated "Effect Controls" and "Audio Clip Mixer".
+    let layout = d.ok("ui.docking", json!({}))["layout"].clone();
+    let mut strips = Vec::new();
+    strips_holding(&layout, "Source", &mut strips);
+    assert_eq!(strips.len(), 1, "Source sits in one tab strip: {strips:?}");
+    assert_eq!(strips[0], ["Source", "EffectControls", "AudioClipMixer", "Metadata"], "the Source strip keeps its four tabs");
     for key in ["ai.card.captions", "ai.captions.generate", "ai.captions.key", "ai.captions.language.ar", "ai.captions.wordByWord"] {
         assert!(!d.ids(key).is_empty(), "AI Captions: no {key}");
     }
@@ -1086,4 +1093,27 @@ fn the_ai_actions_each_have_a_panel_of_their_own() {
     d.ok("ui.menu.invoke", json!({"id": "window.panel.Text"}));
     d.frames(3);
     assert!(d.has("panel.tab.Text"));
+}
+
+/// Every tab strip in a serialized docking layout that holds `panel`, in layout order.
+fn strips_holding(v: &serde_json::Value, panel: &str, out: &mut Vec<Vec<String>>) {
+    match v {
+        serde_json::Value::Object(map) => {
+            if let Some(serde_json::Value::Array(items)) = map.get("panels") {
+                let names: Vec<String> = items.iter().filter_map(|i| i.as_str().map(str::to_string)).collect();
+                if names.iter().any(|n| n == panel) {
+                    out.push(names);
+                }
+            }
+            for child in map.values() {
+                strips_holding(child, panel, out);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for child in items {
+                strips_holding(child, panel, out);
+            }
+        }
+        _ => {}
+    }
 }
