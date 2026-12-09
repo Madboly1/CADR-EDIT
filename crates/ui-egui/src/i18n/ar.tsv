@@ -1953,3 +1953,125 @@
 	Color 1	اللون 1
 	Color 2	اللون 2
 	Color 3	اللون 3
+
+# Colour, transitions and preferences.
+	Color 4	اللون 4
+	Color Balance	توازن الألوان
+	Color Burn	حرق اللون
+	Color Channel	قناة اللون
+	Color Correction	تصحيح الألوان
+	Color Distortion	تشويه الألوان
+	Color Dodge	تفتيح اللون
+	Color Emboss	بروز اللون
+	Color Key	مفتاح اللون
+	Color Pass	تمرير اللون
+	Color Replace	استبدال اللون
+	Color Space	مساحة اللون
+	Color Theme	سمة الألوان
+	Color To Leave	اللون المطلوب الاحتفاظ به
+	Color Tolerance	تسامح اللون
+	Color Wheels & Match	عجلات الألوان والمطابقة
+	Colorize	تلوين
+	Columns	أعمدة
+	Complexity	التعقيد
+	Composite In Back	دمج في الخلف
+	Composite In Front	دمج في الأمام
+	Composite Using	الدمج باستخدام
+	Composite on Original	دمج على الأصل
+	Compound Blur	بلور مركّب
+	Compression Before Clipping	ضغط قبل قص الإشارة
+	Constant Gain	كسب ثابت
+	Constant Power	طاقة ثابتة
+	Conversion Type	نوع التحويل
+	Convolution Reverb	صدى بالمحاكاة الالتفافية
+	Cool Blue	أزرق بارد
+	Cool, desaturated and punchy	ألوان باردة وأقل تشبعًا وتباينها قوي
+	Core Width	عرض المركز
+	Corner	الزاوية
+	Corner Pin	تثبيت الزوايا
+	Count	العدد
+	Counter-clockwise	عكس اتجاه عقارب الساعة
+	Crash Recovery	استعادة بعد التعطل
+	Crawl Left	تمرير لليسار
+	Crawl Right	تمرير لليمين
+	Create folder for imported projects	إنشاء فولدر للمشاريع المستوردة
+	Creative	إبداعي
+	Crop	قص الإطار
+	Crop Less <-> Smooth More	قص أقل <-> تنعيم أكتر
+	Cross Displacement	إزاحة متقاطعة
+	Cross Dissolve	تلاشي متبادل
+	Cross Dissolve (Legacy)	تلاشي متبادل (قديم)
+	Cross Zoom	زووم متقاطع
+	Cross Zoom (Legacy)	زووم متقاطع (قديم)
+	Crossfade	كروس فيد
+	Crossovers	نقاط الفصل الترددي
+	Crystallize	تأثير بلوري
+	Crystals	بلورات
+	Cube Spin	دوران مكعب
+	Curl Radius	نصف قطر الالتفاف
+	Current Time	الوقت الحالي
+	Cursor	المؤشر
+	Curvature	الانحناء
+	Curve	منحنى
+	Curves	منحنيات
+	Custom Color	لون مخصص
+	Cutoff	حد القطع
+	Cyan-teal shadows and warm highlights with a little more contrast	ظلال سماوي مائل للتركواز وإضاءات دافئة مع تباين أعلى شوية
+	Cycle (in Revolutions)	الدورة (بعدد اللفات)
+	Cycle Evolution	تطور الدورة
+	Damping	التخميد
+	Damping HF	تخميد الترددات العالية
+	Damping LF	تخميد الترددات المنخفضة
+	Darken	تغميق
+	Darker Color	اللون الأغمق
+	Date Created	تاريخ الإنشاء
+	Date Modified	تاريخ التعديل
+	Day for night: darker, cooler and less saturated	تحويل النهار لليل: أغمق وأبرد وأقل تشبعًا
+	DeEsser	تقليل حدة السين والشين
+	DeHummer	إزالة الهمهمة
+	DeNoise	إزالة النويز
+	DeReverb	إزالة الصدى
+	Decay	التلاشي
+	Decay Time (RT60)	زمن التلاشي (RT60)
+	Default Audio Tracks	مسارات الصوت الافتراضية
+	Default Emoji font	خط الإيموجي الافتراضي
+	Default Media Scaling	تحجيم الميديا الافتراضي
+	Default Output	الإخراج الافتراضي
+	Default closed caption font	خط الكابشن المغلق الافتراضي
+	Default language	اللغة الافتراضية
+	Default paragraph direction	اتجاه الفقرة الافتراضي
+	Default subtitle and text font	الخط الافتراضي للترجمة والنص
+	Delay	تأخير
+	Delay 1	تأخير 1
+	Delay 2	تأخير 2
+	Delay 3	تأخير 3
+	Delay 4	تأخير 4
+	Delay and Echo	تأخير وصدى
+	Delete files older than	حذف الملفات الأقدم من
+	Delete oldest files when the cache exceeds	حذف أقدم الملفات لما الكاش يتجاوز
+	Delete…	حذف…
+	Depth	العمق
+	Desaturate	تقليل التشبع
+	Detail Amplitude	سعة التفاصيل
+	Detail Level	مستوى التفاصيل
+	Detailed Analysis	تحليل تفصيلي
+	Device Class	فئة الجهاز
+	Dialogue	الحوار
+	Diamond	ماسي
+	Difference	الفرق
+	Dimensions	الأبعاد
+	Dimmed	باهت
+	Dip to Black	تلاشي إلى الأسود
+	Dip to Black (Legacy)	تلاشي إلى الأسود (قديم)
+	Dip to Color	تلاشي إلى لون
+	Dip to White	تلاشي إلى الأبيض
+	Dip to White (Legacy)	تلاشي إلى الأبيض (قديم)
+	Directional	اتجاهي
+	Directional Blur	بلور اتجاهي
+	Directional Blur (Legacy)	بلور اتجاهي (قديم)
+	Disable video output when in the background	إيقاف خرج الفيديو لما البرنامج يكون في الخلفية
+	Disperse	تشتيت
+	Displacement	إزاحة
+	Display Color Management	إدارة ألوان الشاشة
+	Display Color Settings	إعدادات ألوان الشاشة
+	Display out of sync indicators for unlinked clips	إظهار علامات عدم التزامن للكليبات غير المرتبطة
