@@ -45,7 +45,7 @@ whole interface, one PR) at ~4–8 h per language for the catalog plus tests.
 | Simplified Chinese | zh-cn | 3,485 (99.6%) | dialogs, Settings, effects, shortcuts, status; engine errors English | CJK font fallback; system IME via winit | not recorded | partial | 6–10 h + review |
 | Spanish | es | 3,592 (the reference catalog) | as above | Latin | not recorded | partial | 4–8 h + review |
 | Hindi | hi | 0 (0%) | — | **no Devanagari shaping in the interface** | — | none | 30–50 h (shaping in UI + catalog + fonts) |
-| Arabic | ar | 1,986 of 3,723 Spanish reference keys (53.3%; 2,172 total Arabic entries including CADR-specific strings) | core menus, dialogs, audio, colour, graphics, media browser and timeline controls; remaining strings fall back to English | Arabic fallback fonts and bidi shaping; full panel-by-panel RTL review remains | AI-assisted Egyptian Arabic; native review needed | partial | complete remaining catalog + RTL audit + native review |
+| Arabic | ar | 3,723 of 3,723 Spanish reference keys (100%; 3,909 total Arabic entries including CADR-specific strings) | complete Spanish-reference catalog; CADR-specific entries also covered | Arabic fallback fonts and bidi shaping; RTL helpers cover the header and selected panels; full panel-by-panel review remains | AI-assisted Egyptian Arabic; native review needed | partial | RTL walkthrough + native review |
 | French | fr | 3,526 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts) | not recorded; welcome | partial (#498) | review |
 | Portuguese (Brazil) | pt-br | 3,541 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts) | not recorded; welcome | partial (#859) | review |
 | Indonesian | id | 3,541 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts); System Language also maps the legacy `in` code | not recorded; welcome | partial (#867) | review |
@@ -71,7 +71,7 @@ printed by `cargo xtask ci`) lists each language's missing strings.
 Premiere also ships Italian, which we cover like Spanish, and Russian, which now covers the whole
 interface (native review welcome).
 
-**Localization dimension:** Arabic is now a partial catalog (1,986 of 3,723 Spanish reference keys, 53.3%; 2,172 total Arabic entries including CADR-specific strings); it still needs full catalog coverage, a panel-by-panel RTL audit and native review. 9 of the 12 key languages near-complete (English, Spanish, Japanese,
+**Localization dimension:** Arabic now covers all 3,723 Spanish reference keys (100%; 3,909 total Arabic entries including CADR-specific strings). It still needs a full panel-by-panel RTL walkthrough and native-speaker review before it can be marked full. 9 of the 12 key languages near-complete (English, Spanish, Japanese,
 Simplified Chinese, French, Portuguese (Brazil), Indonesian, Korean, German), 3 none (Hindi, Arabic,
 Vietnamese); against Premiere's 10 languages we cover 10 at catalog level, Russian pending native
 review. **~35%, 150–230 h** for the twelve key languages to `full` plus Russian review, of which the
@@ -101,7 +101,7 @@ creative effect names, and the shared `Subtitle` key (caption format and graphic
 
 | Date | Change | Summary |
 |---|---|---|
-| 2026-12-09 | minor | Arabic catalog expanded to 2,172 entries (1,986 of 3,723 Spanish reference keys, 53.3%); added audio, colour, graphics, media browser, timeline and effect controls; Egyptian-Arabic terminology; placeholder and duplicate checks clean; RTL and native review still pending |
+| 2026-12-09 | major | Arabic catalog completed: 3,723 of 3,723 Spanish reference keys (100%; 3,909 total Arabic entries including CADR-specific strings); Egyptian Arabic with common editing terminology; zero duplicate keys, malformed rows or placeholder mismatches; RTL walkthrough and native-speaker review still pending |
 | 2026-10-30 | minor | Bosnian (bs, Latin, Ijekavian) covers the whole interface: 3,610 entries, Edit ▸ Language ▸ Bosanski, every `bs-*` locale; AI-assisted, not native-reviewed |
 | 2026-10-26 | minor | Swedish (sv) covers the whole interface (all 3,581 strings); System Language picks it for `sv-*` locales |
 | 2026-10-23 | minor | Missing translations never fail a test or build (they show in English); `cargo xtask i18n-report`, also run by `cargo xtask ci`, lists them per language |
