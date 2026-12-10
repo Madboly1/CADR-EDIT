@@ -39,12 +39,7 @@ pub struct Camera {
 impl Default for Camera {
     fn default() -> Self {
         let zero = || Param::new(ParamValue::Float(0.0));
-        Self {
-            enabled: false,
-            position: [zero(), zero(), zero()],
-            rotation: [zero(), zero()],
-            zoom: Param::new(ParamValue::Float(DEFAULT_ZOOM)),
-        }
+        Self { enabled: false, position: [zero(), zero(), zero()], rotation: [zero(), zero()], zoom: Param::new(ParamValue::Float(DEFAULT_ZOOM)) }
     }
 }
 
@@ -134,10 +129,7 @@ mod tests {
     fn zoom_and_position_are_keyframed_in_sequence_time() {
         let mut c = Camera { enabled: true, ..Camera::default() };
         c.zoom = Param::new(px(DEFAULT_ZOOM));
-        c.zoom.keyframes = vec![
-            crate::keyframe::Keyframe::new(Tick(0), px(DEFAULT_ZOOM)),
-            crate::keyframe::Keyframe::new(Tick(1000), px(2000.0)),
-        ];
+        c.zoom.keyframes = vec![crate::keyframe::Keyframe::new(Tick(0), px(DEFAULT_ZOOM)), crate::keyframe::Keyframe::new(Tick(1000), px(2000.0))];
         assert!((c.at(Tick(0)).zoom - DEFAULT_ZOOM).abs() < 1e-9);
         assert!((c.at(Tick(1000)).zoom - 2000.0).abs() < 1e-9);
         assert!(c.at(Tick(500)).zoom > DEFAULT_ZOOM && c.at(Tick(500)).zoom < 2000.0);

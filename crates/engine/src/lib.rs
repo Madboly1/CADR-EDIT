@@ -12,10 +12,10 @@
 
 pub mod aaf_omf;
 pub mod autosave;
+pub mod camera_tools;
 pub mod captions;
 pub mod clip_ops;
 pub mod color;
-pub mod camera_tools;
 pub mod commands;
 pub mod demo;
 pub mod doc_path;
