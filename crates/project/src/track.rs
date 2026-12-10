@@ -216,20 +216,36 @@ impl TrackItem {
     /// Media time at timeline time `t` ignoring any frame hold.
     pub fn moving_source_time_at(&self, t: Tick) -> Tick {
         let rel = t - self.start;
-        let ramp = self.speed_ramp();
+        let ramp = self.speed_ramp_media();
         let span = |to: Tick| -> Tick {
             match &ramp {
-                Some(keys) => Tick(Self::ramp_span(keys, Tick::ZERO, to).round() as i64),
+                Some(keys) => Tick((Self::ramp_media_at(keys, self.source_in, to.0 as f64) - self.source_in.0 as f64).round() as i64),
                 None => Tick((to.0 as f64 * self.speed.abs()).round() as i64),
             }
         };
         let scaled = span(rel);
         if self.reverse { self.source_in + span(self.duration) - scaled - Tick(1) } else { self.source_in + scaled }
     }
-    /// The Time Remapping Speed keys as (clip-relative time, media ticks per timeline tick),
-    /// sorted, or `None` when the Speed has no keyframes. A clip without a ramp keeps the plain
-    /// constant-speed path, so a project that has no ramps opens and renders exactly as before.
-    fn speed_ramp(&self) -> Option<Vec<(Tick, f64)>> {
+    /// The slowest speed a ramp integrates at: a 0% key would take forever to cross, so the curve
+    /// is clamped a hair above a standstill and a hold is written as a repeat key instead.
+    const MIN_RAMP_SPEED: f64 = 1e-3;
+    /// The Time Remapping Speed keys as (clip-relative timeline time, media ticks per timeline
+    /// tick), sorted, or `None` when the Speed has no keyframes. The keys are stored at media times
+    /// (that is where the panel puts them), so each one is mapped back to the timeline time at which
+    /// the clip shows it. A clip without a ramp keeps the plain constant-speed path, so a project
+    /// that has no ramps opens and renders exactly as before.
+    pub fn speed_ramp(&self) -> Option<Vec<(Tick, f64)>> {
+        let keys = self.speed_ramp_media()?;
+        let mut out = Vec::with_capacity(keys.len());
+        for (m, s) in &keys {
+            let rel = Self::ramp_time_at(&keys, self.source_in, m.0 as f64).clamp(0.0, self.duration.0 as f64);
+            out.push((Tick(rel.round() as i64), *s));
+        }
+        Some(out)
+    }
+    /// The Speed keys as stored: (media time, media ticks per timeline tick), sorted. `None` when
+    /// the Speed is static.
+    fn speed_ramp_media(&self) -> Option<Vec<(Tick, f64)>> {
         let p = self.effect("time_remap")?.param("speed")?;
         if !p.is_animated() {
             return None;
@@ -238,110 +254,138 @@ impl TrackItem {
         keys.sort_by_key(|k| k.0);
         Some(keys)
     }
-    /// Speed (media ticks per timeline tick) at clip-relative time `rel` along a sorted ramp. The
-    /// curve is read as straight lines between keys, so the media time is smooth: quadratic on a
-    /// ramp, linear on a hold, and the curve the panel draws is the curve that plays.
-    fn ramp_speed(keys: &[(Tick, f64)], rel: Tick) -> f64 {
-        let (t_first, s_first) = keys[0];
-        if rel <= t_first {
+    /// Speed at clip-relative timeline time `rel`, for anything that draws the ramp (the Effect
+    /// Controls curve) with the shape that plays.
+    pub fn ramp_speed_at(&self, rel: Tick) -> Option<f64> {
+        let keys = self.speed_ramp_media()?;
+        let media = Self::ramp_media_at(&keys, self.source_in, rel.0 as f64);
+        Some(Self::ramp_speed(&keys, media))
+    }
+    /// The slowest and fastest speed of a ramp, in percent, for the clip label. `None` when the
+    /// clip has no Speed keyframes.
+    pub fn speed_ramp_range(&self) -> Option<(f64, f64)> {
+        let keys = self.speed_ramp_media()?;
+        let lo = keys.iter().map(|k| k.1).fold(f64::INFINITY, f64::min);
+        let hi = keys.iter().map(|k| k.1).fold(0.0, f64::max);
+        Some((lo * 100.0, hi * 100.0))
+    }
+    /// Speed at media time `m` along a sorted ramp: straight lines between the keys, held before
+    /// the first and after the last, so a ramp is smooth and the drawn curve is the played curve.
+    fn ramp_speed(keys: &[(Tick, f64)], m: f64) -> f64 {
+        let (m_first, s_first) = keys[0];
+        if m <= m_first.0 as f64 {
             return s_first;
         }
-        let (t_last, s_last) = keys[keys.len() - 1];
-        if rel >= t_last {
+        let (m_last, s_last) = keys[keys.len() - 1];
+        if m >= m_last.0 as f64 {
             return s_last;
         }
-        let i = match keys.binary_search_by_key(&rel, |k| k.0) {
+        let i = match keys.binary_search_by(|k| (k.0.0 as f64).partial_cmp(&m).unwrap_or(std::cmp::Ordering::Equal)) {
             Ok(i) => return keys[i].1,
             Err(i) => i - 1,
         };
-        let (t0, s0) = keys[i];
-        let (t1, s1) = keys[i + 1];
-        let span = (t1.0 - t0.0) as f64;
+        let (m0, s0) = keys[i];
+        let (m1, s1) = keys[i + 1];
+        let span = (m1.0 - m0.0) as f64;
         if span <= 0.0 {
             return s1;
         }
-        s0 + (s1 - s0) * ((rel.0 - t0.0) as f64 / span)
+        s0 + (s1 - s0) * ((m - m0.0 as f64) / span)
     }
-    /// Media ticks travelled between clip-relative times `a` and `b` (`b >= a`): the trapezoid
-    /// area under the speed curve, which is exactly the media time the clip shows.
-    fn ramp_span(keys: &[(Tick, f64)], a: Tick, b: Tick) -> f64 {
-        if b <= a {
+    /// Media time the clip shows after `rel` timeline ticks, from `from` (its source in). The speed
+    /// is linear in media time, so inside a segment the media time grows exponentially with time
+    /// (`dm/dt = a + b*m` solved): exactly a speed ramp, at one `exp` per frame.
+    fn ramp_media_at(keys: &[(Tick, f64)], from: Tick, rel: f64) -> f64 {
+        let mut m = from.0 as f64;
+        let mut left = rel;
+        if left <= 0.0 {
+            return m;
+        }
+        let (m_first, s_first) = keys[0];
+        if m < m_first.0 as f64 {
+            let s = s_first.max(Self::MIN_RAMP_SPEED);
+            let need = (m_first.0 as f64 - m) / s;
+            if left <= need {
+                return m + left * s;
+            }
+            left -= need;
+            m = m_first.0 as f64;
+        }
+        for w in keys.windows(2) {
+            let (m0, s0) = (w[0].0.0 as f64, w[0].1.max(Self::MIN_RAMP_SPEED));
+            let (m1, s1) = (w[1].0.0 as f64, w[1].1.max(Self::MIN_RAMP_SPEED));
+            if m1 <= m0 {
+                continue;
+            }
+            if m < m0 {
+                m = m0;
+            }
+            let b = (s1 - s0) / (m1 - m0);
+            let a = s0 - b * m0;
+            let span = if b.abs() < 1e-12 { (m1 - m0) / s0 } else { (s1 / s0).ln() / b };
+            if left <= span {
+                return if b.abs() < 1e-12 { m + left * s0 } else { (s0 / b) * (b * left).exp() - a / b };
+            }
+            left -= span;
+            m = m1;
+        }
+        m + left * keys[keys.len() - 1].1.max(Self::MIN_RAMP_SPEED)
+    }
+    /// The timeline ticks it takes to reach media time `m` from `from`: the inverse of
+    /// [`Self::ramp_media_at`].
+    fn ramp_time_at(keys: &[(Tick, f64)], from: Tick, m: f64) -> f64 {
+        let at = from.0 as f64;
+        if m <= at {
             return 0.0;
         }
-        let mut edges: Vec<Tick> = vec![a];
-        edges.extend(keys.iter().map(|k| k.0).filter(|t| *t > a && *t < b));
-        edges.push(b);
-        let mut area = 0.0;
-        for w in edges.windows(2) {
-            let (x0, x1) = (w[0], w[1]);
-            let len = (x1.0 - x0.0) as f64;
-            if len > 0.0 {
-                area += len * 0.5 * (Self::ramp_speed(keys, x0) + Self::ramp_speed(keys, x1));
+        let mut t = 0.0;
+        let (m_first, s_first) = keys[0];
+        if at < m_first.0 as f64 {
+            let s = s_first.max(Self::MIN_RAMP_SPEED);
+            if m <= m_first.0 as f64 {
+                return (m - at) / s;
             }
+            t += (m_first.0 as f64 - at) / s;
         }
-        area
-    }
-    /// The clip-relative time at which a sorted ramp has travelled `target` media ticks: the
-    /// inverse of [`Self::ramp_span`], segment by segment (a quadratic inside a segment).
-    fn ramp_time_at(keys: &[(Tick, f64)], target: f64) -> i64 {
-        if target <= 0.0 {
-            return keys[0].0.0;
-        }
-        let last = keys[keys.len() - 1].0;
-        let mut edges: Vec<Tick> = vec![keys[0].0];
-        edges.extend(keys.iter().map(|k| k.0).filter(|t| *t > keys[0].0));
-        if edges.len() == 1 {
-            edges.push(last);
-        }
-        let mut travelled = 0.0;
-        let mut prev = edges[0];
-        for &next in &edges[1..] {
-            let len = (next.0 - prev.0) as f64;
-            if len > 0.0 {
-                let s0 = Self::ramp_speed(keys, prev);
-                let s1 = Self::ramp_speed(keys, next);
-                let area = len * 0.5 * (s0 + s1);
-                if travelled + area >= target {
-                    let want = target - travelled;
-                    let x = if (s1 - s0).abs() < 1e-12 {
-                        if s0 > 1e-12 { want / s0 } else { 0.0 }
-                    } else {
-                        let a = (s1 - s0) / (2.0 * len);
-                        let b = s0;
-                        let disc = (b * b + 4.0 * a * want).max(0.0);
-                        (-b + disc.sqrt()) / (2.0 * a)
-                    };
-                    return prev.0 + x.clamp(0.0, len).round() as i64;
-                }
-                travelled += area;
+        for w in keys.windows(2) {
+            let (m0, s0) = (w[0].0.0 as f64, w[0].1.max(Self::MIN_RAMP_SPEED));
+            let (m1, s1) = (w[1].0.0 as f64, w[1].1.max(Self::MIN_RAMP_SPEED));
+            if m1 <= m0 {
+                continue;
             }
-            prev = next;
+            let b = (s1 - s0) / (m1 - m0);
+            if m <= m1 {
+                let speed = Self::ramp_speed(keys, m).max(Self::MIN_RAMP_SPEED);
+                return t + if b.abs() < 1e-12 { (m - m0) / s0 } else { (speed / s0).ln() / b };
+            }
+            t += if b.abs() < 1e-12 { (m1 - m0) / s0 } else { (s1 / s0).ln() / b };
         }
-        last.0
+        t + (m - keys[keys.len() - 1].0.0 as f64) / keys[keys.len() - 1].1.max(Self::MIN_RAMP_SPEED)
     }
     /// The timeline time whose media time is `media`: the inverse of [`Self::moving_source_time_at`].
     /// `None` when the clip has no speed (nothing maps back) or the media time lies outside it.
     pub fn timeline_time_at(&self, media: Tick) -> Option<Tick> {
-        let ramp = self.speed_ramp();
-        if ramp.is_none() && self.speed.abs() <= f64::EPSILON {
+        let ramp = self.speed_ramp_media();
+        let speed = self.speed.abs();
+        if ramp.is_none() && speed <= f64::EPSILON {
             return None;
         }
         let consumed = match &ramp {
-            Some(keys) => Self::ramp_span(keys, Tick::ZERO, self.duration),
-            None => (self.duration.0 as f64 * self.speed.abs()).round(),
+            Some(keys) => Self::ramp_media_at(keys, self.source_in, self.duration.0 as f64) - self.source_in.0 as f64,
+            None => (self.duration.0 as f64 * speed).round(),
         };
         let target = if self.reverse { consumed - (media - self.source_in).0 as f64 - 1.0 } else { (media - self.source_in).0 as f64 };
         let rel = match &ramp {
-            Some(keys) => Tick(Self::ramp_time_at(keys, target)),
-            None => Tick((target / self.speed.abs()).round() as i64),
+            Some(keys) => Tick(Self::ramp_time_at(keys, self.source_in, self.source_in.0 as f64 + target).round() as i64),
+            None => Tick((target / speed).round() as i64),
         };
         let t = self.start + rel;
         (t >= self.start && t < self.end()).then_some(t)
     }
     /// Media time consumed by the item (the source out point).
     pub fn source_out(&self) -> Tick {
-        let consumed = match self.speed_ramp() {
-            Some(keys) => Tick(Self::ramp_span(&keys, Tick::ZERO, self.duration).round() as i64),
+        let consumed = match self.speed_ramp_media() {
+            Some(keys) => Tick((Self::ramp_media_at(&keys, self.source_in, self.duration.0 as f64) - self.source_in.0 as f64).round() as i64),
             None => Tick((self.duration.0 as f64 * self.speed.abs()).round() as i64),
         };
         self.source_in + consumed
@@ -527,39 +571,38 @@ impl Track {
 mod ramp_tests {
     use super::*;
 
-    /// A flat ramp at `percent` is the constant-speed path: the same product, tick for tick.
+    /// A flat ramp is the constant-speed path: the media time advances at that speed, tick for tick.
     #[test]
     fn a_flat_ramp_is_the_constant_speed() {
-        let keys = [(Tick::ZERO, 2.0), (Tick(1000), 2.0)];
-        for rel in [Tick(0), Tick(1), Tick(37), Tick(500), Tick(1000), Tick(1400)] {
-            let ramped = TrackItem::ramp_span(&keys, Tick::ZERO, rel);
-            let constant = (rel.0 as f64 * 2.0).round();
-            assert!((ramped - constant).abs() <= 1.0, "at {rel:?}: {ramped} vs {constant}");
+        let keys = [(Tick(1000), 2.0), (Tick(2000), 2.0)];
+        for rel in [0.0, 1.0, 37.0, 500.0, 1400.0] {
+            let ramped = TrackItem::ramp_media_at(&keys, Tick(1000), rel);
+            let constant = 1000.0 + rel * 2.0;
+            assert!((ramped - constant).abs() <= 1.0, "at {rel}: {ramped} vs {constant}");
         }
     }
 
-    /// 100% for the first half, then a straight ramp to 400% at the end: the media travelled is the
-    /// trapezoid area, and it is smooth rather than stepping at the keys.
+    /// 100% then a straight climb to 400%: the media time is smooth, and it covers more ground than
+    /// a flat 100% clip in the same time.
     #[test]
-    fn a_ramp_travels_the_area_under_the_curve() {
-        let keys = [(Tick::ZERO, 1.0), (Tick(500), 1.0), (Tick(1000), 4.0)];
-        assert!((TrackItem::ramp_span(&keys, Tick::ZERO, Tick(500)) - 500.0).abs() < 1e-6);
-        // the ramp half: 500 ticks of 1.0 -> 4.0 averages 2.5, so 1250 media ticks
-        assert!((TrackItem::ramp_span(&keys, Tick(500), Tick(1000)) - 1250.0).abs() < 1e-6);
-        assert!((TrackItem::ramp_span(&keys, Tick::ZERO, Tick(1000)) - 1750.0).abs() < 1e-6);
-        // halfway up the ramp the speed is 2.5, and the area so far is 500 + 437.5
-        assert!((TrackItem::ramp_speed(&keys, Tick(750)) - 2.5).abs() < 1e-9);
-        assert!((TrackItem::ramp_span(&keys, Tick::ZERO, Tick(750)) - 937.5).abs() < 1e-6);
+    fn a_ramp_covers_more_media_as_it_climbs() {
+        let keys = [(Tick(0), 1.0), (Tick(500), 1.0), (Tick(1500), 4.0)];
+        let flat = TrackItem::ramp_media_at(&[(Tick(0), 1.0), (Tick(2000), 1.0)], Tick(0), 700.0);
+        let ramped = TrackItem::ramp_media_at(&keys, Tick(0), 700.0);
+        assert!((flat - 700.0).abs() < 1e-6, "a flat ramp is the constant speed: {flat}");
+        assert!(ramped > flat, "the climb covers more: {ramped} vs {flat}");
+        let speed = TrackItem::ramp_speed(&keys, ramped);
+        assert!(speed > 1.0 && speed < 4.0, "halfway up the ramp: {speed}");
     }
 
-    /// Speed maps back to time: the inverse lands on the frame it came from.
+    /// Media time maps back to the time it came from: the inverse of the ramp.
     #[test]
     fn time_maps_back_through_a_ramp() {
-        let keys = [(Tick::ZERO, 1.0), (Tick(240), 1.0), (Tick(720), 0.25)];
-        for rel in [Tick(0), Tick(60), Tick(240), Tick(300), Tick(480), Tick(719)] {
-            let media = TrackItem::ramp_span(&keys, Tick::ZERO, rel);
-            let back = TrackItem::ramp_time_at(&keys, media);
-            assert!((back - rel.0).abs() <= 1, "at {rel:?} media {media} came back as {back}");
+        let keys = [(Tick(0), 1.0), (Tick(240), 1.0), (Tick(720), 0.25)];
+        for rel in [0.0, 60.0, 240.0, 300.0, 480.0, 719.0] {
+            let media = TrackItem::ramp_media_at(&keys, Tick(0), rel);
+            let back = TrackItem::ramp_time_at(&keys, Tick(0), media);
+            assert!((back - rel).abs() <= 1.0, "at {rel} media {media} came back as {back}");
         }
     }
 }

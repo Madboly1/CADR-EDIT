@@ -262,7 +262,11 @@ pub(super) fn draw_clip(
         let cam = app.session.project.sequence(it.item).and_then(|q| q.cameras().cameras.get(m.angle as usize).map(|c| c.name.clone()));
         label = if names { format!("[MC{}] {}", m.angle + 1, cam.unwrap_or(label)) } else { format!("[MC{}]", m.angle + 1) };
     }
-    if (it.speed - 1.0).abs() > 1e-6 || it.reverse {
+    if let Some((lo, hi)) = it.speed_ramp_range() {
+        // a ramped clip says how far its speed travels, not one number
+        let speed = format!("[{lo:.0}%-{hi:.0}%]");
+        label = if label.is_empty() { speed } else { format!("{label} {speed}") };
+    } else if (it.speed - 1.0).abs() > 1e-6 || it.reverse {
         let speed = format!("[{}%]", ((if it.reverse { -1.0 } else { 1.0 }) * it.speed * 100.0).round());
         label = if label.is_empty() { speed } else { format!("{label} {speed}") };
     }

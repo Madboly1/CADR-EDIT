@@ -387,6 +387,11 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 for pd in def.params.iter().filter(|pd| camera_on || !filmcraft_project::is_camera_param(&e.effect, pd.id)) {
                     let mut rows = |bui: &mut egui::Ui| {
                         param_row(app, bui, body, clip, idx, e, None, pd, mt_now, &mut actions, &lane, &lx, it, &mut keys);
+                        // Time Remapping's Speed, once keyframed, draws its ramp right under the
+                        // row: the same curve the picture plays, with its keyframes and the playhead.
+                        if e.effect == "time_remap" && pd.id == "speed" && e.params.get("speed").is_some_and(|p| p.is_animated()) {
+                            ramp_strip(app, bui, body, &lane, it, clip);
+                        }
                         if app.ui.expanded_fx.contains(&graph_key(clip, idx, pd.id))
                             && let Some(param) = e.params.get(pd.id)
                             && param.is_animated()
@@ -1516,6 +1521,55 @@ fn graph_components(v: &ParamValue) -> Vec<f64> {
         ParamValue::Vec2(p) => vec![p.x, p.y],
         _ => Vec::new(),
     }
+}
+
+/// The speed ramp under Time Remapping's Speed row: the clip's speed across its length, its
+/// keyframes, and the playhead. Drawn only while the Speed is keyframed, so a constant-speed clip
+/// keeps the single row it has always had. The curve is sampled through the same function the
+/// renderer uses, so what is drawn is what plays.
+fn ramp_strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, body: Rect, lane: &Rect, it: &TrackItem, clip: ClipId) {
+    let t = app.tokens;
+    let Some(keys) = it.speed_ramp() else { return };
+    let (vr, _) = ui.allocate_exact_size(vec2(body.width(), 66.0), Sense::hover());
+    row_line(ui, vr, lane, &t);
+    let area = Rect::from_min_max(pos2(lane.min.x, vr.min.y + 6.0), pos2(lane.max.x, vr.max.y - 8.0));
+    if area.width() < 8.0 || area.height() < 8.0 {
+        return;
+    }
+    let dur = it.duration.0.max(1) as f64;
+    // the top of the plot is the fastest the ramp goes, never below 200% so a slow ramp still reads
+    let top = keys.iter().map(|k| k.1).fold(1.0f64, f64::max).max(2.0);
+    let y_of = |speed: f64| area.max.y - (speed / top).clamp(0.0, 1.0) as f32 * area.height();
+    let x_of = |rel: Tick| area.min.x + (rel.0 as f32 / dur as f32).clamp(0.0, 1.0) * area.width();
+    let p = ui.painter();
+    p.rect_filled(area, 0.0, t.keyframe_plot_bg);
+    let base = y_of(1.0);
+    p.line_segment([pos2(area.min.x, base), pos2(area.max.x, base)], Stroke::new(1.0, t.keyframe_plot_grid));
+    p.text(pos2(area.min.x + 4.0, base - 7.0), Align2::LEFT_CENTER, "100%", Tokens::ui(10.0), t.text_dim);
+    let top_label = format!("{:.0}%", top * 100.0);
+    p.text(pos2(area.min.x + 4.0, area.min.y + 7.0), Align2::LEFT_CENTER, top_label, Tokens::ui(10.0), t.text_dim);
+    let n = (area.width() / 2.0).max(8.0) as usize;
+    let line: Vec<Pos2> = (0..=n)
+        .map(|i| {
+            let rel = Tick((i as f64 / n as f64 * dur).round() as i64);
+            pos2(x_of(rel), y_of(it.ramp_speed_at(rel).unwrap_or(1.0)))
+        })
+        .collect();
+    p.add(egui::Shape::line(line, Stroke::new(1.5, t.accent)));
+    for (rel, speed) in &keys {
+        let c = pos2(x_of(*rel), y_of(*speed));
+        p.add(egui::Shape::convex_polygon(
+            vec![pos2(c.x, c.y - 4.0), pos2(c.x + 4.0, c.y), pos2(c.x, c.y + 4.0), pos2(c.x - 4.0, c.y)],
+            t.accent,
+            Stroke::new(1.0, t.keyframe_plot_bg),
+        ));
+    }
+    let ph = app.session.playhead();
+    if ph >= it.start && ph < it.end() {
+        let x = x_of(ph - it.start);
+        p.line_segment([pos2(x, area.min.y), pos2(x, area.max.y)], Stroke::new(1.0, t.text_dim));
+    }
+    app.auto.add(&format!("effectControls.time_ramp.{}", clip.0), vr, "Speed ramp");
 }
 
 /// Value and velocity graphs of an animated scalar or point parameter, drawn across the keyframe
