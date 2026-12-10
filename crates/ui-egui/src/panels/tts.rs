@@ -340,8 +340,19 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         ui.add_space(4.0);
         let (r, resp) = ui.allocate_exact_size(vec2(130.0, 22.0), Sense::click());
         let col = if resp.hovered() { t.accent_hover } else { t.accent };
-        icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 8.0, r.center().y), vec2(14.0, 14.0)), Icon::Play, col);
-        ui.painter().text(pos2(r.min.x + 22.0, r.center().y), Align2::LEFT_CENTER, "Hear this voice", Tokens::semibold(12.0), col);
+        icons::paint(
+            ui.painter(),
+            Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + 8.0, r.max.x - 8.0), r.center().y), vec2(14.0, 14.0)),
+            Icon::Play,
+            col,
+        );
+        ui.painter().text(
+            pos2(crate::rtl::pick(r.min.x + 22.0, r.max.x - 22.0), r.center().y),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+            "Hear this voice",
+            Tokens::semibold(12.0),
+            col,
+        );
         auto.add("tts.hearVoice", visible(ui, r), "Hear this voice");
         if resp.clicked() && voice_ready && !busy {
             actions.push(Action::Run("tts.preview", json!({"sample": true, "voice": d.voice, "pitch": d.pitch.id(), "pace": d.pace}), true));
