@@ -115,10 +115,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                         ui.painter().rect_filled(r, 0.0, t.hover);
                     }
                     // inside the top folder, or inside its sub-folder
-                    let x = crate::rtl::pick(
-                        r.min.x + tree_x(if s.is_empty() { 1 } else { 2 }) + 30.0,
-                        r.max.x - tree_x(if s.is_empty() { 1 } else { 2 }) - 30.0,
-                    );
+                    let x =
+                        crate::rtl::pick(r.min.x + tree_x(if s.is_empty() { 1 } else { 2 }) + 30.0, r.max.x - tree_x(if s.is_empty() { 1 } else { 2 }) - 30.0);
                     let icon_r = Rect::from_center_size(pos2(crate::rtl::pick(x - 12.0, x + 12.0), r.center().y), vec2(13.0, 13.0));
                     let is_tr = matches!(d.kind, filmcraft_project::EffectKind::VideoTransition | filmcraft_project::EffectKind::AudioTransition);
                     ui.painter().rect_stroke(icon_r, 2.0, egui::Stroke::new(1.0, t.text_dim), egui::StrokeKind::Inside);
@@ -388,10 +386,7 @@ fn lumetri_rows(app: &mut FilmcraftApp, ui: &mut egui::Ui, filter: &str) -> Opti
             }
             let tex = preset_texture(app, ui.ctx(), p, 64);
             // inside a Color Grading Presets sub-folder: one level deeper than it
-            let tr = Rect::from_min_size(
-                pos2(crate::rtl::pick(r.min.x + tree_x(2) + 12.0, r.max.x - tree_x(2) - 44.0), r.min.y + 3.0),
-                vec2(32.0, 18.0),
-            );
+            let tr = Rect::from_min_size(pos2(crate::rtl::pick(r.min.x + tree_x(2) + 12.0, r.max.x - tree_x(2) - 44.0), r.min.y + 3.0), vec2(32.0, 18.0));
             ui.painter().image(tex, tr, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
             ui.painter().text(
                 pos2(crate::rtl::pick(tr.max.x + 8.0, tr.min.x - 8.0), r.center().y),
