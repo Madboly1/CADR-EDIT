@@ -36,14 +36,20 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, mogrt: &Mog
     ui.painter().line_segment([hr.left_top(), hr.right_top()], Stroke::new(1.0, t.separator));
     icons::paint(
         ui.painter(),
-        Rect::from_center_size(pos2(hr.min.x + 6.0, hr.center().y), vec2(10.0, 10.0)),
-        if open { Icon::ChevronDown } else { Icon::ChevronRight },
+        Rect::from_center_size(pos2(crate::rtl::pick(hr.min.x + 6.0, hr.max.x - 6.0), hr.center().y), vec2(10.0, 10.0)),
+        if open { Icon::ChevronDown } else { crate::rtl::pick(Icon::ChevronRight, Icon::ChevronLeft) },
         t.text_dim,
     );
-    ui.painter().text(pos2(hr.min.x + 18.0, hr.center().y), Align2::LEFT_CENTER, tl!("Motion Graphics Template"), Tokens::semibold(13.0), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(hr.min.x + 18.0, hr.max.x - 18.0), hr.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+        tl!("Motion Graphics Template"),
+        Tokens::semibold(13.0),
+        t.text,
+    );
 
     // Reset all overrides button in section header
-    let reset_rect = Rect::from_center_size(pos2(hr.max.x - 16.0, hr.center().y), vec2(14.0, 14.0));
+    let reset_rect = Rect::from_center_size(pos2(crate::rtl::pick(hr.max.x - 16.0, hr.min.x + 16.0), hr.center().y), vec2(14.0, 14.0));
     icons::paint(ui.painter(), reset_rect, Icon::Reset, if mogrt.overrides.is_empty() { t.text_faint } else { t.text_dim });
     let reset_resp =
         ui.interact(reset_rect.expand(2.0), egui::Id::unique(("mogrt-reset-all", clip.0)), Sense::click()).on_hover_text(tl!("Reset All Parameters"));
@@ -63,7 +69,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, mogrt: &Mog
     let def = &mogrt.definition;
     let meta = format!("{}  ({} × {})", def.capsule_name, def.width, def.height);
     let (mr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());
-    ui.painter().text(pos2(mr.min.x + 18.0, mr.center().y), Align2::LEFT_CENTER, meta, Tokens::ui(11.0), t.text_faint);
+    ui.painter().text(
+        pos2(crate::rtl::pick(mr.min.x + 18.0, mr.max.x - 18.0), mr.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+        meta,
+        Tokens::ui(11.0),
+        t.text_faint,
+    );
 
     let mut ctx = InspectorCtx { app, clip, mogrt, actions };
     ctx.render_controls(ui, &def.controls, 0);
@@ -88,29 +100,46 @@ fn group_header(ui: &mut egui::Ui, t: &Tokens, title: &str, open: bool, depth: u
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::click());
     icons::paint(
         ui.painter(),
-        Rect::from_center_size(pos2(r.min.x + indent, r.center().y), vec2(9.0, 9.0)),
-        if open { Icon::ChevronDown } else { Icon::ChevronRight },
+        Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + indent, r.max.x - indent), r.center().y), vec2(9.0, 9.0)),
+        if open { Icon::ChevronDown } else { crate::rtl::pick(Icon::ChevronRight, Icon::ChevronLeft) },
         t.text_dim,
     );
-    ui.painter().text(pos2(r.min.x + indent + 12.0, r.center().y), Align2::LEFT_CENTER, title, Tokens::semibold(12.0), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(r.min.x + indent + 12.0, r.max.x - indent - 12.0), r.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+        title,
+        Tokens::semibold(12.0),
+        t.text,
+    );
     resp.clicked()
 }
 
 fn control_row(ui: &mut egui::Ui, t: &Tokens, label: &str, height: f32, depth: usize) -> egui::Ui {
     let indent = 18.0 + (depth as f32) * 10.0;
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
-    ui.painter().with_clip_rect(Rect::from_min_max(r.min, pos2((r.min.x + LABEL_W).min(r.max.x), r.max.y))).text(
-        pos2(r.min.x + indent, r.center().y),
-        Align2::LEFT_CENTER,
+    let rtl = crate::rtl::panel_is_rtl();
+    let label_rect = if rtl {
+        Rect::from_min_max(pos2((r.max.x - LABEL_W).max(r.min.x), r.min.y), r.max)
+    } else {
+        Rect::from_min_max(r.min, pos2((r.min.x + LABEL_W).min(r.max.x), r.max.y))
+    };
+    ui.painter().with_clip_rect(label_rect).text(
+        pos2(crate::rtl::pick(r.min.x + indent, r.max.x - indent), r.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
         label,
         Tokens::ui(12.0),
         t.text_dim,
     );
-    let x0 = (r.min.x + LABEL_W + 4.0).min(r.max.x - 40.0).max(r.min.x);
+    let editor_rect = if rtl {
+        Rect::from_min_max(pos2(r.min.x + 6.0, r.min.y + 3.0), pos2((r.max.x - LABEL_W - 4.0).max(r.min.x + 10.0), r.max.y - 3.0))
+    } else {
+        let x0 = (r.min.x + LABEL_W + 4.0).min(r.max.x - 40.0).max(r.min.x);
+        Rect::from_min_max(pos2(x0, r.min.y + 3.0), pos2((r.max.x - 6.0).max(x0 + 10.0), r.max.y - 3.0))
+    };
     ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(Rect::from_min_max(pos2(x0, r.min.y + 3.0), pos2((r.max.x - 6.0).max(x0 + 10.0), r.max.y - 3.0)))
-            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+            .max_rect(editor_rect)
+            .layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center))),
     )
 }
 
@@ -310,8 +339,8 @@ impl InspectorCtx<'_> {
         } else if self.mogrt.baked_cache_path.is_none() {
             let (lr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());
             ui.painter().text(
-                pos2(lr.min.x + 18.0, lr.center().y),
-                Align2::LEFT_CENTER,
+                pos2(crate::rtl::pick(lr.min.x + 18.0, lr.max.x - 18.0), lr.center().y),
+                crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
                 tl!("Native renderer active (aerender not found)"),
                 Tokens::ui(11.0),
                 t.text_faint,
