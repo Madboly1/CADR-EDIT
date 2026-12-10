@@ -86,11 +86,34 @@ fn set_parent(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
     }
+    let t = s.playhead();
     let mut done = Vec::new();
     for c in clips {
         s.edit_sequence_as("Parent", None, |q, _, _| {
+            // No jump: the clip keeps the picture it had, so its Position moves back through the
+            // transform it is about to inherit (the identity when the parent is at rest).
+            let probe = q.find_item(ClipId(c)).map(|(_, it)| {
+                let mut probe = it.clone();
+                probe.parent = parent;
+                probe
+            });
+            let inv = probe.as_ref().and_then(|probe| filmcraft_render::parent_transform(q, probe, t).inverse());
             let (_, it) = q.find_item_mut(ClipId(c)).ok_or(filmcraft_edit::EditError::NoItem(ClipId(c)))?;
             it.parent = parent;
+            if let Some(inv) = inv
+                && let Some(m) = it.effects.iter_mut().find(|e| e.effect == "motion")
+                && let Some(p) = m.params.get_mut("position")
+            {
+                let shift = |v: &mut filmcraft_project::ParamValue| {
+                    if let filmcraft_project::ParamValue::Vec2(x) = v {
+                        *x = inv.apply(*x);
+                    }
+                };
+                shift(&mut p.value);
+                for k in &mut p.keyframes {
+                    shift(&mut k.value);
+                }
+            }
             Ok(json!({"clip": c}))
         })?;
         done.push(c);

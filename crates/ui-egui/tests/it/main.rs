@@ -1,6 +1,7 @@
 mod audio51_ui;
 mod audio_fx_editor_ui;
 mod camera_panel_ui;
+mod parent_ui;
 mod caption_copy_paste_ui;
 mod caption_export_ui;
 mod caption_list_follow_ui;

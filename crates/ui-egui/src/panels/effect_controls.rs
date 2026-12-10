@@ -1281,26 +1281,28 @@ pub fn properties_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             if section(bui, app, "Transform", eff_idx("motion").map(|i| (i, clip.0)), &mut actions) {
                 // Parent sits at the top of Transform, where After Effects keeps it.
                 let r = row(bui, tl!("Parent"));
-                let br = Rect::from_min_max(pos2(r.min.x + 150.0, r.min.y + 5.0), pos2(r.max.x - PROPS_VALUE_R, r.max.y - 5.0));
+                let br = Rect::from_min_max(
+                    pos2(crate::rtl::pick(r.min.x + 150.0, r.min.x + PROPS_VALUE_R), r.min.y + 5.0),
+                    pos2(crate::rtl::pick(r.max.x - PROPS_VALUE_R, r.max.x - 150.0), r.max.y - 5.0),
+                );
                 let shown = parent_name.clone().unwrap_or_else(|| tl!("None").to_string());
                 let mut vui = bui.new_child(egui::UiBuilder::new().max_rect(br).layout(egui::Layout::left_to_right(egui::Align::Center)));
-                egui::ComboBox::from_id_salt(("pp-parent", clip.0))
-                    .width(br.width())
-                    .selected_text(egui::RichText::new(shown.clone()).size(12.0).color(t.text))
-                    .show_ui(&mut vui, |ui| {
-                        ui.set_min_width(br.width());
-                        if ui.selectable_label(parent_id.is_none(), tl!("None")).clicked() {
-                            actions.push(("clip.setParent".into(), json!({"clip": clip.0, "parent": null})));
+                let opened = vui.menu_button(egui::RichText::new(shown.clone()).size(12.0).color(t.text), |ui| {
+                    ui.set_min_width(br.width());
+                    if ui.selectable_label(parent_id.is_none(), tl!("None")).clicked() {
+                        actions.push(("clip.setParent".into(), json!({"clip": clip.0, "parent": null})));
+                        ui.close();
+                    }
+                    for (id, name) in &parent_choices {
+                        let resp = ui.selectable_label(parent_id == Some(*id), egui::RichText::new(name).size(12.0));
+                        app.auto.add(&format!("props.parent.pick.{id}"), resp.rect, name);
+                        if resp.clicked() {
+                            actions.push(("clip.setParent".into(), json!({"clip": clip.0, "parent": id})));
+                            ui.close();
                         }
-                        for (id, name) in &parent_choices {
-                            let resp = ui.selectable_label(parent_id == Some(*id), egui::RichText::new(name).size(12.0));
-                            app.auto.add(&format!("props.parent.{}", id), resp.rect, name);
-                            if resp.clicked() {
-                                actions.push(("clip.setParent".into(), json!({"clip": clip.0, "parent": id})));
-                            }
-                        }
-                    });
-                app.auto.add(&format!("props.parent.{}", clip.0), br, &shown);
+                    }
+                });
+                app.auto.add(&format!("props.parent.{}", clip.0), opened.response.rect, &shown);
                 for (label, p, unit, speed, range) in [
                     (tl!("Position"), "position", "", 1.0, (-100_000.0, 100_000.0)),
                     (tl!("Anchor point"), "anchor", "", 1.0, (-100_000.0, 100_000.0)),

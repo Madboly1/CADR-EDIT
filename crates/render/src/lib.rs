@@ -491,7 +491,14 @@ pub fn source_par(project: &Project, item: ItemId) -> Option<(u32, u32)> {
 pub fn motion_matrix(seq: &Sequence, item: &TrackItem, src: (u32, u32), src_par: Option<(u32, u32)>, mt: Tick) -> Affine {
     let own = own_motion(seq, item, src, src_par, mt);
     let Some(t) = item.timeline_time_at(mt) else { return own };
-    let mut m = own;
+    own.then_apply(&parent_transform(seq, item, t))
+}
+
+/// The transform a clip inherits from the clips it follows at timeline time `t`: each parent's
+/// Motion away from rest, the furthest one outermost. The identity for a clip with no parent, and
+/// it stops at a clip that is already in the chain, so a loop cannot hang the renderer.
+pub fn parent_transform(seq: &Sequence, item: &TrackItem, t: Tick) -> Affine {
+    let mut m = Affine::IDENTITY;
     let mut visited = vec![item.id];
     let mut cur = item;
     while let Some(pid) = cur.parent {
