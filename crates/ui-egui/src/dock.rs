@@ -49,13 +49,15 @@ pub enum PanelKind {
     ProjectNotes,
     /// The offline map of Egypt, docked like every other panel.
     Map,
+    /// The sequence 3D camera: its position, rotation and zoom, and the selected clip's depth.
+    Camera3d,
     /// The Motion (AI) panel: a scene from the selection's audio, a look from a style, a picture
     /// or a link.
     MotionAi,
 }
 
 impl PanelKind {
-    pub const ALL: [PanelKind; 33] = [
+    pub const ALL: [PanelKind; 34] = [
         PanelKind::Project,
         PanelKind::MediaBrowser,
         PanelKind::Libraries,
@@ -88,6 +90,7 @@ impl PanelKind {
         PanelKind::Timecode,
         PanelKind::ProjectNotes,
         PanelKind::Map,
+        PanelKind::Camera3d,
         PanelKind::MotionAi,
     ];
     pub fn title(self) -> &'static str {
@@ -125,6 +128,7 @@ impl PanelKind {
             PanelKind::Timecode => "Timecode",
             PanelKind::ProjectNotes => "Project Notes",
             PanelKind::Map => "Map",
+            PanelKind::Camera3d => "3D Camera",
             PanelKind::MotionAi => "Motion (AI)",
         }
     }

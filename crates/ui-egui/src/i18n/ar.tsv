@@ -4054,3 +4054,15 @@
 	Draw the panel once with this window open and its strings appear here.	افتح البانل مرة والنافذة دي مفتوحة، وهتظهر نصوصه هنا.
 	follows the window	بيتبع النافذة
 	this panel only	البانل ده بس
+	3D Camera	كاميرا 3D
+	Camera	الكاميرا
+	Camera on	الكاميرا شغالة
+	Animate camera	تحريك الكاميرا
+	Selected clip	المقطع المحدد
+	3D Layer	طبقة 3D
+	No clip selected	مفيش مقطع محدد
+	Layers without 3D keep their place in the stack.	الطبقات من غير 3D بتفضل مكانها في الترتيب.
+	Reset camera	إعادة ضبط الكاميرا
+	Open a sequence to use the camera.	افتح سيكوينس عشان تستخدم الكاميرا.
+	camera	كاميرا
+	{n} keyframes	{n} كيفريم

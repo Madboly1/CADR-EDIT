@@ -3,6 +3,7 @@
 
 pub mod ai_panel;
 pub mod audio_fx_editor;
+pub mod camera;
 pub mod caption_export;
 pub mod clip_dialogs;
 pub mod clip_mismatch;
@@ -179,6 +180,7 @@ fn show_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: Rec
         PanelKind::AiVisuals => ai_panel::show_visuals(app, ui, rect),
         PanelKind::AiSilence => ai_panel::show_silence(app, ui, rect),
         PanelKind::Map => map_panel::show(app, ui, rect),
+        PanelKind::Camera3d => camera::show(app, ui, rect),
         PanelKind::MotionAi => motion_ai::show(app, ui, rect),
         PanelKind::EssentialSound => essential_sound::show(app, ui, rect),
         PanelKind::TextToSpeech => tts::show(app, ui, rect),
