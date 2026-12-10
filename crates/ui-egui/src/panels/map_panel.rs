@@ -50,6 +50,9 @@ pub struct MapState {
     /// The marker the design drops on Cairo, dragged from the canvas.
     pub marker: [f64; 2],
     pub marker_name: String,
+    /// Whether the pin is drawn: Remove hides it, Add puts it back.
+    #[serde(default = "marker_visible_by_default")]
+    pub marker_visible: bool,
     pub snap_to_city: bool,
     /// A city picked from the search, kept highlighted in the list.
     pub selected: Option<usize>,
@@ -84,6 +87,10 @@ pub const ROUTE_COLORS: [(&str, Color32); 4] = [
     ("White", Color32::from_rgb(0xE8, 0xEC, 0xF2)),
 ];
 
+fn marker_visible_by_default() -> bool {
+    true
+}
+
 impl Default for MapState {
     fn default() -> Self {
         Self {
@@ -97,6 +104,7 @@ impl Default for MapState {
             query: String::new(),
             marker: [31.2480, 30.0519],
             marker_name: "Cairo".into(),
+            marker_visible: true,
             snap_to_city: true,
             selected: Some(0),
             route: vec![[29.9480, 31.2020], [30.40, 30.90], [30.70, 30.60], [31.2480, 30.0519]],
@@ -453,7 +461,7 @@ fn paint_map(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: &Toke
 
     // The marker: the pin, and the name in a chip on the accent border, as in the design.
     let at = view.to_screen(st.marker[0], st.marker[1]);
-    if rect.expand(40.0).contains(at) {
+    if st.marker_visible && rect.expand(40.0).contains(at) {
         p.circle_filled(pos2(at.x, at.y - 11.0), 6.5, t.accent);
         p.add(egui::Shape::convex_polygon(vec![pos2(at.x - 4.5, at.y - 8.0), pos2(at.x + 4.5, at.y - 8.0), pos2(at.x, at.y)], t.accent, Stroke::NONE));
         p.circle_filled(pos2(at.x, at.y - 11.0), 2.2, Color32::WHITE);
@@ -596,6 +604,22 @@ fn nearest_city(at: [f64; 2], within: f64) -> Option<usize> {
         .filter(|(_, d)| *d <= within)
         .min_by(|a, b| a.1.total_cmp(&b.1))
         .map(|(i, _)| i)
+}
+
+/// A coordinate pair typed into the search: "30.0519, 31.2480", the order the readout prints,
+/// or the other way round when the first number cannot be a latitude. Degrees may end in N, S, E
+/// or W, and the comma is optional.
+fn parse_coords(query: &str) -> Option<[f64; 2]> {
+    let cleaned = query.replace(',', " ");
+    let tokens: Vec<&str> =
+        cleaned.split_whitespace().map(|t| t.trim_end_matches(['N', 'S', 'E', 'W', 'n', 's', 'e', 'w'])).filter(|t| !t.is_empty()).collect();
+    if tokens.len() != 2 {
+        return None;
+    }
+    let a: f64 = tokens[0].parse().ok()?;
+    let b: f64 = tokens[1].parse().ok()?;
+    let (lat, lon) = if a.abs() > 90.0 && b.abs() <= 90.0 { (b, a) } else { (a, b) };
+    ((-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon)).then_some([lon, lat])
 }
 
 /// The cities the search shows for a query: the English name or the name the interface draws.
@@ -785,8 +809,21 @@ fn search(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
     };
     app.auto.add_response("map.search", &resp, "Search a city or coordinates");
 
-    let found = matching(&app.ui.map.query);
-    if found.is_empty() {
+    let at = parse_coords(&app.ui.map.query);
+    let found = if at.is_some() { Vec::new() } else { matching(&app.ui.map.query) };
+    if let Some([lon, lat]) = at {
+        let text = format!("{lat:.4}, {lon:.4}");
+        let r = ui.selectable_label(false, RichText::new(text.clone()).size(10.0));
+        app.auto.add("map.result.coords", r.rect, "Coordinates");
+        if r.clicked() {
+            let st = &mut app.ui.map;
+            st.selected = None;
+            st.center = [lon, lat];
+            st.marker = [lon, lat];
+            st.marker_visible = true;
+            st.marker_name = text;
+        }
+    } else if found.is_empty() {
         ui.label(RichText::new(tl!("No city matches that search.")).size(10.0).color(t.text_faint));
     }
     for &i in &found {
@@ -838,7 +875,7 @@ fn marker(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             let remove = ui.add(egui::Button::new(RichText::new(tl!("Remove")).size(10.5)).min_size(vec2(0.0, 26.0)));
             app.auto.add("map.marker.remove", remove.rect, "Remove marker");
             if remove.clicked() {
-                app.ui.map.marker_name.clear();
+                app.ui.map.marker_visible = false;
                 app.ui.map.status = tl!("Marker removed").to_string();
             }
             let add = ui.add(
@@ -850,8 +887,14 @@ fn marker(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             app.auto.add("map.marker.add", add.rect, "Add marker");
             if add.clicked() {
                 let st = &mut app.ui.map;
+                st.marker_visible = true;
+                if st.marker_name.trim().is_empty()
+                    && let Some(i) = nearest_city(st.marker, 0.5)
+                {
+                    st.marker_name = CITIES[i].name.to_string();
+                }
                 let name = st.marker_name.clone();
-                st.status = tlf!("Marker at {name}", name = if name.is_empty() { tl!("the centre").to_string() } else { name });
+                st.status = tlf!("Marker at {name}", name = if name.is_empty() { format!("{:.4}, {:.4}", st.marker[1], st.marker[0]) } else { name });
             }
         });
     });
@@ -1078,6 +1121,9 @@ fn layer_params(app: &FilmcraftApp, t: &Tokens) -> serde_json::Value {
         "projection": st.projection.id(),
         "marker": st.marker,
         "markerName": st.marker_name,
+        "markerVisible": st.marker_visible,
+        "water": st.show_water,
+        "borders": st.show_borders,
         "route": st.route,
         "routeWidth": st.route_width,
         "routeDashed": st.route_dashed,
@@ -1144,6 +1190,29 @@ mod tests {
         let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 300.0));
         let v = View::new(rect, st);
         (rect, v)
+    }
+
+    #[test]
+    fn coordinates_parse_in_the_order_the_readout_prints() {
+        assert_eq!(parse_coords("30.0519, 31.2480"), Some([31.2480, 30.0519]));
+        assert_eq!(parse_coords("30.0519 31.2480"), Some([31.2480, 30.0519]));
+        assert_eq!(parse_coords("30.0519N, 31.2480E"), Some([31.2480, 30.0519]));
+        // A first number that cannot be a latitude is read as the longitude.
+        assert_eq!(parse_coords("120.5, 30.0"), Some([120.5, 30.0]));
+        assert_eq!(parse_coords("  "), None);
+        assert_eq!(parse_coords("Cairo"), None);
+        assert_eq!(parse_coords("30.05, 31.24, 5"), None);
+        assert_eq!(parse_coords("95, 95"), None, "neither number can be a latitude");
+    }
+
+    #[test]
+    fn a_removed_marker_keeps_its_place_so_add_puts_it_back() {
+        let mut st = MapState::default();
+        assert!(st.marker_visible);
+        let kept = st.marker;
+        st.marker_visible = false;
+        st.marker_visible = true;
+        assert_eq!(st.marker, kept, "Remove hides the pin without moving it");
     }
 
     #[test]
