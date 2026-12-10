@@ -493,6 +493,7 @@ impl Project {
             enabled: true,
             link: None,
             group: None,
+            parent: None,
             effects,
             markers: Vec::new(),
             gain_db: 0.0,

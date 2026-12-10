@@ -13,6 +13,7 @@
 pub mod aaf_omf;
 pub mod autosave;
 pub mod camera_tools;
+pub mod parent_tools;
 pub mod captions;
 pub mod clip_ops;
 pub mod color;

@@ -522,6 +522,7 @@ impl Builder {
             enabled: true,
             link: None,
             group: None,
+            parent: None,
             effects: match kind {
                 TrackKind::Video => effect::intrinsic_video(),
                 TrackKind::Audio => effect::intrinsic_audio(),

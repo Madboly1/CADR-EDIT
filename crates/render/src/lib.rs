@@ -485,7 +485,46 @@ pub fn source_par(project: &Project, item: ItemId) -> Option<(u32, u32)> {
 /// pixels, but Scale and Rotation see the picture at its display aspect, so a 1440 x 1080 clip with
 /// 4:3 pixels covers a 1920 x 1080 square-pixel frame at 100 %, and a square-pixel clip in a 4:3
 /// sequence is narrowed to its display width. Scale to Frame Size fits the display size too.
+/// A clip's placement: its own Motion transform with every parent's transform applied on top, so a
+/// child follows the clip it is parented to. Each link is read at the same timeline time, and the
+/// chain stops on a clip that is already in it, so a loop cannot hang the renderer.
 pub fn motion_matrix(seq: &Sequence, item: &TrackItem, src: (u32, u32), src_par: Option<(u32, u32)>, mt: Tick) -> Affine {
+    let own = own_motion(seq, item, src, src_par, mt);
+    let Some(t) = item.timeline_time_at(mt) else { return own };
+    let mut m = own;
+    let mut visited = vec![item.id];
+    let mut cur = item;
+    while let Some(pid) = cur.parent {
+        let id = filmcraft_project::ClipId(pid);
+        if visited.contains(&id) {
+            break;
+        }
+        visited.push(id);
+        let Some((_, parent)) = seq.find_item(id) else { break };
+        m = m.then_apply(&parent_motion(seq, parent, t));
+        cur = parent;
+    }
+    m
+}
+
+/// How far a parent's Motion carries the clips below it away from its resting placement: position,
+/// scale and rotation about the frame centre. At rest it is the identity, so parenting a clip never
+/// moves it; from then on the child goes wherever the parent goes, keyframes included. A parent's
+/// own anchor offset and pixel aspect are not folded in here.
+fn parent_motion(seq: &Sequence, parent: &TrackItem, t: Tick) -> Affine {
+    let centre = Vec2::new(seq.settings.width as f64 / 2.0, seq.settings.height as f64 / 2.0);
+    let Some(m) = parent.effect("motion").filter(|m| m.enabled) else { return Affine::IDENTITY };
+    let mt = parent.effect_time_at(t);
+    let p = m.vec2_at("position", mt);
+    let pos = if !p.x.is_nan() && m.param("position").is_some() { p } else { centre };
+    let s = m.f64_at("scale", mt) / 100.0;
+    let uniform = m.param("uniform_scale").and_then(|p| p.value.as_bool()).unwrap_or(true);
+    let swid = if uniform { s } else { m.f64_at("scale_width", mt) / 100.0 };
+    Affine::motion(pos, Vec2::new(swid, s), m.f64_at("rotation", mt), centre)
+}
+
+/// The clip's own Motion transform, without its parents (see [`motion_matrix`]).
+fn own_motion(seq: &Sequence, item: &TrackItem, src: (u32, u32), src_par: Option<(u32, u32)>, mt: Tick) -> Affine {
     let (sw, sh) = (seq.settings.width as f64, seq.settings.height as f64);
     let seq_par = filmcraft_project::sane_par(seq.settings.par);
     let src_par = src_par.map_or(seq_par, filmcraft_project::sane_par);

@@ -50,6 +50,7 @@ impl Fx {
             enabled: true,
             link: None,
             group: None,
+            parent: None,
             effects: vec![],
             markers: vec![],
             gain_db: 0.0,

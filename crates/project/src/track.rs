@@ -84,6 +84,10 @@ pub struct TrackItem {
     pub link: Option<u64>,
     #[serde(default)]
     pub group: Option<u64>,
+    /// The clip this one follows (parenting): its Motion transform is applied to this clip too.
+    /// A clip id, or None. Defaults to None so projects written before parenting open unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<u64>,
     pub effects: Vec<EffectInstance>,
     #[serde(default)]
     pub markers: Vec<Marker>,
@@ -218,6 +222,23 @@ impl TrackItem {
         } else {
             self.source_in + scaled
         }
+    }
+    /// The timeline time whose media time is `media`: the inverse of [`Self::moving_source_time_at`].
+    /// `None` when the clip has no speed (nothing maps back) or the media time lies outside it.
+    pub fn timeline_time_at(&self, media: Tick) -> Option<Tick> {
+        let speed = self.speed.abs();
+        if speed <= f64::EPSILON {
+            return None;
+        }
+        let scaled = if self.reverse {
+            let span = Tick((self.duration.0 as f64 * speed).round() as i64);
+            self.source_in + span - Tick(1) - media
+        } else {
+            media - self.source_in
+        };
+        let rel = Tick((scaled.0 as f64 / speed).round() as i64);
+        let t = self.start + rel;
+        (t >= self.start && t < self.end()).then_some(t)
     }
     /// Media time consumed by the item (the source out point).
     pub fn source_out(&self) -> Tick {

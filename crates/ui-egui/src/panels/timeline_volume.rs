@@ -340,6 +340,7 @@ mod tests {
             enabled: true,
             link: None,
             group: None,
+            parent: None,
             effects: filmcraft_project::effect::intrinsic_audio(),
             markers: Vec::new(),
             gain_db: 0.0,
