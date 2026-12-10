@@ -24,9 +24,17 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     crate::widgets::search_field(&mut child, &mut q, tl!("Search effects"), sr.width(), &t);
     app.ui.effects_search = q.clone();
     let body = Rect::from_min_max(pos2(rect.min.x, sr.max.y + 6.0), rect.max);
-    // wide panel: the tree on the left, the Color Grading Presets thumbnail grid on the right
-    let grid_area = (body.width() > 640.0).then(|| Rect::from_min_max(pos2(body.min.x + 300.0, body.min.y), body.max));
+    let rtl = crate::rtl::panel_is_rtl();
+    // Keep the effect tree at the reading edge: left in LTR, right in RTL.
+    let grid_area = (body.width() > 640.0).then(|| {
+        if rtl {
+            Rect::from_min_max(body.min, pos2(body.max.x - 304.0, body.max.y))
+        } else {
+            Rect::from_min_max(pos2(body.min.x + 304.0, body.min.y), body.max)
+        }
+    });
     let body = match grid_area {
+        Some(g) if rtl => Rect::from_min_max(pos2(g.max.x + 4.0, body.min.y), body.max),
         Some(g) => Rect::from_min_max(body.min, pos2(g.min.x - 4.0, body.max.y)),
         None => body,
     };
@@ -107,8 +115,11 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                         ui.painter().rect_filled(r, 0.0, t.hover);
                     }
                     // inside the top folder, or inside its sub-folder
-                    let x = r.min.x + tree_x(if s.is_empty() { 1 } else { 2 }) + 30.0;
-                    let icon_r = Rect::from_center_size(pos2(x - 12.0, r.center().y), vec2(13.0, 13.0));
+                    let x = crate::rtl::pick(
+                        r.min.x + tree_x(if s.is_empty() { 1 } else { 2 }) + 30.0,
+                        r.max.x - tree_x(if s.is_empty() { 1 } else { 2 }) - 30.0,
+                    );
+                    let icon_r = Rect::from_center_size(pos2(crate::rtl::pick(x - 12.0, x + 12.0), r.center().y), vec2(13.0, 13.0));
                     let is_tr = matches!(d.kind, filmcraft_project::EffectKind::VideoTransition | filmcraft_project::EffectKind::AudioTransition);
                     ui.painter().rect_stroke(icon_r, 2.0, egui::Stroke::new(1.0, t.text_dim), egui::StrokeKind::Inside);
                     if is_tr {
@@ -116,15 +127,21 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                     } else {
                         ui.painter().text(icon_r.center(), Align2::CENTER_CENTER, "fx", Tokens::ui(8.0), t.text_dim);
                     }
-                    ui.painter().text(pos2(x, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(d.name), Tokens::ui(12.0), t.text);
-                    // badges: accelerated / 32-bit / YUV
-                    let mut bx = r.max.x - 8.0;
+                    ui.painter().text(
+                        pos2(x, r.center().y),
+                        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+                        crate::i18n::t(d.name),
+                        Tokens::ui(12.0),
+                        t.text,
+                    );
+                    // Badges sit on the outer edge, opposite the folder tree.
+                    let mut bx = crate::rtl::pick(r.max.x - 30.0, r.min.x + 8.0);
                     for (on, label) in [(d.yuv, "YUV"), (d.float32, "32"), (d.accelerated, "⚡")] {
                         if on {
-                            let br = Rect::from_min_size(pos2(bx - 22.0, r.min.y + 3.0), vec2(20.0, 14.0));
+                            let br = Rect::from_min_size(pos2(bx, r.min.y + 3.0), vec2(20.0, 14.0));
                             ui.painter().rect_filled(br, 2.0, t.field_border);
                             ui.painter().text(br.center(), Align2::CENTER_CENTER, label, Tokens::ui(8.5), t.text_dim);
-                            bx -= 24.0;
+                            bx += crate::rtl::pick(-24.0, 24.0);
                         }
                     }
                     app.auto.add(&format!("effects.item.{}", d.id), r, d.name);
@@ -185,16 +202,22 @@ fn presets_folder_row(app: &mut FilmcraftApp, ui: &mut egui::Ui, key: &str, dept
     if resp.hovered() {
         ui.painter().rect_filled(r, 0.0, t.hover);
     }
-    let x = r.min.x + tree_x(depth);
+    let x = crate::rtl::pick(r.min.x + tree_x(depth), r.max.x - tree_x(depth));
     icons::paint(
         ui.painter(),
-        Rect::from_center_size(pos2(x + 4.0, r.center().y), vec2(10.0, 10.0)),
-        if open { Icon::ChevronDown } else { Icon::ChevronRight },
+        Rect::from_center_size(pos2(crate::rtl::pick(x + 4.0, x - 4.0), r.center().y), vec2(10.0, 10.0)),
+        if open { Icon::ChevronDown } else { crate::rtl::pick(Icon::ChevronRight, Icon::ChevronLeft) },
         t.text_dim,
     );
-    icons::paint(ui.painter(), Rect::from_center_size(pos2(x + 18.0, r.center().y), vec2(13.0, 13.0)), Icon::Folder, t.text_dim);
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(crate::rtl::pick(x + 18.0, x - 18.0), r.center().y), vec2(13.0, 13.0)), Icon::Folder, t.text_dim);
     let name = if depth == 0 { key } else { key.split_once('/').map_or(key, |(_, folder)| folder) };
-    ui.painter().text(pos2(x + 30.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(name), Tokens::ui(12.0), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(x + 30.0, x - 30.0), r.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+        crate::i18n::t(name),
+        Tokens::ui(12.0),
+        t.text,
+    );
     app.auto.add(&format!("effects.folder.{key}"), r, name);
 
     resp.context_menu(|ui| {
@@ -244,18 +267,24 @@ fn folder_row(app: &mut FilmcraftApp, ui: &mut egui::Ui, key: &str, depth: usize
     if resp.hovered() {
         ui.painter().rect_filled(r, 0.0, t.hover);
     }
-    let x = r.min.x + tree_x(depth);
+    let x = crate::rtl::pick(r.min.x + tree_x(depth), r.max.x - tree_x(depth));
     icons::paint(
         ui.painter(),
-        Rect::from_center_size(pos2(x + 4.0, r.center().y), vec2(10.0, 10.0)),
-        if open { Icon::ChevronDown } else { Icon::ChevronRight },
+        Rect::from_center_size(pos2(crate::rtl::pick(x + 4.0, x - 4.0), r.center().y), vec2(10.0, 10.0)),
+        if open { Icon::ChevronDown } else { crate::rtl::pick(Icon::ChevronRight, Icon::ChevronLeft) },
         t.text_dim,
     );
-    icons::paint(ui.painter(), Rect::from_center_size(pos2(x + 18.0, r.center().y), vec2(13.0, 13.0)), Icon::Folder, t.text_dim);
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(crate::rtl::pick(x + 18.0, x - 18.0), r.center().y), vec2(13.0, 13.0)), Icon::Folder, t.text_dim);
     // a sub-folder key is `<top>/<folder>`; folder names may themselves contain a slash
     // (Audio Effects ▸ Noise Reduction/Restoration), so split once, after the top folder
     let name = if depth == 0 { filmcraft_project::vtransition::effect_folder_label(key) } else { key.split_once('/').map_or(key, |(_, folder)| folder) };
-    ui.painter().text(pos2(x + 30.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(name), Tokens::ui(12.0), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(x + 30.0, x - 30.0), r.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+        crate::i18n::t(name),
+        Tokens::ui(12.0),
+        t.text,
+    );
     app.auto.add(&format!("effects.folder.{key}"), r, name);
     if let Some(tail) = key.strip_prefix(filmcraft_project::vtransition::COLOR_PRESETS_FOLDER_KEY) {
         for alias in ["Color Grade Presets", "Color Grading Presets"] {
@@ -359,9 +388,18 @@ fn lumetri_rows(app: &mut FilmcraftApp, ui: &mut egui::Ui, filter: &str) -> Opti
             }
             let tex = preset_texture(app, ui.ctx(), p, 64);
             // inside a Color Grading Presets sub-folder: one level deeper than it
-            let tr = Rect::from_min_size(pos2(r.min.x + tree_x(2) + 12.0, r.min.y + 3.0), vec2(32.0, 18.0));
+            let tr = Rect::from_min_size(
+                pos2(crate::rtl::pick(r.min.x + tree_x(2) + 12.0, r.max.x - tree_x(2) - 44.0), r.min.y + 3.0),
+                vec2(32.0, 18.0),
+            );
             ui.painter().image(tex, tr, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-            ui.painter().text(pos2(tr.max.x + 8.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(p.name), Tokens::ui(12.0), t.text);
+            ui.painter().text(
+                pos2(crate::rtl::pick(tr.max.x + 8.0, tr.min.x - 8.0), r.center().y),
+                crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+                crate::i18n::t(p.name),
+                Tokens::ui(12.0),
+                t.text,
+            );
             app.auto.add(&format!("effects.lumetriPreset.{}", p.name), r, p.name);
             let resp = resp.on_hover_text(crate::i18n::t(p.description));
             if resp.drag_started_by(egui::PointerButton::Primary) {
@@ -390,7 +428,8 @@ fn preset_grid(app: &mut FilmcraftApp, ui: &mut egui::Ui, area: Rect) -> Option<
     let cols = (((area.width() - gap) / (cw + gap)).floor() as usize).max(1);
     let mut apply = None;
     for (k, p) in presets.iter().enumerate() {
-        let x = area.min.x + gap + (k % cols) as f32 * (cw + gap);
+        let col = (k % cols) as f32;
+        let x = crate::rtl::pick(area.min.x + gap + col * (cw + gap), area.max.x - gap - cw - col * (cw + gap));
         let y = area.min.y + gap + (k / cols) as f32 * (ch + label_h + gap);
         let cell = Rect::from_min_size(pos2(x, y), vec2(cw, ch + label_h));
         if cell.max.y > area.max.y {
@@ -402,7 +441,8 @@ fn preset_grid(app: &mut FilmcraftApp, ui: &mut egui::Ui, area: Rect) -> Option<
         ui.painter().rect_filled(cell, 3.0, if resp.hovered() { t.hover } else { t.field_bg });
         ui.painter().image(tex, pic.shrink(2.0), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
         let label = ui.painter().layout(crate::i18n::t(p.name).to_string(), Tokens::ui(11.0), t.text, cw - 6.0);
-        ui.painter().galley(pos2(cell.min.x + 4.0, pic.max.y + 2.0), label, t.text);
+        let label_x = crate::rtl::pick(cell.min.x + 4.0, cell.max.x - 4.0 - label.size().x);
+        ui.painter().galley(pos2(label_x, pic.max.y + 2.0), label, t.text);
         app.auto.add(&format!("effects.presetGrid.{}", p.name), cell, p.name);
         if resp.drag_started_by(egui::PointerButton::Primary) {
             crate::panels::start_drag_lumetri_preset(ui, p.name);
