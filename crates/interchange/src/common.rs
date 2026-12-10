@@ -603,6 +603,7 @@ pub(crate) fn empty_sequence(settings: SequenceSettings) -> Sequence {
         multicam: None,
         merged: None,
         split: Default::default(),
+        camera: Default::default(),
     }
 }
 

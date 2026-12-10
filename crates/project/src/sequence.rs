@@ -174,6 +174,10 @@ pub struct Sequence {
     /// Split In/Out points (Markers ▸ Mark Split): per-channel overrides of `mark_in`/`mark_out`.
     #[serde(default, skip_serializing_if = "SplitMarks::is_empty")]
     pub split: SplitMarks,
+    /// The sequence's 3D camera ([`crate::camera::Camera`]). Off by default, and a file from
+    /// before the camera existed loads with it off, compositing exactly as it did.
+    #[serde(default)]
+    pub camera: crate::camera::Camera,
 }
 
 /// Split edit points: separate video and audio In/Out points (Markers ▸ Mark Split). `None` means

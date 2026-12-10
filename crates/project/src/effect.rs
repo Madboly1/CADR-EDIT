@@ -274,6 +274,10 @@ fn build_effects() -> Vec<EffectDef> {
                 ang("rotation", "Rotation", 0.0),
                 pt("anchor", "Anchor Point", f64::NAN, f64::NAN),
                 fs("anti_flicker", "Anti-flicker Filter", 0.0, (0.0, 1.0), (0.0, 1.0), "", 2),
+                // The sequence camera reads these two: 3D Layer puts the clip in the scene and
+                // Depth is how far behind the default plane it sits (0 = that plane).
+                b("three_d", "3D Layer", false),
+                fs("depth", "Depth", 0.0, (-100000.0, 100000.0), (-5000.0, 5000.0), "px", 0),
             ],
             intrinsic: true,
             accelerated: true,

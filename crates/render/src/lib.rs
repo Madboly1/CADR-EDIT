@@ -12,6 +12,7 @@
 pub mod audio;
 pub mod audio_fx;
 pub mod blend;
+pub mod camera;
 pub mod color_match;
 pub mod colorman;
 pub mod effects;
@@ -247,7 +248,11 @@ fn seq_canvas(project: &Project, seq: &Sequence, t: Tick, opts: RenderOptions, s
         return canvas;
     }
     let tc = format_time(t, seq.settings.frame_rate, seq.settings.drop_frame, TimeDisplay::Timecode, seq.settings.sample_rate as i64);
-    for (ti, track) in seq.video_tracks.iter().enumerate() {
+    // With the sequence camera on, the layers are mixed farthest first: a near layer covers a far
+    // one whatever track it is on. Flat layers share the default plane and keep the track order.
+    let order: Vec<usize> = if seq.camera.enabled { camera::depth_order(seq, t) } else { (0..seq.video_tracks.len()).collect() };
+    for ti in order {
+        let track = &seq.video_tracks[ti];
         // A cancelled frame job (playback moved on) stops here; its result is discarded.
         if filmcraft_media::cancel::cancelled() {
             return canvas;
@@ -571,7 +576,7 @@ pub(crate) fn item_layer_ex(
     // time inside a frame hold without Hold Filters).
     let mt = item.effect_time_at(t);
     let src_size = source_size(project, item.item)?;
-    let motion = motion_matrix(seq, item, src_size, source_par(project, item.item), mt);
+    let motion = camera::with_camera(seq, item, t, mt, w as f64, h as f64, motion_matrix(seq, item, src_size, source_par(project, item.item), mt));
     // How many output pixels one source pixel covers → request a reduced frame when possible.
     let lin = ((motion.a * motion.a + motion.b * motion.b).sqrt()).max((motion.c * motion.c + motion.d * motion.d).sqrt());
     let want = (lin * opts.scale as f64).clamp(1.0 / 64.0, 1.0) as f32;

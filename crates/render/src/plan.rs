@@ -280,6 +280,12 @@ fn gpu_chain<'a>(project: &Project, item: &'a TrackItem, opts: RenderOptions) ->
 pub fn plan_frame(project: &Project, seq_id: ItemId, t: Tick, opts: RenderOptions, caps: DeviceCaps, sources: &dyn SourceProvider) -> FramePlan {
     let Some(seq) = project.sequence(seq_id) else { return FramePlan::Image(crate::Image::new(1, 1)) };
     let (w, h) = output_size(seq, opts.scale);
+    // The sequence camera mixes the layers by depth and moves each one by its own parallax. The
+    // plan draws layers in stack order, so a camera frame goes through the CPU compositor, which
+    // is the reference the plan is checked against.
+    if seq.camera.enabled {
+        return FramePlan::Image(crate::render_sequence(project, seq_id, t, opts, sources));
+    }
     if whole_frame_on_cpu(project, seq, t, opts.scale, caps) {
         return FramePlan::Image(crate::render_sequence(project, seq_id, t, opts, sources));
     }
