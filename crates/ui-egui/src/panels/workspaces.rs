@@ -185,7 +185,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
             WorkspaceDialog::SaveAs { name } => {
                 crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
-                    let r = ui.add(egui::TextEdit::singleline(name).horizontal_align(crate::rtl::pick(egui::Align::Min, egui::Align::Max)));
+                    let r = ui.add(egui::TextEdit::singleline(name).align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER)));
                     push("workspaces.save.name", &r, "Name");
                 });
                 crate::rtl::row_centered(ui, |ui| {
@@ -214,7 +214,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
                     let r = crate::widgets::accessible_name(
-                        ui.add_enabled(own, egui::TextEdit::singleline(name).horizontal_align(crate::rtl::pick(egui::Align::Min, egui::Align::Max))),
+                        ui.add_enabled(own, egui::TextEdit::singleline(name).align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))),
                         "Name",
                     );
                     push("workspaces.edit.name", &r, "Name");

@@ -580,7 +580,14 @@ fn draw_field(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, f: &Fi
                     } else {
                         ui.available_width().clamp(60.0, 220.0)
                     };
-                    let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut s).desired_width(width).hint_text(hint).align(if matches!(f.kind, Kind::Text) { crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER) } else { Align2::LEFT_CENTER })), f.label);
+                    let r = crate::widgets::accessible_name(
+                        ui.add(egui::TextEdit::singleline(&mut s).desired_width(width).hint_text(hint).align(if matches!(f.kind, Kind::Text) {
+                            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER)
+                        } else {
+                            Align2::LEFT_CENTER
+                        })),
+                        f.label,
+                    );
                     app.auto.add(&format!("settings.{}", f.key), r.rect, f.label);
                     if r.changed() {
                         put(&mut d.values, f.key, json!(s));
@@ -747,7 +754,10 @@ fn custom(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, name: &str
                         let nk = format!("labels.colors.{id}.name");
                         let mut name = choice_text(get(&d.values, &nk));
                         let r = crate::widgets::accessible_name(
-                            ui.add_sized(vec2(136.0, 22.0), egui::TextEdit::singleline(&mut name).align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))),
+                            ui.add_sized(
+                                vec2(136.0, 22.0),
+                                egui::TextEdit::singleline(&mut name).align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER)),
+                            ),
                             format!("{} name", l.name()),
                         );
                         app.auto.add(&format!("settings.{nk}"), r.rect, l.name());
