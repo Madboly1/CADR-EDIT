@@ -1,7 +1,6 @@
 mod audio51_ui;
 mod audio_fx_editor_ui;
 mod camera_panel_ui;
-mod parent_ui;
 mod caption_copy_paste_ui;
 mod caption_export_ui;
 mod caption_list_follow_ui;
@@ -62,6 +61,7 @@ mod nested_ui;
 mod open_project_prompt_ui;
 mod panels_ui;
 mod par_ui;
+mod parent_ui;
 mod perf_ui;
 mod playback_clock_ui;
 mod project_panel_ui;

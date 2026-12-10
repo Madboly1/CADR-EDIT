@@ -13,7 +13,6 @@
 pub mod aaf_omf;
 pub mod autosave;
 pub mod camera_tools;
-pub mod parent_tools;
 pub mod captions;
 pub mod clip_ops;
 pub mod color;
@@ -49,6 +48,7 @@ pub mod multicam;
 pub mod narration;
 mod palette;
 pub mod panels;
+pub mod parent_tools;
 pub mod paste_media;
 pub mod perf;
 pub mod playability;

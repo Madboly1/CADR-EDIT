@@ -25,14 +25,7 @@ fn spec(id: &'static str, label: &'static str, menu: &'static [&'static str], pa
 }
 
 pub(crate) fn commands() -> Vec<CommandSpec> {
-    vec![spec(
-        "clip.setParent",
-        "Parent",
-        &["Clip"],
-        r#"{"clip":id?,"clips":[id]?,"parent":id|null} (null clears it)"#,
-        has_selection,
-        set_parent,
-    )]
+    vec![spec("clip.setParent", "Parent", &["Clip"], r#"{"clip":id?,"clips":[id]?,"parent":id|null} (null clears it)"#, has_selection, set_parent)]
 }
 
 /// Whether `candidate` already follows `clip`, directly or through a chain: parenting to it would

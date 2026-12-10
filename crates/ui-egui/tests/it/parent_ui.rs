@@ -48,7 +48,11 @@ fn parenting_keeps_the_clip_still_and_then_follows_the_parent() {
     let set = placement(&app, child);
     assert!((set.0 - before.0).abs() < 1e-6 && (set.1 - before.1).abs() < 1e-6, "parenting does not move the clip: {before:?} then {set:?}");
     let seq = app.session.state.active_sequence.unwrap();
-    assert_eq!(app.session.project.sequence(seq).unwrap().find_item(filmcraft_project::ClipId(child)).unwrap().1.parent, Some(parent), "the project view reports the parent");
+    assert_eq!(
+        app.session.project.sequence(seq).unwrap().find_item(filmcraft_project::ClipId(child)).unwrap().1.parent,
+        Some(parent),
+        "the project view reports the parent"
+    );
     // the parent moves by (200, 100): the child goes with it by the same amount
     let (px, py) = {
         let seq = app.session.state.active_sequence.unwrap();
@@ -68,7 +72,10 @@ fn parenting_keeps_the_clip_still_and_then_follows_the_parent() {
     assert!(app.session.execute("clip.setParent", json!({"clip": parent, "parent": child})).is_err(), "a loop is refused");
     app.session.execute("clip.setParent", json!({"clip": child, "parent": null})).expect("clear the parent");
     let cleared = placement(&app, child);
-    assert!((cleared.0 - before.0).abs() < 1e-6 && (cleared.1 - before.1).abs() < 1e-6, "unparenting leaves the clip where its own Motion puts it: {before:?} then {cleared:?}");
+    assert!(
+        (cleared.0 - before.0).abs() < 1e-6 && (cleared.1 - before.1).abs() < 1e-6,
+        "unparenting leaves the clip where its own Motion puts it: {before:?} then {cleared:?}"
+    );
 }
 
 #[test]
