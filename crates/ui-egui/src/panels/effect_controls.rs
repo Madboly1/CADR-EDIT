@@ -255,7 +255,10 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // the rows span the list and the keyframe area: the wheel scrolls anywhere over them and the
     // scrollbar sits at the panel's right edge (#643)
     let rows_rect = Rect::from_min_max(pos2(lane.min.x.min(body.min.x), body.min.y), pos2(lane.max.x.max(body.max.x), body.max.y));
-    let mut bui = ui.new_child(egui::UiBuilder::new().max_rect(rows_rect).id_salt("ec-body"));
+    // the rows are `body` wide: right-aligned in a right-to-left panel, so they sit beside the
+    // keyframe lane (on the left there) instead of over it
+    let rows_layout = egui::Layout::top_down(crate::rtl::pick(egui::Align::Min, egui::Align::Max));
+    let mut bui = ui.new_child(egui::UiBuilder::new().max_rect(rows_rect).layout(rows_layout).id_salt("ec-body"));
     bui.set_clip_rect(rows_rect.intersect(rect));
     let scroll_out = egui::ScrollArea::vertical().id_salt("ec-scroll").auto_shrink([false, false]).show(&mut bui, |bui| {
         for (clip, it, kind) in &clips {
@@ -476,7 +479,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 /// between rows, so each row sits centred between its two lines.
 pub(crate) fn row_line(ui: &egui::Ui, r: Rect, lane: &Rect, t: &Tokens) {
     let y = r.max.y + ui.spacing().item_spacing.y / 2.0;
-    ui.painter().line_segment([pos2(r.min.x, y), pos2(lane.max.x, y)], Stroke::new(1.0, t.separator));
+    let (x0, x1) = if crate::rtl::panel_is_rtl() { (lane.min.x, r.max.x) } else { (r.min.x, lane.max.x) };
+    ui.painter().line_segment([pos2(x0, y), pos2(x1, y)], Stroke::new(1.0, t.separator));
 }
 
 /// A row's label, cut off with "…" where it would run into what follows it, as Premiere does when
@@ -789,7 +793,7 @@ pub(crate) fn param_row(
     let mut vui = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(if rtl {
-                Rect::from_min_max(pos2(r.min.x + 26.0, r.min.y + 1.0), pos2(vx, r.max.y - 1.0))
+                Rect::from_min_max(pos2(r.min.x + if param.is_animated() { 70.0 } else { 26.0 }, r.min.y + 1.0), pos2(vx, r.max.y - 1.0))
             } else {
                 Rect::from_min_max(pos2(vx, r.min.y + 1.0), pos2(r.max.x - 26.0, r.max.y - 1.0))
             })
@@ -803,7 +807,7 @@ pub(crate) fn param_row(
     // keyframe navigator ◀ ◆ ▶ (when animated)
     let eff_json = json!(idx);
     if pd.animatable && param.is_animated() {
-        let at = pos2(r.max.x - 42.0, r.center().y);
+        let at = pos2(crate::rtl::pick(r.max.x - 42.0, r.min.x + 42.0), r.center().y);
         let auto = format!("effectControls.{}.{}", e.effect, pkey);
         if keyframe_nav(app, ui, at, Some(param), mt, it, egui::Id::unique(("knav", clip.0, idx, pkey)), &auto, "Add/Remove Keyframe", actions) {
             actions.push(("effects.addKeyframe".into(), with_mask(json!({"clip": clip.0, "effect": eff_json, "param": pd.id}))));
@@ -812,7 +816,7 @@ pub(crate) fn param_row(
     // reset to the default, under the effect's own reset button (an animated parameter keeps its
     // keyframes and gets one at the playhead)
     if mask.is_none() {
-        let rr = Rect::from_center_size(pos2(r.max.x - 14.0, r.center().y), vec2(12.0, 12.0));
+        let rr = Rect::from_center_size(pos2(crate::rtl::pick(r.max.x - 14.0, r.min.x + 14.0), r.center().y), vec2(12.0, 12.0));
         let rresp = ui.interact(rr, egui::Id::unique(("param-reset", clip.0, idx, pkey)), Sense::click()).on_hover_text(tl!("Reset Parameter"));
         icons::paint(ui.painter(), rr, Icon::Reset, if rresp.hovered() { t.text } else { t.text_dim });
         app.auto.add(&format!("effectControls.{}.{}.reset", e.effect, pkey), rr, "Reset Parameter");
