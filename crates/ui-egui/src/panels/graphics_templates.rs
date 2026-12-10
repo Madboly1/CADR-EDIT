@@ -697,7 +697,8 @@ pub fn responsive_position(
             }
         }
     });
-    autos.push(("graphics.pin.to".into(), r.response.rect, "Pin To".into()));
+    let r = crate::widgets::accessible_name(r.response, tl!("Pin To"));
+    autos.push(("graphics.pin.to".into(), r.rect, "Pin To".into()));
     let Some(p) = pin else { return };
     let mut vui = row_label(ui, tl!("Pinned Edges"), &t);
     let mut edges = [p.left, p.top, p.right, p.bottom];

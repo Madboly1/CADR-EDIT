@@ -257,6 +257,18 @@ impl Ctx<'_> {
     fn check(&mut self, vui: &mut egui::Ui, id: &str, label: &str) -> bool {
         let mut b = self.value(id).as_bool().unwrap_or(false);
         let r = vui.checkbox(&mut b, label);
+        // a box with no text beside it (Fill, Stroke, Background, Shadow: the row's label names it)
+        // is still named for a screen reader
+        let name = match (label, id) {
+            ("", "fill") => tl!("Fill"),
+            ("", "stroke") => tl!("Stroke"),
+            ("", "stroke2") => tl!("Stroke 2"),
+            ("", "background") => tl!("Background"),
+            ("", "shadow") => tl!("Shadow"),
+            ("", _) => id,
+            _ => label,
+        };
+        let r = crate::widgets::accessible_name(r, name);
         self.auto(id, r.rect, label);
         if r.changed() {
             self.set(id, json!(b));
