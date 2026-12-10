@@ -162,6 +162,7 @@ fn separator(ui: &mut egui::Ui, t: &Tokens) {
 }
 
 /// A label and its axis fields on one row (X, Y, Z reading left to right). True if one changed.
+#[allow(clippy::too_many_arguments)]
 fn axes(ui: &mut egui::Ui, app: &mut FilmcraftApp, t: &Tokens, label: &str, id: &str, names: &[&str], vals: &mut [f64], speed: f64) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
