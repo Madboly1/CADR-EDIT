@@ -258,6 +258,13 @@ const A_STEREO: &[&str] = &["Audio Effects", "Stereo Imagery"];
 const A_TIME: &[&str] = &["Audio Effects", "Time and Pitch"];
 const A_TRANS: &[&str] = &["Audio Transitions", "Crossfade"];
 
+/// Motion's two camera parameters: `three_d` (3D Layer) and `depth`. The 3D Camera panel edits
+/// them, and Effect Controls only gives them rows while the sequence camera is on, so a clip's
+/// other rows keep their height whether or not the camera is in use.
+pub fn is_camera_param(effect: &str, id: &str) -> bool {
+    effect == "motion" && matches!(id, "three_d" | "depth")
+}
+
 fn build_effects() -> Vec<EffectDef> {
     let mut v = vec![
         // ---- intrinsic ----

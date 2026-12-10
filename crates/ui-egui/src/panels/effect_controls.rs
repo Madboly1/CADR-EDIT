@@ -380,7 +380,11 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 if crate::panels::audio_fx_editor::has_editor(&e.effect) {
                     custom_setup_row(app, bui, body, &lane, clip, idx, &e.effect);
                 }
-                for pd in &def.params {
+                // Motion's 3D Layer and Depth are the sequence camera's: the 3D Camera panel
+                // edits them, and they only take rows here while the camera is on, so the rows
+                // below a clip's Motion keep their place and nothing drops out of the panel.
+                let camera_on = app.session.state.active_sequence.and_then(|id| app.session.project.sequence(id)).is_some_and(|s| s.camera.enabled);
+                for pd in def.params.iter().filter(|pd| camera_on || !filmcraft_project::is_camera_param(&e.effect, pd.id)) {
                     let mut rows = |bui: &mut egui::Ui| {
                         param_row(app, bui, body, clip, idx, e, None, pd, mt_now, &mut actions, &lane, &lx, it, &mut keys);
                         if app.ui.expanded_fx.contains(&graph_key(clip, idx, pd.id))

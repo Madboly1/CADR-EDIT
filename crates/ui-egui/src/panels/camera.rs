@@ -46,13 +46,14 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let r = ui.checkbox(&mut on, RichText::new(tl!("Camera on")).color(t.text).size(12.0));
             app.auto.add("camera.enabled", r.rect, if on { "on" } else { "off" });
         });
-        pos_changed |= axes(ui, app, &t, tl!("Position"), "camera.position", &mut position, 1.0);
-        rot_changed |= axes(ui, app, &t, tl!("Rotation"), "camera.rotation", &mut rotation, 0.5);
+        pos_changed |= axes(ui, app, &t, tl!("Position"), "camera.position", &["X", "Y", "Z"], &mut position, 1.0);
+        rot_changed |= axes(ui, app, &t, tl!("Rotation"), "camera.rotation", &["X", "Y"], &mut rotation, 0.5);
 
         ui.horizontal(|ui| {
             ui.label(RichText::new(tl!("Zoom")).color(t.text_dim).size(11.5));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let r = ui.add(egui::DragValue::new(&mut zoom).speed(10.0).range(50.0..=20000.0).fixed_decimals(0));
+                r.widget_info(|| egui::WidgetInfo::labeled(egui::accesskit::Role::SpinButton, true, tl!("Zoom")));
                 zoom_changed = r.changed();
                 app.auto.add("camera.zoom", r.rect, &format!("{zoom:.0}"));
                 ui.add_space(4.0);
@@ -60,7 +61,9 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             });
         });
         let mut z = zoom.clamp(200.0, 4000.0);
-        if ui.add(egui::Slider::new(&mut z, 200.0..=4000.0).show_value(false)).changed() {
+        let slider = ui.add(egui::Slider::new(&mut z, 200.0..=4000.0).show_value(false));
+        slider.widget_info(|| egui::WidgetInfo::labeled(egui::accesskit::Role::Slider, true, tl!("Zoom")));
+        if slider.changed() {
             zoom = z;
             zoom_changed = true;
         }
@@ -99,6 +102,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let r = ui.add(egui::DragValue::new(&mut depth).speed(5.0).range(-100000.0..=100000.0).fixed_decimals(0));
+                        r.widget_info(|| egui::WidgetInfo::labeled(egui::accesskit::Role::SpinButton, true, tl!("Depth")));
                         app.auto.add("camera.clip.depth", r.rect, &format!("{depth:.0}"));
                         if r.changed() {
                             clip_change = Some((clip_id, three_d, depth));
@@ -158,16 +162,16 @@ fn separator(ui: &mut egui::Ui, t: &Tokens) {
 }
 
 /// A label and its axis fields on one row (X, Y, Z reading left to right). True if one changed.
-fn axes(ui: &mut egui::Ui, app: &mut FilmcraftApp, t: &Tokens, label: &str, id: &str, vals: &mut [f64], speed: f64) -> bool {
+fn axes(ui: &mut egui::Ui, app: &mut FilmcraftApp, t: &Tokens, label: &str, id: &str, names: &[&str], vals: &mut [f64], speed: f64) -> bool {
     let mut changed = false;
-    let names = ["X", "Y", "Z"];
-    let first = names.len() - vals.len();
     ui.horizontal(|ui| {
         ui.label(RichText::new(label).color(t.text_dim).size(11.5));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             for (i, v) in vals.iter_mut().enumerate().rev() {
-                let axis = names[first + i];
+                let axis = names[i];
                 let r = ui.add(egui::DragValue::new(v).speed(speed).fixed_decimals(if speed < 1.0 { 1 } else { 0 }));
+                let name = format!("{label} {axis}");
+                r.widget_info(|| egui::WidgetInfo::labeled(egui::accesskit::Role::SpinButton, true, name.clone()));
                 app.auto.add(&format!("{id}.{}", axis.to_lowercase()), r.rect, &format!("{v:.1}"));
                 ui.label(RichText::new(axis).color(t.text_faint).size(9.5));
                 changed |= r.changed();
