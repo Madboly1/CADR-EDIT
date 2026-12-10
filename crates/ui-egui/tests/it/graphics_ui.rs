@@ -242,6 +242,20 @@ fn effect_controls_text_accessible_name_follows_language() {
     filmcraft_ui_egui::i18n::set_current(filmcraft_ui_egui::i18n::Language::En);
 }
 
+/// Scroll the Properties panel until `id`'s row sits near the top of it, so a popup opened from
+/// that row has room below it. A text layer's panel also holds its animator rows, so the
+/// Appearance rows sit lower than a fixed scroll can assume.
+fn scroll_into_view(d: &mut Driver, id: &str) {
+    for _ in 0..14 {
+        let r = d.rect(id);
+        if r[1] < 400.0 {
+            return;
+        }
+        d.ok("ui.scroll", json!({"x": r[0] + r[2] / 2.0, "y": r[1].clamp(120.0, 700.0), "dx": 0.0, "dy": -200.0}));
+        d.frames(2);
+    }
+}
+
 /// The value of `param` on the text layer of graphic clip `clip`, at its first frame.
 fn text_param(d: &mut Driver, clip: u64, param: &str) -> Option<filmcraft_project::ParamValue> {
     let s = &d.harness.state().session;
@@ -292,27 +306,33 @@ fn shadow_color_drag_is_one_undo_step() {
     d.exec("graphics.selectLayer", json!({"clip": clip, "layers": [0]}));
     d.frames(4);
     let color = |d: &mut Driver| text_param(d, clip, "shadow_color").and_then(|v| v.as_color());
-    // scroll the properties panel so the shadow row is visible, then open the picker
-    d.ok("ui.scroll", json!({"x": 1400.0, "y": 500.0, "dx": 0.0, "dy": -400.0}));
+    // scroll the properties panel so the shadow row is near the top, with room under it for the
+    // picker's popup, then open the picker
+    scroll_into_view(&mut d, "graphics.prop.shadow_color");
     d.frames(3);
     let sw = d.rect("graphics.prop.shadow_color");
     d.ok("ui.click", json!({"x": sw[0] + sw[2] / 2.0, "y": sw[1] + sw[3] / 2.0}));
     d.frames(3);
-    // the popup flips above the swatch (it does not fit below); find a point in its 2D picker
+    // the popup opens above or below the swatch depending on the room left in the window; take its
+    // rect and drag inside it, so the test does not assume which side it flips to
+    let popup = d
+        .harness
+        .ctx
+        .memory(|m| {
+            m.areas()
+                .visible_layer_ids()
+                .into_iter()
+                .filter(|l| l.order == egui::Order::Foreground)
+                .filter_map(|l| m.area_rect(l.id))
+                .max_by(|a, b| a.area().total_cmp(&b.area()))
+        })
+        .expect("the color picker opened");
     let undo0 = d.exec("history.list", json!({}))["undo"].as_array().unwrap().len();
-    let mut hit = None;
-    for (dx, dy) in [(30.0, 30.0), (150.0, 30.0), (30.0, 150.0), (150.0, 150.0)] {
-        let (px, py) = (sw[0] + dx, sw[1] - dy);
-        let before = color(&mut d);
-        d.ok("ui.drag", json!({"from": {"x": px, "y": py}, "to": {"x": px + 60.0, "y": py + 40.0}, "steps": 4}));
-        d.frames(3);
-        let after = color(&mut d);
-        if after != before {
-            hit = Some((before, after));
-            break;
-        }
-    }
-    let (before, after) = hit.expect("no drag point hit the color picker");
+    let before = color(&mut d);
+    let (from, to) = (popup.min + egui::vec2(30.0, 90.0), popup.min + egui::vec2(90.0, 130.0));
+    d.ok("ui.drag", json!({"from": {"x": from.x, "y": from.y}, "to": {"x": to.x, "y": to.y}, "steps": 4}));
+    d.frames(3);
+    let after = color(&mut d);
     assert_ne!(after, before, "the drag changed the shadow color");
     let undo1 = d.exec("history.list", json!({}))["undo"].as_array().unwrap().len();
     assert_eq!(undo1, undo0 + 1, "a color drag is one undo step");
@@ -341,9 +361,9 @@ fn stroke_colour_pickers_edit_only_the_type_tool_selection() {
     for _ in 0..2 {
         d.ok("ui.key", json!({"key": "Shift+ArrowRight"}));
     }
-    d.ok("ui.scroll", json!({"x": 1400.0, "y": 500.0, "dy": -400.0}));
-    d.frames(3);
     for (id, key) in [("stroke_color", "strokeColor"), ("stroke2_color", "stroke2Color")] {
+        scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
+        d.frames(3);
         let layer_before = text_param(&mut d, clip, id);
         let styles = |d: &mut Driver| d.exec("graphics.list", json!({"clip": clip}))["layers"][0]["styles"].clone();
         let before = styles(&mut d);

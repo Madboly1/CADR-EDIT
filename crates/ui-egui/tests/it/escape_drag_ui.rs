@@ -187,13 +187,15 @@ fn escape_takes_back_a_color_picker_drag() {
     d.ok("ui.set", json!({"focused": "Properties"}));
     d.ok("ui.menu.invoke", json!({"id": "window.maximizeFrame"}));
     d.frames(4);
-    // the picker's popup, and in it the saturation / value square under the RGB row and swatch
-    // scroll the Fill color up into the window, with room under it for the picker
-    for _ in 0..10 {
-        if d.rect("graphics.prop.fill_color")[1] < 500.0 {
+    // scroll the Fill color up into the window, with room under it for the picker: a text layer's
+    // panel also holds its animator rows, so a fixed scroll cannot assume where the row sits
+    for _ in 0..14 {
+        let r = d.rect("graphics.prop.fill_color");
+        if r[1] < 400.0 {
             break;
         }
-        d.ok("ui.scroll", json!({"id": "graphics.prop.scale", "dy": -200.0}));
+        d.ok("ui.scroll", json!({"x": r[0] + r[2] / 2.0, "y": r[1].clamp(120.0, 700.0), "dx": 0.0, "dy": -200.0}));
+        d.frames(2);
     }
     let picker = |d: &mut Driver| {
         d.ok("ui.click", json!({"id": "graphics.prop.fill_color"}));
