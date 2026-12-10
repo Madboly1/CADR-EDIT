@@ -128,7 +128,9 @@ impl PanelKind {
             PanelKind::Timecode => "Timecode",
             PanelKind::ProjectNotes => "Project Notes",
             PanelKind::Map => "Map",
-            PanelKind::Camera3d => "3D Camera",
+            // "Camera": the tab shares its strip with two other panels and "3D Camera" was cut
+            // to "3D Ca…"; the panel's own header still says what it is.
+            PanelKind::Camera3d => "Camera",
             PanelKind::MotionAi => "Motion (AI)",
         }
     }
