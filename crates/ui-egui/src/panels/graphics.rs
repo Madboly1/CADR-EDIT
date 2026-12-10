@@ -207,7 +207,7 @@ mod ime_byte_delete_tests {
     fn pointer_press_rejects_text_paste_and_ime_later_in_the_same_raw_batch() {
         use filmcraft_geom::{Affine, Vec2};
         use filmcraft_project::ClipId;
-        use filmcraft_project::graphic::{Appearance, LayerContent, LayerSpec, LayerTransform, TextProps};
+        use filmcraft_project::graphic::{Appearance, LayerContent, LayerSpec, LayerTransform, TextAnimator, TextProps};
 
         let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default());
         let ed = GfxEdit { clip: 1, layer: 0, caret: 3, anchor: 3, ..Default::default() };
@@ -231,6 +231,7 @@ mod ime_byte_delete_tests {
             box_width: 0.0,
             box_height: 0.0,
             vertical: false,
+            anim: TextAnimator::default(),
             runs: Vec::new(),
         };
         let view = super::LayerView {

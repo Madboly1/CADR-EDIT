@@ -12,7 +12,7 @@
 
 use filmcraft_geom::{Affine, Vec2};
 use filmcraft_project::TrackItem;
-use filmcraft_project::graphic::{Appearance, LayerContent, LayerSpec, LayerTransform, TextProps};
+use filmcraft_project::graphic::{Appearance, LayerContent, LayerSpec, LayerTransform, TextAnimator, TextProps};
 use filmcraft_project::mogrt::{MogrtClipState, MogrtControl, MogrtControlKind, MogrtControlValue, MogrtFontValue};
 use filmcraft_time::Tick;
 
@@ -418,6 +418,7 @@ fn build_layer_specs(resolved: &ResolvedMogrt, anim: &AnimState) -> Vec<LayerSpe
             box_width: 0.0,
             box_height: 0.0,
             vertical: false,
+            anim: TextAnimator::default(),
             runs: Vec::new(),
         };
         // Centre the laid-out text block around its anchor point so scale & position feel natural.

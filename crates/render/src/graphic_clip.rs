@@ -16,7 +16,7 @@ use filmcraft_project::graphic::{LayerContent, LayerSpec, LinearGradient, ShapeP
 use filmcraft_project::graphic_design::{GraphicMeta, PinNode, remap_time, resolve_pins, roll_offset};
 use filmcraft_project::{EffectInstance, TrackItem};
 use filmcraft_text::raster::{Xform, apply, fill_into, xform_scale};
-use filmcraft_text::{Align, Caps, Layout, Mask, ParagraphStyle, StrokeKind, StyleRun, TextStyle, layout_rich, mask, render};
+use filmcraft_text::{Align, Caps, GlyphAnim, Layout, Mask, ParagraphStyle, StrokeKind, StyleRun, TextStyle, layout_rich, mask, render};
 use filmcraft_time::Tick;
 use rayon::prelude::*;
 
@@ -294,7 +294,17 @@ fn color_groups(color: [f32; 4], overrides: &[Option<[f32; 4]>], used: &[bool], 
 }
 
 /// Solid fill, one mask per distinct colour when text runs carry their own.
-fn paint_solid(px: &mut [f32], cover: &Mask, color: [f32; 4], text: Option<&Layout>, m: &Xform, run_fills: &[Option<[f32; 4]>], origin: (i32, i32)) {
+#[allow(clippy::too_many_arguments)]
+fn paint_solid(
+    px: &mut [f32],
+    cover: &Mask,
+    color: [f32; 4],
+    text: Option<&Layout>,
+    m: &Xform,
+    run_fills: &[Option<[f32; 4]>],
+    origin: (i32, i32),
+    anim: &[GlyphAnim],
+) {
     let Some(layout) = text.filter(|_| run_fills.iter().any(Option::is_some)) else {
         over_mask(px, cover, premul_linear(color));
         return;
@@ -302,7 +312,7 @@ fn paint_solid(px: &mut [f32], cover: &Mask, color: [f32; 4], text: Option<&Layo
     for (col, runs) in color_groups(color, run_fills, &used_runs(layout), max_groups(cover)) {
         let mut m_run = Mask::new(cover.w, cover.h);
         for r in runs {
-            render::draw_run(layout, m, &mut m_run, origin, Some(r));
+            render::draw_anim(layout, m, &mut m_run, origin, Some(r), anim);
         }
         over_mask(px, &m_run, premul_linear(col));
     }
@@ -317,6 +327,8 @@ struct StrokeCoverage<'a> {
     origin: (i32, i32),
     scale: f32,
     filled: bool,
+    /// The text animator's per-glyph state, so a stroke follows its glyph.
+    anim: &'a [GlyphAnim],
 }
 
 struct StrokeGroup {
@@ -375,7 +387,7 @@ impl StrokeCoverage<'_> {
             let Some(layout) = self.text else { continue };
             let mut coverage = Mask::new(self.cover.w, self.cover.h);
             for &run in &group.runs {
-                render::draw_run(layout, self.transform, &mut coverage, self.origin, Some(run));
+                render::draw_anim(layout, self.transform, &mut coverage, self.origin, Some(run), self.anim);
             }
             paint(&self.mask(&coverage, &group.style), group.style);
         }
@@ -391,14 +403,15 @@ struct MixedGradient<'a> {
     inverse: &'a Xform,
     origin: (i32, i32),
     layout: &'a Layout,
+    anim: &'a [GlyphAnim],
     transform: &'a Xform,
     run_fills: &'a [Option<[f32; 4]>],
 }
 
 fn paint_mixed_gradient(input: MixedGradient<'_>) {
-    let MixedGradient { px, cover, grad, bounds, inverse, origin, layout, transform, run_fills } = input;
+    let MixedGradient { px, cover, grad, bounds, inverse, origin, layout, transform, run_fills, anim } = input;
     let mut grad_mask = Mask::new(cover.w, cover.h);
-    render::draw_run(layout, transform, &mut grad_mask, origin, Some(0));
+    render::draw_anim(layout, transform, &mut grad_mask, origin, Some(0), anim);
     let mut solids: Vec<([f32; 4], Vec<u16>)> = Vec::new();
     let used = used_runs(layout);
     let max = max_groups(cover);
@@ -414,17 +427,38 @@ fn paint_mixed_gradient(input: MixedGradient<'_>) {
                 None => {}
             }
         } else {
-            render::draw_run(layout, transform, &mut grad_mask, origin, Some(run));
+            render::draw_anim(layout, transform, &mut grad_mask, origin, Some(run), anim);
         }
     }
     over_linear_gradient(px, &grad_mask, grad, bounds, inverse, origin);
     for (col, runs) in solids {
         let mut m_run = Mask::new(cover.w, cover.h);
         for r in runs {
-            render::draw_run(layout, transform, &mut m_run, origin, Some(r));
+            render::draw_anim(layout, transform, &mut m_run, origin, Some(r), anim);
         }
         over_mask(px, &m_run, premul_linear(col));
     }
+}
+
+/// A layer's text animator as per-glyph state for the laid-out `l` (empty when it is neutral).
+fn text_anim(l: &Layout, t: &TextProps) -> Vec<GlyphAnim> {
+    let a = &t.anim;
+    let based = match a.based {
+        1 => filmcraft_text::Based::Words,
+        2 => filmcraft_text::Based::Lines,
+        _ => filmcraft_text::Based::Characters,
+    };
+    let anim = filmcraft_text::Animator {
+        based,
+        start: a.start,
+        end: a.end,
+        offset: a.offset,
+        position: a.position,
+        scale: a.scale,
+        rotation: a.rotation,
+        opacity: a.opacity,
+    };
+    filmcraft_text::anim::glyph_anims(l, &t.text, &anim)
 }
 
 /// Rasterise one layer with layer→device transform `m`, clipped to a `cw`×`ch` canvas.
@@ -444,10 +478,24 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
         }
         LayerContent::Shape(_) => None,
     };
+    // the animator's per-glyph state, and the bounds the glyphs actually cover with it applied
+    let anim = match (&text, &spec.content) {
+        (Some(l), LayerContent::Text(t)) => text_anim(l, t),
+        _ => Vec::new(),
+    };
     let lb = match &text {
         Some(l) => l.bounds,
         None => layer_local_bounds(spec),
     };
+    let mut glyph_bounds = lb;
+    if let Some(l) = &text {
+        for (g, a) in l.glyphs.iter().zip(&anim) {
+            // a unit the animator moves, grows or turns stays inside its size either side of its origin
+            let r = g.size * a.scale * 1.25;
+            let (x, y) = (g.x + a.dx, g.y + a.dy);
+            glyph_bounds = [glyph_bounds[0].min(x - r), glyph_bounds[1].min(y - r), glyph_bounds[2].max(x + r), glyph_bounds[3].max(y + r)];
+        }
+    }
     let shape = match &spec.content {
         LayerContent::Shape(sh) => Some(shape_path(sh).transformed(m)),
         _ => None,
@@ -468,7 +516,7 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
         })
         .fold(0.0f32, f32::max);
     let overhang = text.as_ref().map_or(0.0, |l| l.glyphs.iter().map(|g| g.size).fold(0.0f32, f32::max) * 0.35);
-    let mut bb = bbox_of(m, lb, overhang + stroke_out + 2.0 / s);
+    let mut bb = bbox_of(m, glyph_bounds, overhang + stroke_out + 2.0 / s);
     if let Some((_, pad, _)) = ap.background {
         bb = union(bb, bbox_of(m, lb, pad + 1.0 / s));
     }
@@ -494,12 +542,13 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
     }
     let mut cover = Mask::new(w, h);
     if let Some(l) = &text {
-        render::draw(l, m, &mut cover, (x0, y0));
+        render::draw_anim(l, m, &mut cover, (x0, y0), None, &anim);
     }
     if let Some(p) = &shape {
         fill_into(p, &mut cover, -x0 as f32, -y0 as f32);
     }
-    let stroke_cover = StrokeCoverage { cover: &cover, text: text.as_deref(), transform: m, origin: (x0, y0), scale: s, filled: ap.fill.is_some() };
+    let stroke_cover =
+        StrokeCoverage { cover: &cover, text: text.as_deref(), transform: m, origin: (x0, y0), scale: s, filled: ap.fill.is_some(), anim: &anim };
     let strokes: Vec<_> = ap.strokes.iter().map(|stroke| stroke_cover.prepare(stroke)).collect();
     let outer = |k: u32| k != 1 && k != 2;
     let bg = ap.background.map(|(c, pad, r)| {
@@ -551,12 +600,13 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
                 layout,
                 transform: m,
                 run_fills: &run_fills,
+                anim: &anim,
             });
         } else {
             over_linear_gradient(&mut px, &cover, grad, lb, &inv, (x0, y0));
         }
     } else if let Some(c) = ap.fill {
-        paint_solid(&mut px, &cover, c, text.as_deref(), m, &run_fills, (x0, y0));
+        paint_solid(&mut px, &cover, c, text.as_deref(), m, &run_fills, (x0, y0), &anim);
     }
     for stroke in strokes.iter().rev() {
         stroke_cover.visit(stroke, |k| !outer(k), |sm, style| over_mask(&mut px, sm, premul_linear(style.color)));

@@ -82,6 +82,7 @@ mod source_drag_ui;
 mod source_playback_ui;
 mod speed_ramp_ui;
 mod status_bar_ui;
+mod text_animator_ui;
 mod text_layer_names_ui;
 mod timecode_ui;
 mod timeline_drop_ui;

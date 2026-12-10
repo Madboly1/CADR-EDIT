@@ -21,6 +21,7 @@ pub const TEXT_LAYER: &str = "graphic_text";
 pub const SHAPE_LAYER: &str = "graphic_shape";
 
 pub const ALIGN_OPTS: &[&str] = &["Left", "Center", "Right", "Justify"];
+pub const ANIM_BASED_OPTS: &[&str] = &["Characters", "Words", "Lines"];
 pub const CAPS_OPTS: &[&str] = &["Normal", "All Caps", "Small Caps"];
 pub const STROKE_OPTS: &[&str] = &["Outer", "Center", "Inner"];
 pub const SHAPE_OPTS: &[&str] = &["Rectangle", "Ellipse", "Polygon", "Path"];
@@ -149,6 +150,7 @@ fn layer_def(id: &'static str, name: &'static str, mut params: Vec<ParamDef>) ->
 /// Definitions of the two layer kinds (appended to the effect registry; not in the Effects panel).
 pub(crate) fn layer_defs() -> Vec<EffectDef> {
     const X: &str = "Text";
+    const N: &str = "Text Animator";
     const S: &str = "Shape";
     vec![
         layer_def(
@@ -174,6 +176,14 @@ pub(crate) fn layer_defs() -> Vec<EffectDef> {
                 fl("box_width", "Text Box Width", 0.0, (0.0, 100_000.0), (0.0, 3840.0), "", X),
                 fl("box_height", "Text Box Height", 0.0, (0.0, 100_000.0), (0.0, 2160.0), "", X),
                 bo("vertical", "Vertical Text", false, X),
+                chc("anim_based", "Animate", ANIM_BASED_OPTS, 0, N),
+                fl("anim_start", "Range Start", 0.0, (-100.0, 200.0), (0.0, 100.0), "%", N),
+                fl("anim_end", "Range End", 100.0, (-100.0, 200.0), (0.0, 100.0), "%", N),
+                fl("anim_offset", "Range Offset", 0.0, (-1000.0, 1000.0), (-100.0, 100.0), "%", N),
+                p("anim_position", "Animator Position", ParamKind::Point, ParamValue::Vec2(Vec2::new(0.0, 0.0)), true, N),
+                fl("anim_scale", "Animator Scale", 100.0, (0.0, 10_000.0), (0.0, 400.0), "%", N),
+                p("anim_rotation", "Animator Rotation", ParamKind::Angle, ParamValue::Float(0.0), true, N),
+                fl("anim_opacity", "Animator Opacity", 100.0, (0.0, 100.0), (0.0, 100.0), "%", N),
             ],
         ),
         layer_def(
@@ -269,6 +279,32 @@ pub struct LayerTransform {
     pub opacity: f32,
 }
 
+/// A text animator: a range over the characters, words or lines of the title, and the look the
+/// units inside it take on. The defaults leave the title exactly as laid out.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TextAnimator {
+    /// 0 characters, 1 words, 2 lines ([`ANIM_BASED_OPTS`]).
+    pub based: u32,
+    /// Range start, end and offset as percentages of the text.
+    pub start: f32,
+    pub end: f32,
+    pub offset: f32,
+    /// Movement in layer pixels.
+    pub position: (f32, f32),
+    /// Size as a percentage of the laid-out size.
+    pub scale: f32,
+    /// Rotation in degrees about each unit's own origin.
+    pub rotation: f32,
+    /// Opacity as a percentage.
+    pub opacity: f32,
+}
+
+impl Default for TextAnimator {
+    fn default() -> Self {
+        Self { based: 0, start: 0.0, end: 100.0, offset: 0.0, position: (0.0, 0.0), scale: 100.0, rotation: 0.0, opacity: 100.0 }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextProps {
     pub text: String,
@@ -294,6 +330,8 @@ pub struct TextProps {
     pub box_height: f32,
     /// Vertical text (characters stacked top to bottom; columns right to left).
     pub vertical: bool,
+    /// The layer's text animator (a range over the characters, words or lines).
+    pub anim: TextAnimator,
     /// Per-character style overrides as *byte* ranges of `text` (sorted, non-overlapping).
     pub runs: Vec<(std::ops::Range<usize>, crate::graphic_design::CharStyle)>,
 }
@@ -394,6 +432,19 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
                 box_width: ff(e, "box_width", t).max(0.0),
                 box_height: ff(e, "box_height", t).max(0.0),
                 vertical: bb(e, "vertical", t),
+                anim: TextAnimator {
+                    based: ch(e, "anim_based", t),
+                    start: ff(e, "anim_start", t),
+                    end: ff(e, "anim_end", t),
+                    offset: ff(e, "anim_offset", t),
+                    position: {
+                        let p = vv(e, "anim_position", t);
+                        (p.x as f32, p.y as f32)
+                    },
+                    scale: ff(e, "anim_scale", t),
+                    rotation: ff(e, "anim_rotation", t),
+                    opacity: ff(e, "anim_opacity", t),
+                },
             }
         }),
         SHAPE_LAYER => {

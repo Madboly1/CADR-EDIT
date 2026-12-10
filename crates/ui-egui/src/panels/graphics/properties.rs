@@ -762,6 +762,19 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             cx.check(&mut vui, "kerning", tl!("Kerning"));
             cx.check(&mut vui, "ligatures", tl!("Ligatures"));
         }
+        // ---- text animator: one range over the characters, words or lines, and the look the
+        // units inside it take on (every row has a stopwatch, so the range can move)
+        if e.effect == graphic::TEXT_LAYER && section(ui, app, "Text Animator", &t) {
+            let (_, mut vui) = cx.row(ui, tl!("Animate"));
+            cx.choice(&mut vui, "anim_based", tl!("Animate"), graphic::ANIM_BASED_OPTS, 120.0);
+            cx.number(ui, tl!("Range Start"), NumberField { id: "anim_start", speed: 0.5, range: (-100.0, 200.0), decimals: 0, unit: " %" });
+            cx.number(ui, tl!("Range End"), NumberField { id: "anim_end", speed: 0.5, range: (-100.0, 200.0), decimals: 0, unit: " %" });
+            cx.number(ui, tl!("Range Offset"), NumberField { id: "anim_offset", speed: 0.5, range: (-1000.0, 1000.0), decimals: 0, unit: " %" });
+            cx.point(ui, tl!("Position"), "anim_position");
+            cx.number(ui, tl!("Scale"), NumberField { id: "anim_scale", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: " %" });
+            cx.number(ui, tl!("Rotation"), NumberField { id: "anim_rotation", speed: 0.5, range: (-36000.0, 36000.0), decimals: 1, unit: " °" });
+            cx.number(ui, tl!("Opacity"), NumberField { id: "anim_opacity", speed: 0.5, range: (0.0, 100.0), decimals: 0, unit: " %" });
+        }
         if e.effect == graphic::SHAPE_LAYER && section(ui, app, "Shape", &t) {
             let (_, mut vui) = cx.row(ui, tl!("Shape"));
             cx.choice(&mut vui, "shape", tl!("Shape"), graphic::SHAPE_OPTS, 120.0);
