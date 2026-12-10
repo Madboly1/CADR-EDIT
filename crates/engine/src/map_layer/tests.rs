@@ -277,3 +277,30 @@ fn the_plane_rides_the_arc_from_the_first_keyframe_to_the_last() {
     let rot = plane.params.get("rotation").expect("the plane turns with the path");
     assert_eq!(rot.keyframes.len(), 4);
 }
+
+#[test]
+fn the_layers_toggles_and_the_removed_marker_reach_the_clip() {
+    let name = |e: &filmcraft_project::effect::EffectInstance| match e.params.get("name").map(|p| p.value.clone()) {
+        Some(filmcraft_project::ParamValue::Text(t)) => t.to_string(),
+        _ => String::new(),
+    };
+    let rate = filmcraft_time::FrameRate::FPS_24;
+    let drawn = |params: serde_json::Value| -> Vec<String> {
+        let spec = super::Spec::parse(&params).unwrap();
+        super::layers(&spec, (1280.0, 720.0), rate).iter().map(name).collect()
+    };
+    let all = drawn(panel_state());
+    let mut off = panel_state();
+    off["water"] = json!(false);
+    off["borders"] = json!(false);
+    off["markerVisible"] = json!(false);
+    let cut = drawn(off);
+    assert!(all.iter().any(|n| n == "Nile"), "the water is drawn by default: {all:?}");
+    assert!(all.iter().any(|n| n.starts_with("Marker")), "the marker is drawn by default: {all:?}");
+    assert!(all.iter().any(|n| n.ends_with("coast")), "the coast line is drawn by default: {all:?}");
+    assert!(!cut.iter().any(|n| n == "Nile" || n.contains("branch") || n.contains("Lake Nasser")), "no water when the toggle is off: {cut:?}");
+    assert!(!cut.iter().any(|n| n.starts_with("Marker")), "no pin when the marker was removed: {cut:?}");
+    assert!(!cut.iter().any(|n| n.ends_with("coast") || n.ends_with("glow")), "no border strokes when the toggle is off: {cut:?}");
+    assert!(cut.iter().any(|n| n == "Sea"), "the sea stays as the backdrop: {cut:?}");
+    assert!(cut.len() < all.len(), "turning layers off drops layers: {} vs {}", cut.len(), all.len());
+}

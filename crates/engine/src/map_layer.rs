@@ -88,6 +88,11 @@ pub struct Spec {
     pub keyframes: Vec<Keyframe>,
     pub labels: Vec<(String, [f64; 2])>,
     pub colors: Colors,
+    /// Whether the water ribbons, the border strokes and the marker are drawn: the panel's
+    /// Layers toggles and its Remove button, carried through to the clip.
+    pub water: bool,
+    pub borders: bool,
+    pub marker_visible: bool,
 }
 
 fn pair(v: &Value) -> Option<[f64; 2]> {
@@ -180,6 +185,9 @@ impl Spec {
             keyframes,
             labels,
             colors,
+            water: bool_p(p, "water").unwrap_or(true),
+            borders: bool_p(p, "borders").unwrap_or(true),
+            marker_visible: bool_p(p, "markerVisible").unwrap_or(true),
         })
     }
 
@@ -428,24 +436,27 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
             out.push(e);
         }
     };
+    let stroke = |color: [f32; 4], width: f32| spec.borders.then_some((color, width));
     for c in map::world::world().iter().filter(|c| !c.name.eq_ignore_ascii_case(featured)) {
         for ring in &c.rings {
-            land(c.name, ring, spec.colors.land_dim, Some((spec.colors.border_dim, 1.0 * k)), &mut out);
+            land(c.name, ring, spec.colors.land_dim, stroke(spec.colors.border_dim, 1.0 * k), &mut out);
         }
     }
     // the featured country: full colour, its coast lit wide and soft, then the crisp line on top
     if let Some(c) = map::world::world().iter().find(|c| c.name.eq_ignore_ascii_case(featured)) {
         for ring in &c.rings {
-            land(c.name, ring, spec.colors.land, Some((spec.glow, 7.0 * k)), &mut out);
-            land(&format!("{} glow", c.name), ring, [0.0, 0.0, 0.0, 0.0], Some((spec.glow, 3.5 * k)), &mut out);
-            land(&format!("{} coast", c.name), ring, [0.0, 0.0, 0.0, 0.0], Some((spec.colors.coast, 1.5 * k)), &mut out);
+            land(c.name, ring, spec.colors.land, stroke(spec.glow, 7.0 * k), &mut out);
+            if spec.borders {
+                land(&format!("{} glow", c.name), ring, [0.0, 0.0, 0.0, 0.0], Some((spec.glow, 3.5 * k)), &mut out);
+                land(&format!("{} coast", c.name), ring, [0.0, 0.0, 0.0, 0.0], Some((spec.colors.coast, 1.5 * k)), &mut out);
+            }
         }
     }
     // Egypt's own detail - the delta, the canal, the lake - drawn over the bundled outline
     if featured.eq_ignore_ascii_case("Egypt") {
         for (name, poly) in [("Egypt detail", MAINLAND), ("Sinai detail", SINAI)] {
             let pts: Vec<[f32; 2]> = poly.iter().map(|&(lon, lat)| px(lon, lat)).collect();
-            if let Some(e) = polygon(name, pts, spec.colors.land, Some((spec.colors.coast, 1.5 * k))) {
+            if let Some(e) = polygon(name, pts, spec.colors.land, stroke(spec.colors.coast, 1.5 * k)) {
                 out.push(e);
             }
         }
@@ -458,22 +469,26 @@ pub fn layers(spec: &Spec, canvas: (f32, f32), rate: FrameRate) -> Vec<EffectIns
             out.push(e);
         }
     };
-    water("Lake Nasser", LAKE_NASSER, 12.0 * k, &mut out);
-    water("Nile", NILE, 9.0 * k, &mut out);
-    for (i, b) in NILE_BRANCHES.iter().enumerate() {
-        water(if i == 0 { "Rosetta branch" } else { "Damietta branch" }, b, 6.0 * k, &mut out);
+    if spec.water {
+        water("Lake Nasser", LAKE_NASSER, 12.0 * k, &mut out);
+        water("Nile", NILE, 9.0 * k, &mut out);
+        for (i, b) in NILE_BRANCHES.iter().enumerate() {
+            water(if i == 0 { "Rosetta branch" } else { "Damietta branch" }, b, 6.0 * k, &mut out);
+        }
     }
 
     let route: Vec<[f32; 2]> = spec.route.iter().map(|&[lon, lat]| px(lon, lat)).collect();
     let plane = route_layers(spec, &route, k, &mut out);
     // the marker: a chip ring, the accent dot and the pin's point
-    let m = px(spec.marker[0], spec.marker[1]);
-    out.push(ellipse("Marker", m, 18.0 * k, spec.colors.chip));
-    out.push(ellipse("Marker dot", m, 9.0 * k, spec.route_color));
-    if let Some(e) =
-        polygon("Marker point", vec![[m[0] - 6.0 * k, m[1] + 5.0 * k], [m[0] + 6.0 * k, m[1] + 5.0 * k], [m[0], m[1] + 17.0 * k]], spec.colors.chip, None)
-    {
-        out.push(e);
+    if spec.marker_visible {
+        let m = px(spec.marker[0], spec.marker[1]);
+        out.push(ellipse("Marker", m, 18.0 * k, spec.colors.chip));
+        out.push(ellipse("Marker dot", m, 9.0 * k, spec.route_color));
+        if let Some(e) =
+            polygon("Marker point", vec![[m[0] - 6.0 * k, m[1] + 5.0 * k], [m[0] + 6.0 * k, m[1] + 5.0 * k], [m[0], m[1] + 17.0 * k]], spec.colors.chip, None)
+        {
+            out.push(e);
+        }
     }
 
     // the labels
@@ -700,7 +715,7 @@ pub fn commands() -> Vec<CommandSpec> {
         label: "Create Map Layer",
         menu: &[],
         shortcut: None,
-        params: r#"{"center":[lon,lat],"zoom":f64,"projection":"mercator"|"equidistant","marker":[lon,lat],"markerName":str,"route":[[lon,lat]],"routeWidth":f64,"routeDashed":bool,"routeArrow":bool,"routeColor":[r,g,b,a],"keyframes":[{"at":sec,"center":[lon,lat],"zoom":f64}],"labels":[{"text":str,"at":[lon,lat]}],"colors":{sea,land,coast,nile,label,chip},"seconds":f64?,"track":index?,"time":ticks?}"#,
+        params: r#"{"center":[lon,lat],"zoom":f64,"projection":"mercator"|"equidistant","marker":[lon,lat],"markerName":str,"route":[[lon,lat]],"routeWidth":f64,"routeDashed":bool,"routeArrow":bool,"routeColor":[r,g,b,a],"keyframes":[{"at":sec,"center":[lon,lat],"zoom":f64}],"labels":[{"text":str,"at":[lon,lat]}],"colors":{sea,land,coast,nile,label,chip},"water":bool,"borders":bool,"markerVisible":bool,"seconds":f64?,"track":index?,"time":ticks?}"#,
         enabled: has_seq,
         run: create_layer_cmd,
         journal: true,
