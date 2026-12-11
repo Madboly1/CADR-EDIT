@@ -451,6 +451,20 @@ impl Ctx<'_> {
     }
 }
 
+/// The two sections only a shape layer has: what the shape is, and where Trim Paths cuts it.
+fn shape_sections(cx: &mut Ctx<'_>, ui: &mut egui::Ui, app: &mut FilmcraftApp) {
+    if cx.e.effect != graphic::SHAPE_LAYER {
+        return;
+    }
+    let t = cx.t;
+    if section(ui, app, "Shape Contents", &t) {
+        shape_contents(cx, ui);
+    }
+    if section(ui, app, "Trim Paths", &t) {
+        trim_paths(cx, ui);
+    }
+}
+
 /// Shape Contents: what the shape is, its size and offset, and the star's own radii.
 fn shape_contents(cx: &mut Ctx<'_>, ui: &mut egui::Ui) {
     let (_, mut vui) = cx.row(ui, tl!("Content"));
@@ -971,8 +985,7 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             cx.number(ui, tl!("Rotation"), NumberField { id: "anim_rotation", speed: 0.5, range: (-36000.0, 36000.0), decimals: 1, unit: " °" });
             cx.number(ui, tl!("Opacity"), NumberField { id: "anim_opacity", speed: 0.5, range: (0.0, 100.0), decimals: 0, unit: " %" });
         }
-        shape_contents(&mut cx, ui);
-        trim_paths(&mut cx, ui);
+        shape_sections(&mut cx, ui, app);
         // ---- appearance
         if section(ui, app, "Appearance", &t) {
             let (_, mut vui) = cx.row(ui, tl!("Fill"));

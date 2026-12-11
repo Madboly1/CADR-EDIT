@@ -145,3 +145,36 @@ fn the_trim_and_the_dashes_are_drawn_one_at_a_time() {
         }
     }
 }
+
+/// A text layer gets none of the shape rows: its Font Size row is the only row on the `size`
+/// parameter, and no two rows share a widget id.
+#[test]
+fn a_text_layer_has_no_shape_rows_and_no_duplicate_widget_ids() {
+    let mut session = Session::default();
+    session.execute("file.openDemoProject", json!({})).unwrap();
+    let clip = session.execute("graphics.newText", json!({"text": "Night Drive", "seconds": 4})).unwrap()["clip"].as_u64().unwrap();
+    let mut app = FilmcraftApp::new(session);
+    app.session.state.selection = vec![ClipId(clip)];
+    let ctx = egui::Context::default();
+    filmcraft_ui_egui::menus::invoke(&mut app, &ctx, "window.panel.Effect Controls", json!({})).unwrap();
+    let mut h = Harness::builder().with_size(egui::vec2(1500.0, 2300.0)).with_max_steps(10_000).build_eframe(move |_cc| app);
+    for _ in 0..10 {
+        h.step();
+    }
+    let ids: Vec<String> = h.state().auto.query("graphics.prop.").into_iter().map(|e| e.id.clone()).collect();
+    for bad in [
+        "graphics.prop.shape",
+        "graphics.prop.shape_pos.x",
+        "graphics.prop.corner_radius",
+        "graphics.prop.star_points",
+        "graphics.prop.trim_end",
+        "graphics.prop.dash_len",
+    ] {
+        assert!(!ids.iter().any(|i| i == bad), "a text layer shows no shape row, so not {bad}");
+    }
+    let mut sorted = ids.clone();
+    sorted.sort();
+    let dupes: Vec<String> = sorted.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0].clone()).collect();
+    assert!(dupes.is_empty(), "no two rows share a widget id: {dupes:?}");
+    assert!(ids.iter().any(|i| i == "graphics.prop.size"), "and Font Size is still there");
+}
