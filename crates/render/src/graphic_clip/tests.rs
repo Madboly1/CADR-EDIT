@@ -674,3 +674,23 @@ fn a_repeater_draws_the_layer_again_and_again() {
     assert!(ink(&img, 100), "the first copy keeps its size");
     assert!(img.get(100, 150)[3] > 0.5);
 }
+
+#[test]
+fn offset_paths_grows_and_shrinks_the_outline_along_its_normals() {
+    let e = new_shape_layer(0, Vec2::new(200.0, 150.0), Vec2::new(100.0, 100.0), vec![]);
+    let mut item = graphic_item(vec![e]);
+    let box_of = |item: &TrackItem| {
+        let mut img = Image::new(400, 300);
+        render_graphic(item, Tick::ZERO, (400, 300), &Affine::IDENTITY, &mut img);
+        ink_box(&img).unwrap()
+    };
+    let plain = box_of(&item);
+    let i = item.effects.iter().position(filmcraft_project::graphic::is_layer).unwrap();
+    set(&mut item.effects[i], "offset_paths", ParamValue::Float(20.0));
+    let grown = box_of(&item);
+    assert!(grown[0] < plain[0] && grown[1] < plain[1] && grown[2] > plain[2] && grown[3] > plain[3], "out on every side: {plain:?} → {grown:?}");
+    assert!((plain[0] as f32 - grown[0] as f32 - 20.0).abs() <= 2.0, "by the distance: {plain:?} → {grown:?}");
+    set(&mut item.effects[i], "offset_paths", ParamValue::Float(-20.0));
+    let shrunk = box_of(&item);
+    assert!(shrunk[0] > plain[0] && shrunk[2] < plain[2], "in on every side: {plain:?} → {shrunk:?}");
+}

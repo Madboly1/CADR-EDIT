@@ -24,11 +24,62 @@ pub fn outline(s: &ShapeProps) -> Vec<[f32; 2]> {
         4 => star(s),
         _ => round_rect(hw, hh, s.corner_radius.max(0.0)),
     };
+    if s.offset_paths != 0.0 {
+        pts = offset_normals(&pts, s.offset_paths);
+    }
     for p in &mut pts {
         p[0] += s.offset.0;
         p[1] += s.offset.1;
     }
     pts
+}
+
+/// Move a closed polyline along its own normals: each vertex steps along the average of the
+/// normals of the edges it joins, so a rectangle grows by `d` on every side and an ellipse grows
+/// evenly round its rim. A negative `d` pulls the outline inward. Points are kept distinct, so a
+/// shape that is pushed past its own centre folds instead of collapsing to one point.
+pub fn offset_normals(pts: &[[f32; 2]], d: f32) -> Vec<[f32; 2]> {
+    let n = pts.len();
+    if n < 3 {
+        return pts.to_vec();
+    }
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let prev = pts[(i + n - 1) % n];
+        let cur = pts[i];
+        let next = pts[(i + 1) % n];
+        let e0 = (cur[0] - prev[0], cur[1] - prev[1]);
+        let e1 = (next[0] - cur[0], next[1] - cur[1]);
+        // the edge normals, pointing out of the shape for a clockwise outline in screen pixels
+        let n0 = normal(e0);
+        let n1 = normal(e1);
+        let (mut nx, mut ny) = (n0.0 + n1.0, n0.1 + n1.1);
+        let len = (nx * nx + ny * ny).sqrt();
+        if len < 1e-6 {
+            // a spike: fall back to the incoming edge's normal
+            (nx, ny) = n0;
+            let l = (nx * nx + ny * ny).sqrt().max(1e-6);
+            nx /= l;
+            ny /= l;
+        } else {
+            nx /= len;
+            ny /= len;
+            // the mitre at a corner needs the extra length of the average normal
+            let cos = n0.0 * nx + n0.1 * ny;
+            let scale = if cos.abs() > 1e-3 { 1.0 / cos } else { 1.0 };
+            nx *= scale;
+            ny *= scale;
+        }
+        out.push([cur[0] + nx * d, cur[1] + ny * d]);
+    }
+    out
+}
+
+/// The outward normal of an edge in screen pixels (y down), pointing away from the shape for an
+/// outline that runs clockwise on screen.
+fn normal(e: (f32, f32)) -> (f32, f32) {
+    let l = (e.0 * e.0 + e.1 * e.1).sqrt().max(1e-6);
+    (e.1 / l, -e.0 / l)
 }
 
 fn ellipse(hw: f32, hh: f32) -> Vec<[f32; 2]> {
@@ -362,6 +413,7 @@ mod tests {
             join: 1,
             dash: (0.0, 0.0),
             trim: (0.0, 1.0, 0.0),
+            offset_paths: 0.0,
         }
     }
 
