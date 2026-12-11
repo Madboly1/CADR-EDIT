@@ -254,7 +254,9 @@ mod tests {
     fn draw_header(app: &mut crate::FilmcraftApp, ctx: &egui::Context) {
         app.auto.elements.clear();
         let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, HEIGHT));
-        ctx.run_ui(egui::RawInput::default(), |ui| show(app, ui, rect)).textures_delta.clear();
+        ctx.set_language(Some(app.ui.language.bcp47().to_owned()));
+        let input = egui::RawInput { screen_rect: Some(rect), ..Default::default() };
+        ctx.run_ui(input, |ui| show(app, ui, rect)).textures_delta.clear();
     }
 
     fn menu_title(app: &crate::FilmcraftApp, id: &str) -> egui::Rect {
