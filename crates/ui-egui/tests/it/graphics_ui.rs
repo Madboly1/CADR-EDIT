@@ -165,12 +165,13 @@ fn choice_and_stroke_width_accessible_names_follow_language() {
     d.exec("graphics.selectLayer", json!({"clip": clip, "layers": [0]}));
     d.frames(4);
 
-    assert_eq!(d.harness.get_by_role_and_label(Role::ComboBox, "Shape").value().as_deref(), Some("Rectangle"));
+    // the shape's own type row now sits under the "Shape Contents" header, named "Content"
+    assert_eq!(d.harness.get_by_role_and_label(Role::ComboBox, "Content").value().as_deref(), Some("Rectangle"));
 
     d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "es"}));
     d.frames(4);
     let es = filmcraft_ui_egui::i18n::Language::Es;
-    for (label, value) in [("Shape", "Rectangle"), ("Fill Type", "Solid"), ("Stroke Type", "Outer"), ("Stroke 2 Type", "Outer")] {
+    for (label, value) in [("Content", "Rectangle"), ("Fill Type", "Solid"), ("Stroke Type", "Outer"), ("Stroke 2 Type", "Outer")] {
         assert_eq!(
             d.harness.get_by_role_and_label(Role::ComboBox, es.tr(label)).value().as_deref(),
             Some(es.tr(value)),
@@ -181,7 +182,7 @@ fn choice_and_stroke_width_accessible_names_follow_language() {
     // The widget still writes the property it names, and its automation id does not change.
     d.exec("graphics.set", json!({"clip": clip, "layer": 0, "props": {"shape": "ellipse", "stroke2_type": "center"}}));
     d.frames(4);
-    assert_eq!(d.harness.get_by_role_and_label(Role::ComboBox, es.tr("Shape")).value().as_deref(), Some(es.tr("Ellipse")));
+    assert_eq!(d.harness.get_by_role_and_label(Role::ComboBox, es.tr("Content")).value().as_deref(), Some(es.tr("Ellipse")));
     assert_eq!(d.harness.get_by_role_and_label(Role::ComboBox, es.tr("Stroke 2 Type")).value().as_deref(), Some(es.tr("Center")));
     let ids: Vec<String> =
         d.ok("ui.elements", json!({"prefix": "graphics.prop."})).as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect();
