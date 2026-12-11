@@ -1055,11 +1055,7 @@ fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, id: ItemId, pre: &st
         let dtext = if secs >= 3600 { format!("{}:{:02}:{:02}", secs / 3600, (secs / 60) % 60, secs % 60) } else { format!("{}:{:02}", secs / 60, secs % 60) };
         let dg = ui.painter().layout_no_wrap(dtext, Tokens::ui(f - 1.0), t.text_dim);
         dw = dg.size().x;
-        ui.painter().galley(
-            pos2(crate::rtl::pick(th.max.x - dw, th.min.x), ty - dg.size().y / 2.0),
-            dg,
-            t.text_dim,
-        );
+        ui.painter().galley(pos2(crate::rtl::pick(th.max.x - dw, th.min.x), ty - dg.size().y / 2.0), dg, t.text_dim);
     }
     let nr = if crate::rtl::panel_is_rtl() {
         Rect::from_min_max(pos2(th.min.x + dw + 6.0, th.max.y + 2.0), pos2(th.max.x, th.max.y + 20.0))
@@ -1074,11 +1070,7 @@ fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, id: ItemId, pre: &st
         );
         let g = elided_name(ui, &it.name, Tokens::ui(f - 0.5), if badge.offline { OFFLINE } else { t.text }, nr.max.x - th.min.x - 12.0);
         let elided = g.elided;
-        ui.painter().galley(
-            pos2(crate::rtl::pick(th.min.x + 12.0, th.max.x - 12.0 - g.size().x), ty - g.size().y / 2.0),
-            g,
-            t.text,
-        );
+        ui.painter().galley(pos2(crate::rtl::pick(th.min.x + 12.0, th.max.x - 12.0 - g.size().x), ty - g.size().y / 2.0), g, t.text);
         if elided {
             resp = resp.on_hover_text(&it.name);
         }

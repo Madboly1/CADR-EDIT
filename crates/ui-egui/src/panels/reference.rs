@@ -106,10 +106,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut button = |ui: &mut egui::Ui, id: &str, label: &str, icon: Option<Icon>, on: bool, elems: &mut Vec<(String, Rect, String)>| -> bool {
         let galley_w = if icon.is_some() { 0.0 } else { ui.painter().layout_no_wrap(label.into(), Tokens::ui(11.5), t.text).size().x };
         let w = if icon.is_some() { 24.0 } else { galley_w + 16.0 };
-        let r = Rect::from_min_size(
-            pos2(if rtl { x - w } else { x }, bar.center().y - 11.0),
-            vec2(w, 22.0),
-        );
+        let r = Rect::from_min_size(pos2(if rtl { x - w } else { x }, bar.center().y - 11.0), vec2(w, 22.0));
         x = if rtl { r.min.x - 4.0 } else { r.max.x + 4.0 };
         let resp = ui.interact(r, egui::Id::unique(("reference-btn", id.to_string())), Sense::click());
         if on {
@@ -135,10 +132,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let matched = button(ui, "reference.matchPlayhead", tl!("Match Playhead"), None, false, &mut elems);
     let gang = button(ui, "reference.gang", tl!("Gang to Program"), None, st.ganged, &mut elems);
     // display dropdown at the right
-    let dr = Rect::from_min_size(
-        pos2(crate::rtl::pick(bar.max.x - 150.0, bar.min.x + 8.0), bar.center().y - 11.0),
-        vec2(142.0, 22.0),
-    );
+    let dr = Rect::from_min_size(pos2(crate::rtl::pick(bar.max.x - 150.0, bar.min.x + 8.0), bar.center().y - 11.0), vec2(142.0, 22.0));
     let mut display = st.display;
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(dr));
     let label = |d: RefDisplay| if d == RefDisplay::Composite { tl!("Composite Video") } else { tl!("Video Scopes") };

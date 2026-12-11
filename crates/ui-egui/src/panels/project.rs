@@ -463,7 +463,11 @@ fn body(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View, actions
         preview_area(app, ui, pr, &pre);
         y = pr.max.y + 6.0;
     }
-    let content = Rect::from_min_max(pos2(rect.min.x + 4.0, y), pos2(rect.max.x - 4.0, rect.max.y - FOOTER_H));
+    // Very short or narrow panels can leave the view area inverted. Keep the child rect finite
+    // and non-negative before handing it to ScrollArea (notably in Freeform view).
+    let content_min = pos2((rect.min.x + 4.0).min(rect.max.x), y.clamp(rect.min.y, rect.max.y));
+    let content_max = pos2((rect.max.x - 4.0).max(content_min.x), (rect.max.y - FOOTER_H).max(content_min.y));
+    let content = Rect::from_min_max(content_min, content_max);
     ui.painter().rect_filled(content, 4.0, t.panel_bg.gamma_multiply(0.92));
     let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(content).id_salt((&pre, "content")));
     cui.set_clip_rect(content.intersect(ui.clip_rect()));

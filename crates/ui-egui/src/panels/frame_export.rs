@@ -125,53 +125,58 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         elems.push(("exportFrame.close".to_string(), x, "Close".to_string()));
         close = response.clicked();
         egui::Frame::NONE.inner_margin(14).show(ui, |ui| {
-            ui.with_layout(
-                crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)),
-                |ui| egui::Grid::new("frame-export-settings").num_columns(2).spacing([12.0, 10.0]).show(ui, |ui| {
-                ui.label(tl!("Name:"));
-                let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.name)
-                    .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
-                    .desired_width(300.0)), "Name");
-                elems.push(("exportFrame.name".into(), r.rect, d.name.clone()));
-                ui.end_row();
-                ui.label(tl!("Format:"));
-                let combo = craft_ui::ComboBox::from_id_salt("frame-export-format").width(292.0).selected_text(d.format.label()).show_ui(ui, |ui| {
-                    for format in StillFormat::ALL {
-                        let r = ui.selectable_value(&mut d.format, format, format.label());
-                        elems.push((format!("exportFrame.format.{}", format.extension()), r.rect, format.label().into()));
-                    }
-                    ui.min_rect()
-                });
-                if let Some(rect) = combo.inner {
-                    popup_rects.push(rect);
-                }
-                elems.push(("exportFrame.format".into(), combo.response.rect, d.format.label().into()));
-                ui.end_row();
-                if !d.format.supports_16() {
-                    d.depth = 8;
-                }
-                ui.label(tl!("Depth:"));
-                let combo = craft_ui::ComboBox::from_id_salt("frame-export-depth").width(292.0).selected_text(format!("{} Bit", d.depth)).show_ui(ui, |ui| {
-                    for bits in [8, 16] {
-                        let r = ui.add_enabled(bits == 8 || d.format.supports_16(), egui::Button::selectable(d.depth == bits, format!("{bits} Bit")));
-                        if r.clicked() {
-                            d.depth = bits;
+            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+                egui::Grid::new("frame-export-settings").num_columns(2).spacing([12.0, 10.0]).show(ui, |ui| {
+                    ui.label(tl!("Name:"));
+                    let r = crate::widgets::accessible_name(
+                        ui.add(
+                            egui::TextEdit::singleline(&mut d.name)
+                                .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
+                                .desired_width(300.0),
+                        ),
+                        "Name",
+                    );
+                    elems.push(("exportFrame.name".into(), r.rect, d.name.clone()));
+                    ui.end_row();
+                    ui.label(tl!("Format:"));
+                    let combo = craft_ui::ComboBox::from_id_salt("frame-export-format").width(292.0).selected_text(d.format.label()).show_ui(ui, |ui| {
+                        for format in StillFormat::ALL {
+                            let r = ui.selectable_value(&mut d.format, format, format.label());
+                            elems.push((format!("exportFrame.format.{}", format.extension()), r.rect, format.label().into()));
                         }
-                        elems.push((format!("exportFrame.depth.{bits}"), r.rect, format!("{bits} Bit")));
+                        ui.min_rect()
+                    });
+                    if let Some(rect) = combo.inner {
+                        popup_rects.push(rect);
                     }
-                    ui.min_rect()
-                });
-                if let Some(rect) = combo.inner {
-                    popup_rects.push(rect);
-                }
-                elems.push(("exportFrame.depth".into(), combo.response.rect, format!("{} Bit", d.depth)));
-                ui.end_row();
-                ui.label(tl!("Path:"));
-                let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.folder).desired_width(300.0)), "Path");
-                elems.push(("exportFrame.path".into(), r.rect, d.folder.clone()));
-                ui.end_row();
-            }),
-            );
+                    elems.push(("exportFrame.format".into(), combo.response.rect, d.format.label().into()));
+                    ui.end_row();
+                    if !d.format.supports_16() {
+                        d.depth = 8;
+                    }
+                    ui.label(tl!("Depth:"));
+                    let combo =
+                        craft_ui::ComboBox::from_id_salt("frame-export-depth").width(292.0).selected_text(format!("{} Bit", d.depth)).show_ui(ui, |ui| {
+                            for bits in [8, 16] {
+                                let r = ui.add_enabled(bits == 8 || d.format.supports_16(), egui::Button::selectable(d.depth == bits, format!("{bits} Bit")));
+                                if r.clicked() {
+                                    d.depth = bits;
+                                }
+                                elems.push((format!("exportFrame.depth.{bits}"), r.rect, format!("{bits} Bit")));
+                            }
+                            ui.min_rect()
+                        });
+                    if let Some(rect) = combo.inner {
+                        popup_rects.push(rect);
+                    }
+                    elems.push(("exportFrame.depth".into(), combo.response.rect, format!("{} Bit", d.depth)));
+                    ui.end_row();
+                    ui.label(tl!("Path:"));
+                    let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.folder).desired_width(300.0)), "Path");
+                    elems.push(("exportFrame.path".into(), r.rect, d.folder.clone()));
+                    ui.end_row();
+                })
+            });
             ui.add_space(12.0);
             crate::rtl::row_centered(ui, |ui| {
                 let r = ui.checkbox(&mut d.import, tl!("Import into project"));

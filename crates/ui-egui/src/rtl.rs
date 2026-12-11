@@ -284,10 +284,10 @@ pub(crate) fn row<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> e
 /// a right-to-left panel. [`row`] allocates the whole available height, which suits painted panels
 /// but, inside a vertical layout, would push every row below it off the page.
 pub(crate) fn row_centered<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
-    // `with_layout` hands the row the whole available height, which in a right-to-left panel pushed
-    // every card below the first row off the panel; asking for no height lets it size to its items.
+    // A scope builder advances by the row's measured content, without constructing a zero-height
+    // child rect (which can produce NaN cursor positions in egui's centered horizontal layout).
     if panel_is_rtl() {
-        ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 0.0), egui::Layout::right_to_left(egui::Align::Center), f)
+        ui.scope_builder(egui::UiBuilder::new().layout(egui::Layout::right_to_left(egui::Align::Center)), f)
     } else {
         ui.horizontal(f)
     }
@@ -297,7 +297,7 @@ pub(crate) fn row_centered<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -
 /// right-to-left panel, so a wrapped run of words starts from the right.
 pub(crate) fn row_wrapped<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
     if panel_is_rtl() {
-        ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 0.0), egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true), f)
+        ui.scope_builder(egui::UiBuilder::new().layout(egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true)), f)
     } else {
         ui.horizontal_wrapped(f)
     }

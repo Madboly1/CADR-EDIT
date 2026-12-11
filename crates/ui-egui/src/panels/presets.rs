@@ -54,10 +54,7 @@ fn action_row(app: &mut FilmcraftApp, ui: &mut egui::Ui, id: &str, icon: Icon, l
     if resp.hovered() {
         ui.painter().rect_filled(r, 0.0, t.hover);
     }
-    let x = crate::rtl::pick(
-        r.min.x + crate::panels::effects::tree_x(1) + 18.0,
-        r.max.x - crate::panels::effects::tree_x(1) - 18.0,
-    );
+    let x = crate::rtl::pick(r.min.x + crate::panels::effects::tree_x(1) + 18.0, r.max.x - crate::panels::effects::tree_x(1) - 18.0);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(x, r.center().y), vec2(13.0, 13.0)), icon, t.text_dim);
     ui.painter().text(
         pos2(crate::rtl::pick(x + 12.0, x - 12.0), r.center().y),
@@ -134,10 +131,7 @@ fn preset_row(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: &EffectPreset, depth
         ui.painter().rect_filled(r, 0.0, t.hover);
     }
     // inside the Presets folder (or sub-folder): icon and label one level deeper than it (#2329)
-    let x = crate::rtl::pick(
-        r.min.x + crate::panels::effects::tree_x(depth + 1) + 18.0,
-        r.max.x - crate::panels::effects::tree_x(depth + 1) - 18.0,
-    );
+    let x = crate::rtl::pick(r.min.x + crate::panels::effects::tree_x(depth + 1) + 18.0, r.max.x - crate::panels::effects::tree_x(depth + 1) - 18.0);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(x, r.center().y), vec2(13.0, 13.0)), Icon::Sparkle, if p.builtin { t.text_dim } else { t.accent });
     ui.painter().text(
         pos2(crate::rtl::pick(x + 12.0, x - 12.0), r.center().y),

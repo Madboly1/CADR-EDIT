@@ -81,14 +81,15 @@ fn selected_clip(app: &FilmcraftApp) -> Option<(String, f64, usize)> {
     let first = *ids.first()?;
     let q = app.session.active_sequence()?;
     let (_, item) = q.find_item(first)?;
-    let (start, end) = ids.iter().filter_map(|id| {
-        q.find_item(*id).map(|(_, item)| (item.start, item.end()))
-    }).fold(None, |span: Option<(filmcraft_time::Tick, filmcraft_time::Tick)>, (a, b)| {
-        Some(match span {
-            Some((start, end)) => (start.min(a), end.max(b)),
-            None => (a, b),
-        })
-    })?;
+    let (start, end) = ids.iter().filter_map(|id| q.find_item(*id).map(|(_, item)| (item.start, item.end()))).fold(
+        None,
+        |span: Option<(filmcraft_time::Tick, filmcraft_time::Tick)>, (a, b)| {
+            Some(match span {
+                Some((start, end)) => (start.min(a), end.max(b)),
+                None => (a, b),
+            })
+        },
+    )?;
     Some((item.name.clone(), (end - start).seconds(), ids.len()))
 }
 
@@ -123,8 +124,10 @@ fn body(app: &mut FilmcraftApp, ui: &mut Ui) {
     clip_row(app, ui, t);
     ui.add_space(8.0);
     warning_box(app, ui, t);
-    let consent = ui
-        .add(egui::Checkbox::new(&mut app.ui.motion_ai.consent, RichText::new(tl!("I understand the selected audio and optional reference picture go to Google")).size(10.5).color(t.text)));
+    let consent = ui.add(egui::Checkbox::new(
+        &mut app.ui.motion_ai.consent,
+        RichText::new(tl!("I understand the selected audio and optional reference picture go to Google")).size(10.5).color(t.text),
+    ));
     app.auto.add("motionai.consent", consent.rect, "Consent to send this clip's audio");
     ui.add_space(6.0);
     action_buttons(app, ui, t);
@@ -298,7 +301,9 @@ fn warning_box(app: &mut FilmcraftApp, ui: &mut Ui, t: Tokens) {
         ),
         None => format!(
             "{}{}",
-            tl!("Audio from the clip(s) you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded."),
+            tl!(
+                "Audio from the clip(s) you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded."
+            ),
             reference_note
         ),
     };

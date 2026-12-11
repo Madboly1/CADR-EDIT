@@ -405,10 +405,7 @@ pub fn grid(app: &mut FilmcraftApp, ui: &mut egui::Ui, area: Rect) {
         }
     }
     // record indicator
-    let rr = Rect::from_min_size(
-        pos2(crate::rtl::pick(area.min.x + 8.0, area.max.x - 72.0), area.min.y + 8.0),
-        vec2(64.0, 18.0),
-    );
+    let rr = Rect::from_min_size(pos2(crate::rtl::pick(area.min.x + 8.0, area.max.x - 72.0), area.min.y + 8.0), vec2(64.0, 18.0));
     let rec_on = app.ui.multicam_record;
     let resp = ui.interact(rr, egui::Id::unique("multicam-record"), Sense::click()).on_hover_text(tl!("Multi-Camera Record On/Off (0)"));
     app.auto.add("program.multicam.record", rr, "Multi-Camera Record");
@@ -420,11 +417,7 @@ pub fn grid(app: &mut FilmcraftApp, ui: &mut egui::Ui, area: Rect) {
         t.text_faint
     };
     ui.painter().rect_filled(rr, 3.0, Color32::from_black_alpha(140));
-    ui.painter().circle_filled(
-        if crate::rtl::panel_is_rtl() { rr.right_center() - vec2(9.0, 0.0) } else { rr.left_center() + vec2(9.0, 0.0) },
-        4.5,
-        dot,
-    );
+    ui.painter().circle_filled(if crate::rtl::panel_is_rtl() { rr.right_center() - vec2(9.0, 0.0) } else { rr.left_center() + vec2(9.0, 0.0) }, 4.5, dot);
     ui.painter().text(
         if crate::rtl::panel_is_rtl() { rr.right_center() - vec2(18.0, 0.0) } else { rr.left_center() + vec2(18.0, 0.0) },
         crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
