@@ -738,7 +738,7 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         // header
         let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
         let lc = app.session.prefs.labels.rgb(it.label);
-        ui.painter().rect_filled(Rect::from_center_size(pos2(hr.min.x + 8.0, hr.center().y), vec2(12.0, 12.0)), 2.0, Color32::from_rgb(lc[0], lc[1], lc[2]));
+        ui.painter().rect_filled(Rect::from_center_size(pos2(crate::rtl::pick(hr.min.x + 8.0, hr.max.x - 8.0), hr.center().y), vec2(12.0, 12.0)), 2.0, Color32::from_rgb(lc[0], lc[1], lc[2]));
         ui.painter().text(
             pos2(crate::rtl::pick(hr.min.x + 22.0, hr.max.x - 22.0), hr.center().y),
             crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
