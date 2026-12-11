@@ -129,7 +129,9 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)),
                 |ui| egui::Grid::new("frame-export-settings").num_columns(2).spacing([12.0, 10.0]).show(ui, |ui| {
                 ui.label(tl!("Name:"));
-                let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.name).desired_width(300.0)), "Name");
+                let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.name)
+                    .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
+                    .desired_width(300.0)), "Name");
                 elems.push(("exportFrame.name".into(), r.rect, d.name.clone()));
                 ui.end_row();
                 ui.label(tl!("Format:"));
