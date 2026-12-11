@@ -295,12 +295,12 @@ impl Ctx<'_> {
         }
         if let Some(msg) = &err {
             ui.painter().text(
-            pos2(crate::rtl::pick(r.min.x + 18.0, r.max.x - 18.0), r.min.y + line - 1.0),
-            crate::rtl::pick(Align2::LEFT_TOP, Align2::RIGHT_TOP),
-            msg,
-            Tokens::ui(11.0),
-            red,
-        );
+                pos2(crate::rtl::pick(r.min.x + 18.0, r.max.x - 18.0), r.min.y + line - 1.0),
+                crate::rtl::pick(Align2::LEFT_TOP, Align2::RIGHT_TOP),
+                msg,
+                Tokens::ui(11.0),
+                red,
+            );
         }
         // the arrow: a taller editor for a longer formula
         let arrow = Rect::from_center_size(pos2(r.max.x - 12.0, r.min.y + line * 0.5), vec2(16.0, 16.0));
@@ -655,7 +655,13 @@ fn layers_section(
                 ui.painter().rect_filled(r, 2.0, t.hover);
             }
             let kind = if e.effect == graphic::TEXT_LAYER { "T" } else { "◆" };
-            ui.painter().text(pos2(crate::rtl::pick(r.min.x + 22.0, r.max.x - 22.0), r.center().y), Align2::CENTER_CENTER, kind, Tokens::semibold(12.0), t.text_dim);
+            ui.painter().text(
+                pos2(crate::rtl::pick(r.min.x + 22.0, r.max.x - 22.0), r.center().y),
+                Align2::CENTER_CENTER,
+                kind,
+                Tokens::semibold(12.0),
+                t.text_dim,
+            );
             ui.painter().text(
                 pos2(crate::rtl::pick(r.min.x + 38.0, r.max.x - 38.0), r.center().y),
                 crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
@@ -738,7 +744,11 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         // header
         let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
         let lc = app.session.prefs.labels.rgb(it.label);
-        ui.painter().rect_filled(Rect::from_center_size(pos2(crate::rtl::pick(hr.min.x + 8.0, hr.max.x - 8.0), hr.center().y), vec2(12.0, 12.0)), 2.0, Color32::from_rgb(lc[0], lc[1], lc[2]));
+        ui.painter().rect_filled(
+            Rect::from_center_size(pos2(crate::rtl::pick(hr.min.x + 8.0, hr.max.x - 8.0), hr.center().y), vec2(12.0, 12.0)),
+            2.0,
+            Color32::from_rgb(lc[0], lc[1], lc[2]),
+        );
         ui.painter().text(
             pos2(crate::rtl::pick(hr.min.x + 22.0, hr.max.x - 22.0), hr.center().y),
             crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),

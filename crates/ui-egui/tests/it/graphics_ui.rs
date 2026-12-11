@@ -762,7 +762,6 @@ fn effect_controls_font_and_style_are_drop_downs_that_apply() {
     assert_eq!(text_param(&mut d, clip, "font_style"), Some(filmcraft_project::ParamValue::Text("Bold Italic".into())), "picking a style applies it");
 }
 
-
 /// In Arabic the Graphics Properties row is mirrored: the expression chip and value editor sit
 /// on the left, while the stopwatch and property label stay on the right. The expression editor
 /// itself remains LTR because its contents are code.
@@ -777,7 +776,11 @@ fn graphics_properties_row_is_mirrored_in_arabic() {
 
     let elements = d.ok("ui.elements", json!({"prefix": "graphics.prop.opacity"}));
     let rect = |suffix: &str| -> [f64; 4] {
-        let e = elements.as_array().unwrap().iter().find(|e| e["id"] == format!("graphics.prop.opacity{suffix}"))
+        let e = elements
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["id"] == format!("graphics.prop.opacity{suffix}"))
             .unwrap_or_else(|| panic!("missing graphics.prop.opacity{suffix}: {elements}"));
         let r: Vec<f64> = e["rect"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect();
         [r[0], r[1], r[2], r[3]]
