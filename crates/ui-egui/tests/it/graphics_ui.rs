@@ -825,4 +825,12 @@ fn a_graphic_layer_takes_a_track_matte() {
     d.frames(4);
     assert_eq!(value(&mut d).as_deref(), Some("Alpha Matte"), "the row shows the layer's matte");
     d.shot("track-matte");
+
+    // the menu is Arabic in an Arabic interface, from the catalog, with the row mirrored
+    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "ar"}));
+    d.frames(4);
+    let ar = filmcraft_ui_egui::i18n::Language::Ar;
+    let arabic = d.harness.get_by_role_and_label(Role::ComboBox, ar.tr("Track Matte")).value().map(|v| v.to_string());
+    assert_eq!(arabic.as_deref(), Some(ar.tr("Alpha Matte")), "the Arabic menu names the matte");
+    d.shot("track-matte-ar");
 }

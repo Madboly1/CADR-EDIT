@@ -4100,3 +4100,9 @@
 	Round	دائري
 	Shape Position	موضع الشكل
 	Path Curve Handles	مقابض منحنيات المسار
+	Track Matte	مات المسار
+	No Matte	بدون مات
+	Alpha Matte	مات ألفا
+	Alpha Inverted Matte	مات ألفا معكوس
+	Luma Matte	مات الإضاءة
+	Luma Inverted Matte	مات إضاءة معكوس
