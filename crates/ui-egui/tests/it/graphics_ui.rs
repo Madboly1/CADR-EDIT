@@ -850,6 +850,12 @@ fn grouping_layers_puts_them_under_a_group() {
     let ls = list["layers"].as_array().unwrap();
     assert_eq!(ls.len(), 3, "{list}");
     assert_eq!(ls[2]["kind"], "Group", "the new layer is a group: {list}");
+    // and the panel really drew them: a blank list would still pass every model check above
+    let rows: Vec<String> =
+        d.ok("ui.elements", json!({"prefix": "graphics.layers."})).as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect();
+    for l in 0..3 {
+        assert!(rows.iter().any(|r| r == &format!("graphics.layers.{l}")), "layer row {l} is drawn: {rows:?}");
+    }
     d.shot("grouped-layers");
     // the layers keep their own positions: the group starts at the origin and moves nothing yet
     let q = |i: usize| ls[i]["quad"][0].clone();
