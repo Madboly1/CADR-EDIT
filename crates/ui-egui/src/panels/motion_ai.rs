@@ -33,6 +33,9 @@ pub struct MotionAiState {
     pub link: String,
     /// The tick that allows this one send; cleared after it.
     pub consent: bool,
+    /// The exact clips whose audio produced the current reply, so Build cannot drift to a new selection.
+    #[serde(default)]
+    pub source_clips: Vec<u64>,
     /// The prompt the builder produced.
     pub prompt: String,
     /// Gemini's reply, or one pasted in by hand.
@@ -384,6 +387,9 @@ fn build_row(app: &mut FilmcraftApp, ui: &mut Ui, t: Tokens) {
 fn send_audio(app: &mut FilmcraftApp) {
     // Consume the one-send consent immediately, including when reference-image upload fails.
     app.ui.motion_ai.consent = false;
+    let source_clips: Vec<u64> = app.session.state.selection.iter().map(|id| id.0).collect();
+    app.ui.motion_ai.source_clips.clear();
+    app.ui.motion_ai.reply.clear();
     let mut params = json!({"selectedClip": true, "confirmSend": true});
     let scene = app.ui.motion_ai.scene.trim().to_string();
     if !scene.is_empty() {
@@ -412,6 +418,7 @@ fn send_audio(app: &mut FilmcraftApp) {
         Ok(v) => {
             app.ui.motion_ai.prompt = v["prompt"].as_str().unwrap_or("").to_string();
             app.ui.motion_ai.reply = v["reply"].as_str().unwrap_or("").to_string();
+            app.ui.motion_ai.source_clips = source_clips;
             app.ui.motion_ai.error = false;
             app.ui.motion_ai.status = tl!("Gemini answered. Build the sequence when the recipe reads right.").to_string();
         }
@@ -464,9 +471,12 @@ fn build_prompt_only(app: &mut FilmcraftApp) {
 /// Builds the scene from the reply and lands it over the selection at its exact length.
 fn build_sequence(app: &mut FilmcraftApp) {
     let reply = app.ui.motion_ai.reply.clone();
-    let has_selection = !app.session.state.selection.is_empty();
+    let source_clips = app.ui.motion_ai.source_clips.clone();
+    let has_selection = !source_clips.is_empty() || !app.session.state.selection.is_empty();
     let mut params = json!({"reply": reply});
-    if has_selection {
+    if !source_clips.is_empty() {
+        params["clips"] = json!(source_clips);
+    } else if has_selection {
         params["selectedClip"] = json!(true);
     }
     match app.session.execute("motion.fromRecipe", params) {
