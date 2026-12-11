@@ -193,13 +193,7 @@ fn choice_and_stroke_width_accessible_names_follow_language() {
 
     // Each stroke width opens its editor under the complete translated catalog entry, not an
     // English " width" suffix appended to a translated label.
-    for _ in 0..20 {
-        if d.rect("graphics.prop.stroke_width")[1] < 900.0 {
-            break;
-        }
-        d.ok("ui.scroll", json!({"id": "graphics.prop.shape", "dy": -200.0}));
-        d.frames(2);
-    }
+    scroll_into_view(&mut d, "graphics.prop.stroke_width");
     d.ok("ui.click", json!({"id": "graphics.prop.stroke_width"}));
     d.frames(3);
     assert_eq!(
@@ -253,7 +247,9 @@ fn scroll_into_view(d: &mut Driver, id: &str) {
         if r[1] < 400.0 {
             return;
         }
-        d.ok("ui.scroll", json!({"x": r[0] + r[2] / 2.0, "y": r[1].clamp(120.0, 700.0), "dx": 0.0, "dy": -200.0}));
+        // the wheel goes to the point under it, and a row low in the panel can sit below the
+        // panel's own clip, so scroll from the middle of the panel instead of from the row
+        d.ok("ui.scroll", json!({"x": r[0] + 20.0, "y": 400.0, "dx": 0.0, "dy": -200.0}));
         d.frames(2);
     }
 }
@@ -567,6 +563,7 @@ fn selected_character_size_drag_is_one_undo_step() {
     d.frames(3);
     let before = d.harness.state().session.project.clone();
     let n = d.harness.state().session.history.undo.len();
+    scroll_into_view(&mut d, "graphics.prop.size");
     let r = d.rect("graphics.prop.size");
     d.ok("ui.drag", json!({"from":{"x":r[0]+r[2]/2.0,"y":r[1]+r[3]/2.0},"to":{"x":r[0]+r[2]/2.0+80.0,"y":r[1]+r[3]/2.0},"steps":8}));
     d.frames(3);
