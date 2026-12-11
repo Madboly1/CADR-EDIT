@@ -945,6 +945,14 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let (_, mut vui) = cx.row(ui, tl!("Track Matte"));
             cx.choice(&mut vui, "matte", tl!("Track Matte"), graphic::MATTE_OPTS, 170.0);
         }
+        // ---- repeater: the layer drawn again and again, each copy stepped further than the last
+        if section(ui, app, "Repeater", &t) {
+            cx.number(ui, tl!("Copies"), NumberField { id: "repeater_copies", speed: 1.0, range: (1.0, 200.0), decimals: 0, unit: "" });
+            cx.point(ui, tl!("Repeater Offset"), "repeater_offset");
+            cx.number(ui, tl!("Repeater Rotation"), NumberField { id: "repeater_rotation", speed: 1.0, range: (-3600.0, 3600.0), decimals: 1, unit: "°" });
+            cx.number(ui, tl!("Repeater Scale"), NumberField { id: "repeater_scale", speed: 1.0, range: (0.0, 1000.0), decimals: 0, unit: "%" });
+            cx.number(ui, tl!("Repeater Opacity"), NumberField { id: "repeater_opacity", speed: 1.0, range: (0.0, 100.0), decimals: 0, unit: "%" });
+        }
         if section(ui, app, "Responsive Design - Position", &t) {
             crate::panels::graphics_templates::responsive_position(app, ui, clip, &it, l, &mut cx.autos, &mut cx.actions);
         }

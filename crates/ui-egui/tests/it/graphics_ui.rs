@@ -853,3 +853,28 @@ fn grouping_layers_puts_them_under_a_group() {
     let q = |i: usize| ls[i]["quad"][0].clone();
     assert!(q(0) != q(2) || ls[0]["quad"] != ls[2]["quad"], "{list}");
 }
+
+/// A layer's repeater rows are in its properties, and the count reaches the layer. The pixels are
+/// checked in `filmcraft-render`.
+#[test]
+fn a_layer_takes_a_repeater() {
+    let mut d = Driver::demo();
+    d.ok("ui.set", json!({"workspace": "Captions and Graphics"}));
+    let clip = d.exec("graphics.newShape", json!({"shape": "rectangle", "position": [800, 500], "size": [120, 120]}))["clip"].as_u64().unwrap();
+    d.exec("graphics.selectLayer", json!({"clip": clip, "layers": [0]}));
+    d.frames(4);
+    let ids: Vec<String> =
+        d.ok("ui.elements", json!({"prefix": "graphics.prop."})).as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect();
+    for id in [
+        "graphics.prop.repeater_copies",
+        "graphics.prop.repeater_offset",
+        "graphics.prop.repeater_rotation",
+        "graphics.prop.repeater_scale",
+        "graphics.prop.repeater_opacity",
+    ] {
+        assert!(ids.iter().any(|i| i == id), "{id} is registered: {ids:?}");
+    }
+    d.exec("graphics.set", json!({"clip": clip, "layer": 0, "props": {"repeater_copies": 4}}));
+    d.frames(3);
+    d.shot("repeater");
+}

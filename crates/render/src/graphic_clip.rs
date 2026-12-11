@@ -770,9 +770,35 @@ pub fn apply_pins(specs: &mut [LayerSpec], canvas: (u32, u32)) {
 /// Evaluated layers of a graphic clip's effect list at clip time `t`, in paint order, with pins
 /// resolved.
 pub fn graphic_specs(effects: &[EffectInstance], t: Tick, canvas: (u32, u32)) -> Vec<LayerSpec> {
-    let mut v: Vec<LayerSpec> = effects.iter().filter(|e| filmcraft_project::graphic::is_layer(e)).filter_map(|e| eval_layer(e, t, canvas)).collect();
+    let v: Vec<LayerSpec> = effects.iter().filter(|e| filmcraft_project::graphic::is_layer(e)).filter_map(|e| eval_layer(e, t, canvas)).collect();
+    let mut v = expand_repeaters(v);
     apply_pins(&mut v, canvas);
     v
+}
+
+/// A layer with the repeater on becomes its copies: each copy is stepped further than the one
+/// before, in the layer's own space, so a row or a ring of shapes comes from a single layer. The
+/// first copy is the layer exactly as it is.
+fn expand_repeaters(specs: Vec<LayerSpec>) -> Vec<LayerSpec> {
+    let mut out = Vec::with_capacity(specs.len());
+    for s in specs {
+        let n = s.repeater.copies.clamp(1, 200);
+        if n == 1 {
+            out.push(s);
+            continue;
+        }
+        for i in 0..n {
+            let k = f64::from(i);
+            let mut c = s.clone();
+            c.transform.position = s.transform.position + s.repeater.offset * k;
+            c.transform.rotation = s.transform.rotation + s.repeater.rotation * k;
+            let f = s.repeater.scale.powf(k);
+            c.transform.scale = Vec2::new(s.transform.scale.x * f, s.transform.scale.y * f);
+            c.transform.opacity = (f64::from(s.transform.opacity) * s.repeater.opacity.powi(i as i32)) as f32;
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// The media time at which a graphic clip's layers are read at media time `mt` (Responsive Design
@@ -816,8 +842,11 @@ pub fn item_layer_specs(item: &TrackItem, mt: Tick, canvas: (u32, u32)) -> Vec<(
         if filmcraft_project::graphic::is_layer(e)
             && let Some(s) = eval_layer(e, t, canvas)
         {
-            idx.push(i);
-            specs.push(s);
+            // one layer can be several copies: they all belong to the same effect
+            for copy in expand_repeaters(vec![s]) {
+                idx.push(i);
+                specs.push(copy);
+            }
         }
     }
     apply_pins(&mut specs, canvas);

@@ -144,6 +144,19 @@ fn appearance() -> Vec<ParamDef> {
     ]
 }
 
+/// After Effects' repeater: the layer drawn again and again, each copy offset, turned and scaled a
+/// little more than the one before. Copies = 1 is the layer as it is (no repetition).
+fn repeater() -> Vec<ParamDef> {
+    const R: &str = "Repeater";
+    vec![
+        fl("repeater_copies", "Copies", 1.0, (1.0, 200.0), (1.0, 50.0), "", R),
+        p("repeater_offset", "Repeater Offset", ParamKind::Point, ParamValue::Vec2(Vec2::new(0.0, 0.0)), true, R),
+        p("repeater_rotation", "Repeater Rotation", ParamKind::Angle, ParamValue::Float(0.0), true, R),
+        fl("repeater_scale", "Repeater Scale", 100.0, (0.0, 10_000.0), (0.0, 400.0), "%", R),
+        fl("repeater_opacity", "Repeater Opacity", 100.0, (0.0, 100.0), (0.0, 100.0), "%", R),
+    ]
+}
+
 fn transform() -> Vec<ParamDef> {
     const T: &str = "Transform";
     vec![
@@ -162,6 +175,7 @@ fn layer_def(id: &'static str, name: &'static str, mut params: Vec<ParamDef>) ->
     params.push(chc("matte", "Track Matte", MATTE_OPTS, 0, ""));
     params.extend(appearance());
     params.extend(transform());
+    params.extend(repeater());
     EffectDef { id, name, kind: EffectKind::Video, category: &[], params, intrinsic: false, accelerated: true, float32: true, yuv: false }
 }
 
@@ -311,6 +325,25 @@ pub struct LayerTransform {
     pub opacity: f32,
 }
 
+/// The repeater: how many copies of a layer to draw, and the step from one copy to the next.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Repeater {
+    pub copies: u32,
+    pub offset: Vec2,
+    /// Degrees added to the rotation of each copy after the first.
+    pub rotation: f64,
+    /// Multiplier applied to the scale of each copy after the first (1 = same size).
+    pub scale: f64,
+    /// Multiplier applied to the opacity of each copy after the first (1 = same opacity).
+    pub opacity: f64,
+}
+
+impl Default for Repeater {
+    fn default() -> Self {
+        Self { copies: 1, offset: Vec2::ZERO, rotation: 0.0, scale: 1.0, opacity: 1.0 }
+    }
+}
+
 /// A text animator: a range over the characters, words or lines of the title, and the look the
 /// units inside it take on. The defaults leave the title exactly as laid out.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -445,6 +478,9 @@ pub struct LayerSpec {
     pub matte: u32,
     /// The group layer this one belongs to (its uid): the group's transform applies to it.
     pub parent: Option<u64>,
+    /// The repeater: how many copies of the layer to draw, and how far each copy steps past the
+    /// one before (offset in layer pixels, rotation in degrees, scale as a percentage of the last).
+    pub repeater: Repeater,
     pub appearance: Appearance,
     pub transform: LayerTransform,
 }
@@ -600,6 +636,13 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
         content,
         matte: ch(e, "matte", t),
         parent: e.layer.as_ref().and_then(|x| x.parent),
+        repeater: Repeater {
+            copies: (ff(e, "repeater_copies", t).round() as u32).clamp(1, 200),
+            offset: vv(e, "repeater_offset", t),
+            rotation: f64::from(ff(e, "repeater_rotation", t)),
+            scale: (f64::from(ff(e, "repeater_scale", t)) / 100.0).max(0.0),
+            opacity: (f64::from(ff(e, "repeater_opacity", t)) / 100.0).clamp(0.0, 1.0),
+        },
         appearance: Appearance {
             fill: bb(e, "fill", t).then(|| cc(e, "fill_color", t)),
             gradient: (bb(e, "fill", t) && ch(e, "fill_kind", t) == 1).then(|| LinearGradient {

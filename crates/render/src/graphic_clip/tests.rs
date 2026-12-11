@@ -646,3 +646,31 @@ fn a_group_moves_the_layers_inside_it() {
     assert!(img.get(300, 150)[3] > 0.9, "the child followed the group");
     assert!(img.get(200, 150)[3] < 0.01, "and left its old place");
 }
+
+#[test]
+fn a_repeater_draws_the_layer_again_and_again() {
+    let e = new_shape_layer(0, Vec2::new(100.0, 150.0), Vec2::new(40.0, 40.0), vec![]);
+    let mut item = graphic_item(vec![e]);
+    let ink = |img: &Image, x: usize| img.get(x, 150)[3] > 0.5;
+    let mut img = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, (400, 300), &Affine::IDENTITY, &mut img);
+    assert!(ink(&img, 100), "one copy, where the layer is");
+    assert!(!ink(&img, 200), "and nothing else");
+
+    let i = item.effects.iter().position(filmcraft_project::graphic::is_layer).unwrap();
+    set(&mut item.effects[i], "repeater_copies", ParamValue::Float(3.0));
+    set(&mut item.effects[i], "repeater_offset", ParamValue::Vec2(Vec2::new(100.0, 0.0)));
+    let mut img = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, (400, 300), &Affine::IDENTITY, &mut img);
+    for x in [100, 200, 300] {
+        assert!(ink(&img, x), "a copy at {x}");
+    }
+    assert!(!ink(&img, 50), "nothing before the first copy");
+    // turning the step turns the copies around the layer's anchor
+    set(&mut item.effects[i], "repeater_offset", ParamValue::Vec2(Vec2::new(0.0, 0.0)));
+    set(&mut item.effects[i], "repeater_scale", ParamValue::Float(50.0));
+    let mut img = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, (400, 300), &Affine::IDENTITY, &mut img);
+    assert!(ink(&img, 100), "the first copy keeps its size");
+    assert!(img.get(100, 150)[3] > 0.5);
+}
