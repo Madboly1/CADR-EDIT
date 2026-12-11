@@ -526,14 +526,14 @@ fn paint_overlays(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: 
         let c = rect.intersect(p.clip_rect());
         if c.width() > 40.0 && c.height() > 30.0 { c } else { rect }
     };
-    chip(p, rect.left_top() + vec2(8.0, 8.0), Align2::LEFT_TOP, &tlf!("Zoom {level}", level = format!("{:.1}", st.zoom)), pal.label, pal.chip, pal.coast);
+    chip(p, crate::rtl::pick(rect.left_top() + vec2(8.0, 8.0), rect.right_top() + vec2(-8.0, 8.0)), crate::rtl::pick(Align2::LEFT_TOP, Align2::RIGHT_TOP), &tlf!("Zoom {level}", level = format!("{:.1}", st.zoom)), pal.label, pal.chip, pal.coast);
     // The featured country: its flag where the panel knows it, and its name beside it.
     let country = if featured.is_empty() { "Egypt" } else { featured };
     if country.eq_ignore_ascii_case("Egypt") {
-        flag(p, Rect::from_min_size(rect.left_top() + vec2(8.0, 28.0), vec2(24.0, 16.0)));
-        chip(p, rect.left_top() + vec2(38.0, 28.0), Align2::LEFT_TOP, crate::i18n::t("Egypt"), pal.label, pal.chip, pal.coast);
+        flag(p, Rect::from_min_size(crate::rtl::pick(rect.left_top() + vec2(8.0, 28.0), rect.right_top() + vec2(-32.0, 28.0)), vec2(24.0, 16.0)));
+        chip(p, crate::rtl::pick(rect.left_top() + vec2(38.0, 28.0), rect.right_top() + vec2(-38.0, 28.0)), crate::rtl::pick(Align2::LEFT_TOP, Align2::RIGHT_TOP), crate::i18n::t("Egypt"), pal.label, pal.chip, pal.coast);
     } else {
-        chip(p, rect.left_top() + vec2(8.0, 28.0), Align2::LEFT_TOP, crate::i18n::t(country), pal.label, pal.chip, pal.coast);
+        chip(p, crate::rtl::pick(rect.left_top() + vec2(8.0, 28.0), rect.right_top() + vec2(-8.0, 28.0)), crate::rtl::pick(Align2::LEFT_TOP, Align2::RIGHT_TOP), crate::i18n::t(country), pal.label, pal.chip, pal.coast);
     }
     chip(
         p,
@@ -553,7 +553,7 @@ fn paint_overlays(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: 
     }
     let len = (km / km_per_px) as f32;
     let y = vis.bottom() - 14.0;
-    let x0 = vis.left() + 12.0;
+    let x0 = crate::rtl::pick(vis.left() + 12.0, vis.right() - len - 12.0);
     let bar = Stroke::new(1.0, pal.label);
     p.line_segment([pos2(x0, y), pos2(x0 + len, y)], bar);
     p.line_segment([pos2(x0, y - 3.0), pos2(x0, y + 3.0)], bar);
@@ -567,17 +567,17 @@ fn paint_overlays(p: &egui::Painter, rect: Rect, st: &MapState, view: &View, t: 
         // shorter card and smaller type, and the label never sits under the card's top edge.
         let cw = 118.0_f32.min(vis.width() - 24.0).max(64.0);
         let ch = 54.0_f32.min(vis.height() - 24.0).max(30.0);
-        let card = Rect::from_min_size(pos2(vis.right() - cw - 12.0, vis.bottom() - ch - 12.0), vec2(cw, ch));
+        let card = Rect::from_min_size(pos2(crate::rtl::pick(vis.right() - cw - 12.0, vis.left() + 12.0), vis.bottom() - ch - 12.0), vec2(cw, ch));
         let pad = (ch * 0.20).clamp(5.0, 11.0);
         let label_size = (ch * 0.17).clamp(7.0, 9.0);
         let value_size = (ch * 0.29).clamp(11.0, 15.0);
         p.rect_filled(card, 5.0, pal.chip);
         p.rect_stroke(card, 5.0, Stroke::new(1.0, pal.coast), StrokeKind::Inside);
-        p.rect_filled(Rect::from_min_size(card.min, vec2(3.0, card.height())), 0.0, t.accent);
-        p.text(card.left_top() + vec2(pad + 2.0, pad), Align2::LEFT_TOP, tl!("Distance"), FontId::proportional(label_size), pal.label);
+        p.rect_filled(Rect::from_min_size(crate::rtl::pick(card.min, pos2(card.max.x - 3.0, card.min.y)), vec2(3.0, card.height())), 0.0, t.accent);
+        p.text(crate::rtl::pick(card.left_top() + vec2(pad + 2.0, pad), card.right_top() + vec2(-pad - 2.0, pad)), crate::rtl::pick(Align2::LEFT_TOP, Align2::RIGHT_TOP), tl!("Distance"), FontId::proportional(label_size), pal.label);
         p.text(
-            card.left_bottom() + vec2(pad + 2.0, -pad * 0.8),
-            Align2::LEFT_BOTTOM,
+            crate::rtl::pick(card.left_bottom() + vec2(pad + 2.0, -pad * 0.8), card.right_bottom() + vec2(-pad - 2.0, -pad * 0.8)),
+            crate::rtl::pick(Align2::LEFT_BOTTOM, Align2::RIGHT_BOTTOM),
             tlf!("{km} km", km = format!("{total:.0}")),
             FontId::proportional(value_size),
             pal.label,
