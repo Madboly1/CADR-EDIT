@@ -97,14 +97,18 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         ui.set_width(440.0);
         let (bar, _) = ui.allocate_exact_size(egui::vec2(440.0, 30.0), egui::Sense::hover());
         ui.painter().rect_filled(bar, egui::CornerRadius { nw: 6, ne: 6, sw: 0, se: 0 }, egui::Color32::WHITE);
+        let rtl = crate::rtl::panel_is_rtl();
         ui.painter().text(
-            bar.left_center() + egui::vec2(10.0, 0.0),
-            egui::Align2::LEFT_CENTER,
-            "Export Frame",
+            bar.center() + egui::vec2(if rtl { 0.0 } else { -bar.width() * 0.5 + 10.0 }, 0.0),
+            crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER),
+            tl!("Export Frame"),
             egui::FontId::proportional(13.0),
             egui::Color32::from_gray(90),
         );
-        let x = egui::Rect::from_center_size(bar.right_center() - egui::vec2(16.0, 0.0), egui::vec2(24.0, 24.0));
+        let x = egui::Rect::from_center_size(
+            if rtl { bar.left_center() + egui::vec2(16.0, 0.0) } else { bar.right_center() - egui::vec2(16.0, 0.0) },
+            egui::vec2(24.0, 24.0),
+        );
         let header = egui::Rect::from_min_max(bar.min, egui::pos2(x.left(), bar.bottom()));
         let drag = ui.interact(header, egui::Id::unique("export-frame-header"), egui::Sense::drag()).on_hover_cursor(egui::CursorIcon::Grab);
         if drag.dragged() {
@@ -117,7 +121,9 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         elems.push(("exportFrame.close".to_string(), x, "Close".to_string()));
         close = response.clicked();
         egui::Frame::NONE.inner_margin(14).show(ui, |ui| {
-            egui::Grid::new("frame-export-settings").num_columns(2).spacing([12.0, 10.0]).show(ui, |ui| {
+            ui.with_layout(
+                crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)),
+                |ui| egui::Grid::new("frame-export-settings").num_columns(2).spacing([12.0, 10.0]).show(ui, |ui| {
                 ui.label("Name:");
                 let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.name).desired_width(300.0)), "Name");
                 elems.push(("exportFrame.name".into(), r.rect, d.name.clone()));
@@ -158,7 +164,8 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut d.folder).desired_width(300.0)), "Path");
                 elems.push(("exportFrame.path".into(), r.rect, d.folder.clone()));
                 ui.end_row();
-            });
+            }),
+            );
             ui.add_space(12.0);
             crate::rtl::row_centered(ui, |ui| {
                 let r = ui.checkbox(&mut d.import, "Import into project");
