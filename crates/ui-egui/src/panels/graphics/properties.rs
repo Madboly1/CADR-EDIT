@@ -173,11 +173,23 @@ impl Ctx<'_> {
     }
     fn row(&self, ui: &mut egui::Ui, label: &str) -> (Rect, egui::Ui) {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
-        ui.painter().text(pos2(r.min.x + 18.0, r.center().y), Align2::LEFT_CENTER, label, Tokens::ui(12.0), self.t.text_dim);
+        let rtl = crate::rtl::panel_is_rtl();
+        ui.painter().text(
+            pos2(crate::rtl::pick(r.min.x + 18.0, r.max.x - 18.0), r.center().y),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+            label,
+            Tokens::ui(12.0),
+            self.t.text_dim,
+        );
+        let field = if rtl {
+            Rect::from_min_max(pos2(r.min.x + 6.0, r.min.y + 3.0), pos2((r.max.x - 130.0).max(r.min.x + 10.0), r.max.y - 3.0))
+        } else {
+            Rect::from_min_max(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.max.x - 6.0, r.max.y - 3.0))
+        };
         let v = ui.new_child(
             egui::UiBuilder::new()
-                .max_rect(Rect::from_min_max(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.max.x - 6.0, r.max.y - 3.0)))
-                .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                .max_rect(field)
+                .layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center))),
         );
         (r, v)
     }
@@ -191,7 +203,7 @@ impl Ctx<'_> {
             return;
         }
         let animated = self.e.params.get(id).is_some_and(|p| p.is_animated());
-        let sw = Rect::from_center_size(pos2(row.min.x + 8.0, row.center().y), vec2(12.0, 12.0));
+        let sw = Rect::from_center_size(pos2(crate::rtl::pick(row.min.x + 8.0, row.max.x - 8.0), row.center().y), vec2(12.0, 12.0));
         let resp = ui.interact(sw.expand(2.0), egui::Id::unique(("gfxsw", self.clip.0, self.layer, id)), Sense::click()).on_hover_text(tl!("Toggle animation"));
         let tint = if animated {
             self.t.accent
@@ -216,7 +228,7 @@ impl Ctx<'_> {
         let has = self.e.params.get(id).is_some_and(|p| p.expr.is_some());
         let key = (self.clip.0, self.layer, id.to_string());
         let open = expr_open(ui).contains(&key);
-        let rect = Rect::from_center_size(pos2(row.max.x - 11.0, row.center().y), vec2(18.0, 16.0));
+        let rect = Rect::from_center_size(pos2(crate::rtl::pick(row.max.x - 11.0, row.min.x + 11.0), row.center().y), vec2(18.0, 16.0));
         let resp = ui.interact(rect, egui::Id::unique(("gfxeq", self.clip.0, self.layer, id)), Sense::click()).on_hover_text(tl!("Expression"));
         let tint = if has || open {
             self.t.accent
@@ -282,7 +294,13 @@ impl Ctx<'_> {
             ui.painter().rect_stroke(field, 2.0, egui::Stroke::new(1.0, red), egui::StrokeKind::Inside);
         }
         if let Some(msg) = &err {
-            ui.painter().text(pos2(r.min.x + 18.0, r.min.y + line - 1.0), Align2::LEFT_TOP, msg, Tokens::ui(11.0), red);
+            ui.painter().text(
+            pos2(crate::rtl::pick(r.min.x + 18.0, r.max.x - 18.0), r.min.y + line - 1.0),
+            crate::rtl::pick(Align2::LEFT_TOP, Align2::RIGHT_TOP),
+            msg,
+            Tokens::ui(11.0),
+            red,
+        );
         }
         // the arrow: a taller editor for a longer formula
         let arrow = Rect::from_center_size(pos2(r.max.x - 12.0, r.min.y + line * 0.5), vec2(16.0, 16.0));
@@ -446,11 +464,17 @@ fn section_header(ui: &mut egui::Ui, app: &mut FilmcraftApp, name: &str, t: &Tok
     ui.painter().line_segment([r.left_top(), r.right_top()], Stroke::new(1.0, t.separator));
     icons::paint(
         ui.painter(),
-        Rect::from_center_size(pos2(r.min.x + 6.0, r.center().y), vec2(10.0, 10.0)),
-        if open { Icon::ChevronDown } else { Icon::ChevronRight },
+        Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0), r.center().y), vec2(10.0, 10.0)),
+        if open { Icon::ChevronDown } else { crate::rtl::pick(Icon::ChevronRight, Icon::ChevronLeft) },
         t.text_dim,
     );
-    ui.painter().text(pos2(r.min.x + 18.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(name), Tokens::semibold(13.0), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(r.min.x + 18.0, r.max.x - 18.0), r.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+        crate::i18n::t(name),
+        Tokens::semibold(13.0),
+        t.text,
+    );
     app.auto.add(&format!("graphics.section.{}", name.replace(' ', "")), r, name);
     if resp.clicked() {
         if open {
@@ -632,9 +656,15 @@ fn layers_section(
             }
             let kind = if e.effect == graphic::TEXT_LAYER { "T" } else { "◆" };
             ui.painter().text(pos2(r.min.x + 22.0, r.center().y), Align2::CENTER_CENTER, kind, Tokens::semibold(12.0), t.text_dim);
-            ui.painter().text(pos2(r.min.x + 38.0, r.center().y), Align2::LEFT_CENTER, layer_display_name(e, li), Tokens::ui(12.0), t.text);
+            ui.painter().text(
+                pos2(crate::rtl::pick(r.min.x + 38.0, r.max.x - 38.0), r.center().y),
+                crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+                layer_display_name(e, li),
+                Tokens::ui(12.0),
+                t.text,
+            );
             // visibility
-            let er = Rect::from_center_size(pos2(r.max.x - 14.0, r.center().y), vec2(16.0, 16.0));
+            let er = Rect::from_center_size(pos2(crate::rtl::pick(r.max.x - 14.0, r.min.x + 14.0), r.center().y), vec2(16.0, 16.0));
             let eresp = ui.interact(er, egui::Id::unique(("gfx-eye", clip.0, li)), Sense::click());
             icons::paint(ui.painter(), er.shrink(2.0), if e.enabled { Icon::Eye } else { Icon::EyeOff }, t.text_dim);
             autos.push((format!("graphics.layers.{li}.visible"), er, "Toggle visibility".into()));
@@ -663,7 +693,7 @@ fn text_section_header(
     let t = app.tokens;
     let (open, head) = section_header(ui, app, "Text", &t);
     // Text Properties: the layer type (point / paragraph) and text styling
-    let wr = Rect::from_center_size(pos2(head.max.x - 16.0, head.center().y), vec2(22.0, 22.0));
+    let wr = Rect::from_center_size(pos2(crate::rtl::pick(head.max.x - 16.0, head.min.x + 16.0), head.center().y), vec2(22.0, 22.0));
     let wresp = ui.interact(wr, egui::Id::unique(("gfx-text-props", clip.0, l)), Sense::click());
     icons::paint(ui.painter(), wr.shrink(4.0), Icon::Wrench, if wresp.hovered() { t.text } else { t.text_dim });
     autos.push(("graphics.textProperties".into(), wr, "Text Properties".into()));
@@ -709,7 +739,13 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
         let lc = app.session.prefs.labels.rgb(it.label);
         ui.painter().rect_filled(Rect::from_center_size(pos2(hr.min.x + 8.0, hr.center().y), vec2(12.0, 12.0)), 2.0, Color32::from_rgb(lc[0], lc[1], lc[2]));
-        ui.painter().text(pos2(hr.min.x + 22.0, hr.center().y), Align2::LEFT_CENTER, &it.name, Tokens::semibold(12.5), t.text);
+        ui.painter().text(
+            pos2(crate::rtl::pick(hr.min.x + 22.0, hr.max.x - 22.0), hr.center().y),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+            &it.name,
+            Tokens::semibold(12.5),
+            t.text,
+        );
         // ---- layers (front first)
         layers_section(app, ui, clip, &it, sel, &mut autos, &mut actions);
         // ---- template properties (a graphic made from a graphics template)
