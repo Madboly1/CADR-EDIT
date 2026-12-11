@@ -284,7 +284,7 @@ fn warning_box(app: &mut FilmcraftApp, ui: &mut Ui, t: Tokens) {
         format!(" {}", tl!("The optional reference picture is also sent to Google (Gemini) so it can describe the image."))
     };
     let text = match selected_clip(app) {
-        Some((_, secs)) => format!(
+        Some((_, secs, count)) => format!(
             "{}{}",
             tlf!(
                 "Audio from {count} selected clip(s) ({secs} s total) goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded. On unpaid use Google may keep and review inputs.",
@@ -438,7 +438,7 @@ fn build_prompt_only(app: &mut FilmcraftApp) {
         params["height"] = json!(q.settings.height);
         params["fps"] = json!(q.settings.frame_rate.as_f64());
     }
-    if let Some((_, secs)) = selected_clip(app) {
+    if let Some((_, secs, _)) = selected_clip(app) {
         params["seconds"] = json!(secs);
     }
     if !app.ui.motion_ai.style.is_empty() {
