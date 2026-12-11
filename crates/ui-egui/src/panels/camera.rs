@@ -42,14 +42,14 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let mut zoom = num(&cam.zoom);
         let (mut pos_changed, mut rot_changed, mut zoom_changed) = (false, false, false);
 
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let r = ui.checkbox(&mut on, RichText::new(tl!("Camera on")).color(t.text).size(12.0));
             app.auto.add("camera.enabled", r.rect, if on { "on" } else { "off" });
         });
         pos_changed |= axes(ui, app, &t, tl!("Position"), "camera.position", &["X", "Y", "Z"], &mut position, 1.0);
         rot_changed |= axes(ui, app, &t, tl!("Rotation"), "camera.rotation", &["X", "Y"], &mut rotation, 0.5);
 
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.label(RichText::new(tl!("Zoom")).color(t.text_dim).size(11.5));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let r = ui.add(egui::DragValue::new(&mut zoom).speed(10.0).range(50.0..=20000.0).fixed_decimals(0));
@@ -69,7 +69,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         }
 
         ui.add_space(3.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let r = ui.button(RichText::new(tl!("Animate camera")).size(11.5).color(t.text));
             app.auto.add("camera.animate", r.rect, "keyframe");
             if r.clicked() {
@@ -94,7 +94,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         match clip {
             Some((clip_id, name, mut three_d, mut depth)) => {
                 ui.label(RichText::new(&name).color(t.text_faint).size(11.0));
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = ui.checkbox(&mut three_d, RichText::new(tl!("3D Layer")).color(t.text).size(12.0));
                     app.auto.add("camera.clip.threeD", r.rect, if three_d { "on" } else { "off" });
                     if r.changed() {
@@ -165,7 +165,7 @@ fn separator(ui: &mut egui::Ui, t: &Tokens) {
 #[allow(clippy::too_many_arguments)]
 fn axes(ui: &mut egui::Ui, app: &mut FilmcraftApp, t: &Tokens, label: &str, id: &str, names: &[&str], vals: &mut [f64], speed: f64) -> bool {
     let mut changed = false;
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(RichText::new(label).color(t.text_dim).size(11.5));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             for (i, v) in vals.iter_mut().enumerate().rev() {
