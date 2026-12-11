@@ -3766,3 +3766,11 @@
 	Color Grading Section	色彩分级分区
 	Read Video Scopes	读取视频示波器
 	Shows CADR Studio version and licence information.	显示 CADR Studio 版本和许可证信息。
+	Format:	格式：
+	Depth:	位深：
+	Path:	路径：
+	Import into project	导入到项目
+	This file already exists: {path}	文件已存在：{path}
+	Keep existing file	保留现有文件
+	Frame time: {time}	帧时间：{time}
+	Exported frame to {path}	已将帧导出到 {path}
