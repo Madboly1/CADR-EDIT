@@ -34,7 +34,7 @@ pub struct MotionAiState {
     /// The tick that allows this one send; cleared after it.
     pub consent: bool,
     /// The exact clips whose audio produced the current reply, so Build cannot drift to a new selection.
-    #[serde(default)]
+    #[serde(skip)]
     pub source_clips: Vec<u64>,
     /// The prompt the builder produced.
     pub prompt: String,
