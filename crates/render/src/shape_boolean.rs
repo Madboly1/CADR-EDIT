@@ -61,29 +61,32 @@ pub fn merge(a: &[[f32; 2]], b: &[[f32; 2]], op: BoolOp) -> Vec<Vec<[f32; 2]>> {
     let b_pieces = split_against(b, a);
     let mut kept: Vec<([f32; 2], [f32; 2])> = Vec::new();
     for (p, q) in a_pieces {
-        let inside = inside_outline(b, midpoint(p, q));
-        match op {
-            BoolOp::Add | BoolOp::Exclude if !inside => kept.push((p, q)),
-            BoolOp::Subtract if !inside => kept.push((p, q)),
-            BoolOp::Intersect if inside => kept.push((p, q)),
-            _ => {}
+        if let Some(reverse) = keep(op, true, b, p, q) {
+            kept.push(if reverse { (q, p) } else { (p, q) });
         }
     }
     for (p, q) in b_pieces {
-        let inside = inside_outline(a, midpoint(p, q));
-        match op {
-            // a union keeps B where it is not already covered by A
-            BoolOp::Add if !inside => kept.push((p, q)),
-            // a subtraction cuts B out of A: B's inside edge runs the other way round
-            BoolOp::Subtract if inside => kept.push((q, p)),
-            BoolOp::Intersect if inside => kept.push((p, q)),
-            // an exclusion keeps B where A does not cover it, and B's inside edge reversed
-            BoolOp::Exclude if !inside => kept.push((p, q)),
-            BoolOp::Exclude if inside => kept.push((q, p)),
-            _ => {}
+        if let Some(reverse) = keep(op, false, a, p, q) {
+            kept.push(if reverse { (q, p) } else { (p, q) });
         }
     }
-    stitch(kept)
+    stitch(dedup(kept))
+}
+
+/// Two outlines that share an edge each contribute a piece along it, and the two pieces are the
+/// same piece: keeping both would leave the stitching with two ways to continue from the same
+/// vertex. The first one wins.
+fn dedup(pieces: Vec<([f32; 2], [f32; 2])>) -> Vec<([f32; 2], [f32; 2])> {
+    const EPS: f32 = 0.01;
+    let key = |p: [f32; 2]| ((p[0] / EPS).round() as i64, (p[1] / EPS).round() as i64);
+    let mut seen: std::collections::HashSet<((i64, i64), (i64, i64))> = std::collections::HashSet::new();
+    let mut out = Vec::with_capacity(pieces.len());
+    for (p, q) in pieces {
+        if seen.insert((key(p), key(q))) {
+            out.push((p, q));
+        }
+    }
+    out
 }
 
 /// Split every segment of `s` at its crossings with `other`, keeping the pieces in order.
@@ -99,6 +102,11 @@ fn split_against(s: &[[f32; 2]], other: &[[f32; 2]]) -> Vec<([f32; 2], [f32; 2])
             let c = other[j];
             let d = other[(j + 1) % m];
             if let Some(t) = segment_cross(p, q, c, d) {
+                cuts.push(t);
+            }
+        }
+        for v in other {
+            if let Some(t) = vertex_on_segment(*v, p, q) {
                 cuts.push(t);
             }
         }
@@ -134,6 +142,69 @@ fn segment_cross(p: [f32; 2], q: [f32; 2], c: [f32; 2], d: [f32; 2]) -> Option<f
 
 fn lerp(p: [f32; 2], q: [f32; 2], t: f32) -> [f32; 2] {
     [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
+}
+
+/// Whether the operation keeps a piece, and whether it runs the other way in the result.
+///
+/// A piece is either plainly inside the other outline, plainly outside it, or lying along it. The
+/// third case is the common one for shapes that share an edge or sit side by side, and it needs its
+/// own answer: two outlines that run the same way along a shared edge are on the same side of it,
+/// so the edge is the union's own boundary (kept), the intersection's boundary (kept) and nothing
+/// at all in an exclusion; a subtraction keeps it only where the two run opposite ways and the
+/// edge is left behind. `from_a` says which of the two outlines the piece came from, because a
+/// subtraction keeps B's covered pieces as the hole's inner edge, running the other way.
+fn keep(op: BoolOp, from_a: bool, other: &[[f32; 2]], p: [f32; 2], q: [f32; 2]) -> Option<bool> {
+    if let Some(same_way) = coincident_way(other, p, q, midpoint(p, q)) {
+        return match op {
+            BoolOp::Add | BoolOp::Intersect if same_way => Some(false),
+            BoolOp::Subtract if from_a && !same_way => Some(false),
+            _ => None,
+        };
+    }
+    let inside = inside_outline(other, midpoint(p, q));
+    match (op, from_a) {
+        (BoolOp::Add, _) | (BoolOp::Subtract, true) => (!inside).then_some(false),
+        (BoolOp::Subtract, false) => inside.then_some(true),
+        (BoolOp::Intersect, _) => inside.then_some(false),
+        // an exclusion keeps what only one of the two covers; B's covered edge is the hole's rim
+        (BoolOp::Exclude, true) => (!inside).then_some(false),
+        (BoolOp::Exclude, false) => Some(inside),
+    }
+}
+
+/// Some(true) when the piece runs along an edge of `poly` in the same direction, Some(false) when
+/// it runs along one the other way, None when the piece is not on the outline at all.
+fn coincident_way(poly: &[[f32; 2]], p: [f32; 2], q: [f32; 2], m: [f32; 2]) -> Option<bool> {
+    let n = poly.len();
+    let (rx, ry) = (q[0] - p[0], q[1] - p[1]);
+    for i in 0..n {
+        let (c, d) = (poly[i], poly[(i + 1) % n]);
+        if vertex_on_segment(m, c, d).is_none() {
+            continue;
+        }
+        let (sx, sy) = (d[0] - c[0], d[1] - c[1]);
+        let dot = rx * sx + ry * sy;
+        if dot.abs() < 1e-6 {
+            continue;
+        }
+        return Some(dot > 0.0);
+    }
+    None
+}
+
+/// Where a vertex of the other outline sits on `p→q`, as a fraction along it.
+fn vertex_on_segment(v: [f32; 2], p: [f32; 2], q: [f32; 2]) -> Option<f32> {
+    let (rx, ry) = (q[0] - p[0], q[1] - p[1]);
+    let len2 = rx * rx + ry * ry;
+    if len2 < 1e-12 {
+        return None;
+    }
+    let t = ((v[0] - p[0]) * rx + (v[1] - p[1]) * ry) / len2;
+    if !(-1e-4..=1.0 + 1e-4).contains(&t) {
+        return None;
+    }
+    let (cx, cy) = (p[0] + rx * t, p[1] + ry * t);
+    if (v[0] - cx).abs() <= 1e-3 && (v[1] - cy).abs() <= 1e-3 { Some(t) } else { None }
 }
 
 fn midpoint(p: [f32; 2], q: [f32; 2]) -> [f32; 2] {
@@ -180,8 +251,14 @@ fn stitch(pieces: Vec<([f32; 2], [f32; 2])>) -> Vec<Vec<[f32; 2]>> {
             if (cur[0] - first[0]).abs() < EPS && (cur[1] - first[1]).abs() < EPS {
                 break;
             }
-            let Some(cands) = key.get(&snap(cur)) else { break };
-            let Some(&next) = cands.iter().find(|&&i| !used[i]) else { break };
+            let (kx, ky) = snap(cur);
+            let next = (-1..=1)
+                .flat_map(|dx| (-1..=1).map(move |dy| (dx, dy)))
+                .filter_map(|(dx, dy)| key.get(&(kx + dx, ky + dy)))
+                .flatten()
+                .copied()
+                .find(|&i| !used[i]);
+            let Some(next) = next else { break };
             used[next] = true;
             cur = pieces[next].1;
         }

@@ -1,5 +1,6 @@
 mod expr;
 mod median_radius;
+mod merge_paths;
 mod noise_frame_cadence;
 mod shape_paths;
 mod sharpen_preview_res;

@@ -573,6 +573,9 @@ fn shape_contents(cx: &mut Ctx<'_>, ui: &mut egui::Ui) {
     cx.number(ui, tl!("Roundness"), NumberField { id: "corner_radius", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: "" });
     // After Effects' Offset Paths: the outline moves along its own normals, in or out
     cx.number(ui, tl!("Offset Paths"), NumberField { id: "offset_paths", speed: 1.0, range: (-1000.0, 1000.0), decimals: 0, unit: "px" });
+    // After Effects' Merge Paths: this shape combined with the one above it in the layer list
+    let (_, mut vui) = cx.row(ui, tl!("Merge Paths"));
+    cx.choice(&mut vui, "merge", tl!("Merge Paths"), graphic::MERGE_OPTS, 120.0);
     let kind = cx.value("shape").as_f64().unwrap_or(0.0);
     if kind == 2.0 {
         cx.number(ui, tl!("Polygon Sides"), NumberField { id: "sides", speed: 0.05, range: (3.0, 64.0), decimals: 0, unit: "" });

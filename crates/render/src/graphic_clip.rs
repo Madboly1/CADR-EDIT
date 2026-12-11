@@ -130,10 +130,23 @@ pub fn shape_path(s: &ShapeProps) -> filmcraft_text::Path {
 pub fn layer_local_bounds(spec: &LayerSpec) -> [f32; 4] {
     match &spec.content {
         LayerContent::Text(t) => text_layout(t).bounds,
-        LayerContent::Shape(s) => match shape_path(s).bounds() {
-            Some(b) => [b.0, b.1, b.2, b.3],
-            None => [0.0; 4],
-        },
+        LayerContent::Shape(s) => {
+            let own = shape_path(s).bounds().map_or([0.0; 4], |b| [b.0, b.1, b.2, b.3]);
+            // a merged layer draws loops that reach past its own outline
+            match &spec.merged {
+                Some(loops) if !loops.is_empty() => {
+                    let mut b = [f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY];
+                    for p in loops.iter().flatten() {
+                        b[0] = b[0].min(p[0]);
+                        b[1] = b[1].min(p[1]);
+                        b[2] = b[2].max(p[0]);
+                        b[3] = b[3].max(p[1]);
+                    }
+                    if b[0].is_finite() && b[2] > b[0] { [own[0].min(b[0]), own[1].min(b[1]), own[2].max(b[2]), own[3].max(b[3])] } else { own }
+                }
+                _ => own,
+            }
+        }
     }
 }
 
@@ -144,6 +157,50 @@ pub fn layer_quad(spec: &LayerSpec) -> [Vec2; 4] {
     let m = layer_matrix(spec);
     [Vec2::new(b[0] as f64, b[1] as f64), Vec2::new(b[2] as f64, b[1] as f64), Vec2::new(b[2] as f64, b[3] as f64), Vec2::new(b[0] as f64, b[3] as f64)]
         .map(|p| m.apply(p))
+}
+
+/// The merged loops as coverage, read even-odd: the loops XOR together, so a hole punched by a loop
+/// that runs the other way comes out empty however many loops there are.
+fn fill_merged(loops: &[Vec<[f32; 2]>], m: &Xform, cover: &mut Mask, (x0, y0): (i32, i32), (w, h): (usize, usize)) {
+    let mut acc: Option<Mask> = None;
+    for lp in loops.iter().filter(|l| l.len() >= 3) {
+        let poly: Vec<(f32, f32)> = lp.iter().map(|p| (p[0], p[1])).collect();
+        let path = filmcraft_text::Path::polygon(&poly).transformed(m);
+        let mut one = Mask::new(w, h);
+        fill_into(&path, &mut one, -x0 as f32, -y0 as f32);
+        acc = Some(match acc {
+            None => one,
+            Some(mut a) => {
+                for (v, o) in a.a.iter_mut().zip(&one.a) {
+                    *v = (*v + *o - 2.0 * *v * *o).clamp(0.0, 1.0);
+                }
+                a
+            }
+        });
+    }
+    if let Some(a) = acc {
+        cover.max_with(&a);
+    }
+}
+
+/// A merged layer's stroke: every loop stroked, so the line follows the merged edge and not the
+/// outline the layer had before the merge.
+fn merged_stroke_mask(
+    loops: &[Vec<[f32; 2]>],
+    sh: &ShapeProps,
+    style: &StrokeStyle,
+    m: &Xform,
+    (origin, (w, h)): ((i32, i32), (usize, usize)),
+    cover: &Mask,
+    filled: bool,
+) -> Mask {
+    let (x0, y0) = origin;
+    let mut all = Mask::new(w, h);
+    for lp in loops.iter().filter(|l| l.len() >= 3) {
+        let one = shape_stroke_mask(sh, style, lp, true, m, (w, h), (x0, y0), cover, filled);
+        all.max_with(&one);
+    }
+    all
 }
 
 /// A rendered layer: premultiplied linear RGBA at device position (`x`, `y`).
@@ -525,8 +582,12 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
     }
     // Trim Paths cuts the outline by length before anything is painted, so the fill closes over the
     // trimmed part and the stroke follows it, with its caps at the two ends.
-    let shape_trim = match &spec.content {
-        LayerContent::Shape(sh) => Some(crate::shape_path::trim(&crate::shape_path::outline(sh), sh.trim)),
+    // Merge Paths: the loops this layer draws instead of its own outline, already combined with
+    // the shape above it. A loop inside another is a hole, which the fill reads even-odd.
+    let merged: Option<Vec<Vec<[f32; 2]>>> = spec.merged.clone();
+    let shape_trim = match (&spec.content, &merged) {
+        (_, Some(_)) => None,
+        (LayerContent::Shape(sh), None) => Some(crate::shape_path::trim(&crate::shape_path::outline(sh), sh.trim)),
         _ => None,
     };
     let shape = shape_trim.as_ref().map(|(pts, _)| {
@@ -586,12 +647,24 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
     if let Some(p) = &shape {
         fill_into(p, &mut cover, -x0 as f32, -y0 as f32);
     }
+    if let Some(loops) = &merged {
+        fill_merged(loops, m, &mut cover, (x0, y0), (w, h));
+    }
     let stroke_cover =
         StrokeCoverage { cover: &cover, text: text.as_deref(), transform: m, origin: (x0, y0), scale: s, filled: ap.fill.is_some(), anim: &anim };
     // A shape's stroke is built from its outline, not grown out of the fill: only that can leave a
     // gap for a dash or stop at a trim, and only that knows about caps and joins.
-    let strokes: Vec<StrokePlan> = match (&spec.content, &shape_trim) {
-        (LayerContent::Shape(sh), Some((pts, closed))) => ap
+    let strokes: Vec<StrokePlan> = match (&spec.content, &merged, &shape_trim) {
+        // merged: the stroke follows the merged edge, every loop of it
+        (LayerContent::Shape(sh), Some(loops), _) => ap
+            .strokes
+            .iter()
+            .map(|stroke| {
+                let all = merged_stroke_mask(loops, sh, &stroke.style, m, ((x0, y0), (w, h)), &cover, fill_colour.is_some());
+                StrokePlan { groups: vec![StrokeGroup { style: stroke.style, runs: Vec::new() }], whole: Some(all) }
+            })
+            .collect(),
+        (LayerContent::Shape(sh), None, Some((pts, closed))) => ap
             .strokes
             .iter()
             .map(|stroke| StrokePlan {
@@ -773,7 +846,53 @@ pub fn graphic_specs(effects: &[EffectInstance], t: Tick, canvas: (u32, u32)) ->
     let v: Vec<LayerSpec> = effects.iter().filter(|e| filmcraft_project::graphic::is_layer(e)).filter_map(|e| eval_layer(e, t, canvas)).collect();
     let mut v = expand_repeaters(v);
     apply_pins(&mut v, canvas);
+    apply_merges(&mut v);
     v
+}
+
+/// Merge Paths, before anything is rasterised: a shape with a merge combines its own outline with
+/// the shape above it (the next one in paint order) and draws the result instead of its own.
+fn apply_merges(specs: &mut [LayerSpec]) {
+    let ops: Vec<Option<crate::shape_boolean::BoolOp>> = specs
+        .iter()
+        .map(|s| match &s.content {
+            LayerContent::Shape(sh) => crate::shape_boolean::BoolOp::from_choice(sh.merge),
+            _ => None,
+        })
+        .collect();
+    // each outline is drawn through its own layer matrix, so the merge happens in one space: the
+    // merging layer's, with the shape above carried in by the matrix between the two
+    let world: Vec<filmcraft_geom::Affine> = specs.iter().map(|s| layer_world_matrix(s, specs)).collect();
+    let mut out: Vec<Option<Vec<Vec<[f32; 2]>>>> = vec![None; specs.len()];
+    let mut absorbed = vec![false; specs.len()];
+    for i in 0..specs.len() {
+        let Some(op) = ops[i] else { continue };
+        let Some(j) = (i + 1 < specs.len()).then_some(i + 1) else { continue };
+        let (LayerContent::Shape(a), LayerContent::Shape(b)) = (&specs[i].content, &specs[j].content) else { continue };
+        let Some(rel) = world[i].inverse().map(|inv| inv.then_apply(&world[j])) else { continue };
+        let own = crate::shape_path::outline(a);
+        let other: Vec<[f32; 2]> = crate::shape_path::outline(b)
+            .iter()
+            .map(|p| {
+                let q = rel.apply(Vec2::new(f64::from(p[0]), f64::from(p[1])));
+                [q.x as f32, q.y as f32]
+            })
+            .collect();
+        out[i] = Some(crate::shape_boolean::merge(&own, &other, op));
+        // the path above the merge is consumed by it, the way After Effects stops drawing the
+        // paths a Merge Paths item absorbs. A path that merges on its own stays drawn.
+        if ops[j].is_none() {
+            absorbed[j] = true;
+        }
+    }
+    for (i, spec) in specs.iter_mut().enumerate() {
+        if absorbed[i] {
+            // an empty loop list draws nothing: no fill and no stroke
+            spec.merged = Some(Vec::new());
+        } else if out[i].is_some() {
+            spec.merged = out[i].take();
+        }
+    }
 }
 
 /// A layer with the repeater on becomes its copies: each copy is stepped further than the one
@@ -849,11 +968,13 @@ pub fn item_layer_specs(item: &TrackItem, mt: Tick, canvas: (u32, u32)) -> Vec<(
             }
         }
     }
-    apply_pins(&mut specs, canvas);
+    let mut plain: Vec<LayerSpec> = specs;
+    apply_merges(&mut plain);
+    apply_pins(&mut plain, canvas);
     if let Some(meta) = item.graphic.as_deref() {
-        apply_roll(meta, &mut specs, u, d, canvas);
+        apply_roll(meta, &mut plain, u, d, canvas);
     }
-    idx.into_iter().zip(specs).collect()
+    idx.into_iter().zip(plain).collect()
 }
 
 /// Move every layer by the roll / crawl offset at clip time `u` of a clip `d` long.
