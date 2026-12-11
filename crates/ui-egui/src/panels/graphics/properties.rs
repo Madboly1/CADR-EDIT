@@ -7,6 +7,20 @@ use filmcraft_project::graphic_design::{CharStyle, char_style_at, range_styles};
 
 const ROW: f32 = 28.0;
 
+/// Which rows have their expression line open, by clip, layer and property.
+fn expr_open_id() -> egui::Id {
+    egui::Id::unique("gfx.expr.open")
+}
+
+fn expr_open(ui: &egui::Ui) -> std::collections::HashSet<(u64, usize, String)> {
+    ui.data(|d| d.get_temp::<std::collections::HashSet<(u64, usize, String)>>(expr_open_id())).unwrap_or_default()
+}
+
+/// The one row whose expression line is showing its taller editor.
+fn expr_wide_id() -> egui::Id {
+    egui::Id::unique("gfx.expr.wide")
+}
+
 fn pv(e: &EffectInstance, id: &str, mt: Tick) -> ParamValue {
     e.params.get(id).map(|p| p.value_at(mt)).or_else(|| e.def().and_then(|d| d.param(id)).map(|d| d.default.clone())).unwrap_or(ParamValue::Float(0.0))
 }
@@ -171,7 +185,7 @@ impl Ctx<'_> {
     /// off at the playhead, like the one in Effect Controls. While a property animates, changing
     /// it here adds or updates a keyframe at the playhead instead of changing it everywhere. A
     /// Type-tool selection edits the selected characters, which have no keyframes: no stopwatch.
-    fn stopwatch(&mut self, ui: &egui::Ui, row: Rect, id: &str) {
+    fn stopwatch(&mut self, ui: &mut egui::Ui, row: Rect, id: &str) {
         let animatable = self.e.def().and_then(|d| d.param(id)).is_some_and(|d| d.animatable);
         if !animatable || (self.range.is_some() && char_style_key(id).is_some()) {
             return;
@@ -190,6 +204,114 @@ impl Ctx<'_> {
         self.autos.push((format!("graphics.prop.{id}.stopwatch"), sw, "Toggle animation".to_string()));
         if resp.clicked() {
             self.actions.push(("effects.toggleAnimation".into(), json!({"clip": self.clip.0, "effect": self.eidx, "param": id})));
+        }
+        self.expr_chip(ui, row, id);
+    }
+
+    /// The `=` chip at the end of a row that has a stopwatch: it opens the row's expression line,
+    /// where a formula such as `wiggle(2, 30)` turns the keyframed value into the value the row
+    /// has at the playhead. A row carrying one shows the chip filled, and a row whose formula does
+    /// not run shows the line in red with the message, keeping its keyframed value.
+    fn expr_chip(&mut self, ui: &mut egui::Ui, row: Rect, id: &str) {
+        let has = self.e.params.get(id).is_some_and(|p| p.expr.is_some());
+        let key = (self.clip.0, self.layer, id.to_string());
+        let open = expr_open(ui).contains(&key);
+        let rect = Rect::from_center_size(pos2(row.max.x - 11.0, row.center().y), vec2(18.0, 16.0));
+        let resp = ui.interact(rect, egui::Id::unique(("gfxeq", self.clip.0, self.layer, id)), Sense::click()).on_hover_text(tl!("Expression"));
+        let tint = if has || open {
+            self.t.accent
+        } else if resp.hovered() {
+            self.t.text
+        } else {
+            self.t.text_faint
+        };
+        if has {
+            ui.painter().rect_filled(rect, 3.0, self.t.hover);
+        }
+        ui.painter().rect_stroke(rect, 3.0, egui::Stroke::new(1.0, tint), egui::StrokeKind::Inside);
+        ui.painter().text(rect.center(), Align2::CENTER_CENTER, "=", egui::FontId::monospace(12.0), tint);
+        self.autos.push((format!("graphics.prop.{id}.expr"), rect, tl!("Expression").to_string()));
+        if resp.clicked() {
+            let mut set = expr_open(ui);
+            if !set.remove(&key) {
+                set.insert(key.clone());
+            }
+            ui.data_mut(|d| d.insert_temp(expr_open_id(), set));
+        }
+        if has || open {
+            self.expr_line(ui, id);
+        }
+    }
+
+    /// The expression line under a row: monospace, left to right even in an Arabic panel (a formula
+    /// is code), with the error under it when the formula does not run. The arrow at its end opens
+    /// a taller editor for a longer formula. Typing is one undo step; leaving the field closes it.
+    fn expr_line(&mut self, ui: &mut egui::Ui, id: &str) {
+        let err = self.e.params.get(id).and_then(|p| p.expr_error(self.mt));
+        let wide_key = (self.clip.0, self.layer, id.to_string());
+        let wide = ui.data(|d| d.get_temp::<(u64, usize, String)>(expr_wide_id())) == Some(wide_key.clone());
+        let line = if wide { 58.0 } else { 24.0 };
+        let height = if err.is_some() { line + 15.0 } else { line };
+        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+        let field = Rect::from_min_max(pos2(r.min.x + 14.0, r.min.y + 1.0), pos2(r.max.x - 26.0, r.min.y + line - 2.0));
+        let draft_id = egui::Id::unique(("gfxexpr", self.clip.0, self.layer, id));
+        let focus_id = egui::Id::unique(("gfxexprfocus", self.clip.0, self.layer, id));
+        // the field mirrors the stored formula whenever it does not have the keyboard, so a change
+        // made anywhere else (an undo, the engine, another panel) shows up here at once
+        let stored = self.e.params.get(id).and_then(|p| p.expr.clone()).unwrap_or_default();
+        let was_focused = ui.data(|d| d.get_temp::<bool>(focus_id)).unwrap_or(false);
+        let mut text = if was_focused { ui.data(|d| d.get_temp::<String>(draft_id)).unwrap_or_else(|| stored.clone()) } else { stored };
+        let red = Color32::from_rgb(255, 128, 128);
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(field).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        let edit = egui::TextEdit::multiline(&mut text)
+            .font(egui::FontId::monospace(12.0))
+            .desired_width(f32::INFINITY)
+            .desired_rows(if wide { 3 } else { 1 })
+            .hint_text("time · value · wiggle(2, 30)")
+            .text_color(if err.is_some() { red } else { self.t.text });
+        let resp = child.add(edit);
+        self.autos.push((format!("graphics.prop.{id}.expr.field"), resp.rect, tl!("Expression").to_string()));
+        // read the focus before taking the memory lock: asking the context for it inside the
+        // closure would lock the same memory again
+        let focused = resp.has_focus();
+        ui.data_mut(|d| {
+            d.insert_temp(draft_id, text.clone());
+            d.insert_temp(focus_id, focused);
+        });
+        if err.is_some() {
+            ui.painter().rect_stroke(field, 2.0, egui::Stroke::new(1.0, red), egui::StrokeKind::Inside);
+        }
+        if let Some(msg) = &err {
+            ui.painter().text(pos2(r.min.x + 18.0, r.min.y + line - 1.0), Align2::LEFT_TOP, msg, Tokens::ui(11.0), red);
+        }
+        // the arrow: a taller editor for a longer formula
+        let arrow = Rect::from_center_size(pos2(r.max.x - 12.0, r.min.y + line * 0.5), vec2(16.0, 16.0));
+        let aresp = ui.interact(arrow, egui::Id::unique(("gfxexprwide", self.clip.0, self.layer, id)), Sense::click()).on_hover_text(tl!("Expression Editor"));
+        let p2 = ui.painter().clone();
+        p2.line_segment([pos2(arrow.min.x + 4.0, arrow.max.y - 4.0), pos2(arrow.max.x - 4.0, arrow.min.y + 4.0)], egui::Stroke::new(1.4, self.t.text_dim));
+        p2.line_segment([pos2(arrow.max.x - 8.0, arrow.min.y + 4.0), pos2(arrow.max.x - 4.0, arrow.min.y + 4.0)], egui::Stroke::new(1.4, self.t.text_dim));
+        p2.line_segment([pos2(arrow.max.x - 4.0, arrow.min.y + 8.0), pos2(arrow.max.x - 4.0, arrow.min.y + 4.0)], egui::Stroke::new(1.4, self.t.text_dim));
+        self.autos.push((format!("graphics.prop.{id}.expr.wide"), arrow, tl!("Expression Editor").to_string()));
+        if aresp.clicked() {
+            let now = if wide { None } else { Some(wide_key) };
+            ui.data_mut(|d| {
+                if let Some(k) = now {
+                    d.insert_temp(expr_wide_id(), k);
+                } else {
+                    d.remove_temp::<(u64, usize, String)>(expr_wide_id());
+                }
+            });
+        }
+        let value = if text.trim().is_empty() { Value::Null } else { Value::String(text.clone()) };
+        let send = |merge: bool, actions: &mut Vec<(String, Value)>| {
+            actions.push(("graphics.setExpr".into(), json!({"clip": self.clip.0, "layer": self.layer, "param": id, "expr": value, "merge": merge})));
+        };
+        if resp.changed() {
+            send(true, &mut self.actions);
+        }
+        // Enter closes the edit as its own undo step; leaving the field on its own changes nothing
+        if focused && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+            send(false, &mut self.actions);
         }
     }
     /// Draw a labeled hot number for this clip/layer/`id`, register it for automation and emit the changed value through `Ctx::set`; `range` bounds typed and

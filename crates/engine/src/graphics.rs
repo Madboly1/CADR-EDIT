@@ -322,6 +322,34 @@ pub(crate) fn set_props_keyed(
     Ok(counts)
 }
 
+/// Put an expression on one parameter of a graphic layer, or take it away (`expr` null or empty).
+/// A row that cannot carry one is refused, so the UI's `=` chip and automation agree on which rows
+/// take a formula. A formula that does not run is still stored: the row keeps its keyframed value
+/// and shows the message, and fixing the text is one more edit rather than a rejected command.
+fn set_expr(s: &mut Session, p: &Value) -> Result<Value> {
+    const ID: &str = "graphics.setExpr";
+    let clip = target_clip(s, p).ok_or_else(|| bad(ID, "no graphic clip"))?;
+    let (_, ei) = layer_effect_index(s, clip, p)?;
+    let param = str_p(p, "param").ok_or_else(|| bad(ID, "need `param`"))?.to_string();
+    let expr = str_p(p, "expr").map(str::to_string).filter(|e| !e.trim().is_empty());
+    let merge = bool_p(p, "merge").unwrap_or(false).then(|| format!("graphics.setExpr:{}:{ei}:{param}", clip.0));
+    let stored = expr.clone();
+    s.edit_sequence_as("Change Expression", merge.as_deref(), |q, _, _| {
+        let (_, it) = q.find_item_mut(clip).ok_or(filmcraft_edit::EditError::NoItem(clip))?;
+        let e = it.effects.get_mut(ei).ok_or_else(|| bad(ID, "no such layer"))?;
+        if !e.def().and_then(|d| d.param(&param)).is_some_and(|d| d.animatable) {
+            return Err(bad(ID, format!("`{param}` has no stopwatch, so it takes no expression")));
+        }
+        let prm = e.params.get_mut(&param).ok_or_else(|| bad(ID, format!("no property `{param}`")))?;
+        if stored.is_some() && !matches!(prm.value, ParamValue::Float(_) | ParamValue::Vec2(_) | ParamValue::Color(_)) {
+            return Err(bad(ID, format!("`{param}` cannot carry an expression yet")));
+        }
+        prm.expr = stored.clone();
+        Ok(())
+    })?;
+    Ok(json!({"clip": clip.0, "param": param, "expr": expr}))
+}
+
 /// Turn a text layer into point text (no box; the lines the box wrapped become real lines) or
 /// paragraph text (a box fitted to the text). The text stays where it is: the layer's origin
 /// moves between the first baseline and the box's top-left corner, and the anchor point is
@@ -1133,6 +1161,15 @@ pub fn commands() -> Vec<CommandSpec> {
                     Ok(Value::Null)
                 }
             },
+        ),
+        spec(
+            "graphics.setExpr",
+            "Set Graphic Expression",
+            &[],
+            None,
+            r#"{"clip":id?,"layer":n|name?,"param":"position","expr":str|null (null or an empty string removes it),"merge":bool? (typing the same row is one undo step)}"#,
+            has_graphic,
+            set_expr,
         ),
         spec(
             "graphics.setTextType",
