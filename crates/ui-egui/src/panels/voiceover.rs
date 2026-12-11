@@ -248,7 +248,9 @@ fn settings_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
     // the title is translated; the window keeps one id whatever the interface language
     let id = egui::Id::unique("voiceover-settings");
     egui::Window::new(tl!("Voice-Over Record Settings")).id(id).collapsible(false).resizable(false).centered(ctx).show(ctx, |ui| {
-        egui::Grid::new("voiceover-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
+        ui.with_layout(
+            crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)),
+            |ui| egui::Grid::new("voiceover-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
             ui.label(tl!("Name:"));
             let r = crate::widgets::accessible_name(
                 ui.add(
@@ -311,7 +313,8 @@ fn settings_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             let r = ui.add(crate::widgets::number_drag(&mut d.prefs.postroll_seconds).speed(0.1).range(0.0..=60.0).suffix(tl!(" seconds")));
             elems.push(("voiceover.postroll".into(), r.rect, format!("{}", d.prefs.postroll_seconds)));
             ui.end_row();
-        });
+        }),
+        );
         ui.label(
             RichText::new(tl!("Playback starts the pre-roll before the playhead (or the In point); with In/Out marked, recording punches in and out there."))
                 .weak()
