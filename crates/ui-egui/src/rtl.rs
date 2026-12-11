@@ -281,8 +281,8 @@ pub(crate) fn row<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> e
 }
 
 /// A row of items that takes only its content's height: `ui.horizontal` normally, right to left in
-/// a right-to-left panel. [`row`] allocates the whole available height, which suits painted panels
-/// but, inside a vertical layout, would push every row below it off the page.
+/// a right-to-left panel. Its scope builder advances by measured content height and avoids the
+/// zero-height child rectangles that can produce NaN cursor positions in egui.
 pub(crate) fn row_centered<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
     // A scope builder advances by the row's measured content, without constructing a zero-height
     // child rect (which can produce NaN cursor positions in egui's centered horizontal layout).
