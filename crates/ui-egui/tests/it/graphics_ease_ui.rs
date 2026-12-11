@@ -95,7 +95,6 @@ impl Driver {
         let v = self.ok("ui.elements", json!({"prefix": prefix}));
         v.as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect()
     }
-
 }
 
 #[test]
