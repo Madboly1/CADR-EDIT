@@ -809,20 +809,15 @@ fn layers_section(
             }
             let nested = e.layer.as_ref().is_some_and(|x| x.parent.is_some());
             let indent = if nested { 14.0 } else { 0.0 };
-            let kind = if graphic::is_group_layer(e) {
-                "▣"
-            } else if e.effect == graphic::TEXT_LAYER {
-                "T"
+            let glyph_at = pos2(crate::rtl::pick(r.min.x + 22.0 + indent, r.max.x - 22.0 - indent), r.center().y);
+            if graphic::is_group_layer(e) {
+                // a group shows a folder, drawn rather than typed: the bundled fonts have no
+                // box glyph for it
+                icons::paint(ui.painter(), Rect::from_center_size(glyph_at, vec2(13.0, 13.0)), Icon::Folder, t.text_dim);
             } else {
-                "◆"
-            };
-            ui.painter().text(
-                pos2(crate::rtl::pick(r.min.x + 22.0 + indent, r.max.x - 22.0 - indent), r.center().y),
-                Align2::CENTER_CENTER,
-                kind,
-                Tokens::semibold(12.0),
-                t.text_dim,
-            );
+                let kind = if e.effect == graphic::TEXT_LAYER { "T" } else { "◆" };
+                ui.painter().text(glyph_at, Align2::CENTER_CENTER, kind, Tokens::semibold(12.0), t.text_dim);
+            }
             ui.painter().text(
                 pos2(crate::rtl::pick(r.min.x + 38.0 + indent, r.max.x - 38.0 - indent), r.center().y),
                 crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),

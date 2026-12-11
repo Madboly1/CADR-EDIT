@@ -844,11 +844,13 @@ fn grouping_layers_puts_them_under_a_group() {
     let clip = d.exec("graphics.newShape", json!({"shape": "rectangle", "position": [800, 500], "size": [300, 200]}))["clip"].as_u64().unwrap();
     d.exec("graphics.newShape", json!({"shape": "ellipse", "position": [1200, 500], "size": [200, 200], "clip": clip}));
     let r = d.exec("graphics.groupLayers", json!({"clip": clip, "layers": [0, 1]}));
+    d.frames(4);
     assert_eq!(r["layer"].as_u64(), Some(2), "the group is the last layer: {r}");
     let list = d.exec("graphics.list", json!({"clip": clip}));
     let ls = list["layers"].as_array().unwrap();
     assert_eq!(ls.len(), 3, "{list}");
     assert_eq!(ls[2]["kind"], "Group", "the new layer is a group: {list}");
+    d.shot("grouped-layers");
     // the layers keep their own positions: the group starts at the origin and moves nothing yet
     let q = |i: usize| ls[i]["quad"][0].clone();
     assert!(q(0) != q(2) || ls[0]["quad"] != ls[2]["quad"], "{list}");
@@ -867,7 +869,8 @@ fn a_layer_takes_a_repeater() {
         d.ok("ui.elements", json!({"prefix": "graphics.prop."})).as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect();
     for id in [
         "graphics.prop.repeater_copies",
-        "graphics.prop.repeater_offset",
+        "graphics.prop.repeater_offset.x",
+        "graphics.prop.repeater_offset.y",
         "graphics.prop.repeater_rotation",
         "graphics.prop.repeater_scale",
         "graphics.prop.repeater_opacity",
