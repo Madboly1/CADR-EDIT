@@ -834,3 +834,22 @@ fn a_graphic_layer_takes_a_track_matte() {
     assert_eq!(arabic.as_deref(), Some(ar.tr("Alpha Matte")), "the Arabic menu names the matte");
     d.shot("track-matte-ar");
 }
+
+/// Grouping puts the chosen layers inside a group layer, and the group's transform is the one that
+/// moves them. The pixels themselves are checked in `filmcraft-render`.
+#[test]
+fn grouping_layers_puts_them_under_a_group() {
+    let mut d = Driver::demo();
+    d.ok("ui.set", json!({"workspace": "Captions and Graphics"}));
+    let clip = d.exec("graphics.newShape", json!({"shape": "rectangle", "position": [800, 500], "size": [300, 200]}))["clip"].as_u64().unwrap();
+    d.exec("graphics.newShape", json!({"shape": "ellipse", "position": [1200, 500], "size": [200, 200], "clip": clip}));
+    let r = d.exec("graphics.groupLayers", json!({"clip": clip, "layers": [0, 1]}));
+    assert_eq!(r["layer"].as_u64(), Some(2), "the group is the last layer: {r}");
+    let list = d.exec("graphics.list", json!({"clip": clip}));
+    let ls = list["layers"].as_array().unwrap();
+    assert_eq!(ls.len(), 3, "{list}");
+    assert_eq!(ls[2]["kind"], "Group", "the new layer is a group: {list}");
+    // the layers keep their own positions: the group starts at the origin and moves nothing yet
+    let q = |i: usize| ls[i]["quad"][0].clone();
+    assert!(q(0) != q(2) || ls[0]["quad"] != ls[2]["quad"], "{list}");
+}

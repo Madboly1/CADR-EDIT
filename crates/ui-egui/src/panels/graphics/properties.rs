@@ -770,6 +770,16 @@ fn layers_section(
                 crate::image_to_svg_ui::open(app, Some(clip.0));
             }
             ui.add_space(8.0);
+            if sel.is_some() {
+                // group the selected layers: the group takes them in and its transform moves them
+                let tip = tl!("Group Layers");
+                let (gr, gresp) = ui.allocate_exact_size(vec2(24.0, 22.0), Sense::click());
+                icons::paint(ui.painter(), gr.shrink(4.0), Icon::Folder, if gresp.hovered() { t.text } else { t.text_dim });
+                autos.push(("graphics.groupLayers".into(), gr, tip.into()));
+                if gresp.on_hover_text(tip).clicked() {
+                    actions.push(("graphics.groupLayers".into(), json!({"clip": clip.0})));
+                }
+            }
             if let Some(l) = sel {
                 for (label, tip, to) in [("↑", tl!("Bring Forward"), "forward"), ("↓", tl!("Send Backward"), "backward")] {
                     let r = letter_button(ui, label, tip, false, &t, Tokens::ui(13.0));
@@ -795,16 +805,24 @@ fn layers_section(
             } else if resp.hovered() {
                 ui.painter().rect_filled(r, 2.0, t.hover);
             }
-            let kind = if e.effect == graphic::TEXT_LAYER { "T" } else { "◆" };
+            let nested = e.layer.as_ref().is_some_and(|x| x.parent.is_some());
+            let indent = if nested { 14.0 } else { 0.0 };
+            let kind = if graphic::is_group_layer(e) {
+                "▣"
+            } else if e.effect == graphic::TEXT_LAYER {
+                "T"
+            } else {
+                "◆"
+            };
             ui.painter().text(
-                pos2(crate::rtl::pick(r.min.x + 22.0, r.max.x - 22.0), r.center().y),
+                pos2(crate::rtl::pick(r.min.x + 22.0 + indent, r.max.x - 22.0 - indent), r.center().y),
                 Align2::CENTER_CENTER,
                 kind,
                 Tokens::semibold(12.0),
                 t.text_dim,
             );
             ui.painter().text(
-                pos2(crate::rtl::pick(r.min.x + 38.0, r.max.x - 38.0), r.center().y),
+                pos2(crate::rtl::pick(r.min.x + 38.0 + indent, r.max.x - 38.0 - indent), r.center().y),
                 crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
                 layer_display_name(e, li),
                 Tokens::ui(12.0),

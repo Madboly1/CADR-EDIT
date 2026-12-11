@@ -1080,6 +1080,47 @@ pub fn commands() -> Vec<CommandSpec> {
             },
         ),
         spec(
+            "graphics.groupLayers",
+            "Group Layers",
+            &[],
+            None,
+            r#"{"clip":id?,"layers":[n,…]? (the layers to put in a group; default the selected ones)}"#,
+            has_graphic,
+            |s, p| {
+                let clip = target_clip(s, p).ok_or_else(|| bad("graphics.groupLayers", "no graphic clip"))?;
+                let layers = layers_p(s, clip, p)?;
+                if layers.is_empty() {
+                    return Err(bad("graphics.groupLayers", "no layers to group"));
+                }
+                let l = s.edit_sequence("Group Graphic Layers", |q, _, st| {
+                    let (_, it) = q.find_item_mut(clip).ok_or(filmcraft_edit::EditError::NoItem(clip))?;
+                    let idx = layer_indices(&it.effects);
+                    let mut group = new_shape_layer(filmcraft_project::graphic::GROUP_SHAPE, Vec2::new(0.0, 0.0), Vec2::new(0.0, 0.0), vec![]);
+                    if let Some(p) = group.params.get_mut("name") {
+                        p.value = filmcraft_project::ParamValue::Text("Group".into());
+                    }
+                    it.effects.push(group);
+                    ensure_layer_uids(&mut it.effects);
+                    let gi = it.effects.len() - 1;
+                    let guid = it.effects[gi].layer.as_ref().map_or(0, |x| x.uid);
+                    // a group at uid 0 could hold nothing: the layers above get a real id first
+                    if guid == 0 {
+                        return Err(bad("graphics.groupLayers", "could not give the group an id"));
+                    }
+                    for l in &layers {
+                        if let Some(&ei) = idx.get(*l) {
+                            let extra = it.effects[ei].layer.get_or_insert_with(Default::default);
+                            extra.parent = Some(guid);
+                        }
+                    }
+                    st.selection = vec![clip];
+                    st.graphic_layers = vec![layer_indices(&it.effects).len() - 1];
+                    Ok(layer_indices(&it.effects).len() - 1)
+                })?;
+                Ok(json!({"clip": clip.0, "layer": l}))
+            },
+        ),
+        spec(
             "graphics.newShape",
             "Shape",
             &[],

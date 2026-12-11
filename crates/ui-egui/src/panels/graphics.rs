@@ -28,7 +28,7 @@ use filmcraft_engine::Session;
 use filmcraft_geom::{Affine, Vec2};
 use filmcraft_project::graphic::{self, LayerContent, LayerSpec, eval_layer, layer_display_name, layer_indices};
 use filmcraft_project::{ClipId, EffectInstance, ItemKind, ParamValue, TrackItem};
-use filmcraft_render::graphic_clip::{layer_local_bounds, layer_matrix, text_layout};
+use filmcraft_render::graphic_clip::{layer_local_bounds, text_layout};
 use filmcraft_time::Tick;
 use serde_json::{Value, json};
 
@@ -242,6 +242,7 @@ mod ime_byte_delete_tests {
                 enabled: true,
                 uid: 0,
                 matte: 0,
+                parent: None,
                 pin: None,
                 content: LayerContent::Text(props),
                 appearance: Appearance { fill: None, gradient: None, strokes: Vec::new(), background: None, shadow: None },

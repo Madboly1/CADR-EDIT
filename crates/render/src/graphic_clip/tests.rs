@@ -618,3 +618,31 @@ fn the_matte_choice_reaches_the_layer_spec() {
     render_graphic(&item, Tick::ZERO, (400, 300), &Affine::IDENTITY, &mut img);
     assert!(img.get(200, 150)[3] > 0.9);
 }
+
+#[test]
+fn a_group_moves_the_layers_inside_it() {
+    use filmcraft_project::graphic_design::LayerExtra;
+    let mut group = new_shape_layer(filmcraft_project::graphic::GROUP_SHAPE, Vec2::new(0.0, 0.0), Vec2::new(0.0, 0.0), vec![]);
+    group.layer = Some(Box::new(LayerExtra { uid: 7, ..Default::default() }));
+    let mut child = new_shape_layer(0, Vec2::new(200.0, 150.0), Vec2::new(60.0, 60.0), vec![]);
+    child.layer = Some(Box::new(LayerExtra { uid: 8, parent: Some(7), ..Default::default() }));
+    let mut item = graphic_item(vec![group, child]);
+    let at = |item: &TrackItem| {
+        let mut img = Image::new(400, 300);
+        render_graphic(item, Tick::ZERO, (400, 300), &Affine::IDENTITY, &mut img);
+        img
+    };
+    let img = at(&item);
+    assert!(img.get(200, 150)[3] > 0.9, "the child draws at its own position");
+    assert!(img.get(150, 150)[3] < 0.01, "and nowhere else");
+    // the group draws nothing itself: only the child's pixels are in the frame
+    let ink = ink_box(&img).unwrap();
+    assert!(ink[2] - ink[0] < 70 && ink[3] - ink[1] < 70, "only the child's square: {ink:?}");
+
+    // move the group: the child moves with it
+    let layers: Vec<usize> = item.effects.iter().enumerate().filter(|(_, e)| filmcraft_project::graphic::is_layer(e)).map(|(i, _)| i).collect();
+    set(&mut item.effects[layers[0]], "position", ParamValue::Vec2(Vec2::new(100.0, 0.0)));
+    let img = at(&item);
+    assert!(img.get(300, 150)[3] > 0.9, "the child followed the group");
+    assert!(img.get(200, 150)[3] < 0.01, "and left its old place");
+}

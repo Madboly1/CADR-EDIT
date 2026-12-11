@@ -34,6 +34,20 @@ pub fn layer_matrix(spec: &LayerSpec) -> Affine {
     Affine::motion(t.position, t.scale, t.rotation, t.anchor)
 }
 
+/// A layer's matrix in the clip: its own transform, then the transform of each group above it,
+/// outermost last (After Effects nests shape groups and a group moves everything inside it).
+pub fn layer_world_matrix(spec: &LayerSpec, all: &[LayerSpec]) -> Affine {
+    let mut world = layer_matrix(spec);
+    let mut parent = spec.parent;
+    for _ in 0..32 {
+        let Some(uid) = parent else { break };
+        let Some(p) = all.iter().find(|s| s.uid == uid) else { break };
+        world = layer_matrix(p).then_apply(&world);
+        parent = p.parent;
+    }
+    world
+}
+
 /// Text style + paragraph style of a text layer.
 pub fn text_styles(t: &TextProps) -> (TextStyle, ParagraphStyle) {
     (
@@ -476,7 +490,7 @@ fn text_anim(l: &Layout, t: &TextProps) -> Vec<GlyphAnim> {
 
 /// Rasterise one layer with layer→device transform `m`, clipped to a `cw`×`ch` canvas.
 pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option<LayerRaster> {
-    if !spec.enabled || spec.transform.opacity <= 0.0 {
+    if !spec.enabled || spec.transform.opacity <= 0.0 || spec.is_group() {
         return None;
     }
     let s = xform_scale(m).max(1e-6);
@@ -839,7 +853,7 @@ pub fn render_graphic_layers(effects: &[EffectInstance], t: Tick, canvas: (u32, 
 
 fn draw_specs(specs: &[LayerSpec], m: &Affine, out: &mut Image) {
     let mut rasters: Vec<Option<Arc<LayerRaster>>> =
-        specs.iter().map(|spec| raster_layer_cached(spec, &xform(&m.then_apply(&layer_matrix(spec))), out.w, out.h)).collect();
+        specs.iter().map(|spec| raster_layer_cached(spec, &xform(&m.then_apply(&layer_world_matrix(spec, specs))), out.w, out.h)).collect();
     apply_mattes(specs, &mut rasters);
     for r in rasters.iter().flatten() {
         composite_raster(out, r, 0, 0);
@@ -896,9 +910,10 @@ fn apply_matte(own: &mut LayerRaster, matte: &LayerRaster, mode: u32) {
 /// All layers composed into one tight image (for the GPU plan): `(image, x, y)` in output pixels.
 pub fn render_graphic_tight(item: &TrackItem, mt: Tick, canvas: (u32, u32), m: &Affine, w: usize, h: usize) -> Option<(Image, i32, i32)> {
     let specs = item_layer_specs(item, mt, canvas);
+    let all_specs: Vec<LayerSpec> = specs.iter().map(|(_, s)| s.clone()).collect();
     let mut slots: Vec<Option<Arc<LayerRaster>>> =
-        specs.iter().map(|(_, spec)| raster_layer_cached(spec, &xform(&m.then_apply(&layer_matrix(spec))), w, h)).collect();
-    apply_mattes(&specs.iter().map(|(_, s)| s.clone()).collect::<Vec<_>>(), &mut slots);
+        specs.iter().map(|(_, spec)| raster_layer_cached(spec, &xform(&m.then_apply(&layer_world_matrix(spec, &all_specs))), w, h)).collect();
+    apply_mattes(&all_specs, &mut slots);
     let rasters: Vec<Arc<LayerRaster>> = slots.into_iter().flatten().collect();
     let x0 = rasters.iter().map(|r| r.x).min()?.max(0);
     let y0 = rasters.iter().map(|r| r.y).min()?.max(0);

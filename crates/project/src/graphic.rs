@@ -24,7 +24,9 @@ pub const ALIGN_OPTS: &[&str] = &["Left", "Center", "Right", "Justify"];
 pub const ANIM_BASED_OPTS: &[&str] = &["Characters", "Words", "Lines"];
 pub const CAPS_OPTS: &[&str] = &["Normal", "All Caps", "Small Caps"];
 pub const STROKE_OPTS: &[&str] = &["Outer", "Center", "Inner"];
-pub const SHAPE_OPTS: &[&str] = &["Rectangle", "Ellipse", "Polygon", "Path", "Star"];
+pub const SHAPE_OPTS: &[&str] = &["Rectangle", "Ellipse", "Polygon", "Path", "Star", "Group"];
+/// The shape kind that holds other layers and draws nothing itself: After Effects' shape group.
+pub const GROUP_SHAPE: u32 = 5;
 /// After Effects' Track Matte menu: whether the layer above cuts this one out, and how.
 pub const MATTE_OPTS: &[&str] = &["No Matte", "Alpha Matte", "Alpha Inverted Matte", "Luma Matte", "Luma Inverted Matte"];
 /// A star or a regular polygon drawn with an inner and an outer radius.
@@ -42,6 +44,12 @@ pub fn is_layer_id(id: &str) -> bool {
 
 pub fn is_layer(e: &EffectInstance) -> bool {
     is_layer_id(&e.effect)
+}
+
+/// Whether a shape layer is a group: it holds other layers and draws nothing itself. Reads the
+/// stored value, like the layer list does (a group's kind is not animated).
+pub fn is_group_layer(e: &EffectInstance) -> bool {
+    matches!(e.params.get("shape").map(|p| &p.value), Some(ParamValue::Choice(c)) if *c == GROUP_SHAPE)
 }
 
 /// Give every graphic layer without a uid (or with a uid another layer already uses) a fresh one
@@ -435,8 +443,17 @@ pub struct LayerSpec {
     pub content: LayerContent,
     /// The layer above this one cuts it out (`MATTE_OPTS`; 0 = no matte).
     pub matte: u32,
+    /// The group layer this one belongs to (its uid): the group's transform applies to it.
+    pub parent: Option<u64>,
     pub appearance: Appearance,
     pub transform: LayerTransform,
+}
+
+impl LayerSpec {
+    /// Whether this layer is a group: it holds other layers and draws nothing itself.
+    pub fn is_group(&self) -> bool {
+        matches!(&self.content, LayerContent::Shape(s) if s.shape == GROUP_SHAPE)
+    }
 }
 
 fn val(e: &EffectInstance, id: &str, t: Tick) -> ParamValue {
@@ -582,6 +599,7 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
         pin: e.layer.as_ref().and_then(|x| x.pin.clone()).filter(|p| p.any()),
         content,
         matte: ch(e, "matte", t),
+        parent: e.layer.as_ref().and_then(|x| x.parent),
         appearance: Appearance {
             fill: bb(e, "fill", t).then(|| cc(e, "fill_color", t)),
             gradient: (bb(e, "fill", t) && ch(e, "fill_kind", t) == 1).then(|| LinearGradient {

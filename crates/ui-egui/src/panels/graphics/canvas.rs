@@ -1,6 +1,4 @@
-use super::{
-    Affine, ClipId, FilmcraftApp, ItemKind, LayerView, Pos2, Rect, Vec2, eval_layer, layer_indices, layer_local_bounds, layer_matrix, pos2, selected_graphic,
-};
+use super::{Affine, ClipId, FilmcraftApp, ItemKind, LayerView, Pos2, Rect, Vec2, eval_layer, layer_indices, layer_local_bounds, pos2, selected_graphic};
 
 pub(super) fn sp(a: &Affine, x: f32, y: f32) -> Pos2 {
     let v = a.apply(Vec2::new(x as f64, y as f64));
@@ -38,11 +36,18 @@ pub fn visible_layers(app: &FilmcraftApp, pic: Rect, frame: (u32, u32)) -> Vec<L
         let mt = it.source_time_at(t);
         let base = screen.then_apply(&filmcraft_render::motion_matrix(seq, it, size, None, mt));
         let idx = layer_indices(&it.effects);
+        // every layer first: a group's transform moves the layers that name it as their parent
+        let mut specs: Vec<(usize, filmcraft_project::graphic::LayerSpec)> = Vec::new();
         for (li, &ei) in idx.iter().enumerate().rev() {
-            if let Some(spec) = eval_layer(&it.effects[ei], mt, size).filter(|s| s.enabled) {
-                let local = layer_local_bounds(&spec);
-                out.push(LayerView { clip: it.id, layer: li, to_screen: base.then_apply(&layer_matrix(&spec)), canvas_to_screen: base, spec, local });
+            if let Some(spec) = eval_layer(&it.effects[ei], mt, size).filter(|s| s.enabled && !s.is_group()) {
+                specs.push((li, spec));
             }
+        }
+        let all: Vec<filmcraft_project::graphic::LayerSpec> = specs.iter().map(|(_, s)| s.clone()).collect();
+        for (li, spec) in specs {
+            let local = layer_local_bounds(&spec);
+            let to_screen = base.then_apply(&filmcraft_render::graphic_clip::layer_world_matrix(&spec, &all));
+            out.push(LayerView { clip: it.id, layer: li, to_screen, canvas_to_screen: base, spec, local });
         }
     }
     out
