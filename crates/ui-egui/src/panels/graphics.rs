@@ -244,6 +244,7 @@ mod ime_byte_delete_tests {
                 matte: 0,
                 parent: None,
                 repeater: Default::default(),
+                merged: None,
                 pin: None,
                 content: LayerContent::Text(props),
                 appearance: Appearance { fill: None, gradient: None, strokes: Vec::new(), background: None, shadow: None },

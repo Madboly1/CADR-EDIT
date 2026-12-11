@@ -414,6 +414,7 @@ mod tests {
             dash: (0.0, 0.0),
             trim: (0.0, 1.0, 0.0),
             offset_paths: 0.0,
+            merge: 0,
         }
     }
 

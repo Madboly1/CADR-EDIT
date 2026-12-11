@@ -27,6 +27,8 @@ pub const STROKE_OPTS: &[&str] = &["Outer", "Center", "Inner"];
 pub const SHAPE_OPTS: &[&str] = &["Rectangle", "Ellipse", "Polygon", "Path", "Star", "Group"];
 /// The shape kind that holds other layers and draws nothing itself: After Effects' shape group.
 pub const GROUP_SHAPE: u32 = 5;
+/// After Effects' Merge Paths menu: how this shape combines with the one above it.
+pub const MERGE_OPTS: &[&str] = &["No Merge", "Add", "Subtract", "Intersect", "Exclude"];
 /// After Effects' Track Matte menu: whether the layer above cuts this one out, and how.
 pub const MATTE_OPTS: &[&str] = &["No Matte", "Alpha Matte", "Alpha Inverted Matte", "Luma Matte", "Luma Inverted Matte"];
 /// A star or a regular polygon drawn with an inner and an outer radius.
@@ -225,6 +227,7 @@ pub(crate) fn layer_defs() -> Vec<EffectDef> {
                 tx("name", "Layer Name", "", false, ""),
                 chc("shape", "Shape", SHAPE_OPTS, 0, S),
                 fl("offset_paths", "Offset Paths", 0.0, (-1000.0, 1000.0), (-200.0, 200.0), "px", S),
+                chc("merge", "Merge Paths", MERGE_OPTS, 0, S),
                 p("size", "Size", ParamKind::Point, ParamValue::Vec2(Vec2::new(400.0, 200.0)), true, S),
                 fl("sides", "Polygon Sides", 6.0, (3.0, 64.0), (3.0, 16.0), "", S),
                 fl("corner_radius", "Corner Radius", 0.0, (0.0, 10_000.0), (0.0, 200.0), "", S),
@@ -436,6 +439,8 @@ pub struct ShapeProps {
     /// Offset Paths: how far the outline moves along its own normals, in layer pixels (negative
     /// pulls it inward).
     pub offset_paths: f32,
+    /// Merge Paths: how this shape combines with the shape above it (`MERGE_OPTS`; 0 = no merge).
+    pub merge: u32,
 }
 
 impl Default for ShapeProps {
@@ -458,6 +463,7 @@ impl Default for ShapeProps {
             join: 1,
             dash: (0.0, 0.0),
             offset_paths: 0.0,
+            merge: 0,
             trim: (0.0, 1.0, 0.0),
         }
     }
@@ -483,6 +489,10 @@ pub struct LayerSpec {
     pub matte: u32,
     /// The group layer this one belongs to (its uid): the group's transform applies to it.
     pub parent: Option<u64>,
+    /// Merge Paths: the outline this layer draws instead of its own, when it merges with the layer
+    /// above it (a loop inside another is a hole). Filled in by the renderer, which is the only
+    /// place that sees both layers at once.
+    pub merged: Option<Vec<Vec<[f32; 2]>>>,
     /// The repeater: how many copies of the layer to draw, and how far each copy steps past the
     /// one before (offset in layer pixels, rotation in degrees, scale as a percentage of the last).
     pub repeater: Repeater,
@@ -597,6 +607,7 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
                 dash: (ff(e, "dash_len", t).max(0.0), ff(e, "dash_gap", t).max(0.0)),
                 trim: (ff(e, "trim_start", t) / 100.0, ff(e, "trim_end", t) / 100.0, ff(e, "trim_offset", t) / 360.0),
                 offset_paths: ff(e, "offset_paths", t).clamp(-1000.0, 1000.0),
+                merge: ch(e, "merge", t),
             })
         }
         _ => return None,
@@ -642,6 +653,7 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
         content,
         matte: ch(e, "matte", t),
         parent: e.layer.as_ref().and_then(|x| x.parent),
+        merged: None,
         repeater: Repeater {
             copies: (ff(e, "repeater_copies", t).round() as u32).clamp(1, 200),
             offset: vv(e, "repeater_offset", t),
