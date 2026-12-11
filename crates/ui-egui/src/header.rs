@@ -19,9 +19,21 @@ pub const HEIGHT: f32 = 38.0;
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let p = ui.painter().clone();
-    // Everything is laid out left to right and mirrored into the bar when the interface reads
-    // right to left, so the same geometry serves both.
-    let mr = |r: Rect| crate::rtl::mirror(rect, r);
+    // Freeze the direction for this whole draw. A menu click can change the language while the
+    // header is still being laid out; reading the thread-local direction again halfway through
+    // would mirror the right-hand controls differently from the menu titles in the same frame.
+    let rtl = crate::rtl::panel_is_rtl();
+    let pick = |ltr, right_to_left| if rtl { right_to_left } else { ltr };
+    let mr = |r: Rect| {
+        if rtl {
+            Rect::from_min_max(
+                pos2(rect.min.x + rect.max.x - r.max.x, r.min.y),
+                pos2(rect.min.x + rect.max.x - r.min.x, r.max.y),
+            )
+        } else {
+            r
+        }
+    };
     p.rect_filled(rect, 0.0, t.header_bg);
     p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, Color32::BLACK));
     let drag = ui.interact(rect, egui::Id::unique("header-drag"), Sense::click_and_drag());
@@ -72,13 +84,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         // plus the workspace name), so at the 900px floor the menus can never run under them.
         let menu_right = (rect.max.x - 14.0 - 5.0 * 38.0 - 132.0).max(x + 60.0);
         let menu_rect = mr(Rect::from_min_max(pos2(x + 6.0, rect.min.y + 7.0), pos2(menu_right, rect.max.y - 7.0)));
-        let layout = crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center));
+        let layout = pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center));
         let mut mu = ui.new_child(egui::UiBuilder::new().max_rect(menu_rect).layout(layout));
         mu.style_mut().visuals.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
         mu.style_mut().visuals.widgets.inactive.bg_stroke = Stroke::NONE;
         mu.style_mut().visuals.override_text_color = Some(t.text_dim);
         crate::menus::menu_bar(app, &mut mu);
-        left_end = crate::rtl::pick(mu.min_rect().max.x, mu.min_rect().min.x);
+        left_end = pick(mu.min_rect().max.x, mu.min_rect().min.x);
     }
     // Document title, centred
     let title = if app.session.is_dirty() { tlf!("{name} - Edited", name = app.session.project.name) } else { app.session.project.name.clone() };
@@ -114,7 +126,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         app.ui.export.quick_open = !app.ui.export.quick_open;
         ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("quick-export-toggled"), true));
     }
-    crate::panels::export_mode::quick_export(app, ui.ctx(), pos2(crate::rtl::pick(qx - 340.0, qx), rect.max.y + 4.0));
+    crate::panels::export_mode::quick_export(app, ui.ctx(), pos2(pick(qx - 340.0, qx), rect.max.y + 4.0));
     // Appearance Mode: click for the next one (Auto, Light, Dark); the icon shows the current one.
     let (icon, mode) = match app.session.prefs.appearance.appearance_mode.as_str() {
         "auto" => (Icon::Monitor, tl!("Sync with system")),
@@ -152,10 +164,10 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         if uresp.clicked() {
             crate::updates_ui::open_dialog(app);
         }
-        right_edge = crate::rtl::pick(ur.min.x, ur.max.x);
+        right_edge = pick(ur.min.x, ur.max.x);
     }
     // Document title uses the available space between the menus and workspace name / update badge.
-    let (left, right) = crate::rtl::pick((left_end + 12.0, right_edge - 12.0), (right_edge + 12.0, left_end - 12.0));
+    let (left, right) = pick((left_end + 12.0, right_edge - 12.0), (right_edge + 12.0, left_end - 12.0));
     if right > left + 40.0 {
         let mut job = egui::text::LayoutJob::simple_singleline(title, Tokens::ui(14.0), t.tab_text_active);
         job.wrap.max_width = right - left;
