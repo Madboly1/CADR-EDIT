@@ -382,6 +382,8 @@ fn build_row(app: &mut FilmcraftApp, ui: &mut Ui, t: Tokens) {
 
 /// The one send: the selection's audio, the prompt text and the link, and nothing else.
 fn send_audio(app: &mut FilmcraftApp) {
+    // Consume the one-send consent immediately, including when reference-image upload fails.
+    app.ui.motion_ai.consent = false;
     let mut params = json!({"selectedClip": true, "confirmSend": true});
     let scene = app.ui.motion_ai.scene.trim().to_string();
     if !scene.is_empty() {
@@ -418,8 +420,6 @@ fn send_audio(app: &mut FilmcraftApp) {
             app.ui.motion_ai.status = e.to_string();
         }
     }
-    // The tick is for that one send, never a standing permission.
-    app.ui.motion_ai.consent = false;
 }
 
 /// The prompt without sending anything: the text he can take to Gemini himself.
