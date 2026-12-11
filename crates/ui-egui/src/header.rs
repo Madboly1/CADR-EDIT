@@ -254,8 +254,7 @@ mod tests {
         let edit_ar = menu_title(&app, "menu.Edit");
         assert!(file_ar.min.x > edit_ar.min.x, "Arabic menu titles must run right-to-left");
 
-        crate::menus::invoke_command(&mut app, &ctx, "app.language.english", serde_json::json!({}))
-            .expect("switching to English must persist the preference");
+        crate::menus::invoke_command(&mut app, &ctx, "app.language.english", serde_json::json!({})).expect("switching to English must persist the preference");
         assert_eq!(app.ui.language, crate::i18n::Language::En);
         assert_eq!(app.session.prefs.general.interface_language, "en");
         assert_eq!(crate::i18n::current(), crate::i18n::Language::En);
@@ -286,5 +285,4 @@ mod tests {
             }
         }
     }
-
 }
