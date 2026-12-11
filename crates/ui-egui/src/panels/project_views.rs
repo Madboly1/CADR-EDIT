@@ -672,7 +672,8 @@ pub fn list_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
             // the width lives in UI state while dragging: had the drag changed the preferences
             // already, the command would see nothing new and not write preferences.json
             if resp.dragged_by(egui::PointerButton::Primary) {
-                app.ui.project_panel.column_drag = Some((c.name.clone(), (c.width + resp.drag_delta().x).clamp(30.0, 800.0)));
+                let delta = crate::rtl::pick(resp.drag_delta().x, -resp.drag_delta().x);
+                app.ui.project_panel.column_drag = Some((c.name.clone(), (c.width + delta).clamp(30.0, 800.0)));
             }
             if resp.drag_stopped_by(egui::PointerButton::Primary) {
                 let w = app.ui.project_panel.column_drag.take().filter(|(d, _)| *d == c.name).map_or(c.width, |(_, w)| w);
