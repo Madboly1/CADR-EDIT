@@ -72,8 +72,8 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let title = if d.omf { "OMF Export Settings" } else { "AAF Export Settings" };
     let shown = if d.omf { tl!("OMF Export Settings") } else { tl!("AAF Export Settings") };
     egui::Window::new(shown).id(egui::Id::unique(title)).collapsible(false).resizable(false).centered(ctx).show(ctx, |ui| {
-        ui.set_min_width(380.0);
-        ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+        ui.set_width(480.0);
+        ui.with_layout(crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Min), egui::Layout::right_to_left(egui::Align::Min)), |ui| {
             egui::Grid::new("interchange-export-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
                 if d.omf {
                     ui.label(tl!("OMF Title:"));
