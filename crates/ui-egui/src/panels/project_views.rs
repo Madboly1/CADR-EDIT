@@ -628,11 +628,11 @@ pub fn list_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
             // The sort arrow sits in the right of the header. Leave it a gap so it does not cover the name (#1295).
             let arrow = if sort.column == c.name { 14.0 } else { 0.0 };
             let label = cr.shrink2(vec2(4.0, 0.0));
-            let label = if crate::rtl::panel_is_rtl() {
+            let label = (if crate::rtl::panel_is_rtl() {
                 egui::Rect::from_min_max(pos2((label.min.x + arrow).min(label.max.x), label.min.y), label.max)
             } else {
                 egui::Rect::from_min_max(label.min, pos2((label.max.x - arrow).max(label.min.x), label.max.y))
-            }
+            })
             .intersect(hr);
             hp.with_clip_rect(label).galley(
                 pos2(crate::rtl::pick(cr.min.x + 6.0, cr.max.x - 6.0 - g.size().x), cr.center().y - g.size().y / 2.0),
