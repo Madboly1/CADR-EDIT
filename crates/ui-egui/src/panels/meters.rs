@@ -154,7 +154,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let rows = [("M", lufs_text(m)), ("S", lufs_text(s)), ("I", lufs_text(i)), ("TP", lufs_text(tp))];
         for (k, (label, val)) in rows.iter().enumerate() {
             let y = lr.min.y + 8.0 + k as f32 * 14.0;
-            ui.painter().text(pos2(lr.min.x + 6.0, y), Align2::LEFT_CENTER, *label, Tokens::ui(READOUT_FONT), t.text_dim);
+            ui.painter().text(
+                pos2(crate::rtl::pick(lr.min.x + 6.0, lr.max.x - 6.0), y),
+                crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+                *label,
+                Tokens::ui(READOUT_FONT),
+                t.text_dim,
+            );
             let hot = *label == "I" || (*label == "TP" && tp > -1.0);
             let col = if *label == "TP" && tp > -1.0 {
                 egui::Color32::from_rgb(0xe0, 0x50, 0x40)
@@ -168,7 +174,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 (true, true) => " dBTP",
                 (true, false) => " LUFS",
             };
-            ui.painter().text(pos2(lr.max.x - 6.0, y), Align2::RIGHT_CENTER, format!("{val}{unit}"), Tokens::mono(READOUT_FONT), col);
+            ui.painter().text(
+                pos2(crate::rtl::pick(lr.max.x - 6.0, lr.min.x + 6.0), y),
+                crate::rtl::pick(Align2::RIGHT_CENTER, Align2::LEFT_CENTER),
+                format!("{val}{unit}"),
+                Tokens::mono(READOUT_FONT),
+                col,
+            );
         }
         app.auto.add("audioMeters.loudness", lr, &format!("M {} S {} I {} LUFS TP {} dBTP", lufs_text(m), lufs_text(s), lufs_text(i), lufs_text(tp)));
     }
