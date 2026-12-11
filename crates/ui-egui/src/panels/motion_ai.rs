@@ -112,7 +112,7 @@ fn body(app: &mut FilmcraftApp, ui: &mut Ui) {
     ui.add_space(8.0);
     warning_box(app, ui, t);
     let consent = ui
-        .add(egui::Checkbox::new(&mut app.ui.motion_ai.consent, RichText::new(tl!("I understand this clip's audio goes to Google")).size(10.5).color(t.text)));
+        .add(egui::Checkbox::new(&mut app.ui.motion_ai.consent, RichText::new(tl!("I understand the selected audio and optional reference picture go to Google")).size(10.5).color(t.text)));
     app.auto.add("motionai.consent", consent.rect, "Consent to send this clip's audio");
     ui.add_space(6.0);
     action_buttons(app, ui, t);
@@ -265,12 +265,25 @@ fn clip_row(app: &mut FilmcraftApp, ui: &mut Ui, t: Tokens) {
 
 /// What leaves the machine, in plain words, beside the box that allows it.
 fn warning_box(app: &mut FilmcraftApp, ui: &mut Ui, t: Tokens) {
+    let reference_note = if app.ui.motion_ai.image.is_empty() {
+        String::new()
+    } else {
+        format!(" {}", tl!("The optional reference picture is also sent to Google (Gemini) so it can describe the image."))
+    };
     let text = match selected_clip(app) {
-        Some((_, secs)) => tlf!(
-            "Only the audio of the selected clip ({secs} s) goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded. On unpaid use Google may keep and review inputs.",
-            secs = format!("{secs:.1}")
+        Some((_, secs)) => format!(
+            "{}{}",
+            tlf!(
+                "Only the audio of the selected clip ({secs} s) goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded. On unpaid use Google may keep and review inputs.",
+                secs = format!("{secs:.1}")
+            ),
+            reference_note
         ),
-        None => tl!("Only the audio of the clip you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded.").to_string(),
+        None => format!(
+            "{}{}",
+            tl!("Only the audio of the clip you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded."),
+            reference_note
+        ),
     };
     egui::Frame::new().fill(t.field_bg).stroke(Stroke::new(1.0, t.separator)).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(7)).show(
         ui,
