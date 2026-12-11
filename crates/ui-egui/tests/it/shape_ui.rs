@@ -36,6 +36,7 @@ fn a_star_shows_the_shape_contents_and_trim_paths_rows() {
     let ids: Vec<String> = h.state().auto.query("graphics.prop.").into_iter().map(|e| e.id.clone()).collect();
     for id in [
         "shape",
+        "merge",
         "corner_radius",
         "star_type",
         "star_points",
@@ -72,6 +73,9 @@ fn a_star_shows_the_shape_contents_and_trim_paths_rows() {
         assert!(ids.iter().any(|i| *i == format!("graphics.prop.{id}.expr")), "{id} carries the = chip");
         assert!(ids.iter().any(|i| *i == format!("graphics.prop.{id}.stopwatch")), "{id} carries the stopwatch");
     }
+    // Merge Paths is a choice like the shape itself: no stopwatch, no = chip
+    assert!(!ids.iter().any(|i| *i == "graphics.prop.merge.stopwatch"), "a choice carries no stopwatch");
+    assert!(!ids.iter().any(|i| *i == "graphics.prop.merge.expr"), "a choice carries no = chip");
     // a star has no polygon-sides row: that belongs to the polygon
     assert!(!ids.iter().any(|i| *i == "graphics.prop.sides"), "Polygon Sides is not on a star");
 }
