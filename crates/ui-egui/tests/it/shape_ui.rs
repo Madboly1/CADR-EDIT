@@ -182,3 +182,46 @@ fn a_text_layer_has_no_shape_rows_and_no_duplicate_widget_ids() {
     assert!(dupes.is_empty(), "no two rows share a widget id: {dupes:?}");
     assert!(ids.iter().any(|i| i == "graphics.prop.size"), "and Font Size is still there");
 }
+
+/// The Motion Blur section: the checkbox and the two rows that set its cost, on a layer that has it
+/// on, scrolled into view. Also writes the panel picture when the snapshot switch is set.
+#[test]
+fn the_motion_blur_rows_are_drawn() {
+    let dir = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from);
+    let (app, _clip) = app_with_star_props(json!({"motion_blur": true, "shutter_angle": 180, "blur_samples": 6}));
+    let mut b = Harness::builder().with_size(egui::vec2(1500.0, 1300.0)).with_max_steps(10_000);
+    if dir.is_some() {
+        b = b.wgpu();
+    }
+    let mut h = b.build_eframe(move |_cc| app);
+    for _ in 0..12 {
+        h.step();
+    }
+    // the section sits below the shape's own rows, so scroll the panel down to it
+    h.input_mut().events.push(egui::Event::PointerMoved(egui::pos2(300.0, 600.0)));
+    h.step();
+    for _ in 0..8 {
+        h.input_mut().events.push(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            source: egui::MouseWheelSource::Wheel,
+            delta: egui::vec2(0.0, -120.0),
+            modifiers: egui::Modifiers::NONE,
+            phase: egui::TouchPhase::Move,
+        });
+        h.step();
+    }
+    let ids: Vec<String> = h.state().auto.query("graphics.prop.").into_iter().map(|e| e.id.clone()).collect();
+    for id in ["motion_blur", "shutter_angle", "blur_samples"] {
+        assert!(ids.iter().any(|i| *i == format!("graphics.prop.{id}")), "{id} has a row; found {ids:?}");
+    }
+    if let Some(dir) = &dir {
+        std::fs::create_dir_all(dir).unwrap();
+        match h.render() {
+            Ok(img) => {
+                img.save(dir.join("shape-motion-blur.png")).unwrap();
+                eprintln!("wrote shape-motion-blur.png");
+            }
+            Err(e) => eprintln!("motion blur shot skipped: {e}"),
+        }
+    }
+}
