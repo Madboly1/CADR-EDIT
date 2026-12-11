@@ -73,10 +73,12 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let shown = if d.omf { tl!("OMF Export Settings") } else { tl!("AAF Export Settings") };
     egui::Window::new(shown).id(egui::Id::unique(title)).collapsible(false).resizable(false).centered(ctx).show(ctx, |ui| {
         ui.set_min_width(380.0);
-        egui::Grid::new("interchange-export-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
+        ui.with_layout(
+            crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)),
+            |ui| egui::Grid::new("interchange-export-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
             if d.omf {
                 ui.label(tl!("OMF Title:"));
-                let r = ui.text_edit_singleline(&mut d.title);
+                let r = ui.add(egui::TextEdit::singleline(&mut d.title).align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER)));
                 elems.push((format!("{p}.title"), r.rect, d.title.clone()));
                 ui.end_row();
             } else {
@@ -153,7 +155,8 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             let r = ui.checkbox(&mut d.breakout, tl!("Breakout to mono"));
             elems.push((format!("{p}.breakoutToMono"), r.rect, d.breakout.to_string()));
             ui.end_row();
-        });
+        }),
+        );
         ui.add_space(8.0);
         crate::rtl::row_centered(ui, |ui| {
             let c = ui.button(tl!("Cancel"));
