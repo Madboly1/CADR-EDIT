@@ -24,7 +24,13 @@ pub const ALIGN_OPTS: &[&str] = &["Left", "Center", "Right", "Justify"];
 pub const ANIM_BASED_OPTS: &[&str] = &["Characters", "Words", "Lines"];
 pub const CAPS_OPTS: &[&str] = &["Normal", "All Caps", "Small Caps"];
 pub const STROKE_OPTS: &[&str] = &["Outer", "Center", "Inner"];
-pub const SHAPE_OPTS: &[&str] = &["Rectangle", "Ellipse", "Polygon", "Path"];
+pub const SHAPE_OPTS: &[&str] = &["Rectangle", "Ellipse", "Polygon", "Path", "Star"];
+/// A star or a regular polygon drawn with an inner and an outer radius.
+pub const STAR_OPTS: &[&str] = &["Star", "Polygon"];
+/// How a stroke ends at the first and last point of an open outline.
+pub const CAP_OPTS: &[&str] = &["Butt", "Round", "Square"];
+/// How a stroke turns a corner.
+pub const JOIN_OPTS: &[&str] = &["Miter", "Round", "Bevel"];
 pub const FILL_KIND_OPTS: &[&str] = &["Solid", "Linear Gradient"];
 
 /// Whether an effect instance is a graphic layer.
@@ -197,6 +203,20 @@ pub(crate) fn layer_defs() -> Vec<EffectDef> {
                 fl("corner_radius", "Corner Radius", 0.0, (0.0, 10_000.0), (0.0, 200.0), "", S),
                 p("points", "Path Points", ParamKind::Curve { hue: false }, ParamValue::Curve(vec![]), false, S),
                 p("curve_handles", "Path Curve Handles", ParamKind::Curve { hue: false }, ParamValue::Curve(vec![]), false, S),
+                p("shape_pos", "Shape Position", ParamKind::Point, ParamValue::Vec2(Vec2::new(0.0, 0.0)), true, S),
+                chc("star_type", "Star Type", STAR_OPTS, 0, S),
+                fl("star_points", "Star Points", 5.0, (3.0, 64.0), (3.0, 12.0), "", S),
+                fl("star_inner", "Inner Radius", 100.0, (0.0, 10_000.0), (0.0, 400.0), "", S),
+                fl("star_outer", "Outer Radius", 200.0, (0.0, 10_000.0), (0.0, 400.0), "", S),
+                fl("star_rotation", "Star Rotation", 0.0, (-3600.0, 3600.0), (-180.0, 180.0), "\u{b0}", S),
+                fl("fill_opacity", "Fill Opacity", 100.0, (0.0, 100.0), (0.0, 100.0), "%", S),
+                chc("stroke_cap", "Line Cap", CAP_OPTS, 1, S),
+                chc("stroke_join", "Line Join", JOIN_OPTS, 1, S),
+                fl("dash_len", "Dash Length", 0.0, (0.0, 10_000.0), (0.0, 200.0), "", S),
+                fl("dash_gap", "Dash Gap", 0.0, (0.0, 10_000.0), (0.0, 200.0), "", S),
+                fl("trim_start", "Trim Start", 0.0, (-100.0, 200.0), (0.0, 100.0), "%", S),
+                fl("trim_end", "Trim End", 100.0, (-100.0, 200.0), (0.0, 100.0), "%", S),
+                fl("trim_offset", "Trim Offset", 0.0, (-3600.0, 3600.0), (-180.0, 180.0), "\u{b0}", S),
             ],
         ),
     ]
@@ -349,6 +369,48 @@ pub struct ShapeProps {
     /// (wrapping) is a cubic with control points `handles[2 * i]` and `handles[2 * i + 1]`. Edges
     /// without a pair of handles stay straight, so a layer without handles reads as before.
     pub handles: Vec<[f32; 2]>,
+    /// The shape's own offset inside the layer (the layer's Position moves the layer).
+    pub offset: (f32, f32),
+    /// 0 star, 1 regular polygon; only read when `shape` is the star content.
+    pub star_type: u32,
+    pub star_points: u32,
+    pub star_inner: f32,
+    pub star_outer: f32,
+    pub star_rotation: f32,
+    /// Fill opacity as a fraction (1 = opaque).
+    pub fill_opacity: f32,
+    /// 0 butt, 1 round, 2 square.
+    pub cap: u32,
+    /// 0 miter, 1 round, 2 bevel.
+    pub join: u32,
+    /// Dash length and gap in layer pixels; 0 length draws a solid line.
+    pub dash: (f32, f32),
+    /// Trim Paths: start, end and offset as fractions of the outline's length (1 = whole).
+    pub trim: (f32, f32, f32),
+}
+
+impl Default for ShapeProps {
+    fn default() -> Self {
+        Self {
+            shape: 0,
+            size: (400.0, 200.0),
+            sides: 6,
+            corner_radius: 0.0,
+            points: Vec::new(),
+            handles: Vec::new(),
+            offset: (0.0, 0.0),
+            star_type: 0,
+            star_points: 5,
+            star_inner: 100.0,
+            star_outer: 200.0,
+            star_rotation: 0.0,
+            fill_opacity: 1.0,
+            cap: 1,
+            join: 1,
+            dash: (0.0, 0.0),
+            trim: (0.0, 1.0, 0.0),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -456,6 +518,20 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
                 corner_radius: ff(e, "corner_radius", t).max(0.0),
                 points: val(e, "points", t).as_curve().map(<[_]>::to_vec).unwrap_or_default(),
                 handles: val(e, "curve_handles", t).as_curve().map(<[_]>::to_vec).unwrap_or_default(),
+                offset: {
+                    let o = vv(e, "shape_pos", t);
+                    (o.x as f32, o.y as f32)
+                },
+                star_type: ch(e, "star_type", t),
+                star_points: ff(e, "star_points", t).round().clamp(3.0, 64.0) as u32,
+                star_inner: ff(e, "star_inner", t).max(0.0),
+                star_outer: ff(e, "star_outer", t).max(0.0),
+                star_rotation: ff(e, "star_rotation", t),
+                fill_opacity: (ff(e, "fill_opacity", t) / 100.0).clamp(0.0, 1.0),
+                cap: ch(e, "stroke_cap", t),
+                join: ch(e, "stroke_join", t),
+                dash: (ff(e, "dash_len", t).max(0.0), ff(e, "dash_gap", t).max(0.0)),
+                trim: (ff(e, "trim_start", t) / 100.0, ff(e, "trim_end", t) / 100.0, ff(e, "trim_offset", t) / 360.0),
             })
         }
         _ => return None,
@@ -586,7 +662,7 @@ pub fn reset_layer_params(e: &mut EffectInstance) {
 /// A new shape layer centred at `position`.
 pub fn new_shape_layer(shape: u32, position: Vec2, size: Vec2, points: Vec<[f32; 2]>) -> EffectInstance {
     let mut e = layer_instance(SHAPE_LAYER);
-    set(&mut e, "shape", ParamValue::Choice(shape.min(3)));
+    set(&mut e, "shape", ParamValue::Choice(shape.min(SHAPE_OPTS.len() as u32 - 1)));
     set(&mut e, "position", ParamValue::Vec2(position));
     set(&mut e, "size", ParamValue::Vec2(size));
     set(&mut e, "points", ParamValue::Curve(points));

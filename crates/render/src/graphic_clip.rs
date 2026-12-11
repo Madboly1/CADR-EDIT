@@ -106,41 +106,10 @@ pub fn text_layout(t: &TextProps) -> Arc<Layout> {
     layout_rich(&t.text, &st, &runs, &ps)
 }
 
-/// A shape layer's outline in layer pixels (centred on the layer origin).
+/// A shape layer's outline in layer pixels (centred on the layer origin), before Trim Paths.
 pub fn shape_path(s: &ShapeProps) -> filmcraft_text::Path {
-    let (w, h) = (s.size.0 / 2.0, s.size.1 / 2.0);
-    match s.shape {
-        1 => filmcraft_text::Path::ellipse(0.0, 0.0, w, h),
-        2 => {
-            let n = s.sides.max(3);
-            let pts: Vec<(f32, f32)> = (0..n)
-                .map(|i| {
-                    let a = std::f32::consts::TAU * i as f32 / n as f32 - std::f32::consts::FRAC_PI_2;
-                    (a.cos() * w, a.sin() * h)
-                })
-                .collect();
-            filmcraft_text::Path::polygon(&pts)
-        }
-        3 if s.points.len() >= 3 && s.handles.len() >= 2 => curved_path(&s.points, &s.handles),
-        3 if s.points.len() >= 3 => filmcraft_text::Path::polygon(&s.points.iter().map(|p| (p[0], p[1])).collect::<Vec<_>>()),
-        _ => filmcraft_text::Path::round_rect(-w, -h, w, h, s.corner_radius),
-    }
-}
-
-/// A closed path through `points` whose edge `i` is a cubic with controls `handles[2i]`,
-/// `handles[2i + 1]` when both exist, else a straight line.
-fn curved_path(points: &[[f32; 2]], handles: &[[f32; 2]]) -> filmcraft_text::Path {
-    let mut path = filmcraft_text::Path::new();
-    path.move_to(points[0][0], points[0][1]);
-    for i in 0..points.len() {
-        let next = points[(i + 1) % points.len()];
-        match (handles.get(2 * i), handles.get(2 * i + 1)) {
-            (Some(a), Some(b)) => path.cubic_to(a[0], a[1], b[0], b[1], next[0], next[1]),
-            _ => path.line_to(next[0], next[1]),
-        }
-    }
-    path.close();
-    path
+    let pts: Vec<(f32, f32)> = crate::shape_path::outline(s).iter().map(|p| (p[0], p[1])).collect();
+    filmcraft_text::Path::polygon(&pts)
 }
 
 /// Content bounds `[x0, y0, x1, y1]` of a layer in layer pixels (text box or shape box).
@@ -320,6 +289,50 @@ fn paint_solid(
 
 /// Shared coverage and coordinates for both strokes. Colour groups are rasterised one at a time,
 /// keeping memory bounded even when every character has a distinct stroke colour.
+/// A shape's stroke as a coverage mask: the outline dashed, then stroked with its cap and join and
+/// filled into the mask. Each polygon of the stroke is filled on its own and the results are
+/// united, so overlapping corners never double up.
+#[allow(clippy::too_many_arguments)]
+fn shape_stroke_mask(
+    sh: &ShapeProps,
+    style: &StrokeStyle,
+    pts: &[[f32; 2]],
+    closed: bool,
+    m: &Xform,
+    (w, h): (usize, usize),
+    (x0, y0): (i32, i32),
+    cover: &Mask,
+    filled: bool,
+) -> Mask {
+    let mut mask = Mask::new(w, h);
+    if !style.active() || style.width <= 0.0 {
+        return mask;
+    }
+    // an outer or inner stroke is the half of a doubled stroke that falls on its side of the outline
+    let width = if style.kind == 1 { style.width } else { style.width * 2.0 };
+    let dashing = sh.dash.0 > 0.01;
+    let pieces = if dashing { crate::shape_path::dashes(pts, closed, sh.dash) } else { vec![pts.to_vec()] };
+    for piece in pieces {
+        if piece.len() < 2 {
+            continue;
+        }
+        let each_closed = closed && !dashing;
+        for poly in crate::shape_path::stroke(&piece, each_closed, width, sh.cap, sh.join) {
+            let p: Vec<(f32, f32)> = poly.iter().map(|q| (q[0], q[1])).collect();
+            let path = filmcraft_text::Path::polygon(&p).transformed(m);
+            let mut one = Mask::new(w, h);
+            fill_into(&path, &mut one, -x0 as f32, -y0 as f32);
+            mask.max_with(&one);
+        }
+    }
+    match style.kind {
+        0 if !filled => mask.a.iter_mut().zip(&cover.a).for_each(|(v, c)| *v = v.min(1.0 - c)),
+        2 => mask.a.iter_mut().zip(&cover.a).for_each(|(v, c)| *v = v.min(*c)),
+        _ => {}
+    }
+    mask
+}
+
 struct StrokeCoverage<'a> {
     cover: &'a Mask,
     text: Option<&'a Layout>,
@@ -496,10 +509,22 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
             glyph_bounds = [glyph_bounds[0].min(x - r), glyph_bounds[1].min(y - r), glyph_bounds[2].max(x + r), glyph_bounds[3].max(y + r)];
         }
     }
-    let shape = match &spec.content {
-        LayerContent::Shape(sh) => Some(shape_path(sh).transformed(m)),
+    // Trim Paths cuts the outline by length before anything is painted, so the fill closes over the
+    // trimmed part and the stroke follows it, with its caps at the two ends.
+    let shape_trim = match &spec.content {
+        LayerContent::Shape(sh) => Some(crate::shape_path::trim(&crate::shape_path::outline(sh), sh.trim)),
         _ => None,
     };
+    let shape = shape_trim.as_ref().map(|(pts, _)| {
+        let poly: Vec<(f32, f32)> = pts.iter().map(|p| (p[0], p[1])).collect();
+        filmcraft_text::Path::polygon(&poly).transformed(m)
+    });
+    let fill_colour = ap.fill.map(|mut c| {
+        if let LayerContent::Shape(sh) = &spec.content {
+            c[3] *= sh.fill_opacity;
+        }
+        c
+    });
     let stroke_out = ap
         .strokes
         .iter()
@@ -549,7 +574,19 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
     }
     let stroke_cover =
         StrokeCoverage { cover: &cover, text: text.as_deref(), transform: m, origin: (x0, y0), scale: s, filled: ap.fill.is_some(), anim: &anim };
-    let strokes: Vec<_> = ap.strokes.iter().map(|stroke| stroke_cover.prepare(stroke)).collect();
+    // A shape's stroke is built from its outline, not grown out of the fill: only that can leave a
+    // gap for a dash or stop at a trim, and only that knows about caps and joins.
+    let strokes: Vec<StrokePlan> = match (&spec.content, &shape_trim) {
+        (LayerContent::Shape(sh), Some((pts, closed))) => ap
+            .strokes
+            .iter()
+            .map(|stroke| StrokePlan {
+                groups: vec![StrokeGroup { style: stroke.style, runs: Vec::new() }],
+                whole: Some(shape_stroke_mask(sh, &stroke.style, pts, *closed, m, (w, h), (x0, y0), &cover, fill_colour.is_some())),
+            })
+            .collect(),
+        _ => ap.strokes.iter().map(|stroke| stroke_cover.prepare(stroke)).collect(),
+    };
     let outer = |k: u32| k != 1 && k != 2;
     let bg = ap.background.map(|(c, pad, r)| {
         let p = filmcraft_text::Path::round_rect(lb[0] - pad, lb[1] - pad, lb[2] + pad, lb[3] + pad, r).transformed(m);
@@ -559,7 +596,7 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
     });
     let mut px = vec![0.0f32; w * h * 4];
     if let Some(sh) = &ap.shadow {
-        let mut u = if ap.fill.is_some() { cover.clone() } else { Mask::new(w, h) };
+        let mut u = if fill_colour.is_some() { cover.clone() } else { Mask::new(w, h) };
         for stroke in &strokes {
             stroke_cover.visit(stroke, |_| true, |sm, _| u.max_with(sm));
         }
@@ -605,7 +642,7 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
         } else {
             over_linear_gradient(&mut px, &cover, grad, lb, &inv, (x0, y0));
         }
-    } else if let Some(c) = ap.fill {
+    } else if let Some(c) = fill_colour {
         paint_solid(&mut px, &cover, c, text.as_deref(), m, &run_fills, (x0, y0), &anim);
     }
     for stroke in strokes.iter().rev() {

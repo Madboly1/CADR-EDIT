@@ -507,7 +507,7 @@ fn style_runs_that_own_no_glyph_cost_no_colour_group() {
 }
 
 fn path_shape(points: Vec<[f32; 2]>, handles: Vec<[f32; 2]>) -> ShapeProps {
-    ShapeProps { shape: 3, size: (100.0, 100.0), sides: 6, corner_radius: 0.0, points, handles }
+    ShapeProps { shape: 3, size: (100.0, 100.0), points, handles, ..Default::default() }
 }
 
 #[test]

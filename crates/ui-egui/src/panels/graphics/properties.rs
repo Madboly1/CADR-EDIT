@@ -451,6 +451,34 @@ impl Ctx<'_> {
     }
 }
 
+/// Shape Contents: what the shape is, its size and offset, and the star's own radii.
+fn shape_contents(cx: &mut Ctx<'_>, ui: &mut egui::Ui) {
+    let (_, mut vui) = cx.row(ui, tl!("Content"));
+    cx.choice(&mut vui, "shape", tl!("Content"), graphic::SHAPE_OPTS, 120.0);
+    cx.point(ui, tl!("Size"), "size");
+    cx.point(ui, tl!("Position"), "shape_pos");
+    cx.number(ui, tl!("Roundness"), NumberField { id: "corner_radius", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: "" });
+    let kind = cx.value("shape").as_f64().unwrap_or(0.0);
+    if kind == 2.0 {
+        cx.number(ui, tl!("Polygon Sides"), NumberField { id: "sides", speed: 0.05, range: (3.0, 64.0), decimals: 0, unit: "" });
+    }
+    if kind == 4.0 {
+        let (_, mut vui) = cx.row(ui, tl!("Star Type"));
+        cx.choice(&mut vui, "star_type", tl!("Star Type"), graphic::STAR_OPTS, 120.0);
+        cx.number(ui, tl!("Star Points"), NumberField { id: "star_points", speed: 0.05, range: (3.0, 64.0), decimals: 0, unit: "" });
+        cx.number(ui, tl!("Inner Radius"), NumberField { id: "star_inner", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: "" });
+        cx.number(ui, tl!("Outer Radius"), NumberField { id: "star_outer", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: "" });
+        cx.number(ui, tl!("Star Rotation"), NumberField { id: "star_rotation", speed: 0.5, range: (-3600.0, 3600.0), decimals: 1, unit: " \u{b0}" });
+    }
+}
+
+/// Trim Paths: the two ends and the offset, as percentages of the outline's length.
+fn trim_paths(cx: &mut Ctx<'_>, ui: &mut egui::Ui) {
+    cx.number(ui, tl!("Trim Start"), NumberField { id: "trim_start", speed: 0.5, range: (-100.0, 200.0), decimals: 1, unit: " %" });
+    cx.number(ui, tl!("Trim End"), NumberField { id: "trim_end", speed: 0.5, range: (-100.0, 200.0), decimals: 1, unit: " %" });
+    cx.number(ui, tl!("Trim Offset"), NumberField { id: "trim_offset", speed: 0.5, range: (-3600.0, 3600.0), decimals: 1, unit: " \u{b0}" });
+}
+
 fn section(ui: &mut egui::Ui, app: &mut FilmcraftApp, name: &str, t: &Tokens) -> bool {
     section_header(ui, app, name, t).0
 }
@@ -943,13 +971,8 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             cx.number(ui, tl!("Rotation"), NumberField { id: "anim_rotation", speed: 0.5, range: (-36000.0, 36000.0), decimals: 1, unit: " °" });
             cx.number(ui, tl!("Opacity"), NumberField { id: "anim_opacity", speed: 0.5, range: (0.0, 100.0), decimals: 0, unit: " %" });
         }
-        if e.effect == graphic::SHAPE_LAYER && section(ui, app, "Shape", &t) {
-            let (_, mut vui) = cx.row(ui, tl!("Shape"));
-            cx.choice(&mut vui, "shape", tl!("Shape"), graphic::SHAPE_OPTS, 120.0);
-            cx.point(ui, tl!("Size"), "size");
-            cx.number(ui, tl!("Corner Radius"), NumberField { id: "corner_radius", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: "" });
-            cx.number(ui, tl!("Polygon Sides"), NumberField { id: "sides", speed: 0.05, range: (3.0, 64.0), decimals: 0, unit: "" });
-        }
+        shape_contents(&mut cx, ui);
+        trim_paths(&mut cx, ui);
         // ---- appearance
         if section(ui, app, "Appearance", &t) {
             let (_, mut vui) = cx.row(ui, tl!("Fill"));
@@ -958,6 +981,9 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             if fill_on {
                 vui.add_space(6.0);
                 cx.choice(&mut vui, "fill_kind", tl!("Fill Type"), graphic::FILL_KIND_OPTS, 130.0);
+            }
+            if e.effect == graphic::SHAPE_LAYER {
+                cx.number(ui, tl!("Fill Opacity"), NumberField { id: "fill_opacity", speed: 0.5, range: (0.0, 100.0), decimals: 0, unit: " %" });
             }
             let fill_kind = match pv(e, "fill_kind", mt) {
                 ParamValue::Choice(c) => c,
@@ -980,6 +1006,14 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 cx.number_in(&mut vui, width_label, NumberField { id: w, speed: 0.2, range: (0.0, 1000.0), decimals: 1, unit: "" });
                 vui.add_space(6.0);
                 cx.choice(&mut vui, kind, type_label, graphic::STROKE_OPTS, 70.0);
+            }
+            if e.effect == graphic::SHAPE_LAYER {
+                let (_, mut vui) = cx.row(ui, tl!("Line Cap"));
+                cx.choice(&mut vui, "stroke_cap", tl!("Line Cap"), graphic::CAP_OPTS, 100.0);
+                let (_, mut vui) = cx.row(ui, tl!("Line Join"));
+                cx.choice(&mut vui, "stroke_join", tl!("Line Join"), graphic::JOIN_OPTS, 100.0);
+                cx.number(ui, tl!("Dash Length"), NumberField { id: "dash_len", speed: 0.5, range: (0.0, 10_000.0), decimals: 1, unit: "" });
+                cx.number(ui, tl!("Dash Gap"), NumberField { id: "dash_gap", speed: 0.5, range: (0.0, 10_000.0), decimals: 1, unit: "" });
             }
             let (_, mut vui) = cx.row(ui, tl!("Background"));
             let bg = cx.check(&mut vui, "background", "");

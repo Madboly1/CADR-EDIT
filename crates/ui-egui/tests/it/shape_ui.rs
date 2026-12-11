@@ -1,0 +1,147 @@
+//! A shape layer's Shape Contents and Trim Paths rows: a star shows its own rows, every new row
+//! has the stopwatch and the `=` chip, and the panel is drawn in both languages when
+//! `FILMCRAFT_UI_SNAPSHOT_DIR` is set.
+
+use std::path::PathBuf;
+
+use egui_kittest::Harness;
+use filmcraft_engine::Session;
+use filmcraft_project::ClipId;
+use filmcraft_ui_egui::FilmcraftApp;
+use serde_json::json;
+
+fn app_with_star() -> (FilmcraftApp, u64) {
+    app_with_star_props(json!({"trim_end": 60, "dash_len": 30, "dash_gap": 20, "stroke": true}))
+}
+
+fn app_with_star_props(props: serde_json::Value) -> (FilmcraftApp, u64) {
+    let mut session = Session::default();
+    session.execute("file.openDemoProject", json!({})).unwrap();
+    let clip = session.execute("graphics.newShape", json!({"shape": "star", "position": [960, 540], "size": [500, 500]})).unwrap()["clip"].as_u64().unwrap();
+    session.execute("graphics.set", json!({"clip": clip, "layer": 0, "props": props})).unwrap();
+    let mut app = FilmcraftApp::new(session);
+    app.session.state.selection = vec![ClipId(clip)];
+    let ctx = egui::Context::default();
+    filmcraft_ui_egui::menus::invoke(&mut app, &ctx, "window.panel.Effect Controls", json!({})).unwrap();
+    (app, clip)
+}
+
+#[test]
+fn a_star_shows_the_shape_contents_and_trim_paths_rows() {
+    let (app, _clip) = app_with_star();
+    let mut h = Harness::builder().with_size(egui::vec2(1500.0, 1400.0)).with_max_steps(10_000).build_eframe(move |_cc| app);
+    for _ in 0..9 {
+        h.step();
+    }
+    let ids: Vec<String> = h.state().auto.query("graphics.prop.").into_iter().map(|e| e.id.clone()).collect();
+    for id in [
+        "shape",
+        "corner_radius",
+        "star_type",
+        "star_points",
+        "star_inner",
+        "star_outer",
+        "star_rotation",
+        "fill_opacity",
+        "stroke_cap",
+        "stroke_join",
+        "dash_len",
+        "dash_gap",
+        "trim_start",
+        "trim_end",
+        "trim_offset",
+    ] {
+        assert!(ids.iter().any(|i| *i == format!("graphics.prop.{id}")), "{id} has a row on a star layer; found {ids:?}");
+    }
+    // everything a number carries the stopwatch and the = chip; the two content choices do not
+    for id in [
+        "size",
+        "shape_pos",
+        "corner_radius",
+        "star_points",
+        "star_inner",
+        "star_outer",
+        "star_rotation",
+        "fill_opacity",
+        "dash_len",
+        "dash_gap",
+        "trim_start",
+        "trim_end",
+        "trim_offset",
+    ] {
+        assert!(ids.iter().any(|i| *i == format!("graphics.prop.{id}.expr")), "{id} carries the = chip");
+        assert!(ids.iter().any(|i| *i == format!("graphics.prop.{id}.stopwatch")), "{id} carries the stopwatch");
+    }
+    // a star has no polygon-sides row: that belongs to the polygon
+    assert!(!ids.iter().any(|i| *i == "graphics.prop.sides"), "Polygon Sides is not on a star");
+}
+
+#[test]
+fn the_shape_rows_are_drawn_in_both_languages() {
+    let dir = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from);
+    for (name, language) in [("shape-panel", None), ("shape-panel-ar", Some("app.language.arabic"))] {
+        let (mut app, clip) = app_with_star();
+        let ctx = egui::Context::default();
+        if let Some(lang) = language {
+            filmcraft_ui_egui::menus::invoke(&mut app, &ctx, lang, json!({})).unwrap();
+        }
+        let mut b = Harness::builder().with_size(egui::vec2(1500.0, 2100.0)).with_max_steps(10_000);
+        if dir.is_some() {
+            b = b.wgpu();
+        }
+        let mut h = b.build_eframe(move |_cc| app);
+        for _ in 0..12 {
+            h.step();
+        }
+        let ids: Vec<String> = h.state().auto.query("graphics.prop.trim_end").into_iter().map(|e| e.id.clone()).collect();
+        assert!(ids.iter().any(|i| i == "graphics.prop.trim_end"), "{name}: Trim End is drawn; found {ids:?}");
+        assert!(clip > 0);
+        if let Some(dir) = &dir {
+            match h.render() {
+                Ok(img) => {
+                    std::fs::create_dir_all(dir).unwrap();
+                    img.save(dir.join(format!("{name}.png"))).unwrap();
+                    eprintln!("wrote {name}.png");
+                }
+                Err(e) => eprintln!("snapshot {name} skipped: {e}"),
+            }
+        }
+    }
+}
+
+/// Each of the two new controls on its own, so the cut and the gaps can be told apart.
+#[test]
+fn the_trim_and_the_dashes_are_drawn_one_at_a_time() {
+    let dir = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from);
+    let cases = [
+        ("shape-trim-only", None, json!({"trim_end": 60, "stroke": true, "stroke_width": 6})),
+        ("shape-trim-only-ar", Some("app.language.arabic"), json!({"trim_end": 60, "stroke": true, "stroke_width": 6})),
+        ("shape-dash-only", None, json!({"dash_len": 30, "dash_gap": 20, "stroke": true, "stroke_width": 6})),
+        ("shape-dash-only-ar", Some("app.language.arabic"), json!({"dash_len": 30, "dash_gap": 20, "stroke": true, "stroke_width": 6})),
+    ];
+    for (name, language, props) in cases {
+        let (mut app, _clip) = app_with_star_props(props);
+        let ctx = egui::Context::default();
+        if let Some(lang) = language {
+            filmcraft_ui_egui::menus::invoke(&mut app, &ctx, lang, json!({})).unwrap();
+        }
+        let mut b = Harness::builder().with_size(egui::vec2(1500.0, 2100.0)).with_max_steps(10_000);
+        if dir.is_some() {
+            b = b.wgpu();
+        }
+        let mut h = b.build_eframe(move |_cc| app);
+        for _ in 0..12 {
+            h.step();
+        }
+        if let Some(dir) = &dir {
+            match h.render() {
+                Ok(img) => {
+                    std::fs::create_dir_all(dir).unwrap();
+                    img.save(dir.join(format!("{name}.png"))).unwrap();
+                    eprintln!("wrote {name}.png");
+                }
+                Err(e) => eprintln!("snapshot {name} skipped: {e}"),
+            }
+        }
+    }
+}
