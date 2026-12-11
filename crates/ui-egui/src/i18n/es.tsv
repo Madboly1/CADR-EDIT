@@ -3753,3 +3753,11 @@
 	Color Grading Section	Sección de gradación de color
 	Read Video Scopes	Leer medidores de vídeo
 	Shows CADR Studio version and licence information.	Muestra la versión de CADR Studio y la información de la licencia.
+	Format:	Formato:
+	Depth:	Profundidad:
+	Path:	Ruta:
+	Import into project	Importar al proyecto
+	This file already exists: {path}	El archivo ya existe: {path}
+	Keep existing file	Conservar el archivo existente
+	Frame time: {time}	Tiempo del fotograma: {time}
+	Exported frame to {path}	Fotograma exportado a {path}
