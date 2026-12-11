@@ -173,8 +173,14 @@ fn transform() -> Vec<ParamDef> {
 }
 
 fn layer_def(id: &'static str, name: &'static str, mut params: Vec<ParamDef>) -> EffectDef {
+    const M: &str = "Motion Blur";
     // every layer takes a track matte: the layer above it, used as its alpha or luma (AE's menu)
     params.push(chc("matte", "Track Matte", MATTE_OPTS, 0, ""));
+    // motion blur is opt-in per layer and the sample count stays low: the cost is paid only by the
+    // layers that ask for it, and it stays a few passes instead of a film-quality many
+    params.push(bo("motion_blur", "Motion Blur", false, M));
+    params.push(fl("shutter_angle", "Shutter Angle", 180.0, (0.0, 720.0), (0.0, 720.0), "\u{b0}", M));
+    params.push(fl("blur_samples", "Samples", 4.0, (2.0, 16.0), (2.0, 16.0), "", M));
     params.extend(appearance());
     params.extend(transform());
     params.extend(repeater());
@@ -327,6 +333,16 @@ pub struct LayerTransform {
     pub scale: Vec2,
     pub rotation: f64,
     pub opacity: f32,
+}
+
+/// Motion blur for a layer: the shutter is open for `shutter_angle` of a frame, and the layer is
+/// drawn `samples` times across that window and averaged, which is what After Effects does.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MotionBlur {
+    /// Shutter angle in degrees: 360 opens the shutter for the whole frame interval.
+    pub shutter_angle: f64,
+    /// How many sub-frames the layer is drawn at (2..=16). More samples, smoother smear.
+    pub samples: u32,
 }
 
 /// The repeater: how many copies of a layer to draw, and the step from one copy to the next.
@@ -493,6 +509,9 @@ pub struct LayerSpec {
     /// above it (a loop inside another is a hole). Filled in by the renderer, which is the only
     /// place that sees both layers at once.
     pub merged: Option<Vec<Vec<[f32; 2]>>>,
+    /// Motion blur, when the layer has it on: the renderer draws the layer at several sub-times
+    /// across the shutter and averages them. Off by default, and only layers with it on pay.
+    pub blur: Option<MotionBlur>,
     /// The repeater: how many copies of the layer to draw, and how far each copy steps past the
     /// one before (offset in layer pixels, rotation in degrees, scale as a percentage of the last).
     pub repeater: Repeater,
@@ -654,6 +673,10 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
         matte: ch(e, "matte", t),
         parent: e.layer.as_ref().and_then(|x| x.parent),
         merged: None,
+        blur: bb(e, "motion_blur", t).then(|| MotionBlur {
+            shutter_angle: f64::from(ff(e, "shutter_angle", t)).clamp(0.0, 720.0),
+            samples: (ff(e, "blur_samples", t).round() as u32).clamp(2, 16),
+        }),
         repeater: Repeater {
             copies: (ff(e, "repeater_copies", t).round() as u32).clamp(1, 200),
             offset: vv(e, "repeater_offset", t),

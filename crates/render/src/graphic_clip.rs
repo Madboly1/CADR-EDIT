@@ -17,7 +17,7 @@ use filmcraft_project::graphic_design::{GraphicMeta, PinNode, remap_time, resolv
 use filmcraft_project::{EffectInstance, TrackItem};
 use filmcraft_text::raster::{Xform, apply, fill_into, xform_scale};
 use filmcraft_text::{Align, Caps, GlyphAnim, Layout, Mask, ParagraphStyle, StrokeKind, StyleRun, TextStyle, layout_rich, mask, render};
-use filmcraft_time::Tick;
+use filmcraft_time::{TICKS_PER_SECOND, Tick};
 use rayon::prelude::*;
 
 use crate::graphics::{premul_linear, premul_linear_lerp};
@@ -991,14 +991,91 @@ pub fn apply_roll(meta: &GraphicMeta, specs: &mut [LayerSpec], u: Tick, d: Tick,
 
 /// Draw all layers of a graphic clip at media time `mt` onto `out`; `m` maps graphic canvas
 /// pixels to `out` pixels.
-pub fn render_graphic(item: &TrackItem, mt: Tick, canvas: (u32, u32), m: &Affine, out: &mut Image) {
+/// One frame's duration at a sequence's frame rate, which is what a shutter angle is measured in.
+pub fn frame_ticks(seq: &filmcraft_project::Sequence) -> Tick {
+    let fps = seq.settings.frame_rate.as_f64();
+    Tick(if fps > 0.0 { (TICKS_PER_SECOND as f64 / fps).round() as i64 } else { TICKS_PER_SECOND / 25 })
+}
+
+/// `frame` is one frame's duration: motion blur opens its shutter for a fraction of it.
+pub fn render_graphic(item: &TrackItem, mt: Tick, frame: Tick, canvas: (u32, u32), m: &Affine, out: &mut Image) {
     let specs: Vec<LayerSpec> = item_layer_specs(item, mt, canvas).into_iter().map(|(_, s)| s).collect();
-    draw_specs(&specs, m, out);
+    if !has_blur(&specs) {
+        draw_specs(&specs, m, out);
+        return;
+    }
+    let mut sample = |tk: Tick| -> Vec<LayerSpec> { item_layer_specs(item, tk, canvas).into_iter().map(|(_, s)| s).collect() };
+    draw_specs_blurred(&specs, mt, frame, &mut sample, m, out);
 }
 
 /// Draw a graphic's layers (an effect list, without clip settings) at time `t` onto `out`.
-pub fn render_graphic_layers(effects: &[EffectInstance], t: Tick, canvas: (u32, u32), m: &Affine, out: &mut Image) {
-    draw_specs(&graphic_specs(effects, t, canvas), m, out);
+pub fn render_graphic_layers(effects: &[EffectInstance], t: Tick, frame: Tick, canvas: (u32, u32), m: &Affine, out: &mut Image) {
+    let specs = graphic_specs(effects, t, canvas);
+    if !has_blur(&specs) {
+        draw_specs(&specs, m, out);
+        return;
+    }
+    let mut sample = |tk: Tick| -> Vec<LayerSpec> { graphic_specs(effects, tk, canvas) };
+    draw_specs_blurred(&specs, t, frame, &mut sample, m, out);
+}
+
+fn has_blur(specs: &[LayerSpec]) -> bool {
+    specs.iter().any(|s| s.blur.is_some())
+}
+
+/// Motion blur, before compositing: a layer with it on is drawn at several sub-times across the
+/// shutter and averaged, premultiplied, so a moving edge smears along its path instead of stepping.
+/// A layer without it keeps the single image it would have had anyway, and a frame with no blur
+/// anywhere never comes through here.
+fn draw_specs_blurred(base: &[LayerSpec], t: Tick, frame: Tick, sample: &mut dyn FnMut(Tick) -> Vec<LayerSpec>, m: &Affine, out: &mut Image) {
+    let mut rasters: Vec<Option<Arc<LayerRaster>>> =
+        base.iter().map(|spec| raster_layer_cached(spec, &xform(&m.then_apply(&layer_world_matrix(spec, base))), out.w, out.h)).collect();
+    for i in 0..base.len() {
+        let Some(blur) = base[i].blur else { continue };
+        let n = blur.samples.clamp(2, 16);
+        let span = Tick((frame.0 as f64 * (blur.shutter_angle / 360.0)).round() as i64);
+        if span.0 <= 0 {
+            continue;
+        }
+        let mut acc = vec![0.0f32; out.w * out.h * 4];
+        let mut any = false;
+        for k in 0..n {
+            // the shutter is centred on the frame time, and the samples sit inside it
+            let dt = span.0 as f64 * ((f64::from(k) + 0.5) / f64::from(n) - 0.5);
+            let tk = t + Tick(dt.round() as i64);
+            let specs = sample(tk);
+            let Some(spec) = specs.iter().find(|s| s.uid == base[i].uid).or_else(|| specs.get(i)) else { continue };
+            let Some(r) = raster_layer_cached(spec, &xform(&m.then_apply(&layer_world_matrix(spec, &specs))), out.w, out.h) else { continue };
+            any = true;
+            let wgt = 1.0 / n as f32;
+            for y in 0..r.img.h {
+                let oy = r.y + y as i32;
+                if oy < 0 || oy >= out.h as i32 {
+                    continue;
+                }
+                for x in 0..r.img.w {
+                    let ox = r.x + x as i32;
+                    if ox < 0 || ox >= out.w as i32 {
+                        continue;
+                    }
+                    let px = r.img.get(x, y);
+                    let o = (oy as usize * out.w + ox as usize) * 4;
+                    for c in 0..4 {
+                        acc[o + c] += px[c] * wgt;
+                    }
+                }
+            }
+        }
+        if any {
+            let mut img = Image::new(out.w, out.h);
+            img.px.copy_from_slice(&acc);
+            rasters[i] = Some(Arc::new(LayerRaster { x: 0, y: 0, img }));
+        }
+    }
+    apply_mattes(base, &mut rasters);
+    for r in rasters.iter().flatten() {
+        composite_raster(out, r, 0, 0);
+    }
 }
 
 fn draw_specs(specs: &[LayerSpec], m: &Affine, out: &mut Image) {
@@ -1058,9 +1135,15 @@ fn apply_matte(own: &mut LayerRaster, matte: &LayerRaster, mode: u32) {
 }
 
 /// All layers composed into one tight image (for the GPU plan): `(image, x, y)` in output pixels.
-pub fn render_graphic_tight(item: &TrackItem, mt: Tick, canvas: (u32, u32), m: &Affine, w: usize, h: usize) -> Option<(Image, i32, i32)> {
+pub fn render_graphic_tight(item: &TrackItem, mt: Tick, frame: Tick, canvas: (u32, u32), m: &Affine, w: usize, h: usize) -> Option<(Image, i32, i32)> {
     let specs = item_layer_specs(item, mt, canvas);
     let all_specs: Vec<LayerSpec> = specs.iter().map(|(_, s)| s.clone()).collect();
+    if has_blur(&all_specs) {
+        // a blurred layer reaches past its own bounds, so the frame is drawn whole instead of tight
+        let mut full = Image::new(w, h);
+        render_graphic(item, mt, frame, canvas, m, &mut full);
+        return Some((full, 0, 0));
+    }
     let mut slots: Vec<Option<Arc<LayerRaster>>> =
         specs.iter().map(|(_, spec)| raster_layer_cached(spec, &xform(&m.then_apply(&layer_world_matrix(spec, &all_specs))), w, h)).collect();
     apply_mattes(&all_specs, &mut slots);

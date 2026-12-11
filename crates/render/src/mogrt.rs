@@ -437,6 +437,7 @@ fn build_layer_specs(resolved: &ResolvedMogrt, anim: &AnimState) -> Vec<LayerSpe
             parent: None,
             repeater: Default::default(),
             merged: None,
+            blur: None,
             pin: None,
             content: LayerContent::Text(props),
             appearance: Appearance {

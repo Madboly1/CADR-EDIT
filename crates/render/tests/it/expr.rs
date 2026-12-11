@@ -8,6 +8,11 @@ use filmcraft_render::graphic_clip::render_graphic_layers;
 use filmcraft_render::image::Image;
 use filmcraft_time::Tick;
 
+/// One frame at 25 fps: what a shutter angle is measured against in these tests.
+fn frame() -> Tick {
+    Tick(filmcraft_time::TICKS_PER_SECOND / 25)
+}
+
 /// A text layer at the middle of a 600x300 canvas.
 fn layer() -> EffectInstance {
     new_text_layer("Expr", Vec2::new(300.0, 100.0), 90.0)
@@ -23,7 +28,7 @@ fn with_expr(src: &str) -> EffectInstance {
 
 fn draw(layer: EffectInstance, t: Tick) -> Image {
     let mut img = Image::new(600, 300);
-    render_graphic_layers(&[layer], t, (600, 300), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[layer], t, frame(), (600, 300), &Affine::IDENTITY, &mut img);
     img
 }
 

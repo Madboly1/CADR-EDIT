@@ -945,6 +945,13 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let (_, mut vui) = cx.row(ui, tl!("Track Matte"));
             cx.choice(&mut vui, "matte", tl!("Track Matte"), graphic::MATTE_OPTS, 170.0);
         }
+        // ---- motion blur: opt-in per layer, and the sample count stays low on purpose
+        if section(ui, app, "Motion Blur", &t) {
+            let (_, mut vui) = cx.row(ui, tl!("Motion Blur"));
+            cx.check(&mut vui, "motion_blur", "");
+            cx.number(ui, tl!("Shutter Angle"), NumberField { id: "shutter_angle", speed: 1.0, range: (0.0, 720.0), decimals: 0, unit: "\u{b0}" });
+            cx.number(ui, tl!("Samples"), NumberField { id: "blur_samples", speed: 0.05, range: (2.0, 16.0), decimals: 0, unit: "" });
+        }
         // ---- repeater: the layer drawn again and again, each copy stepped further than the last
         if section(ui, app, "Repeater", &t) {
             cx.number(ui, tl!("Copies"), NumberField { id: "repeater_copies", speed: 1.0, range: (1.0, 200.0), decimals: 0, unit: "" });

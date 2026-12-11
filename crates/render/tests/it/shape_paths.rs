@@ -9,6 +9,11 @@ use filmcraft_render::graphic_clip::render_graphic_layers;
 use filmcraft_render::image::Image;
 use filmcraft_time::Tick;
 
+/// One frame at 25 fps: what a shutter angle is measured against in these tests.
+fn frame() -> Tick {
+    Tick(filmcraft_time::TICKS_PER_SECOND / 25)
+}
+
 fn shape(kind: u32, size: Vec2) -> EffectInstance {
     new_shape_layer(kind, Vec2::new(300.0, 150.0), size, Vec::new())
 }
@@ -21,7 +26,7 @@ fn set(e: &mut EffectInstance, id: &str, v: ParamValue) {
 
 fn draw(e: EffectInstance) -> Image {
     let mut img = Image::new(600, 300);
-    render_graphic_layers(&[e], Tick::ZERO, (600, 300), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[e], Tick::ZERO, frame(), (600, 300), &Affine::IDENTITY, &mut img);
     img
 }
 
