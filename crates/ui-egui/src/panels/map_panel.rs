@@ -739,6 +739,7 @@ fn canvas(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             let ppd = view.ppd();
             st.center[0] = (st.center[0] - d.x as f64 / ppd).clamp(24.0, 38.0);
             st.center[1] = (st.center[1] + d.y as f64 / ppd).clamp(21.0, 32.5);
+            st.store_key();
         }
         if tracing
             && (resp.drag_started() || resp.dragged())
@@ -822,6 +823,7 @@ fn search(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             st.marker = [lon, lat];
             st.marker_visible = true;
             st.marker_name = text;
+            st.store_key();
         }
     } else if found.is_empty() {
         ui.label(RichText::new(tl!("No city matches that search.")).size(10.0).color(t.text_faint));
@@ -838,6 +840,7 @@ fn search(app: &mut FilmcraftApp, ui: &mut Ui, t: &Tokens) {
             st.center = [c.lon, c.lat];
             st.marker = [c.lon, c.lat];
             st.marker_name = c.name.to_string();
+            st.store_key();
         }
     }
 
