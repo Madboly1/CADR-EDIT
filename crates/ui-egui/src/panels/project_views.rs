@@ -615,7 +615,7 @@ pub fn list_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
     let mut x = rect.min.x + LEAD - out.state.clamped_offset().x;
     let sort = app.session.prefs.project_panel.view.sort.clone();
     for c in &lc.cols {
-        let cr = Rect::from_min_size(pos2(x, hr.min.y), vec2(c.width, header_h));
+        let cr = crate::rtl::mirror(hr, Rect::from_min_size(pos2(x, hr.min.y), vec2(c.width, header_h)));
         let vis = cr.intersect(hr);
         if vis.width() > 1.0 {
             let id = egui::Id::unique((&v.prefix, "col", &c.name));
@@ -628,10 +628,19 @@ pub fn list_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
             // The sort arrow sits in the right of the header. Leave it a gap so it does not cover the name (#1295).
             let arrow = if sort.column == c.name { 14.0 } else { 0.0 };
             let label = cr.shrink2(vec2(4.0, 0.0));
-            let label = egui::Rect::from_min_max(label.min, pos2((label.max.x - arrow).max(label.min.x), label.max.y)).intersect(hr);
-            hp.with_clip_rect(label).galley(pos2(cr.min.x + 6.0, cr.center().y - g.size().y / 2.0), g, t.text_dim);
+            let label = if crate::rtl::panel_is_rtl() {
+                egui::Rect::from_min_max(pos2((label.min.x + arrow).min(label.max.x), label.min.y), label.max)
+            } else {
+                egui::Rect::from_min_max(label.min, pos2((label.max.x - arrow).max(label.min.x), label.max.y))
+            }
+            .intersect(hr);
+            hp.with_clip_rect(label).galley(
+                pos2(crate::rtl::pick(cr.min.x + 6.0, cr.max.x - 6.0 - g.size().x), cr.center().y - g.size().y / 2.0),
+                g,
+                t.text_dim,
+            );
             if sort.column == c.name {
-                let ax = cr.max.x - 8.0;
+                let ax = crate::rtl::pick(cr.max.x - 8.0, cr.min.x + 8.0);
                 let (a, b) = if sort.descending { (cr.center().y + 4.0, cr.center().y - 4.0) } else { (cr.center().y - 4.0, cr.center().y + 4.0) };
                 hp.line_segment([pos2(ax, b), pos2(ax, a)], Stroke::new(1.3, t.text_dim));
                 hp.line_segment([pos2(ax - 3.0, a + (b - a).signum() * 3.0), pos2(ax, a)], Stroke::new(1.3, t.text_dim));
@@ -648,7 +657,7 @@ pub fn list_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
             });
         }
         // resize handle on the column's right edge
-        let hr2 = Rect::from_center_size(pos2(cr.max.x, hr.center().y), vec2(8.0, header_h));
+        let hr2 = Rect::from_center_size(pos2(crate::rtl::pick(cr.max.x, cr.min.x), hr.center().y), vec2(8.0, header_h));
         let visible = hr2.intersects(hr);
         // a handle dragged past the header's end stays registered, or its release would be missed
         let dragging = app.ui.project_panel.column_drag.as_ref().is_some_and(|(d, _)| *d == c.name);
@@ -657,7 +666,8 @@ pub fn list_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
             let resp = ui.interact(if visible { hr2.intersect(hr) } else { hr2 }, id, Sense::drag()).on_hover_cursor(egui::CursorIcon::ResizeColumn);
             if visible {
                 app.auto.add(&format!("{}.list.resize.{}", v.prefix, c.name), hr2.intersect(hr), "Resize column");
-                hp.line_segment([pos2(cr.max.x, hr.min.y + 4.0), pos2(cr.max.x, hr.max.y - 4.0)], Stroke::new(1.0, t.separator));
+                let edge = crate::rtl::pick(cr.max.x, cr.min.x);
+                hp.line_segment([pos2(edge, hr.min.y + 4.0), pos2(edge, hr.max.y - 4.0)], Stroke::new(1.0, t.separator));
             }
             // the width lives in UI state while dragging: had the drag changed the preferences
             // already, the command would see nothing new and not write preferences.json
