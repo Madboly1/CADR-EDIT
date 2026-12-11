@@ -26,10 +26,11 @@ Fonts come from [craft-fonts](https://github.com/storytold/craft-fonts) (`CRAFT_
 official releases) or an installed system face; without one, switching to Japanese or Chinese is
 refused with a message. Simplified Chinese is picked for `zh`, `zh-CN`, `zh-SG`, `zh-Hans`, not
 Traditional locales. Ukrainian uses the bundled Cyrillic interface fonts. Vertical text in titles
-is supported. The interface (egui) shapes each font run with harfrust and has Arabic and Hebrew
-fallback fonts (`crates/ui-egui/src/rtl.rs`), but it has no bidi pass: only captions (timeline
-blocks, the Text panel list when not being edited) are laid out in reading order, and the interface
-itself is never mirrored right to left. The title engine (`crates/text`, harfrust + bidi) lays out
+is supported. The interface (the egui fork) shapes font runs with harfrust, performs UAX #9 bidi ordering for
+Arabic and Hebrew, and has fallback fonts for both scripts (`crates/ui-egui/src/rtl.rs`). Panel
+geometry is mirrored with shared RTL helpers or panel-specific placement; custom-painted controls
+still need a panel-by-panel visual review because bidi text shaping does not automatically mirror
+their geometry. Captions and transcript text also use reading-order layout. The title engine (`crates/text`, harfrust + bidi) lays out
 right to left, but Arabic titles are reported broken (#395).
 
 ## Status
@@ -45,7 +46,7 @@ whole interface, one PR) at ~4–8 h per language for the catalog plus tests.
 | Simplified Chinese | zh-cn | 3,485 (99.6%) | dialogs, Settings, effects, shortcuts, status; engine errors English | CJK font fallback; system IME via winit | not recorded | partial | 6–10 h + review |
 | Spanish | es | 3,592 (the reference catalog) | as above | Latin | not recorded | partial | 4–8 h + review |
 | Hindi | hi | 0 (0%) | — | **no Devanagari shaping in the interface** | — | none | 30–50 h (shaping in UI + catalog + fonts) |
-| Arabic | ar | 3,723 of 3,723 Spanish reference keys (100%; 4,020 total Arabic entries including CADR-specific strings) | complete Spanish-reference catalog; CADR-specific entries also covered | Arabic fallback fonts and bidi shaping; RTL helpers and panel-specific mirroring now cover the header, Effects, Media Browser, MOGRT Inspector, TTS and Graphics Properties, plus other selected panels; full panel-by-panel review remains | AI-assisted Egyptian Arabic; native review needed | partial | RTL walkthrough + native review |
+| Arabic | ar | 3,723 of 3,723 Spanish reference keys (100%; 4,028 total Arabic entries including CADR-specific strings) | complete Spanish-reference catalog; CADR-specific entries also covered | Arabic fallback fonts and UAX #9 bidi shaping; RTL helpers and panel-specific mirroring cover the header, Effects, Media Browser, MOGRT Inspector, TTS, Graphics Properties, Project panel list/cards, Presets, Reference monitor, audio meters, multicamera indicator, search-bin rows and Frame Export; full panel-by-panel visual review remains | AI-assisted Egyptian Arabic; native review needed | partial | RTL walkthrough + native review |
 | French | fr | 3,526 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts) | not recorded; welcome | partial (#498) | review |
 | Portuguese (Brazil) | pt-br | 3,541 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts) | not recorded; welcome | partial (#859) | review |
 | Indonesian | id | 3,541 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts); System Language also maps the legacy `in` code | not recorded; welcome | partial (#867) | review |
