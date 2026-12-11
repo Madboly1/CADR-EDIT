@@ -50,7 +50,9 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             }
             ProjectDialog::ManagePresets { selected, name } => manage_presets(app, ui, selected, name, &mut run, &mut close),
             ProjectDialog::FreeformOptions { options } => {
-                egui::Grid::new("ff-options").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
+                ui.with_layout(
+                    crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)),
+                    |ui| egui::Grid::new("ff-options").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
                     ui.label(tl!("Grid spacing:"));
                     let r = ui.add(crate::widgets::number_drag(&mut options.grid).range(4.0..=200.0).suffix(" pt"));
                     push(app, "projectDialog.grid", &r, "Grid spacing");
@@ -59,7 +61,8 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     let r = ui.add(crate::widgets::number_drag(&mut options.card_size).range(48.0..=480.0).suffix(" pt"));
                     push(app, "projectDialog.cardSize", &r, "Default clip size");
                     ui.end_row();
-                });
+                }),
+                );
                 for (id, label, v) in [
                     ("snap", tl!("Snap to grid"), &mut options.snap),
                     ("showNames", tl!("Show clip names"), &mut options.show_names),
