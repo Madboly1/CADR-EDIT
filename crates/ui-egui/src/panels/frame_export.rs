@@ -99,7 +99,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         ui.painter().rect_filled(bar, egui::CornerRadius { nw: 6, ne: 6, sw: 0, se: 0 }, egui::Color32::WHITE);
         let rtl = crate::rtl::panel_is_rtl();
         ui.painter().text(
-            bar.center() + egui::vec2(if rtl { 0.0 } else { -bar.width() * 0.5 + 10.0 }, 0.0),
+            if rtl { bar.right_center() - egui::vec2(10.0, 0.0) } else { bar.left_center() + egui::vec2(10.0, 0.0) },
             crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER),
             tl!("Export Frame"),
             egui::FontId::proportional(13.0),
@@ -109,7 +109,11 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             if rtl { bar.left_center() + egui::vec2(16.0, 0.0) } else { bar.right_center() - egui::vec2(16.0, 0.0) },
             egui::vec2(24.0, 24.0),
         );
-        let header = egui::Rect::from_min_max(bar.min, egui::pos2(x.left(), bar.bottom()));
+        let header = if rtl {
+            egui::Rect::from_min_max(egui::pos2(x.right(), bar.top()), bar.right_bottom())
+        } else {
+            egui::Rect::from_min_max(bar.min, egui::pos2(x.left(), bar.bottom()))
+        };
         let drag = ui.interact(header, egui::Id::unique("export-frame-header"), egui::Sense::drag()).on_hover_cursor(egui::CursorIcon::Grab);
         if drag.dragged() {
             movement = drag.drag_delta();
