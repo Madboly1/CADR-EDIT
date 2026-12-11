@@ -994,29 +994,44 @@ fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, id: ItemId, pre: &st
         ui.painter().line_segment([pos2(x, th.min.y), pos2(x, th.max.y)], Stroke::new(1.0, Color32::from_rgb(0x5a, 0x9b, 0xf0)));
     }
     // video / audio badges
-    let mut bx = th.max.x - 4.0;
+    let mut bx = crate::rtl::pick(th.max.x - 4.0, th.min.x + 4.0);
     for (has, icon) in [
         (it.has_audio(), Icon::Audio),
         (it.has_video() && !matches!(it.kind, ItemKind::Sequence(_)), Icon::Film),
         (matches!(it.kind, ItemKind::Sequence(_)), Icon::Sequence),
     ] {
         if has {
-            let br = Rect::from_min_max(pos2(bx - 15.0, th.max.y - 17.0), pos2(bx, th.max.y - 5.0));
+            let br = if crate::rtl::panel_is_rtl() {
+                Rect::from_min_max(pos2(bx, th.max.y - 17.0), pos2(bx + 15.0, th.max.y - 5.0))
+            } else {
+                Rect::from_min_max(pos2(bx - 15.0, th.max.y - 17.0), pos2(bx, th.max.y - 5.0))
+            };
             ui.painter().rect_filled(br, 2.0, Color32::from_black_alpha(160));
             icons::paint(ui.painter(), br.shrink(1.5), icon, Color32::from_rgb(0x8f, 0xb8, 0xf5));
-            bx -= 17.0;
+            bx += crate::rtl::pick(-17.0, 17.0);
         }
     }
     let badge = media_badge(app, &it);
     if badge.offline {
         let band = Rect::from_min_max(pos2(th.min.x, th.max.y - 20.0), th.max);
         ui.painter().rect_filled(band, 0.0, Color32::from_rgba_unmultiplied(0x5c, 0x10, 0x16, 230));
-        icons::paint(ui.painter(), Rect::from_center_size(pos2(band.min.x + 12.0, band.center().y), vec2(13.0, 13.0)), Icon::Offline, Color32::WHITE);
-        ui.painter().text(pos2(band.min.x + 24.0, band.center().y), Align2::LEFT_CENTER, badge.offline_text, Tokens::ui(10.5), Color32::WHITE);
+        icons::paint(
+            ui.painter(),
+            Rect::from_center_size(pos2(crate::rtl::pick(band.min.x + 12.0, band.max.x - 12.0), band.center().y), vec2(13.0, 13.0)),
+            Icon::Offline,
+            Color32::WHITE,
+        );
+        ui.painter().text(
+            pos2(crate::rtl::pick(band.min.x + 24.0, band.max.x - 24.0), band.center().y),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+            badge.offline_text,
+            Tokens::ui(10.5),
+            Color32::WHITE,
+        );
         offline_badge(app, ui, band, pre, id, &badge);
     }
     if badge.proxy {
-        let pr = Rect::from_min_size(pos2(th.max.x - 22.0, th.min.y + 4.0), vec2(18.0, 14.0));
+        let pr = Rect::from_min_size(pos2(crate::rtl::pick(th.max.x - 22.0, th.min.x + 4.0), th.min.y + 4.0), vec2(18.0, 14.0));
         ui.painter().rect_filled(pr, 2.0, if badge.proxy_on { t.accent } else { Color32::from_gray(70) });
         ui.painter().text(pr.center(), Align2::CENTER_CENTER, "P", Tokens::ui(10.0), Color32::WHITE);
         app.auto.add(&format!("{pre}.item.{}.proxy", id.0), pr, "Proxy attached");
@@ -1033,10 +1048,18 @@ fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, id: ItemId, pre: &st
     }
     let nr = Rect::from_min_max(pos2(th.min.x, th.max.y + 2.0), pos2(th.max.x - dw - 6.0, th.max.y + 20.0));
     if show_name && !rename_field(app, ui, nr, Some(id.0), None, pre) {
-        ui.painter().rect_filled(Rect::from_min_size(pos2(th.min.x, ty - 5.0), vec2(8.0, 10.0)), 1.5, label_color(app, it.label, it.custom_label_color));
+        ui.painter().rect_filled(
+            Rect::from_min_size(pos2(crate::rtl::pick(th.min.x, th.max.x - 8.0), ty - 5.0), vec2(8.0, 10.0)),
+            1.5,
+            label_color(app, it.label, it.custom_label_color),
+        );
         let g = elided_name(ui, &it.name, Tokens::ui(f - 0.5), if badge.offline { OFFLINE } else { t.text }, nr.max.x - th.min.x - 12.0);
         let elided = g.elided;
-        ui.painter().galley(pos2(th.min.x + 12.0, ty - g.size().y / 2.0), g, t.text);
+        ui.painter().galley(
+            pos2(crate::rtl::pick(th.min.x + 12.0, th.max.x - 12.0 - g.size().x), ty - g.size().y / 2.0),
+            g,
+            t.text,
+        );
         if elided {
             resp = resp.on_hover_text(&it.name);
         }
@@ -1131,7 +1154,10 @@ pub fn icon_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
                 if i >= n {
                     break;
                 }
-                let r = Rect::from_min_size(pos2(row.min.x + 12.0 + k as f32 * cell.x, row.min.y + 8.0), vec2(size, th_h + 20.0));
+                let r = Rect::from_min_size(
+                    pos2(crate::rtl::pick(row.min.x + 12.0 + k as f32 * cell.x, row.max.x - 12.0 - size - k as f32 * cell.x), row.min.y + 8.0),
+                    vec2(size, th_h + 20.0),
+                );
                 if i < bins.len() {
                     bin_card(app, ui, r, &bins[i], v, actions);
                     continue;
