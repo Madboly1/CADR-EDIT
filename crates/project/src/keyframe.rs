@@ -179,11 +179,21 @@ pub struct Param {
     /// Sorted by time. Empty = static.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keyframes: Vec<Keyframe>,
+    /// A formula that turns the keyframed value into the value the row has at the playhead, such
+    /// as `wiggle(2, 30)`. Written only when set, so a project without expressions is unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expr: Option<String>,
 }
 
 impl Param {
     pub fn new(value: ParamValue) -> Self {
-        Self { value, keyframes: Vec::new() }
+        Self { value, keyframes: Vec::new(), expr: None }
+    }
+
+    /// The row's expression error at `t`, for the row to show under its line.
+    pub fn expr_error(&self, t: Tick) -> Option<String> {
+        let src = self.expr.as_deref()?;
+        crate::expr::error(&self.keyed_value_at(t), src, t)
     }
     pub fn is_animated(&self) -> bool {
         !self.keyframes.is_empty()
@@ -264,8 +274,17 @@ impl Param {
         }
     }
 
-    /// Evaluate at clip time `t`.
+    /// Evaluate at clip time `t`: the keyframed value, then the expression over it.
     pub fn value_at(&self, t: Tick) -> ParamValue {
+        let base = self.keyed_value_at(t);
+        match self.expr.as_deref() {
+            Some(src) => crate::expr::apply(base, src, t),
+            None => base,
+        }
+    }
+
+    /// The value the keyframes alone give at clip time `t`, before any expression.
+    pub fn keyed_value_at(&self, t: Tick) -> ParamValue {
         let k = &self.keyframes;
         if k.is_empty() {
             return self.value.clone();

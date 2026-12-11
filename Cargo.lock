@@ -2186,6 +2186,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "filmcraft-expr"
+version = "0.20.4"
+
+[[package]]
 name = "filmcraft-format"
 version = "0.20.4"
 dependencies = [
@@ -2351,6 +2355,7 @@ name = "filmcraft-project"
 version = "0.20.4"
 dependencies = [
  "filmcraft-color",
+ "filmcraft-expr",
  "filmcraft-geom",
  "filmcraft-media",
  "filmcraft-time",

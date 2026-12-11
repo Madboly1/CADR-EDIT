@@ -13,6 +13,7 @@ pub mod camera;
 pub mod caption;
 pub mod effect;
 pub mod essential;
+mod expr;
 pub mod find;
 pub mod graphic;
 pub mod graphic_design;
