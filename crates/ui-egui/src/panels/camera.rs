@@ -153,7 +153,9 @@ fn num(p: &filmcraft_project::Param) -> f64 {
 }
 
 fn section(ui: &mut egui::Ui, t: &Tokens, title: &str) {
-    ui.label(RichText::new(title).color(t.text).size(12.5).strong());
+    ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+        ui.label(RichText::new(title).color(t.text).size(12.5).strong());
+    });
 }
 
 fn separator(ui: &mut egui::Ui, t: &Tokens) {
