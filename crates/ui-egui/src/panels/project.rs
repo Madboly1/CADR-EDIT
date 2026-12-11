@@ -129,6 +129,7 @@ pub type Actions = Vec<(String, Value)>;
 const HEADER_H: f32 = 26.0;
 const FOOTER_H: f32 = 32.0;
 const PREVIEW_H: f32 = 92.0;
+const MIN_VIEW_H: f32 = 40.0;
 
 fn valid_bin(app: &FilmcraftApp, b: Option<u64>) -> Option<BinId> {
     b.map(BinId).filter(|b| app.session.project.root.find_bin(*b).is_some())
@@ -458,16 +459,17 @@ fn body(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View, actions
     app.auto.add(&format!("{pre}.count"), Rect::from_min_max(pos2(row.max.x - 160.0, row.min.y), row.max), &count);
 
     let mut y = row.max.y + 6.0;
-    if app.session.prefs.project_panel.preview_area {
+    // The Preview Area has a fixed preferred height. It must not consume the space reserved for
+    // the actual view: doing so inverted the Freeform/ScrollArea rect in short dock panels and made
+    // egui's cursor advance produce NaN. Hide this optional preview until the panel can fit both it
+    // and a usable view area; the user's preference remains unchanged.
+    let view_space = rect.max.y - FOOTER_H - y;
+    if app.session.prefs.project_panel.preview_area && view_space >= PREVIEW_H + 6.0 + MIN_VIEW_H {
         let pr = Rect::from_min_size(pos2(rect.min.x + 8.0, y), vec2(rect.width() - 16.0, PREVIEW_H));
         preview_area(app, ui, pr, &pre);
         y = pr.max.y + 6.0;
     }
-    // Very short or narrow panels can leave the view area inverted. Keep the child rect finite
-    // and non-negative before handing it to ScrollArea (notably in Freeform view).
-    let content_min = pos2((rect.min.x + 4.0).min(rect.max.x), y.clamp(rect.min.y, rect.max.y));
-    let content_max = pos2((rect.max.x - 4.0).max(content_min.x), (rect.max.y - FOOTER_H).max(content_min.y));
-    let content = Rect::from_min_max(content_min, content_max);
+    let content = Rect::from_min_max(pos2(rect.min.x + 4.0, y), pos2(rect.max.x - 4.0, rect.max.y - FOOTER_H));
     ui.painter().rect_filled(content, 4.0, t.panel_bg.gamma_multiply(0.92));
     let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(content).id_salt((&pre, "content")));
     cui.set_clip_rect(content.intersect(ui.clip_rect()));
