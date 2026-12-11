@@ -267,7 +267,10 @@ mod tests {
         crate::menus::invoke_command(&mut app, &ctx, "app.language.english", serde_json::json!({})).expect("switching to English must persist the preference");
         assert_eq!(app.ui.language, crate::i18n::Language::En);
         assert_eq!(app.session.prefs.general.interface_language, "en");
-        assert!(!app.ui.status.contains("could not be saved"), "English preference must persist for the next launch");
+        assert!(
+            !app.ui.status.contains("could not be saved"),
+            "English preference must persist for the next launch"
+        );
         assert_eq!(crate::i18n::current(), crate::i18n::Language::En);
 
         draw_header(&mut app, &ctx);
