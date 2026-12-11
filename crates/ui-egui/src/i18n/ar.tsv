@@ -4117,3 +4117,11 @@
 	No Merge	بدون دمج
 	Exclude	استبعاد
 	Samples	عدد العينات
+	Format:	التنسيق:
+	Depth:	عمق اللون:
+	Path:	المسار:
+	Import into project	استيراد للمشروع
+	This file already exists: {path}	الملف ده موجود بالفعل: {path}
+	Keep existing file	الاحتفاظ بالملف الحالي
+	Frame time: {time}	وقت الفريم: {time}
+	Exported frame to {path}	تم تصدير الفريم إلى {path}
