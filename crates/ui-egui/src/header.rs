@@ -25,14 +25,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let rtl = crate::rtl::panel_is_rtl();
     let pick = |ltr, right_to_left| if rtl { right_to_left } else { ltr };
     let mr = |r: Rect| {
-        if rtl {
-            Rect::from_min_max(
-                pos2(rect.min.x + rect.max.x - r.max.x, r.min.y),
-                pos2(rect.min.x + rect.max.x - r.min.x, r.max.y),
-            )
-        } else {
-            r
-        }
+        if rtl { Rect::from_min_max(pos2(rect.min.x + rect.max.x - r.max.x, r.min.y), pos2(rect.min.x + rect.max.x - r.min.x, r.max.y)) } else { r }
     };
     p.rect_filled(rect, 0.0, t.header_bg);
     p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, Color32::BLACK));
