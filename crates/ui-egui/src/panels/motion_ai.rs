@@ -72,12 +72,21 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut Ui, rect: egui::Rect) {
     });
 }
 
-/// The selected clip on the timeline, with the length the scene will take: its name and seconds.
-fn selected_clip(app: &FilmcraftApp) -> Option<(String, f64)> {
-    let id = *app.session.state.selection.first()?;
+/// The selected clips, with the timeline span the scene will take.
+fn selected_clip(app: &FilmcraftApp) -> Option<(String, f64, usize)> {
+    let ids = &app.session.state.selection;
+    let first = *ids.first()?;
     let q = app.session.active_sequence()?;
-    let (_, item) = q.find_item(id)?;
-    Some((item.name.clone(), item.duration.seconds()))
+    let (_, item) = q.find_item(first)?;
+    let (start, end) = ids.iter().filter_map(|id| {
+        q.find_item(*id).map(|(_, item)| (item.start, item.end()))
+    }).fold(None, |span: Option<(filmcraft_time::Tick, filmcraft_time::Tick)>, (a, b)| {
+        Some(match span {
+            Some((start, end)) => (start.min(a), end.max(b)),
+            None => (a, b),
+        })
+    })?;
+    Some((item.name.clone(), (end - start).seconds(), ids.len()))
 }
 
 fn body(app: &mut FilmcraftApp, ui: &mut Ui) {
@@ -250,7 +259,7 @@ fn file_name(path: &str) -> String {
 
 /// The clip whose audio is the scene's source, or a line saying how to pick one.
 fn clip_row(app: &mut FilmcraftApp, ui: &mut Ui, t: Tokens) {
-    let Some((name, secs)) = selected_clip(app) else {
+    let Some((name, secs, count)) = selected_clip(app) else {
         let resp = ui.add(
             egui::Label::new(RichText::new(tl!("Select a clip on the timeline; its audio is what the scene is built from.")).size(10.0).color(t.text_dim))
                 .wrap(),
@@ -258,8 +267,12 @@ fn clip_row(app: &mut FilmcraftApp, ui: &mut Ui, t: Tokens) {
         app.auto.add("motionai.clip", resp.rect, "No clip selected");
         return;
     };
-    let resp =
-        ui.add(egui::Label::new(RichText::new(tlf!("{name} · {secs} s selected", name = name, secs = format!("{secs:.1}"))).size(10.5).color(t.text)).wrap());
+    let selected = if count == 1 {
+        tlf!("{name} · {secs} s selected", name = name, secs = format!("{secs:.1}"))
+    } else {
+        tlf!("{name} + {more} more · {secs} s total", name = name, more = count - 1, secs = format!("{secs:.1}"))
+    };
+    let resp = ui.add(egui::Label::new(RichText::new(selected).size(10.5).color(t.text)).wrap());
     app.auto.add("motionai.clip", resp.rect, "The selected clip");
 }
 
@@ -274,14 +287,15 @@ fn warning_box(app: &mut FilmcraftApp, ui: &mut Ui, t: Tokens) {
         Some((_, secs)) => format!(
             "{}{}",
             tlf!(
-                "Only the audio of the selected clip ({secs} s) goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded. On unpaid use Google may keep and review inputs.",
+                "Audio from {count} selected clip(s) ({secs} s total) goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded. On unpaid use Google may keep and review inputs.",
+                count = count,
                 secs = format!("{secs:.1}")
             ),
             reference_note
         ),
         None => format!(
             "{}{}",
-            tl!("Only the audio of the clip you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded."),
+            tl!("Audio from the clip(s) you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded."),
             reference_note
         ),
     };
