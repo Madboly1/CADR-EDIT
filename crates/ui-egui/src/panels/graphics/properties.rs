@@ -196,7 +196,7 @@ impl Ctx<'_> {
         let v = ui.new_child(
             egui::UiBuilder::new()
                 .max_rect(field)
-                .layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center))),
+                .layout(crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center))),
         );
         (r, v)
     }
