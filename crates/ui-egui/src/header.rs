@@ -225,7 +225,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 
 #[cfg(test)]
 mod tests {
-    use super::{show, HEIGHT};
+    use super::{HEIGHT, show};
 
     #[test]
     fn workspace_name_uppercasing_is_turkish_aware() {
