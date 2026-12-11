@@ -469,14 +469,21 @@ fn body(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View, actions
         preview_area(app, ui, pr, &pre);
         y = pr.max.y + 6.0;
     }
-    let content = Rect::from_min_max(pos2(rect.min.x + 4.0, y), pos2(rect.max.x - 4.0, rect.max.y - FOOTER_H));
-    ui.painter().rect_filled(content, 4.0, t.panel_bg.gamma_multiply(0.92));
-    let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(content).id_salt((&pre, "content")));
-    cui.set_clip_rect(content.intersect(ui.clip_rect()));
-    match v.mode {
-        ViewMode::List => crate::panels::project_views::list_view(app, &mut cui, content, v, &filter, actions),
-        ViewMode::Icon => crate::panels::project_views::icon_view(app, &mut cui, content, v, &filter, actions),
-        ViewMode::Freeform => crate::panels::project_views::freeform_view(app, &mut cui, content, v, &filter, actions),
+    let content_min = pos2(rect.min.x + 4.0, y);
+    let content_max = pos2(rect.max.x - 4.0, rect.max.y - FOOTER_H);
+    // A dock can temporarily become shorter than its toolbar and footer while panels are being
+    // resized. Do not pass an inverted content rect into ScrollArea/Freeform: egui's cursor math
+    // then subtracts an unbounded edge from itself and produces NaN geometry.
+    if content_max.x > content_min.x && content_max.y > content_min.y {
+        let content = Rect::from_min_max(content_min, content_max);
+        ui.painter().rect_filled(content, 4.0, t.panel_bg.gamma_multiply(0.92));
+        let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(content).id_salt((&pre, "content")));
+        cui.set_clip_rect(content.intersect(ui.clip_rect()));
+        match v.mode {
+            ViewMode::List => crate::panels::project_views::list_view(app, &mut cui, content, v, &filter, actions),
+            ViewMode::Icon => crate::panels::project_views::icon_view(app, &mut cui, content, v, &filter, actions),
+            ViewMode::Freeform => crate::panels::project_views::freeform_view(app, &mut cui, content, v, &filter, actions),
+        }
     }
     footer(app, ui, Rect::from_min_max(pos2(rect.min.x, rect.max.y - FOOTER_H), rect.max), v, actions);
 }
