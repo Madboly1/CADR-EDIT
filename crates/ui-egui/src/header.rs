@@ -13,6 +13,10 @@ use crate::theme::Tokens;
 /// Height of the header bar. With `integrated_titlebar` it sits in the macOS title-bar strip.
 pub const HEIGHT: f32 = 38.0;
 
+fn pick_direction<T>(rtl: bool, ltr: T, right_to_left: T) -> T {
+    if rtl { right_to_left } else { ltr }
+}
+
 /// Draws the header bar in `rect` and handles its clicks: Home, the mode tabs, the workspace name
 /// and its menu (the workspaces, then Reset to Saved Layout, Save Changes to this Workspace, Save as
 /// New Workspace… and Edit Workspaces…), and the quick actions.
@@ -23,7 +27,6 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // header is still being laid out; reading the thread-local direction again halfway through
     // would mirror the right-hand controls differently from the menu titles in the same frame.
     let rtl = crate::rtl::panel_is_rtl();
-    let pick = |ltr, right_to_left| if rtl { right_to_left } else { ltr };
     let mr = |r: Rect| {
         if rtl { Rect::from_min_max(pos2(rect.min.x + rect.max.x - r.max.x, r.min.y), pos2(rect.min.x + rect.max.x - r.min.x, r.max.y)) } else { r }
     };
@@ -77,13 +80,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         // plus the workspace name), so at the 900px floor the menus can never run under them.
         let menu_right = (rect.max.x - 14.0 - 5.0 * 38.0 - 132.0).max(x + 60.0);
         let menu_rect = mr(Rect::from_min_max(pos2(x + 6.0, rect.min.y + 7.0), pos2(menu_right, rect.max.y - 7.0)));
-        let layout = pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center));
+        let layout = pick_direction(rtl, egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center));
         let mut mu = ui.new_child(egui::UiBuilder::new().max_rect(menu_rect).layout(layout));
         mu.style_mut().visuals.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
         mu.style_mut().visuals.widgets.inactive.bg_stroke = Stroke::NONE;
         mu.style_mut().visuals.override_text_color = Some(t.text_dim);
         crate::menus::menu_bar(app, &mut mu);
-        left_end = pick(mu.min_rect().max.x, mu.min_rect().min.x);
+        left_end = pick_direction(rtl, mu.min_rect().max.x, mu.min_rect().min.x);
     }
     // Document title, centred
     let title = if app.session.is_dirty() { tlf!("{name} - Edited", name = app.session.project.name) } else { app.session.project.name.clone() };
@@ -119,7 +122,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         app.ui.export.quick_open = !app.ui.export.quick_open;
         ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("quick-export-toggled"), true));
     }
-    crate::panels::export_mode::quick_export(app, ui.ctx(), pos2(pick(qx - 340.0, qx), rect.max.y + 4.0));
+    crate::panels::export_mode::quick_export(app, ui.ctx(), pos2(pick_direction(rtl, qx - 340.0, qx), rect.max.y + 4.0));
     // Appearance Mode: click for the next one (Auto, Light, Dark); the icon shows the current one.
     let (icon, mode) = match app.session.prefs.appearance.appearance_mode.as_str() {
         "auto" => (Icon::Monitor, tl!("Sync with system")),
@@ -157,10 +160,10 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         if uresp.clicked() {
             crate::updates_ui::open_dialog(app);
         }
-        right_edge = pick(ur.min.x, ur.max.x);
+        right_edge = pick_direction(rtl, ur.min.x, ur.max.x);
     }
     // Document title uses the available space between the menus and workspace name / update badge.
-    let (left, right) = pick((left_end + 12.0, right_edge - 12.0), (right_edge + 12.0, left_end - 12.0));
+    let (left, right) = pick_direction(rtl, (left_end + 12.0, right_edge - 12.0), (right_edge + 12.0, left_end - 12.0));
     if right > left + 40.0 {
         let mut job = egui::text::LayoutJob::simple_singleline(title, Tokens::ui(14.0), t.tab_text_active);
         job.wrap.max_width = right - left;
