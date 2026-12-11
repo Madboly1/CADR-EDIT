@@ -248,7 +248,8 @@ fn settings_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
     // the title is translated; the window keeps one id whatever the interface language
     let id = egui::Id::unique("voiceover-settings");
     egui::Window::new(tl!("Voice-Over Record Settings")).id(id).collapsible(false).resizable(false).centered(ctx).show(ctx, |ui| {
-        ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+        ui.set_width(440.0);
+        ui.with_layout(crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Min), egui::Layout::right_to_left(egui::Align::Min)), |ui| {
             egui::Grid::new("voiceover-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
                 ui.label(tl!("Name:"));
                 let r = crate::widgets::accessible_name(
