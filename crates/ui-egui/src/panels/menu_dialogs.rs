@@ -988,7 +988,6 @@ pub fn search_bin_rows(
             ui.painter().rect_filled(r, 0.0, t.row_alt);
         }
         *row += 1;
-        let rtl = crate::rtl::panel_is_rtl();
         let edge = crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0);
         crate::icons::paint(
             ui.painter(),
