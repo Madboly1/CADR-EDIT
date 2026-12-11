@@ -238,7 +238,10 @@ mod tests {
 
     fn test_app() -> (crate::FilmcraftApp, std::path::PathBuf) {
         let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default());
-        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         let prefs_path = std::env::temp_dir().join(format!("filmcraft-language-{}-{nonce}.json", std::process::id()));
         app.session.prefs_path = Some(prefs_path.clone());
         app.ui.show_menu_bar = true;
@@ -247,7 +250,8 @@ mod tests {
 
     fn assert_saved_language(path: &std::path::Path, code: &str) {
         let bytes = std::fs::read(path).expect("language preference file must be written");
-        let prefs: serde_json::Value = serde_json::from_slice(&bytes).expect("saved preferences must be valid JSON");
+        let prefs: serde_json::Value =
+            serde_json::from_slice(&bytes).expect("saved preferences must be valid JSON");
         assert_eq!(prefs["general"]["interfaceLanguage"], code);
     }
 
@@ -261,7 +265,10 @@ mod tests {
         let element = app.auto.find_current(id).unwrap_or_else(|| panic!("menu title {id} was not drawn"));
         let [x, y, w, h] = element.rect;
         let rect = egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(w, h));
-        assert!(rect.is_finite() && rect.width() > 0.0 && rect.height() > 0.0, "menu title {id} must have visible finite geometry: {rect:?}");
+        assert!(
+            rect.is_finite() && rect.width() > 0.0 && rect.height() > 0.0,
+            "menu title {id} must have visible finite geometry: {rect:?}"
+        );
         rect
     }
 
@@ -278,7 +285,8 @@ mod tests {
         let edit_ar = menu_title(&app, "menu.Edit");
         assert!(file_ar.min.x > edit_ar.min.x, "Arabic menu titles must run right-to-left");
 
-        crate::menus::invoke_command(&mut app, &ctx, "app.language.english", serde_json::json!({})).expect("switching to English must persist the preference");
+        crate::menus::invoke_command(&mut app, &ctx, "app.language.english", serde_json::json!({}))
+            .expect("switching to English must persist the preference");
         assert_eq!(app.ui.language, crate::i18n::Language::En);
         assert_eq!(app.session.prefs.general.interface_language, "en");
         assert!(
@@ -300,20 +308,29 @@ mod tests {
     fn menu_bar_direction_tracks_repeated_language_switches() {
         let ctx = egui::Context::default();
         let (mut app, prefs_path) = test_app();
-        for language in [crate::i18n::Language::Ar, crate::i18n::Language::En, crate::i18n::Language::Ar, crate::i18n::Language::En] {
-            let command = if language == crate::i18n::Language::Ar { "app.language.arabic" } else { "app.language.english" };
-            crate::menus::invoke_command(&mut app, &ctx, command, serde_json::json!({})).expect("language preference must be saved");
+        for language in [
+            crate::i18n::Language::Ar,
+            crate::i18n::Language::En,
+            crate::i18n::Language::Ar,
+            crate::i18n::Language::En,
+        ] {
+            let command = if language == crate::i18n::Language::Ar {
+                "app.language.arabic"
+            } else {
+                "app.language.english"
+            };
+            crate::menus::invoke_command(&mut app, &ctx, command, serde_json::json!({}))
+                .expect("language preference must be saved");
             draw_header(&mut app, &ctx);
             let file = menu_title(&app, "menu.File");
             let edit = menu_title(&app, "menu.Edit");
             if language == crate::i18n::Language::Ar {
                 assert!(file.min.x > edit.min.x, "Arabic menu order must remain RTL");
+                assert_saved_language(&prefs_path, "ar");
             } else {
                 assert!(file.min.x < edit.min.x, "English menu order must remain LTR");
                 assert_eq!(app.session.prefs.general.interface_language, "en");
                 assert_saved_language(&prefs_path, "en");
-            } else {
-                assert_saved_language(&prefs_path, "ar");
             }
         }
         std::fs::remove_file(prefs_path).ok();
