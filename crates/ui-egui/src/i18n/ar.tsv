@@ -4125,3 +4125,8 @@
 	Keep existing file	الاحتفاظ بالملف الحالي
 	Frame time: {time}	وقت الفريم: {time}
 	Exported frame to {path}	تم تصدير الفريم إلى {path}
+
+	I understand the selected audio and optional reference picture go to Google	فاهم إن صوت الكليبات المحددة والصورة المرجعية الاختيارية هيتبعتوا لجوجل
+	The optional reference picture is also sent to Google (Gemini) so it can describe the image.	الصورة المرجعية الاختيارية كمان بتتبعت لجوجل (Gemini) عشان يوصفها.
+	Audio from {count} selected clip(s) ({secs} s total) goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded. On unpaid use Google may keep and review inputs.	صوت {count} كليب محدد (إجمالي {secs} ثانية) بيتبعت لجوجل (Gemini) باستخدام مفتاحك، مع نص الطلب والرابط. الفيديو نفسه مش بيتبعت. في الاستخدام المجاني، جوجل ممكن تحتفظ بالمدخلات وتراجعها.
+	Audio from the clip(s) you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded.	صوت الكليب أو الكليبات اللي بتحددها بيتبعت لجوجل (Gemini) باستخدام مفتاحك، مع نص الطلب والرابط. الفيديو نفسه مش بيتبعت.
