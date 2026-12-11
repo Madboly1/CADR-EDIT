@@ -133,7 +133,7 @@ pub fn layer_quad(spec: &LayerSpec) -> [Vec2; 4] {
 }
 
 /// A rendered layer: premultiplied linear RGBA at device position (`x`, `y`).
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct LayerRaster {
     pub x: i32,
     pub y: i32,
@@ -838,18 +838,68 @@ pub fn render_graphic_layers(effects: &[EffectInstance], t: Tick, canvas: (u32, 
 }
 
 fn draw_specs(specs: &[LayerSpec], m: &Affine, out: &mut Image) {
-    for spec in specs {
-        let lm = xform(&m.then_apply(&layer_matrix(spec)));
-        if let Some(r) = raster_layer_cached(spec, &lm, out.w, out.h) {
-            composite_raster(out, &r, 0, 0);
+    let mut rasters: Vec<Option<Arc<LayerRaster>>> =
+        specs.iter().map(|spec| raster_layer_cached(spec, &xform(&m.then_apply(&layer_matrix(spec))), out.w, out.h)).collect();
+    apply_mattes(specs, &mut rasters);
+    for r in rasters.iter().flatten() {
+        composite_raster(out, r, 0, 0);
+    }
+}
+
+/// Track mattes, before anything is composited: a layer with a matte keeps its pixels only where
+/// the layer above it (the next one in paint order) lets them through.
+fn apply_mattes(specs: &[LayerSpec], rasters: &mut [Option<Arc<LayerRaster>>]) {
+    for i in 0..specs.len() {
+        let mode = specs[i].matte;
+        if mode == 0 {
+            continue;
+        }
+        let Some(matte) = rasters.get(i + 1).and_then(|r| r.clone()) else { continue };
+        if let Some(own) = rasters[i].as_mut() {
+            apply_matte(Arc::make_mut(own), &matte, mode);
+        }
+    }
+}
+
+/// `own *= coverage(matte)`: the matte's alpha or luma, inverted or not (`MATTE_OPTS`). A matte
+/// pixel outside the matte layer's raster is empty, so an alpha matte cuts there and an inverted
+/// one keeps there, exactly as if the matte layer had no pixels.
+fn apply_matte(own: &mut LayerRaster, matte: &LayerRaster, mode: u32) {
+    let (w, h) = (own.img.w, own.img.h);
+    for y in 0..h {
+        for x in 0..w {
+            let mx = own.x + x as i32 - matte.x;
+            let my = own.y + y as i32 - matte.y;
+            let inside = mx >= 0 && my >= 0 && mx < matte.img.w as i32 && my < matte.img.h as i32;
+            let cov = if !inside {
+                if matches!(mode, 1 | 3) { 0.0 } else { 1.0 }
+            } else {
+                let m = matte.img.get(mx as usize, my as usize);
+                let a = m[3].clamp(0.0, 1.0);
+                let luma = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]).clamp(0.0, 1.0);
+                match mode {
+                    1 => a,
+                    2 => 1.0 - a,
+                    3 => luma,
+                    4 => 1.0 - luma,
+                    _ => 1.0,
+                }
+            };
+            let i = (y * w + x) * 4;
+            for k in 0..4 {
+                own.img.px[i + k] *= cov;
+            }
         }
     }
 }
 
 /// All layers composed into one tight image (for the GPU plan): `(image, x, y)` in output pixels.
 pub fn render_graphic_tight(item: &TrackItem, mt: Tick, canvas: (u32, u32), m: &Affine, w: usize, h: usize) -> Option<(Image, i32, i32)> {
-    let rasters: Vec<Arc<LayerRaster>> =
-        item_layer_specs(item, mt, canvas).iter().filter_map(|(_, spec)| raster_layer_cached(spec, &xform(&m.then_apply(&layer_matrix(spec))), w, h)).collect();
+    let specs = item_layer_specs(item, mt, canvas);
+    let mut slots: Vec<Option<Arc<LayerRaster>>> =
+        specs.iter().map(|(_, spec)| raster_layer_cached(spec, &xform(&m.then_apply(&layer_matrix(spec))), w, h)).collect();
+    apply_mattes(&specs.iter().map(|(_, s)| s.clone()).collect::<Vec<_>>(), &mut slots);
+    let rasters: Vec<Arc<LayerRaster>> = slots.into_iter().flatten().collect();
     let x0 = rasters.iter().map(|r| r.x).min()?.max(0);
     let y0 = rasters.iter().map(|r| r.y).min()?.max(0);
     let x1 = rasters.iter().map(|r| r.x + r.img.w as i32).max()?.min(w as i32);

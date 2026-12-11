@@ -117,6 +117,7 @@ fn type_tool_edit_style_and_move() {
     // style through the Properties panel controls
     d.ok("ui.key", json!({"key": "Escape"}));
     d.ok("ui.set", json!({"tool": "Selection"}));
+    scroll_into_view(&mut d, "graphics.prop.faux_bold");
     d.ok("ui.click", json!({"id": "graphics.prop.faux_bold"}));
     d.ok("ui.click", json!({"id": "graphics.prop.align.1"}));
     d.ok("ui.click", json!({"id": "graphics.prop.stroke"}));
@@ -369,6 +370,7 @@ fn stroke_colour_pickers_edit_only_the_type_tool_selection() {
         let styles = |d: &mut Driver| d.exec("graphics.list", json!({"clip": clip}))["layers"][0]["styles"].clone();
         let before = styles(&mut d);
         let undo0 = d.exec("history.list", json!({}))["undo"].as_array().unwrap().len();
+        scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
         d.ok("ui.click", json!({"id": format!("graphics.prop.{id}")}));
         d.frames(3);
         let red = d.harness.get_by_role_and_label(Role::SpinButton, "R").rect().center();
@@ -379,6 +381,7 @@ fn stroke_colour_pickers_edit_only_the_type_tool_selection() {
         assert_eq!((after[0]["start"].as_u64(), after[0]["end"].as_u64()), (Some(0), Some(2)));
         assert_eq!(text_param(&mut d, clip, id), layer_before, "unselected text inherits the original colour");
         assert_eq!(d.exec("history.list", json!({}))["undo"].as_array().unwrap().len(), undo0 + 1);
+        scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
         d.ok("ui.click", json!({"id": format!("graphics.prop.{id}")}));
         d.exec("edit.undo", json!({}));
         assert_eq!(styles(&mut d), before);
@@ -406,6 +409,7 @@ fn stroke_colour_pickers_edit_only_the_type_tool_selection() {
     for id in ["stroke", "stroke2"] {
         let inherited = text_param(&mut d, clip, id);
         for enabled in [false, true] {
+            scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
             d.ok("ui.click", json!({"id": format!("graphics.prop.{id}")}));
             let styles = d.exec("graphics.list", json!({"clip": clip}))["layers"][0]["styles"].clone();
             assert_eq!(styles[0][id].as_bool(), Some(enabled));
@@ -449,9 +453,11 @@ fn style_buttons_toggle_the_selected_characters() {
     for (id, key, on, off) in
         [("faux_bold", "fauxBold", json!(true), json!(false)), ("all_caps", "caps", json!(1), json!(0)), ("small_caps", "caps", json!(2), json!(0))]
     {
+        scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
         d.ok("ui.click", json!({"id": format!("graphics.prop.{id}")}));
         d.frames(3);
         assert_eq!(styles(&mut d)[0][key], on, "first click styles the selection: {}", styles(&mut d));
+        scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
         d.ok("ui.click", json!({"id": format!("graphics.prop.{id}")}));
         d.frames(3);
         let st = styles(&mut d);
@@ -480,10 +486,12 @@ fn style_button_on_a_mixed_selection_styles_all_of_it() {
     }
     d.frames(3);
     let styles = |d: &mut Driver| d.exec("graphics.list", json!({}))["layers"][0]["styles"].clone();
+    scroll_into_view(&mut d, "graphics.prop.faux_bold");
     d.ok("ui.click", json!({"id":"graphics.prop.faux_bold"}));
     d.frames(3);
     let st = styles(&mut d);
     assert_eq!((st[0]["start"].clone(), st[0]["end"].clone(), st[0]["fauxBold"].clone()), (json!(6), json!(8), json!(true)), "\"Dr\" is bold: {st}");
+    scroll_into_view(&mut d, "graphics.prop.all_caps");
     d.ok("ui.click", json!({"id":"graphics.prop.all_caps"}));
     d.frames(3);
     let st = styles(&mut d);
@@ -501,11 +509,13 @@ fn style_button_on_a_mixed_selection_styles_all_of_it() {
         assert!(runs.windows(2).all(|w| w[0].1 == w[1].0), "{st}");
         runs
     };
+    scroll_into_view(&mut d, "graphics.prop.faux_bold");
     d.ok("ui.click", json!({"id":"graphics.prop.faux_bold"}));
     d.frames(3);
     let st = styles(&mut d);
     assert!(runs(&st, "fauxBold").iter().all(|r| r.2 == json!(true)), "the click bolds all of \"Drive\": {st}");
     // "Dr" is All Caps, "ive" is not: both caps buttons are off, so a click makes it all All Caps
+    scroll_into_view(&mut d, "graphics.prop.all_caps");
     d.ok("ui.click", json!({"id":"graphics.prop.all_caps"}));
     d.frames(3);
     let st = styles(&mut d);
@@ -529,6 +539,8 @@ fn style_buttons_toggle_the_layer_without_a_selection() {
         // near the button's left edge: in the test window the panel's scrollbar covers the
         // middle of the last button of the row
         let click = |d: &mut Driver| {
+            // a section above can push the row past the fold: bring it into view first
+            scroll_into_view(d, &format!("graphics.prop.{id}"));
             let b = d.rect(&format!("graphics.prop.{id}"));
             d.ok("ui.click", json!({"x": b[0] + 4.0, "y": b[1] + b[3] / 2.0}));
             d.frames(3);
@@ -793,4 +805,24 @@ fn graphics_properties_row_is_mirrored_in_arabic() {
     assert!(value[0] + value[2] < stopwatch[0], "value field is left of the stopwatch: {value:?} vs {stopwatch:?}");
 
     filmcraft_ui_egui::i18n::set_current(filmcraft_ui_egui::i18n::Language::En);
+}
+
+/// A layer's Track Matte menu sits in its properties and writes the layer's own matte, the way
+/// After Effects puts a track matte on the layer rather than on an effect.
+#[test]
+fn a_graphic_layer_takes_a_track_matte() {
+    let mut d = Driver::demo();
+    d.ok("ui.set", json!({"workspace": "Captions and Graphics"}));
+    let clip = d.exec("graphics.newShape", json!({"shape": "rectangle", "position": [800, 500], "size": [500, 300]}))["clip"].as_u64().unwrap();
+    d.exec("graphics.selectLayer", json!({"clip": clip, "layers": [0]}));
+    d.frames(4);
+    let value = |d: &mut Driver| d.harness.get_by_role_and_label(Role::ComboBox, "Track Matte").value().map(|v| v.to_string());
+    assert_eq!(value(&mut d).as_deref(), Some("No Matte"), "a new layer has no matte");
+    let ids: Vec<String> =
+        d.ok("ui.elements", json!({"prefix": "graphics.prop."})).as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect();
+    assert!(ids.iter().any(|i| i == "graphics.prop.matte"), "the row is registered: {ids:?}");
+    d.exec("graphics.set", json!({"clip": clip, "layer": 0, "props": {"matte": 1}}));
+    d.frames(4);
+    assert_eq!(value(&mut d).as_deref(), Some("Alpha Matte"), "the row shows the layer's matte");
+    d.shot("track-matte");
 }

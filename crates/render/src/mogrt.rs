@@ -433,6 +433,7 @@ fn build_layer_specs(resolved: &ResolvedMogrt, anim: &AnimState) -> Vec<LayerSpe
             name: format!("mogrt_{i}"),
             enabled: true,
             uid: (i as u64) + 1,
+            matte: 0,
             pin: None,
             content: LayerContent::Text(props),
             appearance: Appearance {

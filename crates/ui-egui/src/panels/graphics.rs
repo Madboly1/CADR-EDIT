@@ -241,6 +241,7 @@ mod ime_byte_delete_tests {
                 name: "Text".into(),
                 enabled: true,
                 uid: 0,
+                matte: 0,
                 pin: None,
                 content: LayerContent::Text(props),
                 appearance: Appearance { fill: None, gradient: None, strokes: Vec::new(), background: None, shadow: None },

@@ -922,6 +922,11 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             Some((ch(ed.caret.min(ed.anchor)), ch(ed.caret.max(ed.anchor))))
         });
         let mut cx = Ctx { clip, layer: l, eidx: idx[l], e, mt, t, actions: Vec::new(), autos: Vec::new(), range, it: Some(&it) };
+        // ---- track matte: the layer above this one cuts it out, as After Effects' Track Matte
+        if section(ui, app, "Track Matte", &t) {
+            let (_, mut vui) = cx.row(ui, "Track Matte");
+            cx.choice(&mut vui, "matte", "Track Matte", graphic::MATTE_OPTS, 170.0);
+        }
         if section(ui, app, "Responsive Design - Position", &t) {
             crate::panels::graphics_templates::responsive_position(app, ui, clip, &it, l, &mut cx.autos, &mut cx.actions);
         }

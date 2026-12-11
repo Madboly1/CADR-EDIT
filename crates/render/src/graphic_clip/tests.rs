@@ -552,3 +552,69 @@ fn a_shape_layer_masks_its_own_pixels() {
     assert!(masked.get(280, 150)[3] < 0.01, "outside the mask the layer is gone");
     assert!(masked.get(280, 150)[0] < 0.01, "and it leaves no colour behind");
 }
+
+/// A hand-built raster: `f` fills each pixel, premultiplied, at device position (`x`, `y`).
+fn raster_at(x: i32, y: i32, w: usize, h: usize, f: impl Fn(usize, usize) -> [f32; 4]) -> LayerRaster {
+    let mut img = Image::new(w, h);
+    for yy in 0..h {
+        for xx in 0..w {
+            let v = f(xx, yy);
+            let i = (yy * w + xx) * 4;
+            img.px[i..i + 4].copy_from_slice(&v);
+        }
+    }
+    LayerRaster { x, y, img }
+}
+
+#[test]
+fn a_track_matte_cuts_a_layer_with_the_one_above_it() {
+    // the layer above: the left column opaque white, the right column transparent
+    let alpha_matte = raster_at(0, 0, 2, 1, |x, _| if x == 0 { [1.0, 1.0, 1.0, 1.0] } else { [0.0; 4] });
+    let own = || raster_at(0, 0, 2, 1, |_, _| [0.5, 0.0, 0.0, 1.0]);
+    let mut r = own();
+    super::apply_matte(&mut r, &alpha_matte, 1);
+    assert_eq!(r.img.get(0, 0)[3], 1.0, "alpha matte keeps what it covers");
+    assert_eq!(r.img.get(1, 0)[3], 0.0, "and cuts the rest");
+    let mut r = own();
+    super::apply_matte(&mut r, &alpha_matte, 2);
+    assert_eq!(r.img.get(0, 0)[3], 0.0, "inverted cuts what it covers");
+    assert_eq!(r.img.get(1, 0)[3], 1.0, "and keeps the rest");
+
+    // a luma matte reads the picture: white keeps, black cuts, both fully opaque
+    let luma_matte = raster_at(0, 0, 2, 1, |x, _| if x == 0 { [1.0, 1.0, 1.0, 1.0] } else { [0.0, 0.0, 0.0, 1.0] });
+    let mut r = own();
+    super::apply_matte(&mut r, &luma_matte, 3);
+    assert_eq!(r.img.get(0, 0)[3], 1.0, "white luma keeps");
+    assert_eq!(r.img.get(1, 0)[3], 0.0, "black luma cuts");
+    let mut r = own();
+    super::apply_matte(&mut r, &luma_matte, 4);
+    assert_eq!(r.img.get(0, 0)[3], 0.0, "inverted luma cuts the white");
+    assert_eq!(r.img.get(1, 0)[3], 1.0, "and keeps the black");
+
+    // a matte raster that does not reach this pixel counts as empty there
+    let shifted = raster_at(1, 0, 1, 1, |_, _| [1.0, 1.0, 1.0, 1.0]);
+    let mut r = own();
+    super::apply_matte(&mut r, &shifted, 1);
+    assert_eq!(r.img.get(0, 0)[3], 0.0, "no matte pixel there: cut");
+    assert_eq!(r.img.get(1, 0)[3], 1.0, "the matte pixel covers the second column");
+    let mut r = own();
+    super::apply_matte(&mut r, &shifted, 2);
+    assert_eq!(r.img.get(0, 0)[3], 1.0, "inverted: no matte pixel keeps");
+    assert_eq!(r.img.get(1, 0)[3], 0.0, "inverted: the covered pixel is cut");
+}
+
+#[test]
+fn the_matte_choice_reaches_the_layer_spec() {
+    let mut back = new_shape_layer(0, Vec2::new(200.0, 150.0), Vec2::new(240.0, 170.0), vec![]);
+    let front = new_shape_layer(1, Vec2::new(200.0, 150.0), Vec2::new(100.0, 80.0), vec![]);
+    let mut item = graphic_item(vec![back.clone(), front]);
+    let i = item.effects.iter().position(|e| filmcraft_project::graphic::is_layer(e)).unwrap();
+    assert_eq!(eval_layer(&item.effects[i], Tick::ZERO, (400, 300)).unwrap().matte, 0);
+    set(&mut back, "matte", ParamValue::Choice(1));
+    item.effects[i] = back;
+    assert_eq!(eval_layer(&item.effects[i], Tick::ZERO, (400, 300)).unwrap().matte, 1);
+    // and the render composes the two layers without panicking on a matte
+    let mut img = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, (400, 300), &Affine::IDENTITY, &mut img);
+    assert!(img.get(200, 150)[3] > 0.9);
+}

@@ -25,6 +25,8 @@ pub const ANIM_BASED_OPTS: &[&str] = &["Characters", "Words", "Lines"];
 pub const CAPS_OPTS: &[&str] = &["Normal", "All Caps", "Small Caps"];
 pub const STROKE_OPTS: &[&str] = &["Outer", "Center", "Inner"];
 pub const SHAPE_OPTS: &[&str] = &["Rectangle", "Ellipse", "Polygon", "Path", "Star"];
+/// After Effects' Track Matte menu: whether the layer above cuts this one out, and how.
+pub const MATTE_OPTS: &[&str] = &["No Matte", "Alpha Matte", "Alpha Inverted Matte", "Luma Matte", "Luma Inverted Matte"];
 /// A star or a regular polygon drawn with an inner and an outer radius.
 pub const STAR_OPTS: &[&str] = &["Star", "Polygon"];
 /// How a stroke ends at the first and last point of an open outline.
@@ -148,6 +150,8 @@ fn transform() -> Vec<ParamDef> {
 }
 
 fn layer_def(id: &'static str, name: &'static str, mut params: Vec<ParamDef>) -> EffectDef {
+    // every layer takes a track matte: the layer above it, used as its alpha or luma (AE's menu)
+    params.push(chc("matte", "Track Matte", MATTE_OPTS, 0, ""));
     params.extend(appearance());
     params.extend(transform());
     EffectDef { id, name, kind: EffectKind::Video, category: &[], params, intrinsic: false, accelerated: true, float32: true, yuv: false }
@@ -429,6 +433,8 @@ pub struct LayerSpec {
     /// Responsive Design – Position.
     pub pin: Option<crate::graphic_design::Pin>,
     pub content: LayerContent,
+    /// The layer above this one cuts it out (`MATTE_OPTS`; 0 = no matte).
+    pub matte: u32,
     pub appearance: Appearance,
     pub transform: LayerTransform,
 }
@@ -575,6 +581,7 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
         uid: e.layer.as_ref().map_or(0, |x| x.uid),
         pin: e.layer.as_ref().and_then(|x| x.pin.clone()).filter(|p| p.any()),
         content,
+        matte: ch(e, "matte", t),
         appearance: Appearance {
             fill: bb(e, "fill", t).then(|| cc(e, "fill_color", t)),
             gradient: (bb(e, "fill", t) && ch(e, "fill_kind", t) == 1).then(|| LinearGradient {
