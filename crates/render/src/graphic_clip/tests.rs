@@ -529,3 +529,26 @@ fn path_handles_bend_an_edge_outward() {
     assert!(curved.1 < straight.1 - 10.0, "top edge should bulge up: {curved:?} vs {straight:?}");
     assert_eq!((curved.0, curved.2, curved.3), (straight.0, straight.2, straight.3));
 }
+
+#[test]
+fn a_shape_layer_masks_its_own_pixels() {
+    use filmcraft_project::{Mask, MaskPath};
+    let e = new_shape_layer(0, Vec2::new(200.0, 150.0), Vec2::new(200.0, 150.0), vec![]);
+    let mut item = graphic_item(vec![e]);
+    assert!(!item.has_graphic_masks(), "no masks yet");
+    let mut plain = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, (400, 300), &Affine::IDENTITY, &mut plain);
+    assert!(plain.get(120, 150)[3] > 0.9 && plain.get(280, 150)[3] > 0.9, "the whole shape is drawn");
+
+    let mut m = Mask::new("Mask 1", MaskPath::rect(60.0, 60.0, 200.0, 240.0));
+    m.feather.value = ParamValue::Float(0.0);
+    item.effects.iter_mut().find(|e| filmcraft_project::graphic::is_layer(e)).unwrap().masks.push(m);
+    assert!(item.has_graphic_masks(), "the layer carries a mask now");
+
+    let mut masked = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, (400, 300), &Affine::IDENTITY, &mut masked);
+    crate::mask::apply_graphic_masks(&mut masked, &item, Tick::ZERO, 1.0);
+    assert!(masked.get(120, 150)[3] > 0.9, "inside the mask the shape keeps its pixels");
+    assert!(masked.get(280, 150)[3] < 0.01, "outside the mask the layer is gone");
+    assert!(masked.get(280, 150)[0] < 0.01, "and it leaves no colour behind");
+}

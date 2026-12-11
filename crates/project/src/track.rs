@@ -401,6 +401,11 @@ impl TrackItem {
     pub fn has_opacity_masks(&self) -> bool {
         self.effect("opacity").is_some_and(|e| e.enabled && e.masks.iter().any(|m| m.mode != mask::MaskMode::None))
     }
+    /// Whether a graphic layer of this clip carries masks: After Effects puts masks on the layer
+    /// itself, so a shape or text layer masks its own pixels, not one effect's output.
+    pub fn has_graphic_masks(&self) -> bool {
+        self.effects.iter().any(|e| graphic::is_layer(e) && e.enabled && e.masks.iter().any(|m| m.mode != mask::MaskMode::None))
+    }
     pub fn has_standard_effects(&self) -> bool {
         self.effects.iter().any(|e| e.def().is_some_and(|d| !d.intrinsic) && !graphic::is_layer(e))
     }

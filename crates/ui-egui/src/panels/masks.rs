@@ -22,10 +22,11 @@ use crate::theme::Tokens;
 
 const ROW_H: f32 = 22.0;
 
-/// Whether an effect instance takes masks (video effects and Opacity; not Motion or graphic layers).
+/// Whether an effect instance takes masks: video effects and Opacity, and a graphic layer itself
+/// (After Effects masks a shape or text layer, not one effect on it; Motion takes none).
 pub fn maskable(e: &EffectInstance) -> bool {
     let Some(d) = e.def() else { return false };
-    d.kind == filmcraft_project::EffectKind::Video && (!d.intrinsic || e.effect == "opacity") && !filmcraft_project::graphic::is_layer(e)
+    d.kind == filmcraft_project::EffectKind::Video && (!d.intrinsic || e.effect == "opacity")
 }
 
 /// Mask rows under an effect in Effect Controls.

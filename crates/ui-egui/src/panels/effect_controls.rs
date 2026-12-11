@@ -387,6 +387,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 // edits them, and they only take rows here while the camera is on, so the rows
                 // below a clip's Motion keep their place and nothing drops out of the panel.
                 let camera_on = app.session.state.active_sequence.and_then(|id| app.session.project.sequence(id)).is_some_and(|s| s.camera.enabled);
+                // After Effects lists a layer's masks above its own properties, and a graphic
+                // layer has a hundred of them: its mask tools come first, where they can be
+                // reached, not after the last parameter row.
+                let layer_masks = crate::panels::masks::maskable(e) && filmcraft_project::graphic::is_layer(e);
+                if layer_masks {
+                    crate::panels::masks::effect_rows(app, bui, body, clip, idx, e, mt_now, &mut actions, &lane, &lx, it, &mut keys);
+                }
                 for pd in def.params.iter().filter(|pd| camera_on || !filmcraft_project::is_camera_param(&e.effect, pd.id)) {
                     let mut rows = |bui: &mut egui::Ui| {
                         param_row(app, bui, body, clip, idx, e, None, pd, mt_now, &mut actions, &lane, &lx, it, &mut keys);
@@ -412,7 +419,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                         rows(bui);
                     }
                 }
-                if crate::panels::masks::maskable(e) {
+                if crate::panels::masks::maskable(e) && !layer_masks {
                     crate::panels::masks::effect_rows(app, bui, body, clip, idx, e, mt_now, &mut actions, &lane, &lx, it, &mut keys);
                 }
             }
