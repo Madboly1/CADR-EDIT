@@ -236,6 +236,21 @@ mod tests {
         assert_eq!(crate::i18n::to_uppercase("Birleştirme"), "BIRLEŞTIRME");
     }
 
+    fn test_app() -> (crate::FilmcraftApp, std::path::PathBuf) {
+        let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default());
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let prefs_path = std::env::temp_dir().join(format!("filmcraft-language-{}-{nonce}.json", std::process::id()));
+        app.session.prefs_path = Some(prefs_path.clone());
+        app.ui.show_menu_bar = true;
+        (app, prefs_path)
+    }
+
+    fn assert_saved_language(path: &std::path::Path, code: &str) {
+        let bytes = std::fs::read(path).expect("language preference file must be written");
+        let prefs: serde_json::Value = serde_json::from_slice(&bytes).expect("saved preferences must be valid JSON");
+        assert_eq!(prefs["general"]["interfaceLanguage"], code);
+    }
+
     fn draw_header(app: &mut crate::FilmcraftApp, ctx: &egui::Context) {
         app.auto.elements.clear();
         let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, HEIGHT));
@@ -254,8 +269,7 @@ mod tests {
     #[test]
     fn menu_bar_survives_arabic_to_english_switch() {
         let ctx = egui::Context::default();
-        let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default());
-        app.ui.show_menu_bar = true;
+        let (mut app, prefs_path) = test_app();
 
         crate::i18n::set_current(crate::i18n::Language::Ar);
         app.ui.language = crate::i18n::Language::Ar;
@@ -272,19 +286,20 @@ mod tests {
             "English preference must persist for the next launch"
         );
         assert_eq!(crate::i18n::current(), crate::i18n::Language::En);
+        assert_saved_language(&prefs_path, "en");
 
         draw_header(&mut app, &ctx);
         let file_en = menu_title(&app, "menu.File");
         let edit_en = menu_title(&app, "menu.Edit");
         assert!(file_en.min.x < edit_en.min.x, "English menu titles must return to left-to-right order");
+        std::fs::remove_file(prefs_path).ok();
     }
 
     /// Repeated ar → en → ar → en changes must not leave stale menu geometry or direction.
     #[test]
     fn menu_bar_direction_tracks_repeated_language_switches() {
         let ctx = egui::Context::default();
-        let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default());
-        app.ui.show_menu_bar = true;
+        let (mut app, prefs_path) = test_app();
         for language in [crate::i18n::Language::Ar, crate::i18n::Language::En, crate::i18n::Language::Ar, crate::i18n::Language::En] {
             let command = if language == crate::i18n::Language::Ar { "app.language.arabic" } else { "app.language.english" };
             crate::menus::invoke_command(&mut app, &ctx, command, serde_json::json!({})).expect("language preference must be saved");
@@ -296,7 +311,11 @@ mod tests {
             } else {
                 assert!(file.min.x < edit.min.x, "English menu order must remain LTR");
                 assert_eq!(app.session.prefs.general.interface_language, "en");
+                assert_saved_language(&prefs_path, "en");
+            } else {
+                assert_saved_language(&prefs_path, "ar");
             }
         }
+        std::fs::remove_file(prefs_path).ok();
     }
 }
