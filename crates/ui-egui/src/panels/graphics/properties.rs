@@ -182,7 +182,7 @@ impl Ctx<'_> {
             self.t.text_dim,
         );
         let field = if rtl {
-            Rect::from_min_max(pos2(r.min.x + 6.0, r.min.y + 3.0), pos2((r.max.x - 130.0).max(r.min.x + 10.0), r.max.y - 3.0))
+            Rect::from_min_max(pos2(r.min.x + 26.0, r.min.y + 3.0), pos2((r.max.x - 130.0).max(r.min.x + 30.0), r.max.y - 3.0))
         } else {
             Rect::from_min_max(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.max.x - 6.0, r.max.y - 3.0))
         };
@@ -655,7 +655,7 @@ fn layers_section(
                 ui.painter().rect_filled(r, 2.0, t.hover);
             }
             let kind = if e.effect == graphic::TEXT_LAYER { "T" } else { "◆" };
-            ui.painter().text(pos2(r.min.x + 22.0, r.center().y), Align2::CENTER_CENTER, kind, Tokens::semibold(12.0), t.text_dim);
+            ui.painter().text(pos2(crate::rtl::pick(r.min.x + 22.0, r.max.x - 22.0), r.center().y), Align2::CENTER_CENTER, kind, Tokens::semibold(12.0), t.text_dim);
             ui.painter().text(
                 pos2(crate::rtl::pick(r.min.x + 38.0, r.max.x - 38.0), r.center().y),
                 crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
