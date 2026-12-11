@@ -125,7 +125,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         elems.push(("exportFrame.close".to_string(), x, "Close".to_string()));
         close = response.clicked();
         egui::Frame::NONE.inner_margin(14).show(ui, |ui| {
-            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+            ui.with_layout(crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Min), egui::Layout::right_to_left(egui::Align::Min)), |ui| {
                 egui::Grid::new("frame-export-settings").num_columns(2).spacing([12.0, 10.0]).show(ui, |ui| {
                     ui.label(tl!("Name:"));
                     let r = crate::widgets::accessible_name(
@@ -183,7 +183,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 elems.push(("exportFrame.import".into(), r.rect, d.import.to_string()));
                 ui.allocate_ui_with_layout(
                     egui::vec2(ui.available_width(), 26.0),
-                    crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)),
+                    crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center)),
                     |ui| {
                         let r = ui.add_enabled(FileDialog::Folder { at: Some(String::new()) }.available(&app.hooks), egui::Button::new(tl!("Browse…")));
                         browse = r.clicked();
@@ -211,7 +211,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             } else {
                 ui.allocate_ui_with_layout(
                     egui::vec2(ui.available_width(), 26.0),
-                    crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)),
+                    crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center)),
                     |ui| {
                         let r = ui.button(tl!("Cancel"));
                         close |= r.clicked();
