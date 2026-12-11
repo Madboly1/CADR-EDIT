@@ -988,23 +988,24 @@ pub fn search_bin_rows(
             ui.painter().rect_filled(r, 0.0, t.row_alt);
         }
         *row += 1;
-        let x = r.min.x + 6.0;
+        let rtl = crate::rtl::panel_is_rtl();
+        let edge = crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0);
         crate::icons::paint(
             ui.painter(),
-            egui::Rect::from_center_size(egui::pos2(x + 5.0, r.center().y), egui::vec2(10.0, 10.0)),
-            if open { crate::icons::Icon::ChevronDown } else { crate::icons::Icon::ChevronRight },
+            egui::Rect::from_center_size(egui::pos2(crate::rtl::pick(edge + 5.0, edge - 5.0), r.center().y), egui::vec2(10.0, 10.0)),
+            if open { crate::icons::Icon::ChevronDown } else { crate::rtl::pick(crate::icons::Icon::ChevronRight, crate::icons::Icon::ChevronLeft) },
             t.text_dim,
         );
         crate::icons::paint(
             ui.painter(),
-            egui::Rect::from_center_size(egui::pos2(x + 20.0, r.center().y), egui::vec2(13.0, 13.0)),
+            egui::Rect::from_center_size(egui::pos2(crate::rtl::pick(edge + 20.0, edge - 20.0), r.center().y), egui::vec2(13.0, 13.0)),
             crate::icons::Icon::Search,
             t.icon,
         );
         let matches = sb.query.find(&app.session.project);
         ui.painter().text(
-            egui::pos2(x + 32.0, r.center().y),
-            Align2::LEFT_CENTER,
+            egui::pos2(crate::rtl::pick(edge + 32.0, edge - 32.0), r.center().y),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
             format!("{} ({})", sb.name, matches.len()),
             crate::theme::Tokens::ui(12.0),
             t.text,
