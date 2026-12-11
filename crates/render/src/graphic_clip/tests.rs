@@ -542,7 +542,7 @@ fn a_shape_layer_masks_its_own_pixels() {
 
     let mut m = Mask::new("Mask 1", MaskPath::rect(60.0, 60.0, 200.0, 240.0));
     m.feather.value = ParamValue::Float(0.0);
-    item.effects.iter_mut().find(filmcraft_project::graphic::is_layer).unwrap().masks.push(m);
+    item.effects.iter_mut().find(|e| filmcraft_project::graphic::is_layer(e)).unwrap().masks.push(m);
     assert!(item.has_graphic_masks(), "the layer carries a mask now");
 
     let mut masked = Image::new(400, 300);
