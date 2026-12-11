@@ -96,27 +96,6 @@ impl Driver {
         v.as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect()
     }
 
-    /// The expression on `param` of the first layer of `clip`, as the model holds it.
-    fn expr(&mut self, clip: u64, param: &str) -> Option<String> {
-        let s = &self.harness.state().session;
-        let (_, it) = s.active_sequence()?.find_item(ClipId(clip))?;
-        // the Motion effect also has an opacity; the graphic layer's own row is the one with the formula
-        it.effects.iter().filter_map(|e| e.params.get(param)).find(|p| p.expr.is_some()).and_then(|p| p.expr.clone())
-    }
-
-    /// The value `param` gives at `t` with its expression, and the keyframed value under it.
-    fn values(&mut self, clip: u64, param: &str, t: Tick) -> (f64, f64) {
-        let s = &self.harness.state().session;
-        let (_, it) = s.active_sequence().unwrap().find_item(ClipId(clip)).unwrap();
-        let p = it
-            .effects
-            .iter()
-            .filter_map(|e| e.params.get(param))
-            .find(|p| p.expr.is_some())
-            .or_else(|| it.effects.iter().find_map(|e| e.params.get(param)))
-            .unwrap();
-        (p.value_at(t).as_f64().unwrap_or(f64::NAN), p.keyed_value_at(t).as_f64().unwrap_or(f64::NAN))
-    }
 }
 
 #[test]

@@ -1303,6 +1303,7 @@ mod tests {
             actions: Vec::new(),
             autos: Vec::new(),
             range: Some((0, 2)),
+            it: None,
         };
         for (id, key, value) in [
             ("stroke_color", "strokeColor", json!("#ff0000")),
@@ -1344,6 +1345,7 @@ mod tests {
                 actions: Vec::new(),
                 autos: Vec::new(),
                 range,
+                it: None,
             };
             for (id, colour) in [("stroke_color", [1.0, 0.0, 0.0, 1.0]), ("stroke2_color", [0.0, 1.0, 0.0, 1.0])] {
                 let expected = if range == Some((0, 2)) { Some(colour) } else { pv(&e, id, Tick(0)).as_color() };
