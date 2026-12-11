@@ -94,6 +94,20 @@ impl Driver {
     }
 }
 
+/// Scroll a Properties row up into the panel before touching it. The wheel goes to the point under
+/// it, and a row low in the panel can sit below the panel's own clip, so scroll from the middle of
+/// the panel instead of from the row.
+fn show_row(d: &mut Driver, id: &str) {
+    for _ in 0..14 {
+        let r = d.rect(id);
+        if r[1] < 400.0 {
+            return;
+        }
+        d.ok("ui.scroll", json!({"x": r[0] + 20.0, "y": 400.0, "dx": 0.0, "dy": -200.0}));
+        d.frames(2);
+    }
+}
+
 fn centre(r: [f32; 4]) -> egui::Pos2 {
     egui::pos2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0)
 }
@@ -165,6 +179,7 @@ fn escape_takes_back_a_value_drag_in_properties() {
     d.ok("engine.execute", json!({"command": "timeline.select", "params": {"clips": [clip]}}));
     d.ok("ui.panel.show", json!({"panel": "Properties"}));
     d.frames(4);
+    show_row(&mut d, "graphics.prop.scale");
     let from = centre(d.rect("graphics.prop.scale"));
     let to = from + egui::vec2(40.0, 0.0);
     let (before, undo) = (d.project(), d.undo_len());
@@ -189,14 +204,7 @@ fn escape_takes_back_a_color_picker_drag() {
     d.frames(4);
     // scroll the Fill color up into the window, with room under it for the picker: a text layer's
     // panel also holds its animator rows, so a fixed scroll cannot assume where the row sits
-    for _ in 0..14 {
-        let r = d.rect("graphics.prop.fill_color");
-        if r[1] < 400.0 {
-            break;
-        }
-        d.ok("ui.scroll", json!({"x": r[0] + r[2] / 2.0, "y": r[1].clamp(120.0, 700.0), "dx": 0.0, "dy": -200.0}));
-        d.frames(2);
-    }
+    show_row(&mut d, "graphics.prop.fill_color");
     let picker = |d: &mut Driver| {
         d.ok("ui.click", json!({"id": "graphics.prop.fill_color"}));
         let popup = d.harness.ctx.memory(|m| {
