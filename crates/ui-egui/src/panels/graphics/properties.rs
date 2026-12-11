@@ -56,6 +56,8 @@ struct Ctx<'a> {
     autos: Vec<(String, Rect, String)>,
     /// Characters selected with the Type tool in this layer: character properties apply to them.
     range: Option<(usize, usize)>,
+    /// The clip being edited, so the navigator's arrows can move the playhead to a keyframe.
+    it: Option<&'a TrackItem>,
 }
 
 /// Character properties a Type-tool selection can carry, with their `graphics.setCharStyle` names.
@@ -172,6 +174,11 @@ impl Ctx<'_> {
         self.autos.push((format!("graphics.prop.{id}"), r, label.to_string()));
     }
     fn row(&self, ui: &mut egui::Ui, label: &str) -> (Rect, egui::Ui) {
+        self.row_inset(ui, label, 0.0)
+    }
+    /// A row whose value field stops short on the side the keyframe navigator sits on, so an
+    /// animated row's navigator never lands on its value.
+    fn row_inset(&self, ui: &mut egui::Ui, label: &str, inset: f32) -> (Rect, egui::Ui) {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
         let rtl = crate::rtl::panel_is_rtl();
         ui.painter().text(
@@ -182,9 +189,9 @@ impl Ctx<'_> {
             self.t.text_dim,
         );
         let field = if rtl {
-            Rect::from_min_max(pos2(r.min.x + 26.0, r.min.y + 3.0), pos2((r.max.x - 130.0).max(r.min.x + 30.0), r.max.y - 3.0))
+            Rect::from_min_max(pos2(r.min.x + 26.0 + inset, r.min.y + 3.0), pos2((r.max.x - 130.0).max(r.min.x + 30.0 + inset), r.max.y - 3.0))
         } else {
-            Rect::from_min_max(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.max.x - 6.0, r.max.y - 3.0))
+            Rect::from_min_max(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.max.x - 6.0 - inset, r.max.y - 3.0))
         };
         let v = ui.new_child(
             egui::UiBuilder::new()
@@ -197,6 +204,97 @@ impl Ctx<'_> {
     /// off at the playhead, like the one in Effect Controls. While a property animates, changing
     /// it here adds or updates a keyframe at the playhead instead of changing it everywhere. A
     /// Type-tool selection edits the selected characters, which have no keyframes: no stopwatch.
+    /// The keyframe navigator on a row that is animated: the arrows step between the row's
+    /// keyframes, the diamond adds or removes the one at the playhead, and right-clicking it sets
+    /// that keyframe's interpolation. It sits just left of the = chip, as Effect Controls' does.
+    /// How much of an animated row's value field the navigator takes: a single number is short
+    /// and sits at the field's end, a point carries two numbers and needs more of the row.
+    fn nav_inset(&self, id: &str, wide: bool) -> f32 {
+        if !self.e.params.get(id).is_some_and(|p| p.is_animated()) {
+            return 0.0;
+        }
+        if wide { 60.0 } else { 100.0 }
+    }
+
+    fn keyframe_nav(&mut self, ui: &mut egui::Ui, row: Rect, id: &str) {
+        let Some(p) = self.e.params.get(id).filter(|p| p.is_animated()) else { return };
+        let mt = self.mt;
+        let (prev, next, on_key, current) = (
+            p.prev_keyframe(mt),
+            p.next_keyframe(mt),
+            p.keyframes.iter().any(|k| k.time == mt),
+            p.keyframes.iter().find(|k| k.time == mt).map(|k| k.interp).unwrap_or_default(),
+        );
+        let x = crate::rtl::pick(row.max.x - 40.0, row.min.x + 40.0);
+        let dir = crate::rtl::pick(-1.0, 1.0);
+        for (side, target, name, tip) in [(-1.0, prev, "prevKeyframe", "Go to previous keyframe"), (1.0, next, "nextKeyframe", "Go to next keyframe")] {
+            let c = pos2(x + side * dir * 12.0, row.center().y);
+            let r = Rect::from_center_size(c, vec2(12.0, 20.0));
+            let resp = ui.interact(r, egui::Id::unique(("gfxn", self.clip.0, self.layer, id, name)), Sense::click()).on_hover_text(crate::i18n::t(tip));
+            let d = side * dir;
+            let pts = vec![c + vec2(-3.5 * d, -5.5), c + vec2(-3.5 * d, 5.5), c + vec2(3.5 * d, 0.0)];
+            ui.painter().add(egui::Shape::convex_polygon(pts, if target.is_some() { self.t.text } else { self.t.text_faint }, egui::Stroke::NONE));
+            self.autos.push((format!("graphics.prop.{id}.{name}"), r, crate::i18n::t(tip).to_string()));
+            if resp.clicked()
+                && let (Some(k), Some(it)) = (target, self.it)
+            {
+                self.actions.push(("playhead.set".into(), json!({"time": crate::panels::effect_controls::timeline_time_of(it, k).0})));
+            }
+        }
+        let r = Rect::from_center_size(pos2(x, row.center().y), vec2(13.0, 13.0));
+        let resp =
+            ui.interact(r.expand(1.5), egui::Id::unique(("gfxk", self.clip.0, self.layer, id)), Sense::click()).on_hover_text(tl!("Add/Remove Keyframe"));
+        let at = r.center();
+        let s = 4.7;
+        let diamond = vec![at + vec2(0.0, -s), at + vec2(s, 0.0), at + vec2(0.0, s), at + vec2(-s, 0.0)];
+        if on_key {
+            ui.painter().add(egui::Shape::convex_polygon(diamond, self.t.hot_text, egui::Stroke::NONE));
+        } else {
+            ui.painter().add(egui::Shape::closed_line(diamond, egui::Stroke::new(1.2, if resp.hovered() { self.t.text } else { self.t.text_dim })));
+        }
+        self.autos.push((format!("graphics.prop.{id}.keyframe"), r, tl!("Add/Remove Keyframe").to_string()));
+        if resp.clicked() {
+            self.actions.push(("effects.addKeyframe".into(), json!({"clip": self.clip.0, "effect": self.eidx, "param": id})));
+        }
+        resp.context_menu(|ui| self.keyframe_menu(ui, id, mt, current));
+    }
+
+    /// The interpolation menu on a graphic row's diamond, the same list Effect Controls shows.
+    fn keyframe_menu(&mut self, ui: &mut egui::Ui, id: &str, mt: Tick, current: filmcraft_project::Interpolation) {
+        use crate::panels::effect_controls::INTERPOLATION_MENU;
+        let target = crate::state::KeyframeRef { clip: self.clip.0, effect: self.eidx, param: id.to_string(), mask: None, time: mt };
+        let params = json!({"clip": self.clip.0, "effect": self.eidx, "param": id, "mediaTime": mt.0});
+        let clear = tl!("Clear");
+        let resp = crate::menus::checked_entry(ui, clear, true, None);
+        self.autos.push(("graphics.keyframeMenu.clear".into(), resp.rect, clear.to_string()));
+        if resp.clicked() {
+            self.actions.push(("effects.deleteKeyframe".into(), params.clone()));
+            ui.close();
+        }
+        for group in INTERPOLATION_MENU {
+            ui.separator();
+            for &(label, key, interpolation) in *group {
+                let label = crate::i18n::t(label);
+                let resp = crate::menus::checked_entry(ui, label, true, Some(current == interpolation));
+                self.autos.push((format!("graphics.keyframeMenu.{key}"), resp.rect, label.to_string()));
+                if resp.clicked() {
+                    let mut p = params.clone();
+                    p["interpolation"] = json!(key);
+                    self.actions.push(("effects.setInterpolation".into(), p));
+                    ui.close();
+                }
+            }
+        }
+        ui.separator();
+        let easy = tl!("Easy Ease");
+        let resp = crate::menus::checked_entry(ui, easy, true, None);
+        self.autos.push(("graphics.keyframeMenu.easyease".into(), resp.rect, easy.to_string()));
+        if resp.clicked() {
+            self.actions.push(("effects.setInterpolation".into(), json!({"keyframes": [target], "interpolation": "easyease"})));
+            ui.close();
+        }
+    }
+
     fn stopwatch(&mut self, ui: &mut egui::Ui, row: Rect, id: &str) {
         let animatable = self.e.def().and_then(|d| d.param(id)).is_some_and(|d| d.animatable);
         if !animatable || (self.range.is_some() && char_style_key(id).is_some()) {
@@ -218,6 +316,7 @@ impl Ctx<'_> {
             self.actions.push(("effects.toggleAnimation".into(), json!({"clip": self.clip.0, "effect": self.eidx, "param": id})));
         }
         self.expr_chip(ui, row, id);
+        self.keyframe_nav(ui, row, id);
     }
 
     /// The `=` chip at the end of a row that has a stopwatch: it opens the row's expression line,
@@ -337,7 +436,7 @@ impl Ctx<'_> {
     fn number(&mut self, ui: &mut egui::Ui, label: &str, field: NumberField<'_>) {
         let NumberField { id, speed, range, decimals: dec, unit } = field;
         let v = self.value(id).as_f64().unwrap_or(0.0);
-        let (r, mut vui) = self.row(ui, label);
+        let (r, mut vui) = self.row_inset(ui, label, self.nav_inset(id, false));
         let (resp, nv) = crate::widgets::hot_number(
             &mut vui,
             label,
@@ -371,7 +470,7 @@ impl Ctx<'_> {
     /// Draw X and Y hot numbers for this clip/layer/`id` with independent ids and ±100,000 bounds, register both and emit both components when either changes.
     fn point(&mut self, ui: &mut egui::Ui, label: &str, id: &str) {
         let v = pv(self.e, id, self.mt).as_vec2().unwrap_or_default();
-        let (r, mut vui) = self.row(ui, label);
+        let (r, mut vui) = self.row_inset(ui, label, self.nav_inset(id, true));
         self.stopwatch(ui, r, id);
         let (rx, nx) = crate::widgets::hot_number(
             &mut vui,
@@ -822,7 +921,7 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let ch = |b: usize| text.get(..b.min(text.len())).map_or(0, |s| s.chars().count());
             Some((ch(ed.caret.min(ed.anchor)), ch(ed.caret.max(ed.anchor))))
         });
-        let mut cx = Ctx { clip, layer: l, eidx: idx[l], e, mt, t, actions: Vec::new(), autos: Vec::new(), range };
+        let mut cx = Ctx { clip, layer: l, eidx: idx[l], e, mt, t, actions: Vec::new(), autos: Vec::new(), range, it: Some(&it) };
         if section(ui, app, "Responsive Design - Position", &t) {
             crate::panels::graphics_templates::responsive_position(app, ui, clip, &it, l, &mut cx.autos, &mut cx.actions);
         }
@@ -1169,6 +1268,7 @@ mod tests {
             actions: Vec::new(),
             autos: Vec::new(),
             range,
+            it: None,
         };
         // "Drive" selected: its own colour, size and bold
         let sel = cx(Some((6, 11)));

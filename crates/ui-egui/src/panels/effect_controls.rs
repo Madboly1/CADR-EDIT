@@ -36,7 +36,7 @@ const PROPS_NAV_X: f32 = 26.0;
 const PROPS_VALUE_R: f32 = PROPS_NAV_X + NAV_STEP + 12.0;
 
 /// Timeline time at which the clip shows media time `m` (where a keyframe sits in the sequence).
-fn timeline_time_of(it: &TrackItem, m: Tick) -> Tick {
+pub(crate) fn timeline_time_of(it: &TrackItem, m: Tick) -> Tick {
     let offset = if it.reverse { it.source_out() - m - Tick(1) } else { m - it.source_in };
     it.start + Tick((offset.0 as f64 / it.speed.abs().max(1e-6)).round() as i64)
 }
@@ -1042,18 +1042,30 @@ fn param_value_widget(
     set
 }
 
+/// The interpolation rows every keyframe menu shows, in Premiere's order and grouping. One list,
+/// shared by Effect Controls and by the graphic layer rows so the two can never drift apart.
+pub(crate) const INTERPOLATION_MENU: &[&[(&str, &str, filmcraft_project::Interpolation)]] = &[
+    &[
+        ("Linear", "linear", filmcraft_project::Interpolation::Linear),
+        ("Bezier", "bezier", filmcraft_project::Interpolation::Bezier),
+        ("Auto Bezier", "autoBezier", filmcraft_project::Interpolation::AutoBezier),
+        ("Continuous Bezier", "continuousBezier", filmcraft_project::Interpolation::ContinuousBezier),
+        ("Hold", "hold", filmcraft_project::Interpolation::Hold),
+    ],
+    &[("Ease In", "easeIn", filmcraft_project::Interpolation::EaseIn), ("Ease Out", "easeOut", filmcraft_project::Interpolation::EaseOut)],
+];
+
 /// Shared by the lane diamonds and graph points: commands use media time and preserve the mask.
 /// The rows and their order are Premiere's (Cut, Copy and Paste have no keyframe command yet, and
 /// Select All waits for Clear to act on the whole selection); `current` is the keyframe's
 /// interpolation, the checked row.
-fn keyframe_menu(
+pub(crate) fn keyframe_menu(
     app: &mut FilmcraftApp,
     ui: &mut egui::Ui,
     target: KeyframeRef,
     current: filmcraft_project::Interpolation,
     actions: &mut Vec<(String, Value)>,
 ) {
-    use filmcraft_project::Interpolation;
     let mut params = json!({"clip": target.clip, "effect": target.effect, "param": target.param, "mediaTime": target.time.0});
     if let Some(mask) = target.mask {
         params["mask"] = json!(mask);
@@ -1066,18 +1078,10 @@ fn keyframe_menu(
         actions.push(("effects.deleteKeyframe".into(), params.clone()));
         ui.close();
     }
-    for group in [
-        &[
-            (tl!("Linear"), "linear", Interpolation::Linear),
-            (tl!("Bezier"), "bezier", Interpolation::Bezier),
-            (tl!("Auto Bezier"), "autoBezier", Interpolation::AutoBezier),
-            (tl!("Continuous Bezier"), "continuousBezier", Interpolation::ContinuousBezier),
-            (tl!("Hold"), "hold", Interpolation::Hold),
-        ][..],
-        &[(tl!("Ease In"), "easeIn", Interpolation::EaseIn), (tl!("Ease Out"), "easeOut", Interpolation::EaseOut)],
-    ] {
+    for group in INTERPOLATION_MENU {
         ui.separator();
-        for &(label, key, interpolation) in group {
+        for &(label, key, interpolation) in *group {
+            let label = crate::i18n::t(label);
             let response = crate::menus::checked_entry(ui, label, true, Some(current == interpolation));
             app.auto.add(&format!("effectControls.keyframeMenu.{key}"), response.rect, label);
             if response.clicked() {
