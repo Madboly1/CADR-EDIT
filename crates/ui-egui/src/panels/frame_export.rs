@@ -292,7 +292,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             params[if d.target.source { "item" } else { "sequence" }] = json!(d.target.item.0);
             match app.session.execute("file.exportFrame", params) {
                 Ok(result) => {
-                    app.ui.status = tlf!("Exported frame to {path}", path = result["path"].as_str().unwrap_or_default()).into();
+                    app.ui.status = tlf!("Exported frame to {path}", path = result["path"].as_str().unwrap_or_default());
                     ctx.data_mut(|m| m.insert_temp(egui::Id::unique("frame-export-folder"), d.folder.clone()));
                     close = true;
                 }
