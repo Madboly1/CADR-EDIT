@@ -377,4 +377,36 @@ mod mirror_tests {
         assert_eq!(with_language(Language::Ar, || anchor(egui::Align2::LEFT_CENTER)), egui::Align2::RIGHT_CENTER);
         assert_eq!(with_language(Language::Ar, || anchor(egui::Align2::CENTER_TOP)), egui::Align2::CENTER_TOP);
     }
+
+    /// RTL rows must consume their measured content, not the panel's remaining height.
+    #[test]
+    fn rtl_rows_keep_a_bounded_height_inside_tall_panels() {
+        let ctx = egui::Context::default();
+        let screen = Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(900.0, 1400.0));
+        let mut centered = None;
+        let mut wrapped = None;
+        let mut following = None;
+        ctx.run_ui(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ui| {
+            ui.vertical(|ui| {
+                let row = with_language(Language::Ar, || row_centered(ui, |row| {
+                    row.label("Opacity");
+                }));
+                centered = Some(row.response.rect);
+                let row = with_language(Language::Ar, || row_wrapped(ui, |row| {
+                    row.label("Opacity");
+                    row.label("100%");
+                }));
+                wrapped = Some(row.response.rect);
+                following = Some(ui.label("Following row").rect);
+            });
+        }).textures_delta.clear();
+
+        let centered = centered.expect("centered RTL row was allocated");
+        let wrapped = wrapped.expect("wrapped RTL row was allocated");
+        let following = following.expect("following row was allocated");
+        assert!(centered.is_finite() && wrapped.is_finite() && following.is_finite());
+        assert!(centered.height() < 100.0, "centered RTL row inherited panel height: {centered:?}");
+        assert!(wrapped.height() < 100.0, "wrapped RTL row inherited panel height: {wrapped:?}");
+        assert!(following.min.y < screen.max.y, "following content was pushed outside the panel: {following:?}");
+    }
 }
