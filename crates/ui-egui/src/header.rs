@@ -233,7 +233,7 @@ mod tests {
         assert_eq!(crate::i18n::to_uppercase("Birleştirme"), "BİRLEŞTİRME");
         assert_eq!(crate::i18n::to_uppercase("Altyazılar ve Grafikler"), "ALTYAZILAR VE GRAFİKLER");
         crate::i18n::set_current(crate::i18n::Language::En);
-        assert_eq!(crate::i18n::to_uppercase("Birleştirme"), "BIRLESTIRME");
+        assert_eq!(crate::i18n::to_uppercase("Birleştirme"), "BIRLEŞTIRME");
     }
 
     fn test_app() -> (crate::FilmcraftApp, std::path::PathBuf) {
