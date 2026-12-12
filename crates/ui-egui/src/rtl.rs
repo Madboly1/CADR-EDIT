@@ -298,11 +298,7 @@ pub(crate) fn row_centered<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -
 pub(crate) fn row_wrapped<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
     if panel_is_rtl() {
         let size = egui::vec2(ui.available_width(), ui.spacing().interact_size.y);
-        ui.allocate_ui_with_layout(
-            size,
-            egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true),
-            f,
-        )
+        ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true), f)
     } else {
         ui.horizontal_wrapped(f)
     }
@@ -388,18 +384,24 @@ mod mirror_tests {
         let mut following = None;
         ctx.run_ui(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ui| {
             ui.vertical(|ui| {
-                let row = with_language(Language::Ar, || row_centered(ui, |row| {
-                    row.label("Opacity");
-                }));
+                let row = with_language(Language::Ar, || {
+                    row_centered(ui, |row| {
+                        row.label("Opacity");
+                    })
+                });
                 centered = Some(row.response.rect);
-                let row = with_language(Language::Ar, || row_wrapped(ui, |row| {
-                    row.label("Opacity");
-                    row.label("100%");
-                }));
+                let row = with_language(Language::Ar, || {
+                    row_wrapped(ui, |row| {
+                        row.label("Opacity");
+                        row.label("100%");
+                    })
+                });
                 wrapped = Some(row.response.rect);
                 following = Some(ui.label("Following row").rect);
             });
-        }).textures_delta.clear();
+        })
+        .textures_delta
+        .clear();
 
         let centered = centered.expect("centered RTL row was allocated");
         let wrapped = wrapped.expect("wrapped RTL row was allocated");
