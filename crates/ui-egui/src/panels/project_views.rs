@@ -1198,12 +1198,35 @@ pub fn icon_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
 pub fn freeform_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View, filter: &str, actions: &mut Actions) {
     let t = app.tokens;
     let opts = app.session.prefs.project_panel.freeform.clone();
-    // the footer's Zoom scales the canvas (#3774); cards keep their positions and sizes unscaled
+    // The footer's Zoom scales the canvas (#3774); cards keep their positions and sizes unscaled.
     let z = freeform_zoom(v.icon_size);
-    // the canvas width the cards wrap at, unscaled: the layout commands below get the same one
-    let width = rect.width() / z;
+    // ScrollArea reserves the canvas with allocate_exact_size below. Its initial viewport must be
+    // finite even while a dock is being resized; do not let an invalid panel edge become the
+    // desired content size (egui then advances its cursor with a NaN rect).
+    let available = ui.available_rect_before_wrap().size();
+    let finite_axis = |value: f32, fallback: f32| {
+        if value.is_finite() && value > 0.0 {
+            value
+        } else if fallback.is_finite() && fallback > 0.0 {
+            fallback
+        } else {
+            1.0
+        }
+    };
+    let viewport = vec2(finite_axis(rect.width(), available.x), finite_axis(rect.height(), available.y));
+    // The canvas width the cards wrap at, unscaled: layout commands below get the same one.
+    let width = viewport.x / z;
     let mut cards: Vec<Card> = pp::freeform_layout(&app.session.project, Some(v.bin), &opts, width);
-    cards.retain(|c| matches_filter(app, ItemId(c.item), filter));
+    // Invalid legacy positions or sizes must not create non-finite card rectangles or canvas extents.
+    cards.retain(|c| {
+        matches_filter(app, ItemId(c.item), filter)
+            && c.x.is_finite()
+            && c.y.is_finite()
+            && c.size.is_finite()
+            && c.size > 0.0
+            && ((c.x + c.size + 40.0) * z).is_finite()
+            && ((c.y + c.size * 9.0 / 16.0 + 60.0) * z).is_finite()
+    });
     let drag_key = egui::Id::unique((&v.prefix, "ff-drag"));
     // (dragged item, offset so far)
     let dragging: Option<(u64, egui::Vec2)> = ui.ctx().data(|d| d.get_temp(drag_key));
@@ -1214,8 +1237,9 @@ pub fn freeform_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &
             c.item == d || (sel.contains(&d) && sel.contains(&c.item)) || (stack_of_d.is_some() && c.stack == stack_of_d)
         })
     };
-    let extent =
-        cards.iter().fold(vec2(rect.width(), rect.height()), |e, c| vec2(e.x.max((c.x + c.size + 40.0) * z), e.y.max((c.y + c.size * 9.0 / 16.0 + 60.0) * z)));
+    let extent = cards.iter().fold(viewport, |e, c| {
+        vec2(e.x.max((c.x + c.size + 40.0) * z), e.y.max((c.y + c.size * 9.0 / 16.0 + 60.0) * z))
+    });
     // a middle-button drag anywhere on the canvas pans it, the content following the pointer, as in
     // the Timeline and the monitors (#579); cards move only with the primary button
     let (offset_key, pan_key) = (egui::Id::unique((&v.prefix, "ff-offset")), egui::Id::unique((&v.prefix, "ff-pan")));
