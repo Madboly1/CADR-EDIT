@@ -2273,7 +2273,6 @@ dependencies = [
 name = "filmcraft-interchange"
 version = "0.20.5"
 dependencies = [
- "flate2",
  "craft-timeline",
  "filmcraft-cfb",
  "filmcraft-color",
@@ -2281,6 +2280,7 @@ dependencies = [
  "filmcraft-media",
  "filmcraft-project",
  "filmcraft-time",
+ "flate2",
  "proptest",
  "roxmltree",
  "serde",
