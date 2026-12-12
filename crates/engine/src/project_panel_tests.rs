@@ -415,3 +415,16 @@ fn new_items_land_in_the_given_bin() {
     }
     assert_eq!((s.project.items.len(), s.history.undo.len()), (items, undo));
 }
+
+
+#[test]
+fn freeform_positions_reject_non_finite_coordinates_and_sizes() {
+    use project_panel::parse_pos;
+
+    assert_eq!(parse_pos("NaN,20"), None);
+    assert_eq!(parse_pos("20,inf"), None);
+    assert_eq!(parse_pos("20,30,NaN"), None);
+    assert_eq!(parse_pos("20,30,inf"), None);
+    assert_eq!(parse_pos("20,30,0"), None);
+    assert_eq!(parse_pos("20,30,120"), Some((20.0, 30.0, Some(120.0))));
+}
