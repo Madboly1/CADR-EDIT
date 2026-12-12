@@ -281,19 +281,28 @@ pub(crate) fn row<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> e
 }
 
 /// A row of items that takes only its content's height: `ui.horizontal` normally, right to left in
-/// a right-to-left panel. Its scope builder advances by measured content height and avoids the
-/// zero-height child rectangles that can produce NaN cursor positions in egui.
+/// a right-to-left panel. RTL starts with a finite one-widget-high allocation: unlike a bare
+/// scope_builder, it cannot inherit the panel's full remaining height, and content can grow it.
 pub(crate) fn row_centered<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
-    // A scope builder advances by the row's measured content, without constructing a zero-height
-    // child rect (which can produce NaN cursor positions in egui's centered horizontal layout).
-    if panel_is_rtl() { ui.scope_builder(egui::UiBuilder::new().layout(egui::Layout::right_to_left(egui::Align::Center)), f) } else { ui.horizontal(f) }
+    if panel_is_rtl() {
+        let size = egui::vec2(ui.available_width(), ui.spacing().interact_size.y);
+        ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Center), f)
+    } else {
+        ui.horizontal(f)
+    }
 }
 
 /// A row whose items wrap onto further lines: `ui.horizontal_wrapped` normally, right to left in a
-/// right-to-left panel, so a wrapped run of words starts from the right.
+/// right-to-left panel, so a wrapped run of words starts from the right. Its initial allocation is
+/// bounded to one widget row; additional wrapped content grows the row instead of consuming the panel.
 pub(crate) fn row_wrapped<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
     if panel_is_rtl() {
-        ui.scope_builder(egui::UiBuilder::new().layout(egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true)), f)
+        let size = egui::vec2(ui.available_width(), ui.spacing().interact_size.y);
+        ui.allocate_ui_with_layout(
+            size,
+            egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true),
+            f,
+        )
     } else {
         ui.horizontal_wrapped(f)
     }
