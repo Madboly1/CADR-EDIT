@@ -416,7 +416,6 @@ fn new_items_land_in_the_given_bin() {
     assert_eq!((s.project.items.len(), s.history.undo.len()), (items, undo));
 }
 
-
 #[test]
 fn freeform_positions_reject_non_finite_coordinates_and_sizes() {
     use project_panel::parse_pos;
