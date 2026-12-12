@@ -262,7 +262,10 @@ mod tests {
     /// Only titles that fit are registered individually; the rest live under menu.overflow.
     /// Assert the real registry contract rather than assuming every top-level title fits.
     fn assert_menu_direction(app: &crate::FilmcraftApp, rtl: bool) -> Vec<String> {
-        let titles: Vec<(String, egui::Rect)> = app.auto.elements.iter()
+        let titles: Vec<(String, egui::Rect)> = app
+            .auto
+            .elements
+            .iter()
             .filter(|element| element.id.starts_with("menu.") && element.id != "menu.overflow")
             .map(|element| {
                 let [x, y, w, h] = element.rect;
