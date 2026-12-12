@@ -65,19 +65,31 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
   Opacity, Color Grading basic, Volume). Report what was not imported. Export later. **60–120 h.**
   Doc: [file-format-parity.md](file-format-parity.md).
 
-## G3. 10-bit and 4:2:2 camera media needs hardware
+## G3. 10-bit and 4:2:2 camera media: decoded in software, with gaps left
 
-- **Missing:** our H.264 decoder is 8-bit 4:2:0 only (craft-libs `crates/video/src/h264/decode/README.md`: no High 10, High
-  4:2:2, 4:4:4, lossless, interlaced field / MBAFF); HEVC has no 4:2:2 / RExt. Most mirrorless and
-  cinema cameras record exactly these (Sony XAVC S-I / XAVC HS 4:2:2 10-bit, Panasonic, Canon
-  XF-AVC, Fujifilm).
-- **Evidence:** #626 (Panasonic Lumix 4K 10-bit 4:2:2 MOV). On macOS VideoToolbox decodes 10-bit
-  4:2:2 H.264 / HEVC on chips that support it; Windows Media Foundation and Linux decline them, and
-  there is no software fallback, so the clip fails. Premiere decodes them everywhere (and in
-  hardware on Apple silicon, Intel and NVIDIA Blackwell).
-- **Impact:** camera originals from most current cameras do not open on Windows or Linux.
-- **Estimate:** H.264 High 10 + High 4:2:2 (chroma geometry, deblocking, transforms) 15–25 h;
-  HEVC Main 4:2:2 10 (RExt subset) 15–25 h. Doc: [codec-parity.md](codec-parity.md).
+- **Have:** H.264 High 10 and High 4:2:2 (progressive) decode in software: 4:2:0 and 4:2:2 at 8 to
+  10 bits per sample with luma and chroma depths independent, including the 4:2:2 2x4 chroma DC
+  transform and the four horizontal chroma deblocking edges
+  (`vendor/craft-video/src/h264/decode/README.md`, "Supported"). The decoder comes from the vendored
+  `craft-video` crate, pinned to craft-libs branch `h264-high10-422-pin` at `da6ba151`
+  (`vendor/craft-video/VENDORED.md`), and `crates/codecs/src/video.rs` carries it through:
+  `pic.chroma422` becomes `Chroma::C422` and `pic.is_deep()` gives 16-bit planes. HEVC decodes the
+  Main 4:2:2 10 / RExt subset, bit-exact on the 8- and 10-bit libx265 fixtures and on a Fujifilm
+  X-S20 clip (`vendor/craft-video/src/hevc/decode/README.md`).
+- **Missing:** interlaced H.264 (field pictures, PAFF, MBAFF) returns `Error::Unsupported`, as do
+  4:4:4, monochrome, bit depths above 10 and lossless. HEVC 12-bit 4:2:2 is implemented but no
+  fixture or ffmpeg comparison covers it yet, and HEVC profile subsets outside the RExt subset are
+  rejected. Speed: HEVC 4:2:2 10-bit at 2160p decodes at about 17 fps on 16 threads (Ryzen 7 7730U),
+  below real time for 24-30 fps material.
+- **Evidence:** #626 (Panasonic Lumix 4K 10-bit 4:2:2 MOV). The software decoders stay the
+  reference: a hardware factory declines streams it cannot decode, and a hardware decoder that
+  fails mid-stream switches to software (`crates/codecs/src/hw.rs:7`), so Windows Media Foundation
+  and Linux no longer end the clip. Premiere decodes these in hardware on Apple silicon, Intel and
+  NVIDIA Blackwell.
+- **Impact:** camera originals from most current cameras now open on Windows and Linux. What still
+  fails: interlaced H.264, 4:4:4, anything above 10 bits. 4K HEVC 4:2:2 plays back below real time.
+- **Estimate:** the decode work is done; what remains is speed, not correctness. Interlaced H.264
+  and 4:4:4 are not scheduled. Doc: [codec-parity.md](codec-parity.md).
 
 ## G4. Crashes at start-up, and no test CI on pull requests
 
@@ -230,8 +242,8 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 - **Missing:** Object Mask (Premiere 26.0, #406, #694), Generative Extend (needs a large video
   model; not reachable locally), media-intelligence search, caption translation, model-based
   Enhance Speech, Auto Reframe beyond heuristics, auto colour, Auto-Tag Audio Types.
-- **Have:** local Whisper transcription (off in releases, G19), Kokoro-82M text-to-speech
-  narration (#278), scene edit detection, colour match.
+- **Have:** Kokoro-82M text-to-speech narration (#278), scene edit detection, colour match.
+- **Not in the product:** speech to text (G19).
 - **Needs:** openly licensed models we can ship. **150–300 h.**
 
 ## G13. Delivery formats
@@ -257,6 +269,22 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
   regions and clearing prior frames. Partial transparency remains a GIF limitation. See the
   [export README](../crates/export/README.md). No readiness estimate changes.
 - **Estimate:** 60–110 h. Doc: [file-format-parity.md](file-format-parity.md).
+
+## G14a. A text box with box_width runs right from the layer position instead of centring on it
+
+- **Have:** A text layer wraps at `box_width` using the shaped advance widths, so Arabic and Latin
+  break the same way, and RTL shaping, bidi order and Arabic line breaking are correct.
+- **Missing:** The box itself is anchored at the layer position and extends to the right, so a box
+  placed at the horizontal centre of the frame hangs off the right edge. Measured on a 1080x1920
+  canvas, layer position (540, 960), align centre, size 96, Cairo, with a long Arabic line:
+  without `box_width` the ink spans x=0..1079 (off both edges, the default of any text layer);
+  with `box_width=900` it wraps to several lines but spans x=550..1079. Normal one-line titles stay
+  inside at the same settings (x=133..942 and x=71..1004).
+- **Proposal:** Treat the layer position as the box centre when `box_width` is set (box spans
+  position.x - width/2 .. position.x + width/2), which is how a centre-aligned single line already
+  behaves. Left alone on purpose while Arabic titles were fixed (#395): it changes the placement of
+  every existing Latin text box too.
+- **Estimate:** 4-8 h with tests.
 
 ## G14. Localization: 3 of the 12 key languages missing (Hindi, Arabic, Vietnamese)
 
@@ -342,11 +370,13 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
   them moves them all in one undo step (#3150).
 - **Estimate:** 60–110 h.
 
-## G19. Speech to text off in release builds
+## G19. Speech to text is not in the product
 
-- **Missing:** the `whisper` feature is off by default and in releases, so Transcribe Sequence,
-  text-based editing and auto captions need a source build.
-- **Estimate:** 5–10 h (model download UX, licence check).
+- **Missing:** CADR Studio has no recogniser and no speech model. A transcript enters a project
+  with `transcript.set`, from an outside tool or by hand, and text-based editing works on that;
+  subtitles can also be imported directly (`.srt`, `.vtt`, `.scc`).
+- **Estimate:** 20–40 h to bring a recogniser back (model choice and licence, download UX, word
+  times, speaker labels).
 
 ## G20. The web app shell
 
@@ -357,6 +387,7 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-08 | major | G3: H.264 High 10 / High 4:2:2 and HEVC Main 4:2:2 10 decode in software after the vendored `craft-video` pin (`da6ba151`); what is left is interlaced H.264, 4:4:4, above 10 bits, and HEVC 4:2:2 speed |
 | 2026-10-30 | minor | G14: three key languages have no catalog (Hindi, Arabic, Vietnamese); Korean, Italian, German and Russian are near-complete; Ukrainian is menus only; G13 GIF transparency retained |
 | 2026-10-12 | minor | Removed shipped items: AVI import (#598), FLAC in MP4 (#603), multicam paging, deselect on empty space (#683), Project marquee (#578), image-sequence downloads in Chrome (#378), slow interchange import (#461) |
 | 2026-10-10 | major | Created from ROADMAP.md's "Where we are lacking" (2026-10-05); re-ranked against Premiere 26.5.2 and the 188 open issues; added `.prproj`, 10-bit / 4:2:2 camera decode, launch crashes and missing PR CI, localization, delivery formats |

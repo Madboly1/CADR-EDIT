@@ -364,6 +364,7 @@ pub(crate) mod tests {
             enabled: true,
             link: None,
             group: None,
+            parent: None,
             effects: Vec::new(),
             markers: Vec::new(),
             gain_db: 0.0,
@@ -378,6 +379,7 @@ pub(crate) mod tests {
             source_channels: Vec::new(),
             audio_stream: 0,
             graphic: None,
+            mogrt: None,
         }
     }
 

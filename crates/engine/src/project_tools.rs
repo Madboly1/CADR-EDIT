@@ -8,7 +8,7 @@
 //! | `file.closeAllProjects` / `file.closeAllOtherProjects` | File ▸ Close All Projects / Close All Other Projects |
 //! | `file.saveAsTemplate` | File ▸ Save as Template… (`file.templates`, `file.newProjectFromTemplate`) |
 //! | `file.importFromMediaBrowser` | File ▸ Import from Media Browser (⌥⌘I) |
-//! | `file.exportSelectionProject` | File ▸ Export ▸ Selection as FilmCraft Project… |
+//! | `file.exportSelectionProject` | File ▸ Export ▸ Selection as CADR Studio Project… |
 //! | `file.exportAle` | File ▸ Export ▸ Avid Log Exchange… |
 //! | `file.mediaPropertiesFile` / `file.mediaProperties` | File ▸ Get Media File Properties for ▸ File… / Selection… (⇧⌘H) |
 //! | `file.projectSettings.general` / `.scratchDisks` | File ▸ Project Settings ▸ General… / Scratch Disks… |
@@ -124,7 +124,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         }),
         spec(
             "file.exportSelectionProject",
-            "Selection as FilmCraft Project…",
+            "Selection as CADR Studio Project…",
             &["File", "Export"],
             None,
             r#"{"path":str,"items":[id]?}"#,
@@ -211,6 +211,8 @@ pub(crate) fn apply_layout(v: &mut Vec<CommandSpec>) {
     let mut pool = commands();
     pool.extend(crate::sequence_extras::commands());
     pool.extend(crate::scene_detect::commands());
+    pool.extend(crate::camera_tools::commands());
+    pool.extend(crate::parent_tools::commands());
     // Apply Default Transitions to Selection works on selected clips too (⇧D), not only on
     // selected edit points; the Trim Monitor button keeps using the same id.
     if let Some(c) = v.iter_mut().find(|c| c.id == "trim.applyDefaultTransition")
@@ -251,7 +253,7 @@ pub(crate) fn apply_layout(v: &mut Vec<CommandSpec>) {
         ),
         (At::After("sequence.applyAudioTransition"), vec!["trim.applyDefaultTransition"]),
         (At::After("sequence.showThroughEdits"), vec!["sequence.normalizeMixTrack"]),
-        (At::After("sequence.makeSubsequence"), vec!["sequence.transcribe", "sequence.simplify"]),
+        (At::After("sequence.makeSubsequence"), vec!["sequence.simplify"]),
         (At::After("captions.showAll"), vec!["captions.showActiveOnly"]),
         (At::After("markers.addChapter"), vec!["markers.addFlashCue"]),
         (At::Before("file.close"), vec!["file.open"]),
@@ -278,7 +280,7 @@ pub(crate) fn apply_layout(v: &mut Vec<CommandSpec>) {
 }
 
 /// The Sequence menu in Premiere's order (submenu items where their submenu goes).
-const SEQUENCE_MENU: [&str; 34] = [
+const SEQUENCE_MENU: [&str; 33] = [
     "sequence.settings",
     "sequence.renderEffectsInToOut",
     "sequence.renderInToOut",
@@ -307,7 +309,6 @@ const SEQUENCE_MENU: [&str; 34] = [
     "sequence.showThroughEdits",
     "sequence.normalizeMixTrack",
     "sequence.makeSubsequence",
-    "sequence.transcribe",
     "sequence.simplify",
     "sequence.addTracks",
     "sequence.deleteTracks",
@@ -336,7 +337,7 @@ fn only_one_project(_: &Session) -> std::result::Result<(), String> {
     Err("only one project is open".into())
 }
 
-const NO_CAPTIONS: &str = "the clip's media has no embedded captions FilmCraft can read (embedded CEA-608/708 caption streams are not supported yet)";
+const NO_CAPTIONS: &str = "the clip's media has no embedded captions CADR Studio can read (embedded CEA-608/708 caption streams are not supported yet)";
 
 fn no_embedded_captions(_: &Session) -> std::result::Result<(), String> {
     Err(NO_CAPTIONS.into())
@@ -790,6 +791,7 @@ pub fn project_subset(p: &Project, keep: &BTreeSet<ItemId>) -> Project {
     out.narrations.retain(|id, _| keep.contains(id));
     // a source graphic holds its item's text and metadata: it leaves with that item only
     out.source_graphics.retain(|id, _| keep.contains(id));
+    out.mogrt_templates.retain(|id, _| keep.contains(id));
     out.search_bins.clear();
     out
 }
@@ -892,8 +894,8 @@ fn pair_p(p: &Value, k: &str) -> Option<(f64, f64)> {
     Some((a.first()?.as_f64()?.clamp(0.0, 50.0), a.get(1)?.as_f64()?.clamp(0.0, 50.0)))
 }
 
-pub const RENDERER_GPU: &str = "FilmCraft GPU Acceleration (wgpu)";
-pub const RENDERER_SOFTWARE: &str = "FilmCraft Software Only (CPU)";
+pub const RENDERER_GPU: &str = filmcraft_project::RENDERER_GPU;
+pub const RENDERER_SOFTWARE: &str = filmcraft_project::RENDERER_SOFTWARE;
 
 fn general_json(st: &filmcraft_project::ProjectSettings) -> Value {
     json!({
@@ -911,10 +913,11 @@ fn project_settings_general(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.projectSettings.general";
     let mut st = s.project.settings.clone();
     if let Some(r) = str_p(p, "renderer") {
+        let canon = filmcraft_project::canonicalize_renderer(r);
         st.renderer = match r.to_ascii_lowercase().as_str() {
             "gpu" => RENDERER_GPU.into(),
             "software" | "cpu" => RENDERER_SOFTWARE.into(),
-            _ if r == RENDERER_GPU || r == RENDERER_SOFTWARE => r.into(),
+            _ if canon == RENDERER_GPU || canon == RENDERER_SOFTWARE => canon,
             _ => return Err(bad(cmd, "`renderer` is gpu or software")),
         };
     }
@@ -1178,7 +1181,7 @@ fn source_settings(s: &mut Session, p: &Value) -> Result<Value> {
         "codec": codec,
         "container": m.info.container,
         "settings": [],
-        "message": format!("{} has no source settings in FilmCraft. Source settings apply to camera raw formats (R3D, ARRIRAW, CinemaDNG, ProRes RAW…), which FilmCraft does not decode.", if codec.is_empty() { "This clip".to_string() } else { codec.to_uppercase() }),
+        "message": format!("{} has no source settings in CADR Studio. Source settings apply to camera raw formats (R3D, ARRIRAW, CinemaDNG, ProRes RAW…), which CADR Studio does not decode.", if codec.is_empty() { "This clip".to_string() } else { codec.to_uppercase() }),
     }))
 }
 
@@ -1416,7 +1419,7 @@ pub fn system_report() -> Value {
     let formats: Vec<Value> =
         filmcraft_export::Format::ALL.iter().map(|f| json!({"format": f.label(), "available": filmcraft_export::available(*f)})).collect();
     json!({
-        "app": format!("FilmCraft {}", env!("CARGO_PKG_VERSION")),
+        "app": format!("CADR Studio {}", env!("CARGO_PKG_VERSION")),
         "os": std::env::consts::OS,
         "family": std::env::consts::FAMILY,
         "arch": std::env::consts::ARCH,
@@ -1424,7 +1427,8 @@ pub fn system_report() -> Value {
         "decoders": ["H.264 (AVC)", "H.265 (HEVC) Main / Main 10", "VP8", "VP9", "AV1 Main", "Apple ProRes", "Avid DNxHD / DNxHR", "Motion JPEG", "AAC-LC", "Opus", "PCM"],
         "containers": ["MP4 / MOV (ISO BMFF)", "Matroska / WebM", "WAV", "PNG / JPEG stills"],
         "exportFormats": formats,
-        "speechToText": crate::transcript::speech_available(),
+        // transcription is not part of the build any more
+        "speechToText": false,
         "checks": [
             {"name": "Operating system", "ok": true, "detail": format!("{} ({})", std::env::consts::OS, std::env::consts::ARCH)},
             {"name": "CPU", "ok": cpus >= 4, "detail": format!("{cpus} hardware threads{}", if cpus < 4 { " — 4 or more recommended for 1080p playback" } else { "" })},

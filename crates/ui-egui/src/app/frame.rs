@@ -226,13 +226,13 @@ impl FilmcraftApp {
 }
 
 impl FilmcraftApp {
-    /// The "FilmCraft hit an error" window after a caught UI panic. Automation ids:
+    /// The "CADR Studio hit an error" window after a caught UI panic. Automation ids:
     /// `error.dismiss`, `error.save`.
     pub(super) fn error_window(&mut self, ctx: &egui::Context) {
         let Some(msg) = self.ui_error.clone() else { return };
         let mut close = false;
-        egui::Window::new(tl!("FilmCraft hit an error"))
-            .id(egui::Id::unique("FilmCraft hit an error"))
+        egui::Window::new(tl!("CADR Studio hit an error"))
+            .id(egui::Id::unique("CADR Studio hit an error"))
             .collapsible(false)
             .resizable(false)
             .pivot(egui::Align2::CENTER_CENTER)
@@ -246,7 +246,7 @@ impl FilmcraftApp {
                     ui.label(egui::RichText::new(tlf!("Details: {path}", path = p.display())).small());
                 }
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let s = ui.button(tl!("Save Project"));
                     self.auto.add("error.save", s.rect, "Save Project");
                     if s.clicked() {

@@ -17,9 +17,10 @@ use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::{GlyphId, MetadataProvider};
 
+use crate::anim::GlyphAnim;
 use crate::fonts::{self, FaceId};
 use crate::layout::{Glyph, Layout};
-use crate::raster::{IDENTITY, Mask, Path, Xform, apply, compose, fill, fill_into, xform_scale};
+use crate::raster::{IDENTITY, Mask, Path, Xform, apply, compose, fill, fill_into, fill_into_weighted, xform_scale};
 
 /// Slant of synthetic italic (tan 12°).
 pub const SYNTH_ITALIC_SLANT: f32 = 0.2126;
@@ -272,6 +273,74 @@ pub fn draw_run(l: &Layout, m: &Xform, out: &mut Mask, origin: (i32, i32), run: 
     } else {
         let p = layout_path_run(l, m, run);
         fill_into(&p, out, -ox as f32, -oy as f32);
+    }
+}
+
+/// [`draw_run`] with a text animator applied: `anim` is parallel to `l.glyphs` (an empty slice, or
+/// all-identity, draws the layout as it is). A glyph the animator moves, scales, turns or fades is
+/// drawn on its own; one it leaves alone keeps the cached-mask path. Shaping is untouched: only
+/// where each shaped glyph lands changes.
+pub fn draw_anim(l: &Layout, m: &Xform, out: &mut Mask, origin: (i32, i32), run: Option<u16>, anim: &[GlyphAnim]) {
+    if anim.is_empty() || anim.iter().all(GlyphAnim::identity) {
+        return draw_run(l, m, out, origin, run);
+    }
+    let (ox, oy) = origin;
+    let keep = |r: u16| run.is_none_or(|x| x == r);
+    let uniform = is_axis_uniform(m);
+    let s = m[0];
+    for (i, g) in l.glyphs.iter().enumerate() {
+        if !keep(g.run) {
+            continue;
+        }
+        let a = anim.get(i).copied().unwrap_or(GlyphAnim::IDENTITY);
+        if a.alpha <= 0.0 || a.scale <= 0.0 {
+            continue;
+        }
+        let size = g.size * a.scale;
+        let (gx, gy) = (g.x + a.dx, g.y + a.dy);
+        let g2 = Glyph { size, ..*g };
+        if uniform && a.rotation == 0.0 {
+            let px = size * s;
+            if px < 0.5 {
+                continue;
+            }
+            let (x, y) = apply(m, gx, gy);
+            let xi = x.floor();
+            match glyph_mask(&g2, px, x - xi) {
+                Some(gm) => {
+                    let (dx, dy) = (xi as i32 + gm.left - ox, y.round() as i32 + gm.top - oy);
+                    if a.alpha >= 1.0 {
+                        out.add(&gm.mask, dx, dy);
+                    } else {
+                        out.add_scaled(&gm.mask, dx, dy, a.alpha);
+                    }
+                }
+                // A huge glyph's mask would be mostly clipped away: rasterise its outline straight
+                // into `out`, whose allocation is already bounded by the caller's canvas.
+                None => {
+                    let gm = compose(m, &[1.0, 0.0, 0.0, 1.0, gx, gy]);
+                    let p = glyph_path(&g2, &gm);
+                    fill_into_weighted(&p, out, -ox as f32, -oy as f32, a.alpha);
+                }
+            }
+            continue;
+        }
+        // turned about its own origin, or a layer transform the glyph cache cannot carry
+        let (c, sn) = (a.rotation.cos(), a.rotation.sin());
+        let gm = compose(m, &[c, sn, -sn, c, gx, gy]);
+        let p = glyph_path(&g2, &gm);
+        fill_into_weighted(&p, out, -ox as f32, -oy as f32, a.alpha);
+    }
+    if !l.underlines.is_empty() {
+        let mut p = Path::new();
+        for (i, u) in l.underlines.iter().enumerate() {
+            if keep(l.underline_runs.get(i).copied().unwrap_or(0)) {
+                p.extend(&Path::rect(u[0], u[1], u[2], u[3]).transformed(m));
+            }
+        }
+        if !p.is_empty() {
+            fill_into(&p, out, -ox as f32, -oy as f32);
+        }
     }
 }
 

@@ -154,11 +154,19 @@ pub struct Keyframe {
     pub in_influence: f64,
 }
 
-fn default_influence() -> f64 {
-    1.0 / 3.0
+/// The influence every handle starts with: a 33% ease, which is also what Easy Ease sets.
+pub const DEFAULT_INFLUENCE: f64 = 1.0 / 3.0;
+
+pub fn default_influence() -> f64 {
+    DEFAULT_INFLUENCE
 }
 
 impl Keyframe {
+    /// A keyframe at `time` with `value`, `Linear` unless the caller says otherwise: importers,
+    /// presets, templates and the mixer build keyframes with this and keep the interpolation they
+    /// mean to store, so nothing they bring in changes shape. The two paths a user adds a keyframe
+    /// through, the stopwatch ([`Param::toggle_animation`]) and the keyframe button
+    /// ([`Param::add_keyframe`]), ask for `AutoBezier` themselves.
     pub fn new(time: Tick, value: ParamValue) -> Self {
         Self { time, value, interp: Interpolation::Linear, out_influence: default_influence(), in_influence: default_influence() }
     }
@@ -171,11 +179,21 @@ pub struct Param {
     /// Sorted by time. Empty = static.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keyframes: Vec<Keyframe>,
+    /// A formula that turns the keyframed value into the value the row has at the playhead, such
+    /// as `wiggle(2, 30)`. Written only when set, so a project without expressions is unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expr: Option<String>,
 }
 
 impl Param {
     pub fn new(value: ParamValue) -> Self {
-        Self { value, keyframes: Vec::new() }
+        Self { value, keyframes: Vec::new(), expr: None }
+    }
+
+    /// The row's expression error at `t`, for the row to show under its line.
+    pub fn expr_error(&self, t: Tick) -> Option<String> {
+        let src = self.expr.as_deref()?;
+        crate::expr::error(&self.keyed_value_at(t), src, t)
     }
     pub fn is_animated(&self) -> bool {
         !self.keyframes.is_empty()
@@ -197,6 +215,7 @@ impl Param {
         match self.keyframes.binary_search_by_key(&t, |k| k.time) {
             Ok(i) => self.keyframes[i].value = value,
             Err(i) => {
+                // A keyframe added next to others inherits theirs, so the move keeps the shape it has.
                 let interp = i.checked_sub(1).and_then(|j| self.keyframes.get(j)).map(|k| k.interp).unwrap_or_default();
                 let mut k = Keyframe::new(t, value);
                 k.interp = interp;
@@ -208,7 +227,10 @@ impl Param {
     /// Toggle animation (the stopwatch): on → one keyframe at `t` with the current value; off → keep value at `t`.
     pub fn toggle_animation(&mut self, t: Tick) {
         if self.keyframes.is_empty() {
-            self.keyframes.push(Keyframe::new(t, self.value.clone()));
+            // The first keyframe of a new animation smooths by default.
+            let mut k = Keyframe::new(t, self.value.clone());
+            k.interp = Interpolation::AutoBezier;
+            self.keyframes.push(k);
         } else {
             self.value = self.value_at(t);
             self.keyframes.clear();
@@ -220,7 +242,12 @@ impl Param {
         if self.keyframes.is_empty() {
             self.value = v.clone();
         }
+        let existed = self.keyframes.iter().any(|k| k.time == t);
         self.set_at_force(t, v);
+        // A keyframe the user adds smooths by default; one already at that time keeps what it has.
+        if !existed && let Some(k) = self.keyframes.iter_mut().find(|k| k.time == t) {
+            k.interp = Interpolation::AutoBezier;
+        }
     }
 
     /// Add or replace a keyframe at `t` (the parameter becomes animated).
@@ -247,8 +274,17 @@ impl Param {
         }
     }
 
-    /// Evaluate at clip time `t`.
+    /// Evaluate at clip time `t`: the keyframed value, then the expression over it.
     pub fn value_at(&self, t: Tick) -> ParamValue {
+        let base = self.keyed_value_at(t);
+        match self.expr.as_deref() {
+            Some(src) => crate::expr::apply(base, src, t),
+            None => base,
+        }
+    }
+
+    /// The value the keyframes alone give at clip time `t`, before any expression.
+    pub fn keyed_value_at(&self, t: Tick) -> ParamValue {
         let k = &self.keyframes;
         if k.is_empty() {
             return self.value.clone();
@@ -427,6 +463,25 @@ mod tests {
         assert_eq!(p.keyframes[1].interp, Interpolation::Hold);
         p.set_at(Tick(200), ParamValue::Float(7.0));
         assert_eq!(p.keyframes[2].interp, Interpolation::Hold);
+    }
+
+    /// New keyframes smooth by default; a project saved with Linear keeps it on load, and a
+    /// keyframe added beside Linear ones inherits Linear rather than turning the move into a curve.
+    #[test]
+    fn new_keyframes_default_to_auto_bezier_and_saved_ones_keep_theirs() {
+        let mut p = Param::new(ParamValue::Float(0.0));
+        p.toggle_animation(Tick(0));
+        assert_eq!(p.keyframes[0].interp, Interpolation::AutoBezier);
+        p.set_at(Tick(100), ParamValue::Float(10.0));
+        assert_eq!(p.keyframes[1].interp, Interpolation::AutoBezier);
+        let saved = serde_json::to_string(&p).unwrap();
+        let loaded: Param = serde_json::from_str(&saved).unwrap();
+        assert_eq!(loaded, p);
+        let old = saved.replace("AutoBezier", "Linear");
+        let mut loaded: Param = serde_json::from_str(&old).unwrap();
+        assert!(loaded.keyframes.iter().all(|k| k.interp == Interpolation::Linear));
+        loaded.set_at(Tick(200), ParamValue::Float(20.0));
+        assert!(loaded.keyframes.iter().all(|k| k.interp == Interpolation::Linear));
     }
 
     #[test]

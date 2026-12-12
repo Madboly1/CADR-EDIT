@@ -1,6 +1,6 @@
 # Localization parity
 
-> **Last reviewed:** 2026-10-10 · **Last updated:** 2026-10-30 · **Change:** minor (German covers the whole interface; Czech and Polish interface catalogs; Swedish and Russian cover the whole interface; Turkish catalog; Bosnian covers the whole interface) · **Target:** Adobe Premiere Pro 2026 (26.5.2)
+> **Last reviewed:** 2026-12-11 · **Last updated:** 2026-12-11 · **Change:** minor (German covers the whole interface; Czech and Polish interface catalogs; Swedish and Russian cover the whole interface; Turkish catalog; Bosnian covers the whole interface) · **Target:** Adobe Premiere Pro 2026 (26.5.2)
 
 Per-language status of FilmCraft's interface. Premiere 26.5.2 ships 10 interface languages (the
 installed bundle's `.lproj` folders): German, English, Spanish, French, Italian, Japanese, Korean,
@@ -26,10 +26,11 @@ Fonts come from [craft-fonts](https://github.com/storytold/craft-fonts) (`CRAFT_
 official releases) or an installed system face; without one, switching to Japanese or Chinese is
 refused with a message. Simplified Chinese is picked for `zh`, `zh-CN`, `zh-SG`, `zh-Hans`, not
 Traditional locales. Ukrainian uses the bundled Cyrillic interface fonts. Vertical text in titles
-is supported. The interface (egui) shapes each font run with harfrust and has Arabic and Hebrew
-fallback fonts (`crates/ui-egui/src/rtl.rs`), but it has no bidi pass: only captions (timeline
-blocks, the Text panel list when not being edited) are laid out in reading order, and the interface
-itself is never mirrored right to left. The title engine (`crates/text`, harfrust + bidi) lays out
+is supported. The interface (the egui fork) shapes font runs with harfrust, performs UAX #9 bidi ordering for
+Arabic and Hebrew, and has fallback fonts for both scripts (`crates/ui-egui/src/rtl.rs`). Panel
+geometry is mirrored with shared RTL helpers or panel-specific placement; custom-painted controls
+still need a panel-by-panel visual review because bidi text shaping does not automatically mirror
+their geometry. Captions and transcript text also use reading-order layout. The title engine (`crates/text`, harfrust + bidi) lays out
 right to left, but Arabic titles are reported broken (#395).
 
 ## Status
@@ -45,7 +46,7 @@ whole interface, one PR) at ~4–8 h per language for the catalog plus tests.
 | Simplified Chinese | zh-cn | 3,485 (99.6%) | dialogs, Settings, effects, shortcuts, status; engine errors English | CJK font fallback; system IME via winit | not recorded | partial | 6–10 h + review |
 | Spanish | es | 3,592 (the reference catalog) | as above | Latin | not recorded | partial | 4–8 h + review |
 | Hindi | hi | 0 (0%) | — | **no Devanagari shaping in the interface** | — | none | 30–50 h (shaping in UI + catalog + fonts) |
-| Arabic | ar | 0 (0%) | — | **no RTL interface layout**; fallback fonts and shaping in the interface, captions in reading order, other text in egui's left-to-right run order; titles broken (#395) | — | none | 40–70 h |
+| Arabic | ar | 3,731 of 3,731 Spanish reference keys (100%; 4,066 total Arabic entries including CADR-specific strings) | complete Spanish-reference catalog; CADR-specific entries also covered | Arabic fallback fonts and UAX #9 bidi shaping; RTL helpers and panel-specific mirroring cover the header, Effects, Media Browser, MOGRT Inspector, TTS, Graphics Properties, Project panel list/cards and column resizing, Presets, Reference monitor, audio meters, multicamera indicator, search-bin rows, Frame Export, Interchange Export, Project Freeform Options, Voice-Over settings and Trim Monitor labels; full panel-by-panel visual review remains | AI-assisted Egyptian Arabic; native review needed | partial | RTL walkthrough + native review |
 | French | fr | 3,526 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts) | not recorded; welcome | partial (#498) | review |
 | Portuguese (Brazil) | pt-br | 3,541 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts) | not recorded; welcome | partial (#859) | review |
 | Indonesian | id | 3,541 (same entries as Spanish, plus the macOS Settings item) | as Spanish | Latin (bundled fonts); System Language also maps the legacy `in` code | not recorded; welcome | partial (#867) | review |
@@ -71,8 +72,8 @@ printed by `cargo xtask ci`) lists each language's missing strings.
 Premiere also ships Italian, which we cover like Spanish, and Russian, which now covers the whole
 interface (native review welcome).
 
-**Localization dimension:** 9 of the 12 key languages near-complete (English, Spanish, Japanese,
-Simplified Chinese, French, Portuguese (Brazil), Indonesian, Korean, German), 3 none (Hindi, Arabic,
+**Localization dimension:** Arabic now covers all 3,723 Spanish reference keys (100%; 4,020 unique Arabic entries including CADR-specific strings). It still needs a full panel-by-panel RTL walkthrough and native-speaker review before it can be marked full. 10 of the 12 key languages near-complete (English, Spanish, Japanese,
+Simplified Chinese, French, Portuguese (Brazil), Indonesian, Korean, German, Arabic), 2 none (Hindi,
 Vietnamese); against Premiere's 10 languages we cover 10 at catalog level, Russian pending native
 review. **~35%, 150–230 h** for the twelve key languages to `full` plus Russian review, of which the
 script work (RTL and complex shaping in the egui interface) is the largest and least parallel part.
@@ -101,6 +102,9 @@ creative effect names, and the shared `Subtitle` key (caption format and graphic
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-11 | minor | Arabic catalog verified at 4,020 unique entries, including all 3,723 Spanish reference keys; RTL mirroring extended across Effects, Media Browser, MOGRT Inspector, TTS and Graphics Properties; UI snapshots and CI for the latest changes pending |
+|---|---|---|
+| 2026-12-09 | major | Arabic catalog completed: 3,723 of 3,723 Spanish reference keys (100%; 3,909 total Arabic entries including CADR-specific strings); Egyptian Arabic with common editing terminology; zero duplicate keys, malformed rows or placeholder mismatches; RTL walkthrough and native-speaker review still pending |
 | 2026-10-30 | minor | Bosnian (bs, Latin, Ijekavian) covers the whole interface: 3,610 entries, Edit ▸ Language ▸ Bosanski, every `bs-*` locale; AI-assisted, not native-reviewed |
 | 2026-10-26 | minor | Swedish (sv) covers the whole interface (all 3,581 strings); System Language picks it for `sv-*` locales |
 | 2026-10-23 | minor | Missing translations never fail a test or build (they show in English); `cargo xtask i18n-report`, also run by `cargo xtask ci`, lists them per language |

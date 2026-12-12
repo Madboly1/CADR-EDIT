@@ -135,7 +135,7 @@ impl FilmcraftApp {
             i18n::set_current(self.ui.language);
             ctx.set_language(Some(self.ui.language.bcp47().to_owned()));
         }
-        self.frames.set_cache_budget(p.memory.frame_cache_mb as usize * (1 << 20));
+        self.frames.set_cache_budget(p.memory.frame_cache_mb as usize * (1 << 20), p.memory.ram_reserved_gb as u64 * (1u64 << 30));
         self.ui.play_after_render = p.timeline.play_after_rendering;
         let hardware_changed = prev.as_ref().is_none_or(|q| q.audio_hardware != p.audio_hardware);
         let pitch_changed = prev.as_ref().is_some_and(|q| q.audio.maintain_pitch_shuttling != p.audio.maintain_pitch_shuttling);

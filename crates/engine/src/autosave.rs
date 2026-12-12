@@ -96,6 +96,10 @@ pub struct PlaybackPrefs {
     /// skip deblocking (faster; those frames are approximate). Never used for exports, renders or
     /// a paused frame. Off by default.
     pub draft_decode: bool,
+    /// "Render previews in the background": while the app is idle, render the segment under the
+    /// playhead and keep it, so playback does not render it live. Cancelled the moment the app is
+    /// busy again or an edit lands; never runs next to another job. On by default.
+    pub auto_render_previews: bool,
     /// "Hardware decoding": `auto` (default: the system's hardware decoder for streams it
     /// supports, e.g. VideoToolbox H.264 / HEVC on macOS, falling back to FilmCraft's own decoder)
     /// or `off` (always FilmCraft's own decoders). Media already open keeps its decoder until it
@@ -113,6 +117,7 @@ impl Default for PlaybackPrefs {
             enable_transmit: false,
             disable_video_in_background: true,
             draft_decode: false,
+            auto_render_previews: true,
             hardware_decoding: "auto".into(),
         }
     }
@@ -256,6 +261,9 @@ pub struct MediaPrefs {
     /// "Enable proxies": playback and monitors read attached proxies (the monitors' Toggle
     /// Proxies button). Export always uses full-resolution media.
     pub enable_proxies: bool,
+    /// "Create proxies automatically": `off` | `ask` | `auto`. `ask` offers proxies when the sequence
+    /// misses this machine's frame budget; `auto` makes them without asking.
+    pub auto_proxies: String,
     pub allow_duplicate_media: bool,
     pub create_folder_for_imported_projects: bool,
     pub auto_hide_dependent_clips: bool,
@@ -280,6 +288,7 @@ impl Default for MediaPrefs {
             enable_xmp_linking: false,
             include_captions_on_import: true,
             enable_proxies: false,
+            auto_proxies: "ask".into(),
             allow_duplicate_media: false,
             create_folder_for_imported_projects: false,
             auto_hide_dependent_clips: false,

@@ -5,7 +5,7 @@
 //!   ([`filmcraft_project::gtemplate`]). Built-in templates are original designs in code; user
 //!   templates live in `<data dir>/Graphics Templates/*.fcgt`. Export As Motion Graphics Template
 //!   makes one from a graphic clip with chosen editable properties; Install copies a `.fcgt` into
-//!   the user folder (Adobe `.mogrt` files are refused without being opened); Apply places a new
+//!   the user folder (a `.mogrt` is copied there too, once it parses; see [`mogrt_library`]); Apply places a new
 //!   graphic clip; `graphics.template.set` edits a placed template's properties.
 //! - **Responsive design:** `graphics.setRoll` (roll / crawl options), `graphics.setResponsiveTime`
 //!   (protected intro / outro), `graphics.pin` (pin a layer's edges to another layer or the frame).
@@ -97,7 +97,52 @@ fn is_mogrt(path: &str) -> bool {
     path.to_ascii_lowercase().ends_with(".mogrt")
 }
 
-const MOGRT: &str = "FilmCraft does not open Adobe .mogrt files (or other applications' template packages); it reads only its own .fcgt graphics templates";
+const MOGRT: &str = ".mogrt files are not .fcgt graphics templates: install one from Essential Graphics > Browse > Install, or import it as media";
+
+/// A Motion Graphics Template (`.mogrt`, made in Premiere or After Effects) installed in the user's
+/// template library folder. Only its description is read here; the clip itself is created by
+/// importing the file (`graphics.newFromFile`).
+#[derive(Clone, Debug)]
+pub struct MogrtLibraryEntry {
+    pub name: String,
+    pub path: String,
+    pub width: u32,
+    pub height: u32,
+    pub frame_rate: f64,
+    pub duration_secs: f64,
+    pub has_aegraphic: bool,
+    /// The `thumb.png` of the archive, when it has one.
+    pub thumb_png: Option<Arc<Vec<u8>>>,
+}
+
+/// The `.mogrt` files installed in the user's template folder (files that fail to read are skipped).
+pub fn mogrt_library(s: &Session) -> Vec<MogrtLibraryEntry> {
+    let mut v = Vec::new();
+    if let Some(dir) = user_templates_dir(s)
+        && let Some(Ok(mut names)) = s.services.list_dir(&dir.to_string_lossy())
+    {
+        names.sort();
+        for n in names.into_iter().filter(|n| is_mogrt(n)) {
+            let path = dir.join(&n).to_string_lossy().to_string();
+            if let Ok(b) = s.services.read_file(&path)
+                && let Ok(a) = filmcraft_media::mogrt::parse_archive(&n, &b)
+            {
+                let d = &a.definition;
+                v.push(MogrtLibraryEntry {
+                    name: d.capsule_name.clone(),
+                    path,
+                    width: d.width,
+                    height: d.height,
+                    frame_rate: d.frame_rate.as_f64(),
+                    duration_secs: d.duration.0 as f64 / filmcraft_time::TICKS_PER_SECOND as f64,
+                    has_aegraphic: a.has_aegraphic,
+                    thumb_png: a.thumb_png.map(Arc::new),
+                });
+            }
+        }
+    }
+    v
+}
 
 /// Find a template by id, name (case-insensitive) or `.fcgt` path.
 pub fn find_template(s: &Session, key: &str) -> Result<LibraryEntry> {
@@ -173,7 +218,10 @@ pub fn thumbnail(t: &GraphicsTemplate, w: u32) -> (u32, u32, Vec<u8>) {
     let mut img = filmcraft_render::image::Image::new(w as usize, h as usize);
     // fit both sides: a capped height leaves `w / canvas width` too large for a tall canvas
     let k = (w as f64 / t.canvas[0].max(1) as f64).min(h as f64 / t.canvas[1].max(1) as f64);
-    filmcraft_render::graphic_clip::render_graphic(&it, at, (t.canvas[0], t.canvas[1]), &Affine::scale(k, k), &mut img);
+    // a template thumbnail is a still: the frame duration only sizes motion blur, and a template
+    // that has none never reads it
+    let frame = Tick(filmcraft_time::TICKS_PER_SECOND / 25);
+    filmcraft_render::graphic_clip::render_graphic(&it, at, frame, (t.canvas[0], t.canvas[1]), &Affine::scale(k, k), &mut img);
     (w, h, img.to_rgba8())
 }
 
@@ -549,7 +597,7 @@ fn export_template(s: &mut Session, p: &Value) -> Result<Value> {
 fn install_template(s: &mut Session, p: &Value) -> Result<Value> {
     let path = str_p(p, "path").ok_or_else(|| bad("graphics.template.install", "need `path`"))?.to_string();
     if is_mogrt(&path) {
-        return Err(EngineError::Other(MOGRT.into()));
+        return install_mogrt(s, &path);
     }
     let b = s.services.read_file(&path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let mut t = GraphicsTemplate::from_bytes(&b).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
@@ -565,8 +613,39 @@ fn install_template(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({"id": t.id, "name": t.name, "path": dest, "fontsRegistered": fonts}))
 }
 
+/// Copy a `.mogrt` into the template folder after checking that it parses (a ZIP with a readable
+/// `definition.json`). The file is stored unchanged.
+fn install_mogrt(s: &mut Session, path: &str) -> Result<Value> {
+    let b = s.services.read_file(path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let file = std::path::Path::new(path).file_name().and_then(|n| n.to_str()).unwrap_or("template.mogrt");
+    let a = filmcraft_media::mogrt::parse_archive(file, &b).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let name = a.definition.capsule_name.clone();
+    let dir = user_templates_dir(s).ok_or_else(|| bad("graphics.template.install", "no data directory for templates"))?;
+    let _ = std::fs::create_dir_all(&dir);
+    let dest = dir.join(format!("{}.mogrt", gtemplate::slug(&name))).to_string_lossy().to_string();
+    s.services.write_file(&dest, &b).map_err(|e| EngineError::Other(format!("{dest}: {e}")))?;
+    s.toast(format!(
+        "Installed Motion Graphics Template \"{name}\" ({}x{}, {:.2} fps)",
+        a.definition.width,
+        a.definition.height,
+        a.definition.frame_rate.as_f64()
+    ));
+    Ok(
+        json!({"id": format!("mogrt:{}", gtemplate::slug(&name)), "name": name, "path": dest, "kind": "mogrt", "width": a.definition.width, "height": a.definition.height}),
+    )
+}
+
 fn remove_template(s: &mut Session, p: &Value) -> Result<Value> {
     let key = str_p(p, "template").ok_or_else(|| bad("graphics.template.remove", "need `template`"))?;
+    // An installed .mogrt is named by its file path, and only files of the library folder go.
+    if is_mogrt(key) {
+        let lib = mogrt_library(s);
+        let Some(e) = lib.iter().find(|e| e.path == key) else {
+            return Err(bad("graphics.template.remove", format!("no installed .mogrt template at `{key}`")));
+        };
+        std::fs::remove_file(&e.path).map_err(|x| EngineError::Other(format!("{}: {x}", e.path)))?;
+        return Ok(json!({"removed": e.path}));
+    }
     // Only an entry of the library is removed, and only when the key names exactly one: a template's
     // id is its document's own claim, so a duplicate or path-shaped id must not pick another file.
     let lib = library(s);
@@ -1223,7 +1302,7 @@ pub fn commands() -> Vec<CommandSpec> {
             "graphics.template.install",
             "Install Motion Graphics Template…",
             G,
-            r#"{"path":str (a .fcgt file; Adobe .mogrt files are refused)}"#,
+            r#"{"path":str (a .fcgt file, or a .mogrt made in Premiere or After Effects)}"#,
             always,
             install_template,
         ),

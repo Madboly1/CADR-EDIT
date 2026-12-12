@@ -163,7 +163,7 @@ Evidence for the cross-cutting rows:
 - **Plugins ~5%.** No VST3 / Audio Units, no OpenFX, no Premiere / After Effects plug-in API, no
   UXP panels (#325). Needs an owner decision (FFI). MCP, CLI and the control channel are ahead of
   Premiere's scripting.
-- **AI ~25%.** Speech to text exists (local Whisper) but is off in release builds; text-to-speech
+- **AI ~20%.** Speech to text is not in the product (G19); text-to-speech
   narration with Kokoro-82M landed 10-10 (#278, beyond Premiere); scene edit detection; Enhance
   Speech and Auto Reframe are DSP / heuristics. Missing: Object Mask (#406, #694), Generative
   Extend, media-intelligence search, caption translation, auto colour.

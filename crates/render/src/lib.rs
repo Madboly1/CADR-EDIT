@@ -12,6 +12,7 @@
 pub mod audio;
 pub mod audio_fx;
 pub mod blend;
+pub mod camera;
 pub mod color_match;
 pub mod colorman;
 pub mod effects;
@@ -25,12 +26,15 @@ pub mod lumetri_presets;
 pub mod luts;
 pub mod mask;
 pub mod mixer;
+pub mod mogrt;
 pub mod multicam;
 pub mod offline;
 pub mod plan;
 pub mod preview;
 pub mod remix;
 pub mod scene;
+pub mod shape_boolean;
+pub mod shape_path;
 mod stretch;
 pub mod track;
 pub mod transitions;
@@ -50,6 +54,16 @@ pub use image::Image;
 /// Resolves project items to media sources (the engine owns the media pool).
 pub trait SourceProvider: Sync {
     fn source(&self, item: ItemId) -> Option<SharedSource>;
+    /// Optional path-based source lookup (used for baked After Effects `.mogrt` video caches).
+    fn source_by_path(&self, _path: &str) -> Option<SharedSource> {
+        None
+    }
+}
+
+/// Resolve an optional After Effects (`aerender`) baked video cache for a `.mogrt` clip.
+pub(crate) fn baked_mogrt_source(item: &TrackItem, sources: &dyn SourceProvider) -> Option<SharedSource> {
+    let path = item.mogrt.as_ref()?.baked_cache_path.as_deref()?;
+    sources.source_by_path(path)
 }
 
 impl<F: Fn(ItemId) -> Option<SharedSource> + Sync> SourceProvider for F {
@@ -236,7 +250,11 @@ fn seq_canvas(project: &Project, seq: &Sequence, t: Tick, opts: RenderOptions, s
         return canvas;
     }
     let tc = format_time(t, seq.settings.frame_rate, seq.settings.drop_frame, TimeDisplay::Timecode, seq.settings.sample_rate as i64);
-    for (ti, track) in seq.video_tracks.iter().enumerate() {
+    // With the sequence camera on, the layers are mixed farthest first: a near layer covers a far
+    // one whatever track it is on. Flat layers share the default plane and keep the track order.
+    let order: Vec<usize> = if seq.camera.enabled { camera::depth_order(seq, t) } else { (0..seq.video_tracks.len()).collect() };
+    for ti in order {
+        let track = &seq.video_tracks[ti];
         // A cancelled frame job (playback moved on) stops here; its result is discarded.
         if filmcraft_media::cancel::cancelled() {
             return canvas;
@@ -469,7 +487,53 @@ pub fn source_par(project: &Project, item: ItemId) -> Option<(u32, u32)> {
 /// pixels, but Scale and Rotation see the picture at its display aspect, so a 1440 x 1080 clip with
 /// 4:3 pixels covers a 1920 x 1080 square-pixel frame at 100 %, and a square-pixel clip in a 4:3
 /// sequence is narrowed to its display width. Scale to Frame Size fits the display size too.
+/// A clip's placement: its own Motion transform with every parent's transform applied on top, so a
+/// child follows the clip it is parented to. Each link is read at the same timeline time, and the
+/// chain stops on a clip that is already in it, so a loop cannot hang the renderer.
 pub fn motion_matrix(seq: &Sequence, item: &TrackItem, src: (u32, u32), src_par: Option<(u32, u32)>, mt: Tick) -> Affine {
+    let own = own_motion(seq, item, src, src_par, mt);
+    let Some(t) = item.timeline_time_at(mt) else { return own };
+    own.then_apply(&parent_transform(seq, item, t))
+}
+
+/// The transform a clip inherits from the clips it follows at timeline time `t`: each parent's
+/// Motion away from rest, the furthest one outermost. The identity for a clip with no parent, and
+/// it stops at a clip that is already in the chain, so a loop cannot hang the renderer.
+pub fn parent_transform(seq: &Sequence, item: &TrackItem, t: Tick) -> Affine {
+    let mut m = Affine::IDENTITY;
+    let mut visited = vec![item.id];
+    let mut cur = item;
+    while let Some(pid) = cur.parent {
+        let id = filmcraft_project::ClipId(pid);
+        if visited.contains(&id) {
+            break;
+        }
+        visited.push(id);
+        let Some((_, parent)) = seq.find_item(id) else { break };
+        m = m.then_apply(&parent_motion(seq, parent, t));
+        cur = parent;
+    }
+    m
+}
+
+/// How far a parent's Motion carries the clips below it away from its resting placement: position,
+/// scale and rotation about the frame centre. At rest it is the identity, so parenting a clip never
+/// moves it; from then on the child goes wherever the parent goes, keyframes included. A parent's
+/// own anchor offset and pixel aspect are not folded in here.
+fn parent_motion(seq: &Sequence, parent: &TrackItem, t: Tick) -> Affine {
+    let centre = Vec2::new(seq.settings.width as f64 / 2.0, seq.settings.height as f64 / 2.0);
+    let Some(m) = parent.effect("motion").filter(|m| m.enabled) else { return Affine::IDENTITY };
+    let mt = parent.effect_time_at(t);
+    let p = m.vec2_at("position", mt);
+    let pos = if !p.x.is_nan() && m.param("position").is_some() { p } else { centre };
+    let s = m.f64_at("scale", mt) / 100.0;
+    let uniform = m.param("uniform_scale").and_then(|p| p.value.as_bool()).unwrap_or(true);
+    let swid = if uniform { s } else { m.f64_at("scale_width", mt) / 100.0 };
+    Affine::motion(pos, Vec2::new(swid, s), m.f64_at("rotation", mt), centre)
+}
+
+/// The clip's own Motion transform, without its parents (see [`motion_matrix`]).
+fn own_motion(seq: &Sequence, item: &TrackItem, src: (u32, u32), src_par: Option<(u32, u32)>, mt: Tick) -> Affine {
     let (sw, sh) = (seq.settings.width as f64, seq.settings.height as f64);
     let seq_par = filmcraft_project::sane_par(seq.settings.par);
     let src_par = src_par.map_or(seq_par, filmcraft_project::sane_par);
@@ -560,21 +624,32 @@ pub(crate) fn item_layer_ex(
     // time inside a frame hold without Hold Filters).
     let mt = item.effect_time_at(t);
     let src_size = source_size(project, item.item)?;
-    let motion = motion_matrix(seq, item, src_size, source_par(project, item.item), mt);
+    let motion = camera::with_camera(seq, item, t, mt, w as f64, h as f64, motion_matrix(seq, item, src_size, source_par(project, item.item), mt));
     // How many output pixels one source pixel covers → request a reduced frame when possible.
     let lin = ((motion.a * motion.a + motion.b * motion.b).sqrt()).max((motion.c * motion.c + motion.d * motion.d).sqrt());
     let want = (lin * opts.scale as f64).clamp(1.0 / 64.0, 1.0) as f32;
     let pi = project.item(item.item)?;
-    if matches!(pi.kind, ItemKind::Graphic { .. }) && !(item.has_opacity_masks() || opts.effects && item.has_standard_effects()) {
+    if matches!(pi.kind, ItemKind::Graphic { .. }) && !(item.has_opacity_masks() || item.has_graphic_masks() || opts.effects && item.has_standard_effects()) {
         // vectors straight to the output: no resampling, crisp at any Motion scale
         let m = Affine::scale(opts.scale as f64, opts.scale as f64).then_apply(&motion);
         let mut canvas = Image::new(w, h);
-        graphic_clip::render_graphic(item, mt, src_size, &m, &mut canvas);
+        graphic_clip::render_graphic(item, mt, graphic_clip::frame_ticks(seq), src_size, &m, &mut canvas);
+        let (op, bl) = opacity_blend(item, mt);
+        return Some(Layer::Full { image: canvas, opacity: op, blend: bl, opaque: false });
+    }
+    if let Some(mogrt_state) = item.mogrt.as_deref()
+        && baked_mogrt_source(item, sources).is_none()
+        && !(item.has_opacity_masks() || opts.effects && item.has_standard_effects())
+    {
+        let m = Affine::scale(opts.scale as f64, opts.scale as f64).then_apply(&motion);
+        let mut canvas = Image::new(w, h);
+        mogrt::render_mogrt(mogrt_state, item, t, src_size, &m, &mut canvas);
         let (op, bl) = opacity_blend(item, mt);
         return Some(Layer::Full { image: canvas, opacity: op, blend: bl, opaque: false });
     }
     // plain media: nothing but the frame itself reaches the output
-    let plain_media = matches!(pi.kind, ItemKind::Media(_) | ItemKind::Subclip { .. })
+    let plain_media = item.mogrt.is_none()
+        && matches!(pi.kind, ItemKind::Media(_) | ItemKind::Subclip { .. })
         && !(opts.effects && item.has_standard_effects())
         && !item.effect("opacity").is_some_and(|e| e.enabled && !e.masks.is_empty());
     let mut fetched = None;
@@ -627,6 +702,7 @@ pub(crate) fn item_layer_ex(
         }
     }
     mask::apply_opacity_masks(&mut layer, item, mt, mask_scale);
+    mask::apply_graphic_masks(&mut layer, item, mt, mask_scale);
     let placed = if layer.w == w && layer.h == h && identity_placement(&m) { layer } else { layer.transformed(w, h, &m) };
     let (op, bl) = opacity_blend(item, mt);
     Some(Layer::Full { image: placed, opacity: op, blend: bl, opaque: false })
@@ -721,6 +797,18 @@ pub(crate) fn base_layer(
     let mt = item.effect_time_at(t);
     let src_size = source_size(project, item.item)?;
     let pi = project.item(item.item)?;
+    if let Some(mogrt_state) = item.mogrt.as_deref() {
+        if let Some(src) = baked_mogrt_source(item, sources)
+            && let Ok(frame) = src.video_frame(FrameRequest { time: video_source_time(item, t, src.info().frame_rate()), scale: want })
+        {
+            let n = decimation(frame.width as f32, src_size.0 as f32 * want);
+            return Some(media_image(project, seq, item, t, MediaFrame { src: &src, frame: &frame, n }, want));
+        }
+        let (gw, gh) = (((src_size.0 as f32 * want).ceil() as usize).max(1), ((src_size.1 as f32 * want).ceil() as usize).max(1));
+        let mut img = Image::new(gw, gh);
+        mogrt::render_mogrt(mogrt_state, item, t, src_size, &Affine::scale(want as f64, want as f64), &mut img);
+        return Some(img);
+    }
     Some(match &pi.kind {
         ItemKind::Media(_) | ItemKind::Subclip { .. } => {
             let (src, frame, n) = media_frame(item, t, sources, want, src_size)?;
@@ -747,7 +835,7 @@ pub(crate) fn base_layer(
             // standard effects work on the graphic at source resolution, then Motion places it
             let (gw, gh) = (((src_size.0 as f32 * want).ceil() as usize).max(1), ((src_size.1 as f32 * want).ceil() as usize).max(1));
             let mut img = Image::new(gw, gh);
-            graphic_clip::render_graphic(item, mt, src_size, &Affine::scale(want as f64, want as f64), &mut img);
+            graphic_clip::render_graphic(item, mt, graphic_clip::frame_ticks(seq), src_size, &Affine::scale(want as f64, want as f64), &mut img);
             img
         }
     })

@@ -1,12 +1,9 @@
 name: Release
 
 on:
-  # A nightly dry run on main: every release build except macOS, nothing signed or released
-  # (craft-common-actions release.yml `dry-run`). Finds release-only breakage before release day.
-  schedule:
-    - cron: "48 1 * * *"
+  # Publish CADR Studio releases from version tags in this repository.
   push:
-    branches: [release]
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       version:
@@ -34,11 +31,15 @@ jobs:
     # Intentionally tracked at @main (not SHA-pinned) so org-wide CI improvements, security fixes, and build optimizations propagate without PR churn across all craftapp repos.
     uses: storytold/craft-common-actions/.github/workflows/release.yml@main
     with:
-      dry-run: ${{ github.event_name == 'schedule' }}
+      dry-run: false
+      # Keep the established binary/asset stem for installer compatibility.
+      # The reusable workflow runs in the caller repository: Madboly1/CADR-EDIT.
       app-name: filmcraft
-      app-title: FilmCraft
+      app-title: CADR Studio
       craft-fonts-ref: b076417b5880bd4154bd22f00695b1d28c6bea83
-      version: ${{ inputs.version }}
+      # On tag pushes, build exactly the version named by the tag (the resolver strips the leading v).
+      # Manual workflow_dispatch runs can still use the optional version input.
+      version: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
       contributors-artifact: ${{ needs.credits.outputs.artifact-name }}
     secrets:
       APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -56,3 +57,30 @@ jobs:
       AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
       AZURE_CERT_PROFILE: ${{ secrets.AZURE_CERT_PROFILE }}
       LINUX_SIGNING_KEY: ${{ secrets.LINUX_SIGNING_KEY }}
+
+  publish-cadr-release:
+    name: Publish CADR Studio release
+    needs: [release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the completed CADR Studio draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          release_tag="$(gh release view "$TAG" --json tagName --jq '.tagName')"
+          if [ "$release_tag" != "$TAG" ]; then
+            echo "::error::The generated release tag ($release_tag) does not match the pushed tag ($TAG)."
+            exit 1
+          fi
+          asset_count="$(gh release view "$TAG" --json assets --jq '.assets | length')"
+          if [ "$asset_count" -lt 1 ]; then
+            echo "::error::The release has no build assets; keeping it as a draft."
+            exit 1
+          fi
+          gh release edit "$TAG" --draft=false

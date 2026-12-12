@@ -1,33 +1,57 @@
-//! The ArtCraft wordmark (first-party trademark, used with permission; see `docs/brand/` and
-//! AGENTS.md §1.8), decoded once and kept as a texture.
+//! CADR Studio brand mark and wordmark, painted natively to keep the UI crisp at every scale.
 
-const LOGO_LIGHT_INK: &[u8] = include_bytes!("../../../docs/brand/artcraft-logo-white.png");
-const LOGO_DARK_INK: &[u8] = include_bytes!("../../../docs/brand/artcraft-logo.png");
-
-/// The wordmark for a dark (`dark = true`) or light UI: light ink on dark themes. Its aspect
-/// ratio is width / height of the returned texture.
-pub fn wordmark(ctx: &egui::Context, dark: bool) -> Option<egui::TextureHandle> {
-    let id = egui::Id::unique(("artcraft-wordmark", dark));
-    if let Some(t) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
-        return Some(t);
-    }
-    let bytes = if dark { LOGO_LIGHT_INK } else { LOGO_DARK_INK };
-    let img = image::load_from_memory_with_format(bytes, image::ImageFormat::Png).ok()?;
-    // Large enough to stay sharp at 2x for the sizes we draw (≤ 320 pt wide).
-    let img = img.resize(1024, 1024, image::imageops::FilterType::Lanczos3).to_rgba8();
-    let color = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
-    let tex = ctx.load_texture("artcraft-wordmark", color, egui::TextureOptions::LINEAR);
-    ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
-    Some(tex)
+/// Kept for compatibility with existing callers that request a texture wordmark.
+/// The mark and wordmark are painted natively by `paint_wordmark`.
+pub fn wordmark(_ctx: &egui::Context, _dark: bool) -> Option<egui::TextureHandle> {
+    None
 }
 
-/// Draw the wordmark `height` points tall with its left edge at `left_center` (vertically centred).
-/// Returns the drawn rect.
+/// Draw the CADR Studio mark and wordmark and return their combined bounds.
 pub fn paint_wordmark(ui: &egui::Ui, left_center: egui::Pos2, height: f32, dark: bool) -> Option<egui::Rect> {
-    let tex = wordmark(ui.ctx(), dark)?;
-    let [w, h] = tex.size();
-    let width = height * w as f32 / h.max(1) as f32;
-    let r = egui::Rect::from_min_size(egui::pos2(left_center.x, left_center.y - height / 2.0), egui::vec2(width, height));
-    ui.painter().image(tex.id(), r, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
-    Some(r)
+    if height <= 0.0 {
+        return None;
+    }
+
+    let mark_size = height;
+    let gap = height * 0.22;
+    let width = height * 4.1;
+    let rect = egui::Rect::from_min_size(egui::pos2(left_center.x, left_center.y - height / 2.0), egui::vec2(width, height));
+
+    // Geometric open-C frame: light upper stroke, cool-grey lower stroke,
+    // and the orange play triangle from the approved CADR Studio identity.
+    let x = rect.left() + mark_size * 0.08;
+    let y = rect.top() + mark_size * 0.08;
+    let right = x + mark_size * 0.78;
+    let top = y + mark_size * 0.12;
+    let bottom = y + mark_size * 0.88;
+    let left = x + mark_size * 0.12;
+    let stroke = height * 0.14;
+    let upper = if dark { egui::Color32::from_rgb(0xF4, 0xF4, 0xF5) } else { egui::Color32::from_rgb(0x24, 0x24, 0x28) };
+    let lower = if dark { egui::Color32::from_rgb(0xD9, 0xDC, 0xE3) } else { egui::Color32::from_rgb(0x68, 0x6B, 0x73) };
+    let orange = egui::Color32::from_rgb(0xFF, 0x64, 0x2F);
+
+    let painter = ui.painter();
+    painter.line_segment([egui::pos2(right, top), egui::pos2(left, top)], egui::Stroke::new(stroke, upper));
+    painter.line_segment([egui::pos2(left, top), egui::pos2(left, bottom)], egui::Stroke::new(stroke, upper));
+    painter.line_segment([egui::pos2(left, bottom), egui::pos2(right, bottom)], egui::Stroke::new(stroke, lower));
+
+    let tri_left = x + mark_size * 0.48;
+    let tri_center_y = rect.center().y;
+    let triangle = vec![
+        egui::pos2(tri_left, tri_center_y - mark_size * 0.23),
+        egui::pos2(tri_left, tri_center_y + mark_size * 0.23),
+        egui::pos2(tri_left + mark_size * 0.34, tri_center_y),
+    ];
+    painter.add(egui::Shape::convex_polygon(triangle, orange, egui::Stroke::NONE));
+
+    let text_color = if dark { egui::Color32::from_rgb(0xF4, 0xF4, 0xF5) } else { egui::Color32::from_rgb(0x14, 0x14, 0x16) };
+    painter.text(
+        egui::pos2(rect.left() + mark_size + gap, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        "CADR Studio",
+        egui::FontId::proportional(height * 0.62),
+        text_color,
+    );
+
+    Some(rect)
 }

@@ -252,3 +252,163 @@ mod tests {
         ctx.run_ui(egui::RawInput::default(), |_| {}).textures_delta.clear();
     }
 }
+
+/// Whether the panel being drawn is in a right-to-left language (the language set by
+/// `i18n::with_language` around the panel). Only Arabic is right-to-left today.
+pub(crate) fn panel_is_rtl() -> bool {
+    matches!(crate::i18n::current(), crate::i18n::Language::Ar)
+}
+
+/// `r` mirrored inside `frame` when the panel is right-to-left, else unchanged. Painted layouts
+/// place things from `frame.min.x`; this puts them from `frame.max.x` instead, keeping each
+/// item's size.
+pub(crate) fn mirror(frame: Rect, r: Rect) -> Rect {
+    if !panel_is_rtl() {
+        return r;
+    }
+    Rect::from_min_max(pos2(frame.min.x + frame.max.x - r.max.x, r.min.y), pos2(frame.min.x + frame.max.x - r.min.x, r.max.y))
+}
+
+/// The value for this panel's direction: `ltr` normally, `rtl` in a right-to-left panel. Panels
+/// call this instead of branching on the direction themselves, so their own complexity stays put.
+pub(crate) fn pick<T>(ltr: T, rtl: T) -> T {
+    if panel_is_rtl() { rtl } else { ltr }
+}
+
+/// A row of items: left to right normally, right to left in a right-to-left panel.
+pub(crate) fn row<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
+    if panel_is_rtl() { ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), f) } else { ui.horizontal_top(f) }
+}
+
+/// A row of items that takes only its content's height: `ui.horizontal` normally, right to left in
+/// a right-to-left panel. RTL starts with a finite one-widget-high allocation: unlike a bare
+/// scope_builder, it cannot inherit the panel's full remaining height, and content can grow it.
+pub(crate) fn row_centered<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
+    if panel_is_rtl() {
+        let size = egui::vec2(ui.available_width(), ui.spacing().interact_size.y);
+        ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Center), f)
+    } else {
+        ui.horizontal(f)
+    }
+}
+
+/// A row whose items wrap onto further lines: `ui.horizontal_wrapped` normally, right to left in a
+/// right-to-left panel, so a wrapped run of words starts from the right. Its initial allocation is
+/// bounded to one widget row; additional wrapped content grows the row instead of consuming the panel.
+pub(crate) fn row_wrapped<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
+    if panel_is_rtl() {
+        let size = egui::vec2(ui.available_width(), ui.spacing().interact_size.y);
+        ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Min).with_main_wrap(true), f)
+    } else {
+        ui.horizontal_wrapped(f)
+    }
+}
+
+/// The anchor to draw text at: left and right swap in a right-to-left panel.
+pub(crate) fn anchor(a: egui::Align2) -> egui::Align2 {
+    if !panel_is_rtl() {
+        return a;
+    }
+    let x = match a.x() {
+        Align::Min => Align::Max,
+        Align::Max => Align::Min,
+        Align::Center => Align::Center,
+    };
+    egui::Align2([x, a.y()])
+}
+
+/// The coordinates of a panel's header column: `x` is measured from the column's inner edge, the
+/// side that faces the content. That is its left edge in English and its right edge in Arabic, so a
+/// column built from these lands on the right side with its controls in the same order, and every
+/// offset in it reads the same in both directions.
+#[derive(Clone, Copy)]
+pub(crate) struct Column {
+    edge: f32,
+    rtl: bool,
+}
+
+impl Column {
+    /// The column at `rect`'s header edge.
+    pub(crate) fn new(rect: Rect) -> Self {
+        let rtl = panel_is_rtl();
+        Self { edge: if rtl { rect.max.x } else { rect.min.x }, rtl }
+    }
+
+    /// The column whose band is `band`, already on its side of the panel.
+    pub(crate) fn at(band: Rect) -> Self {
+        let rtl = panel_is_rtl();
+        Self { edge: if rtl { band.max.x } else { band.min.x }, rtl }
+    }
+
+    /// The screen x of the local offset `a`.
+    pub(crate) fn x(&self, a: f32) -> f32 {
+        if self.rtl { self.edge - a } else { self.edge + a }
+    }
+
+    /// The screen rect of the local span `a..b`, spanning `y0..y1`.
+    pub(crate) fn rect(&self, a: f32, b: f32, y0: f32, y1: f32) -> Rect {
+        let (x0, x1) = if self.rtl { (self.edge - b, self.edge - a) } else { (self.edge + a, self.edge + b) };
+        Rect::from_min_max(pos2(x0, y0), pos2(x1, y1))
+    }
+}
+
+#[cfg(test)]
+mod mirror_tests {
+    use super::*;
+    use crate::i18n::{Language, with_language};
+
+    #[test]
+    fn mirroring_only_happens_in_a_right_to_left_panel() {
+        let frame = Rect::from_min_max(pos2(0.0, 0.0), pos2(100.0, 20.0));
+        let r = Rect::from_min_max(pos2(10.0, 2.0), pos2(30.0, 18.0));
+        assert_eq!(mirror(frame, r), r);
+        let m = with_language(Language::Ar, || mirror(frame, r));
+        assert_eq!((m.min.x, m.max.x, m.min.y, m.max.y), (70.0, 90.0, 2.0, 18.0));
+        assert_eq!(with_language(Language::Ar, || mirror(frame, mirror(frame, r))), r);
+    }
+
+    #[test]
+    fn anchors_swap_sides() {
+        assert_eq!(anchor(egui::Align2::LEFT_CENTER), egui::Align2::LEFT_CENTER);
+        assert_eq!(with_language(Language::Ar, || anchor(egui::Align2::LEFT_CENTER)), egui::Align2::RIGHT_CENTER);
+        assert_eq!(with_language(Language::Ar, || anchor(egui::Align2::CENTER_TOP)), egui::Align2::CENTER_TOP);
+    }
+
+    /// RTL rows must consume their measured content, not the panel's remaining height.
+    #[test]
+    fn rtl_rows_keep_a_bounded_height_inside_tall_panels() {
+        let ctx = egui::Context::default();
+        let screen = Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(900.0, 1400.0));
+        let mut centered = None;
+        let mut wrapped = None;
+        let mut following = None;
+        ctx.run_ui(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ui| {
+            ui.vertical(|ui| {
+                let row = with_language(Language::Ar, || {
+                    row_centered(ui, |row| {
+                        row.label("Opacity");
+                    })
+                });
+                centered = Some(row.response.rect);
+                let row = with_language(Language::Ar, || {
+                    row_wrapped(ui, |row| {
+                        row.label("Opacity");
+                        row.label("100%");
+                    })
+                });
+                wrapped = Some(row.response.rect);
+                following = Some(ui.label("Following row").rect);
+            });
+        })
+        .textures_delta
+        .clear();
+
+        let centered = centered.expect("centered RTL row was allocated");
+        let wrapped = wrapped.expect("wrapped RTL row was allocated");
+        let following = following.expect("following row was allocated");
+        assert!(centered.is_finite() && wrapped.is_finite() && following.is_finite());
+        assert!(centered.height() < 100.0, "centered RTL row inherited panel height: {centered:?}");
+        assert!(wrapped.height() < 100.0, "wrapped RTL row inherited panel height: {wrapped:?}");
+        assert!(following.min.y < screen.max.y, "following content was pushed outside the panel: {following:?}");
+    }
+}

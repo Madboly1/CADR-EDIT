@@ -329,7 +329,15 @@ pub fn timecode_field(
         return None;
     }
     let resp = ui.interact(rect, id, Sense::click_and_drag());
-    ui.painter().text(pos2(rect.min.x, rect.center().y), Align2::LEFT_CENTER, text, Tokens::timecode(), color);
+    // A right-to-left panel puts the readout against the field's right edge, so it lines up with
+    // the panel edge it sits against.
+    ui.painter().text(
+        pos2(crate::rtl::pick(rect.min.x, rect.max.x), rect.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        text,
+        Tokens::timecode(),
+        color,
+    );
     // (frame at the press, frames dragged so far, where the pointer was pressed)
     let drag_id = id.with("drag");
     let mult = if ui.input(|i| i.modifiers.shift) { 10.0 } else { 1.0 };
@@ -410,11 +418,12 @@ pub fn section_header(ui: &mut Ui, id: egui::Id, title: &str, open: bool, t: &To
     if resp.hovered() {
         ui.painter().rect_filled(rect, 0.0, t.hover);
     }
-    let chev = Rect::from_center_size(pos2(rect.min.x + 10.0, rect.center().y), vec2(12.0, 12.0));
-    icons::paint(ui.painter(), chev, if open { Icon::ChevronDown } else { Icon::ChevronRight }, t.text_dim);
+    let chev = Rect::from_center_size(pos2(crate::rtl::pick(rect.min.x + 10.0, rect.max.x - 10.0), rect.center().y), vec2(12.0, 12.0));
+    let icon = if open { Icon::ChevronDown } else { crate::rtl::pick(Icon::ChevronRight, Icon::ChevronLeft) };
+    icons::paint(ui.painter(), chev, icon, t.text_dim);
     ui.painter().text(
-        pos2(rect.min.x + 20.0, rect.center().y),
-        Align2::LEFT_CENTER,
+        pos2(crate::rtl::pick(rect.min.x + 20.0, rect.max.x - 20.0), rect.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
         title,
         if bold { Tokens::semibold(12.0) } else { Tokens::ui(12.0) },
         t.text,
@@ -503,8 +512,10 @@ pub fn dropdown_text(ui: &mut Ui, rect: Rect, text: &str, t: &Tokens, id: egui::
         Stroke::new(1.0, if resp.hovered() { Color32::from_rgb(0x4b, 0x4b, 0x4b) } else { t.field_border }),
         StrokeKind::Inside,
     );
-    ui.painter().text(pos2(rect.min.x + 9.0, rect.center().y), Align2::LEFT_CENTER, text, Tokens::ui(12.0), t.text);
-    icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.max.x - 11.0, rect.center().y), vec2(9.0, 9.0)), Icon::ChevronDown, t.text_dim);
+    let text_x = crate::rtl::pick(rect.min.x + 9.0, rect.max.x - 9.0);
+    ui.painter().text(pos2(text_x, rect.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), text, Tokens::ui(12.0), t.text);
+    let chevron_x = crate::rtl::pick(rect.max.x - 11.0, rect.min.x + 11.0);
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(chevron_x, rect.center().y), vec2(9.0, 9.0)), Icon::ChevronDown, t.text_dim);
     resp
 }
 

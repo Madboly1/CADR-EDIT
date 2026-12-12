@@ -80,7 +80,7 @@ impl TtsDraft {
 
 /// The natural voice package is downloaded.
 fn natural_installed() -> bool {
-    filmcraft_engine::transcript::models_dir().as_deref().is_some_and(filmcraft_tts::catalog::installed)
+    filmcraft_engine::narration::models_dir().as_deref().is_some_and(filmcraft_tts::catalog::installed)
 }
 
 /// This build can download and run the natural voices (`neural-voices` on the engine).
@@ -217,7 +217,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let painter = ui.painter().clone();
     painter.rect_filled(rect, 0.0, t.panel_bg);
-    let models = filmcraft_engine::transcript::models_dir();
+    let models = filmcraft_engine::narration::models_dir();
     let available = natural_voices_available();
     let voices = filmcraft_tts::voices_in(models.as_deref());
     let installed = models.as_deref().is_some_and(filmcraft_tts::catalog::installed);
@@ -239,11 +239,11 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         ui.set_max_width(ui.available_width() - 6.0);
         let w = ui.available_width();
         // mode line: editing a clip, or writing a new narration
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let mode = if editing.is_some() { "Editing the selected narration" } else { "New narration" };
             ui.label(egui::RichText::new(mode).color(t.text_dim).size(11.5));
             if editing.is_some() {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
                     let b = ui.small_button("New");
                     auto.add("tts.new", visible(ui, b.rect), "New narration");
                     if b.clicked() {
@@ -313,7 +313,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                             .color(t.text_dim)
                             .size(11.0),
                         );
-                        ui.horizontal(|ui| {
+                        crate::rtl::row_centered(ui, |ui| {
                             let ok = ui.button("Download");
                             auto.add("tts.download.confirm", visible(ui, ok.rect), "Download");
                             let no = ui.button("Cancel");
@@ -340,8 +340,19 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         ui.add_space(4.0);
         let (r, resp) = ui.allocate_exact_size(vec2(130.0, 22.0), Sense::click());
         let col = if resp.hovered() { t.accent_hover } else { t.accent };
-        icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 8.0, r.center().y), vec2(14.0, 14.0)), Icon::Play, col);
-        ui.painter().text(pos2(r.min.x + 22.0, r.center().y), Align2::LEFT_CENTER, "Hear this voice", Tokens::semibold(12.0), col);
+        icons::paint(
+            ui.painter(),
+            Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + 8.0, r.max.x - 8.0), r.center().y), vec2(14.0, 14.0)),
+            Icon::Play,
+            col,
+        );
+        ui.painter().text(
+            pos2(crate::rtl::pick(r.min.x + 22.0, r.max.x - 22.0), r.center().y),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+            "Hear this voice",
+            Tokens::semibold(12.0),
+            col,
+        );
         auto.add("tts.hearVoice", visible(ui, r), "Hear this voice");
         if resp.clicked() && voice_ready && !busy {
             actions.push(Action::Run("tts.preview", json!({"sample": true, "voice": d.voice, "pitch": d.pitch.id(), "pace": d.pace}), true));
@@ -373,9 +384,9 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             }
         }
         ui.add_space(12.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.label(egui::RichText::new("Text").color(t.text).size(12.5).strong());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
                 let (ir, i) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
                 icons::paint(ui.painter(), ir, Icon::Info, t.text_faint);
                 i.on_hover_text("Add pause inserts [pause 1s]. Change the number for a longer or shorter pause, e.g. [pause 500ms] or [pause 2s].");

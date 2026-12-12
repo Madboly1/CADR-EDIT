@@ -117,8 +117,16 @@ pub fn route(app: &mut FilmcraftApp, id: &str, params: &Value) -> Option<Result<
     let pfx = prefix(w);
     if let Some(r) = rest.strip_prefix("playbackRes.") {
         let (_, res) = RES_NAMES.iter().find(|(n, _)| *n == r)?;
-        view_mut(app, w).res = *res;
-        return Some(Ok(json!({"monitor": pfx, "playbackRes": res.label()})));
+        let v = view_mut(app, w);
+        v.res = *res;
+        // Picking a level by hand pins it: automatic stepping stops for this monitor.
+        v.auto_res = false;
+        return Some(Ok(json!({"monitor": pfx, "playbackRes": res.label(), "autoRes": false})));
+    }
+    if rest == "autoRes" {
+        let v = view_mut(app, w);
+        v.auto_res = !v.auto_res;
+        return Some(Ok(json!({"monitor": pfx, "autoRes": v.auto_res})));
     }
     if let Some(r) = rest.strip_prefix("pausedRes.") {
         let (_, res) = RES_NAMES.iter().find(|(n, _)| *n == r)?;
@@ -288,6 +296,9 @@ pub fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
     let v = view(app, w);
     if let Some(r) = rest.strip_prefix("playbackRes.") {
         return RES_NAMES.iter().find(|(n, _)| *n == r).map(|(_, x)| *x == v.res);
+    }
+    if rest == "autoRes" {
+        return Some(v.auto_res);
     }
     if let Some(r) = rest.strip_prefix("pausedRes.") {
         return RES_NAMES.iter().find(|(n, _)| *n == r).map(|(_, x)| *x == v.paused_res);
@@ -744,14 +755,20 @@ pub fn compare_bar(app: &mut FilmcraftApp, ui: &mut egui::Ui, bar: Rect, rate: f
     let t = app.tokens;
     let rf = Tick(app.ui.program.compare_ref.unwrap_or(app.session.playhead().0));
     let tc = format_time(rf, rate, drop_frame, display, 48000);
-    ui.painter().text(pos2(bar.min.x + 4.0, bar.center().y), Align2::LEFT_CENTER, tlf!("Reference  {tc}", tc), Tokens::ui(11.0), t.text_dim);
+    ui.painter().text(
+        pos2(crate::rtl::pick(bar.min.x + 4.0, bar.max.x - 4.0), bar.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        tlf!("Reference  {tc}", tc),
+        Tokens::ui(11.0),
+        t.text_dim,
+    );
     let mut x = bar.max.x;
     for (key, label, tip) in [
         ("set", tl!("Set"), tl!("Set the reference to the playhead")),
         ("next", "▶", tl!("Reference: next frame")),
         ("prev", "◀", tl!("Reference: previous frame")),
     ] {
-        let r = Rect::from_min_max(pos2(x - 34.0, bar.min.y + 1.0), pos2(x - 2.0, bar.max.y - 1.0));
+        let r = crate::rtl::mirror(bar, Rect::from_min_max(pos2(x - 34.0, bar.min.y + 1.0), pos2(x - 2.0, bar.max.y - 1.0)));
         x -= 34.0;
         let resp = ui.interact(r, egui::Id::unique(("compare", key)), Sense::click()).on_hover_text(tip);
         ui.painter().rect_filled(r, 3.0, if resp.hovered() { t.hover } else { t.field_bg });
@@ -799,6 +816,7 @@ pub fn wrench_items(app: &mut FilmcraftApp, ui: &mut egui::Ui, w: Which) {
         pick(ui, &mut out, "display.videoAndWaveform", tl!("Video and Audio Waveform Split"), mode == Some(DisplayMode::VideoAndWaveform));
     }
     ui.separator();
+    pick(ui, &mut out, "autoRes", tl!("Auto Playback Resolution"), v.auto_res);
     ui.menu_button(tl!("Playback Resolution"), |ui| {
         for (k, r) in RES_NAMES {
             pick(ui, &mut out, &format!("playbackRes.{k}"), crate::i18n::t(r.label()), v.res == r);
@@ -834,6 +852,35 @@ pub fn wrench_items(app: &mut FilmcraftApp, ui: &mut egui::Ui, w: Which) {
             ui.close();
         }
     }
+}
+
+/// Automatic playback resolution: feed one frame interval and step the Program monitor when the
+/// machine cannot keep the sequence's own frame duration. The manual pin (`Auto Res` unchecked)
+/// leaves it alone. Returns the level it moved to, when it moved.
+pub fn step_auto_resolution(app: &mut FilmcraftApp, dt_ms: f64, frame_ms: f64) -> Option<PlaybackRes> {
+    let v = view_mut(app, Which::Program);
+    if !v.auto_res {
+        return None;
+    }
+    match v.auto_res_state.push(dt_ms, frame_ms) {
+        -1 => {
+            let next = v.res.down();
+            v.res = next;
+            Some(next)
+        }
+        1 => {
+            let next = v.res.up();
+            v.res = next;
+            Some(next)
+        }
+        _ => None,
+    }
+}
+
+/// This machine's own frame interval as the Program monitor's automatic resolution measured it, in
+/// milliseconds. `None` until playback has filled a window.
+pub fn measured_frame_ms(app: &FilmcraftApp) -> Option<f64> {
+    view(app, Which::Program).auto_res_state.measured_ms()
 }
 
 /// The magnification popup of a monitor's zoom dropdown.
@@ -885,7 +932,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .show(ctx, |ui| match &mut d {
             GuideDialog::Add { vertical, position, source } => {
                 let m = if *source { "source" } else { "program" };
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Orientation:"));
                     let r = ui.radio(*vertical, tl!("Vertical"));
                     push(&mut elems, "guides.add.vertical", &r, "Vertical");
@@ -898,12 +945,12 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         *vertical = false;
                     }
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Position:"));
                     let r = ui.add(crate::widgets::number_drag(position).speed(1.0).suffix(" px"));
                     push(&mut elems, "guides.add.position", &r, "Position");
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = ui.button(tl!("Cancel"));
                     push(&mut elems, "guides.add.cancel", &r, "Cancel");
                     close |= r.clicked();
@@ -919,12 +966,12 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
             }
             GuideDialog::SaveTemplate { name, source } => {
                 let m = if *source { "source" } else { "program" };
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
                     let r = ui.text_edit_singleline(name);
                     push(&mut elems, "guides.save.name", &r, "Name");
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = ui.button(tl!("Cancel"));
                     push(&mut elems, "guides.save.cancel", &r, "Cancel");
                     close |= r.clicked();
@@ -948,7 +995,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     }
                 }
                 ui.separator();
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let sel = selected.and_then(|i| templates.get(i)).cloned();
                     let r = ui.add_enabled(sel.is_some(), egui::Button::new(tl!("Apply")));
                     push(&mut elems, "guides.manage.apply", &r, "Apply");
@@ -1039,6 +1086,54 @@ mod tests {
         v.zoom = Some(0.1);
         let r = picture_rect(area, 1920.0, 1080.0, &v, 1.0);
         assert!((r.center().x - 200.0).abs() < 1e-3, "a small picture stays centred");
+    }
+
+    #[test]
+    fn automatic_resolution_steps_down_at_once_when_frames_blow_the_budget() {
+        let mut a = crate::state::AutoRes::default();
+        // 30 ms against a 16.7 ms frame is well past the red line: every window steps down.
+        let steps: Vec<i8> = (0..24).map(|_| a.push(30.0, 16.7)).collect();
+        assert_eq!(steps.iter().filter(|s| **s == -1).count(), 3, "{steps:?}");
+        assert!(steps.iter().all(|s| *s <= 0), "{steps:?}");
+    }
+
+    #[test]
+    fn automatic_resolution_steps_down_when_frames_keep_missing_the_budget() {
+        let mut a = crate::state::AutoRes::default();
+        // 20 ms against a 16.7 ms frame is inside the red line but still misses real time: a brief
+        // patch of it is tolerated, a sustained one is not.
+        let brief: Vec<i8> = (0..60).map(|_| a.push(20.0, 16.7)).collect();
+        assert!(brief.iter().all(|s| *s == 0), "a one-second miss dropped the picture: {brief:?}");
+        let sustained: Vec<i8> = (0..200).map(|_| a.push(20.0, 16.7)).collect();
+        assert!(sustained.contains(&-1), "two seconds over the budget never stepped down: {sustained:?}");
+    }
+
+    #[test]
+    fn automatic_resolution_climbs_back_when_the_finer_level_would_fit() {
+        let mut a = crate::state::AutoRes::default();
+        let mut ups = 0;
+        for _ in 0..900 {
+            // 2 ms at this level predicts 8 ms a step finer, inside the 16.7 ms frame.
+            if a.push(2.0, 16.7) == 1 {
+                ups += 1;
+            }
+        }
+        assert!(ups >= 1, "never climbed back");
+    }
+
+    #[test]
+    fn automatic_resolution_stays_coarse_when_a_step_finer_would_not_fit() {
+        let mut a = crate::state::AutoRes::default();
+        // 19 ms at this level predicts 76 ms a step finer: climbing would only stutter again.
+        let steps: Vec<i8> = (0..900).map(|_| a.push(19.0, 41.7)).collect();
+        assert!(steps.iter().all(|s| *s <= 0), "climbed into a level that cannot fit: {steps:?}");
+    }
+
+    #[test]
+    fn automatic_resolution_ignores_a_stopped_clock() {
+        let mut a = crate::state::AutoRes::default();
+        assert_eq!(a.push(0.0, 16.7), 0);
+        assert_eq!(a.push(20.0, 0.0), 0);
     }
 
     #[test]

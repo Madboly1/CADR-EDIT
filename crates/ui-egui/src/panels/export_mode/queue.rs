@@ -8,14 +8,32 @@ pub(super) fn queue_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect
     let t = app.tokens;
     let mut reg = Reg::default();
     let p = ui.painter();
-    p.text(rect.min + vec2(14.0, 20.0), Align2::LEFT_CENTER, tl!("Destinations"), Tokens::semibold(13.0), t.text);
+    p.text(
+        pos2(crate::rtl::pick(rect.min.x + 14.0, rect.max.x - 14.0), rect.min.y + 20.0),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        tl!("Destinations"),
+        Tokens::semibold(13.0),
+        t.text,
+    );
     let mf = Rect::from_min_size(rect.min + vec2(8.0, 38.0), vec2(rect.width() - 16.0, 26.0));
     p.rect_filled(mf, 4.0, t.row_selected);
-    p.text(pos2(mf.min.x + 10.0, mf.center().y), Align2::LEFT_CENTER, tl!("Media File"), Tokens::ui(12.5), t.text);
+    p.text(
+        pos2(crate::rtl::pick(mf.min.x + 10.0, mf.max.x - 10.0), mf.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        tl!("Media File"),
+        Tokens::ui(12.5),
+        t.text,
+    );
     reg.add("export.destination.mediaFile", mf, "Media File");
     let qtop = mf.max.y + 18.0;
     let n = app.session.export_queue.items.len();
-    p.text(pos2(rect.min.x + 14.0, qtop), Align2::LEFT_CENTER, tlf!("Queue ({n})", n), Tokens::semibold(13.0), t.text);
+    p.text(
+        pos2(crate::rtl::pick(rect.min.x + 14.0, rect.max.x - 14.0), qtop),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        tlf!("Queue ({n})", n),
+        Tokens::semibold(13.0),
+        t.text,
+    );
     let body = Rect::from_min_max(pos2(rect.min.x + 8.0, qtop + 14.0), pos2(rect.max.x - 8.0, rect.max.y - 40.0));
     let items: Vec<Value> = app.session.execute("export.queue.list", json!({})).ok().and_then(|v| v["items"].as_array().cloned()).unwrap_or_default();
     let now = app.now();
@@ -34,7 +52,9 @@ pub(super) fn queue_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body).id_salt("export-queue"));
     egui::ScrollArea::vertical().id_salt("export-queue-scroll").auto_shrink([false, false]).show(&mut child, |ui| {
         if items.is_empty() {
-            ui.label(egui::RichText::new(tl!("Send exports here with Send to Queue, then start the queue.")).color(t.text_dim).size(11.5));
+            crate::rtl::row(ui, |ui| {
+                ui.label(egui::RichText::new(tl!("Send exports here with Send to Queue, then start the queue.")).color(t.text_dim).size(11.5));
+            });
         }
         for (i, it) in items.iter().enumerate() {
             let id = it["id"].as_u64().unwrap_or(0);
@@ -44,7 +64,16 @@ pub(super) fn queue_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     let file = std::path::Path::new(it["path"].as_str().unwrap_or("")).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
-                    ui.label(egui::RichText::new(format!("{} → {file}", it["sequenceName"].as_str().unwrap_or(""))).size(12.0).color(t.text));
+                    crate::rtl::row(ui, |ui| {
+                        ui.label(
+                            egui::RichText::new(crate::rtl::pick(
+                                format!("{} → {file}", it["sequenceName"].as_str().unwrap_or("")),
+                                format!("{file} ← {}", it["sequenceName"].as_str().unwrap_or("")),
+                            ))
+                            .size(12.0)
+                            .color(t.text),
+                        );
+                    });
                     let preset = it["preset"].as_str().filter(|s| !s.is_empty()).unwrap_or(CUSTOM);
                     let (label, col) = match status {
                         "ready" => (tl!("Ready").to_string(), t.text_dim),
@@ -55,16 +84,20 @@ pub(super) fn queue_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect
                     };
                     if status == "encoding" {
                         // the progress and the time left on a line of their own: the column is narrow, and a wrapped "· 15 s left" reads badly
-                        ui.label(egui::RichText::new(crate::i18n::t(preset)).size(11.0).color(t.text_dim));
+                        crate::rtl::row(ui, |ui| {
+                            ui.label(egui::RichText::new(crate::i18n::t(preset)).size(11.0).color(t.text_dim));
+                        });
                         // once a second, with digits of one width, so the time left doesn't shuffle the line
                         crate::widgets::tabular_label(ui, &label, &Tokens::ui(11.0), col);
                     } else {
-                        ui.label(egui::RichText::new(format!("{} · {label}", crate::i18n::t(preset))).size(11.0).color(col));
+                        crate::rtl::row(ui, |ui| {
+                            ui.label(egui::RichText::new(format!("{} · {label}", crate::i18n::t(preset))).size(11.0).color(col));
+                        });
                     }
                     if status == "encoding" {
                         ui.add(egui::ProgressBar::new(it["progress"].as_f64().unwrap_or(0.0) as f32).desired_height(6.0));
                     }
-                    ui.horizontal(|ui| {
+                    crate::rtl::row(ui, |ui| {
                         let mut b = |ui: &mut egui::Ui, key: &'static str, text: &str, enabled: bool, cmd: &'static str, params: Value| {
                             let r = ui.add_enabled(enabled, egui::Button::new(egui::RichText::new(text).size(11.0)).small());
                             reg.add(format!("export.queue.item.{id}.{key}"), r.rect, text);
@@ -90,7 +123,8 @@ pub(super) fn queue_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect
     let running = app.session.export_queue.running;
     let has_ready = items.iter().any(|i| i["status"] == "ready");
     let foot = Rect::from_min_max(pos2(rect.min.x + 8.0, rect.max.y - 34.0), pos2(rect.max.x - 8.0, rect.max.y - 6.0));
-    let mut f = ui.new_child(egui::UiBuilder::new().max_rect(foot).layout(egui::Layout::left_to_right(egui::Align::Center)));
+    let dir = crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center));
+    let mut f = ui.new_child(egui::UiBuilder::new().max_rect(foot).layout(dir));
     let r = f.add_enabled(!running && has_ready, egui::Button::new(tl!("Start Queue")));
     reg.add("export.queue.start", r.rect, "Start Queue");
     if r.clicked() {

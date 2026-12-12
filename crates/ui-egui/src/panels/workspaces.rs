@@ -183,12 +183,12 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .default_pos(crate::widgets::dialog_center(ctx))
         .show(ctx, |ui| match &mut d {
             WorkspaceDialog::SaveAs { name } => {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
-                    let r = ui.text_edit_singleline(name);
+                    let r = ui.add(egui::TextEdit::singleline(name).align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER)));
                     push("workspaces.save.name", &r, "Name");
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = ui.button(tl!("Cancel"));
                     push("workspaces.save.cancel", &r, "Cancel");
                     close |= r.clicked();
@@ -211,9 +211,12 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 ui.separator();
                 let sel = selected.clone().filter(|s| names.contains(s));
                 let own = sel.as_deref().is_some_and(|s| !is_builtin(s));
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
-                    let r = crate::widgets::accessible_name(ui.add_enabled(own, egui::TextEdit::singleline(name)), "Name");
+                    let r = crate::widgets::accessible_name(
+                        ui.add_enabled(own, egui::TextEdit::singleline(name).align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))),
+                        "Name",
+                    );
                     push("workspaces.edit.name", &r, "Name");
                     let r = ui.add_enabled(own && sel.as_deref() != Some(name.trim()), egui::Button::new(tl!("Rename")));
                     push("workspaces.edit.rename", &r, "Rename");
@@ -224,7 +227,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         *selected = Some(name.trim().to_string());
                     }
                 });
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     // a built-in workspace can't be deleted; its saved changes can
                     let restore = sel.as_deref().is_some_and(|s| is_builtin(s) && changed.iter().any(|c| c == s));
                     let label = if restore { "Restore Original" } else { "Delete" };

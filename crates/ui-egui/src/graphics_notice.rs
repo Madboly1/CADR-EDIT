@@ -48,7 +48,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .title_bar(false)
         .collapsible(false)
         .resizable(false)
-        .anchor(egui::Align2::RIGHT_BOTTOM, [-12.0, -32.0])
+        .anchor(crate::rtl::anchor(egui::Align2::RIGHT_BOTTOM), [-12.0, -32.0])
         .show(ctx, |ui| {
             ui.set_max_width(360.0);
             ui.label(egui::RichText::new(&title).strong());
@@ -59,7 +59,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 ui.label(tl!("An earlier start failed with the default graphics. Updating the graphics driver usually fixes this."));
             }
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 if !notice.reset_done {
                     let label = tl!("Use Default Graphics");
                     let r = ui.button(label);

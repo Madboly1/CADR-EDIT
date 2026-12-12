@@ -12,7 +12,7 @@ const LABEL_W: f32 = 132.0;
 
 /// A labelled settings row.
 fn row<R>(ui: &mut egui::Ui, t: &Tokens, label: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    ui.horizontal(|ui| {
+    crate::rtl::row(ui, |ui| {
         ui.add_sized(vec2(LABEL_W, 20.0), egui::Label::new(egui::RichText::new(label).color(t.text_dim).size(12.0)).truncate());
         add(ui)
     })
@@ -21,7 +21,7 @@ fn row<R>(ui: &mut egui::Ui, t: &Tokens, label: &str, add: impl FnOnce(&mut egui
 
 /// A combo box over `options` (label, enabled); returns the chosen index.
 pub(super) fn combo(ui: &mut egui::Ui, reg: &mut Reg, id: &str, selected: &str, options: &[(String, bool)], width: f32) -> Option<usize> {
-    let why = tl!("Not supported by FilmCraft's encoders yet");
+    let why = tl!("Not supported by CADR Studio's encoders yet");
     let options: Vec<(String, Option<&str>)> = options.iter().map(|(l, on)| (l.clone(), (!on).then_some(why))).collect();
     combo_why(ui, reg, id, selected, &options, width)
 }
@@ -80,10 +80,10 @@ fn unavailable_why(format: Format) -> Option<&'static str> {
     }
     Some(match format {
         Format::Hevc => tl!(
-            "H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VideoToolbox on macOS); none was found on this machine, and FilmCraft has no software H.265 encoder yet. Choose H.264 or ProRes instead."
+            "H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VideoToolbox on macOS); none was found on this machine, and CADR Studio has no software H.265 encoder yet. Choose H.264 or ProRes instead."
         ),
-        Format::Av1 => tl!("AV1 needs a hardware encoder; none was found on this machine, and FilmCraft has no software AV1 encoder yet."),
-        _ => tl!("Not supported by FilmCraft's encoders yet"),
+        Format::Av1 => tl!("AV1 needs a hardware encoder; none was found on this machine, and CADR Studio has no software AV1 encoder yet."),
+        _ => tl!("Not supported by CADR Studio's encoders yet"),
     })
 }
 
@@ -181,7 +181,12 @@ pub(super) fn location_tail(s: &str) -> (&str, bool) {
 pub(super) fn location_link(ui: &mut egui::Ui, t: &Tokens, folder: &str) -> egui::Response {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
     let col = if resp.hovered() { t.accent_hover } else { t.accent };
-    crate::icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 8.0, r.center().y), vec2(14.0, 14.0)), crate::icons::Icon::Folder, col);
+    crate::icons::paint(
+        ui.painter(),
+        Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + 8.0, r.max.x - 8.0), r.center().y), vec2(14.0, 14.0)),
+        crate::icons::Icon::Folder,
+        col,
+    );
     let room = (r.width() - 22.0).max(0.0);
     let (folder, truncated) = location_tail(folder);
     let mut galley = ui.painter().layout_no_wrap(folder.to_string(), Tokens::ui(12.5), col);
@@ -205,7 +210,7 @@ pub(super) fn location_link(ui: &mut egui::Ui, t: &Tokens, folder: &str) -> egui
         };
         galley = ui.painter().layout_no_wrap(suffix, Tokens::ui(12.5), col);
     }
-    let at = pos2(r.min.x + 20.0, r.center().y - galley.size().y / 2.0);
+    let at = pos2(crate::rtl::pick(r.min.x + 20.0, r.max.x - 20.0 - galley.size().x), r.center().y - galley.size().y / 2.0);
     let underline = at.y + galley.size().y;
     ui.painter().hline(at.x..=at.x + galley.size().x, underline, egui::Stroke::new(1.0, col));
     ui.painter().galley(at, galley, col);
@@ -261,7 +266,9 @@ pub(super) fn settings_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: R
     let ex = &mut app.ui.export;
     egui::ScrollArea::vertical().id_salt("export-settings-scroll").auto_shrink([false, false]).show(&mut child, |ui| {
         ui.add_enabled_ui(!busy, |ui| {
-            ui.label(egui::RichText::new(tl!("Media File")).strong().size(14.0));
+            crate::rtl::row(ui, |ui| {
+                ui.label(egui::RichText::new(tl!("Media File")).strong().size(14.0));
+            });
             ui.add_space(6.0);
             row(ui, &t, tl!("File Name"), |ui| {
                 if let Some(v) = draft_text(ui, &mut reg, "export.fileName", &ex.file_name, tl!("Sequence name")) {
@@ -282,7 +289,9 @@ pub(super) fn settings_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: R
                     ui,
                     |ui| {
                         if !favs.is_empty() {
-                            ui.label(egui::RichText::new(tl!("Favorites")).color(t.text_dim).size(11.0));
+                            crate::rtl::row(ui, |ui| {
+                                ui.label(egui::RichText::new(tl!("Favorites")).color(t.text_dim).size(11.0));
+                            });
                             for f in &favs {
                                 if ui.selectable_label(*f == ex.preset, crate::i18n::t(f)).clicked() {
                                     chosen_preset = Some(f.clone());
@@ -294,7 +303,9 @@ pub(super) fn settings_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: R
                         for p in &all_presets {
                             if p.category != cat {
                                 cat = p.category.clone();
-                                ui.label(egui::RichText::new(crate::i18n::t(&cat)).color(t.text_dim).size(11.0));
+                                crate::rtl::row(ui, |ui| {
+                                    ui.label(egui::RichText::new(crate::i18n::t(&cat)).color(t.text_dim).size(11.0));
+                                });
                             }
                             if ui.selectable_label(p.name == ex.preset, crate::i18n::t(&p.name)).clicked() {
                                 chosen_preset = Some(p.name.clone());
@@ -308,7 +319,7 @@ pub(super) fn settings_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: R
                 );
                 reg.add("export.preset", r.response.rect, ex.preset.clone());
             });
-            ui.horizontal(|ui| {
+            crate::rtl::row(ui, |ui| {
                 ui.add_space(LABEL_W + 8.0);
                 let r = ui.link(tl!("More presets…"));
                 reg.add("export.preset.more", r.rect, "More presets…");
@@ -338,7 +349,7 @@ pub(super) fn settings_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: R
             // a preset can name a format this machine cannot encode (an H.265 preset without a hardware
             // encoder): say so where the format is chosen, before the export fails
             if let Some(why) = unavailable_why(ex.settings.format) {
-                let r = ui.label(egui::RichText::new(why).color(t.danger).small());
+                let r = crate::rtl::row(ui, |ui| ui.label(egui::RichText::new(why).color(t.danger).small())).inner;
                 reg.add("export.format.unavailable", r.rect, why);
             }
             ui.add_space(8.0);
@@ -367,7 +378,9 @@ pub(super) fn settings_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: R
             }
             if s.has_video() && section(ui, &mut reg, &mut ex.open_sections, "captions", tl!("Captions"), &t) {
                 if !has_captions {
-                    ui.label(egui::RichText::new(tl!("The sequence has no caption track.")).color(t.text_dim).size(11.5));
+                    crate::rtl::row(ui, |ui| {
+                        ui.label(egui::RichText::new(tl!("The sequence has no caption track.")).color(t.text_dim).size(11.5));
+                    });
                 }
                 row(ui, &t, tl!("Export Options"), |ui| {
                     let modes = [tl!("None"), tl!("Burn Captions Into Video"), tl!("Create Sidecar File")];
@@ -560,7 +573,9 @@ fn video_section(ui: &mut egui::Ui, reg: &mut Reg, s: &mut ExportSettings, t: &T
                 });
             } else if let Some(bpp) = s.adaptive_bitrate {
                 row(ui, t, tl!("Target Bitrate"), |ui| {
-                    ui.label(egui::RichText::new(tlf!("Adaptive ({bpp} bits per pixel)", bpp)).size(12.0));
+                    crate::rtl::row(ui, |ui| {
+                        ui.label(egui::RichText::new(tlf!("Adaptive ({bpp} bits per pixel)", bpp)).size(12.0));
+                    });
                     let r = ui.small_button(tl!("Set"));
                     reg.add("export.video.fixedBitrate", r.rect, "Set a fixed bitrate");
                     if r.clicked() {
@@ -699,7 +714,9 @@ fn audio_section(ui: &mut egui::Ui, reg: &mut Reg, s: &mut ExportSettings, t: &T
             (tl!("FLAC (lossless)").to_string(), true),
         ];
         if fixed {
-            ui.label(cur);
+            crate::rtl::row(ui, |ui| {
+                ui.label(cur);
+            });
         } else if let Some(i) = combo(ui, reg, "export.audio.codec", cur, &labels, 180.0) {
             s.audio.codec = [AudioCodec::Aac, AudioCodec::Pcm, AudioCodec::Flac][i.min(2)];
         }
@@ -744,7 +761,7 @@ fn audio_section(ui: &mut egui::Ui, reg: &mut Reg, s: &mut ExportSettings, t: &T
                 (true, _) => None,
                 (false, AudioCodec::Flac) => Some(tl!("FLAC stores whole-number samples only")),
                 (false, _) if s.format.is_mxf() => Some(tl!("MXF export writes integer PCM only")),
-                (false, _) => Some(tl!("Not supported by FilmCraft's encoders yet")),
+                (false, _) => Some(tl!("Not supported by CADR Studio's encoders yet")),
             };
             let labels: Vec<(String, Option<&str>)> = SampleFormat::ALL.iter().zip(sizes).map(|(&f, l)| (l.to_string(), why(f))).collect();
             let cur = SampleFormat::ALL.iter().position(|&f| f == s.audio.sample_format()).and_then(|i| sizes.get(i).copied()).unwrap_or(sizes[0]);
@@ -760,7 +777,9 @@ fn audio_section(ui: &mut egui::Ui, reg: &mut Reg, s: &mut ExportSettings, t: &T
             if drag(ui, reg, "export.audio.flacLevel", &mut level, DragOptions { range: 0.0..=8.0, speed: 0.05, suffix: "", decimals: 0 }) {
                 s.audio.flac_level = level.round() as u8;
             }
-            ui.label(egui::RichText::new(tl!("0 fastest, 8 smallest")).size(12.0));
+            crate::rtl::row(ui, |ui| {
+                ui.label(egui::RichText::new(tl!("0 fastest, 8 smallest")).size(12.0));
+            });
         });
     }
 }

@@ -145,6 +145,24 @@ pub enum PlaybackRes {
 
 impl PlaybackRes {
     pub const ALL: [PlaybackRes; 5] = [PlaybackRes::Full, PlaybackRes::Half, PlaybackRes::Quarter, PlaybackRes::Eighth, PlaybackRes::Sixteenth];
+    /// The next step down (Sixteenth is the coarsest).
+    pub fn down(self) -> Self {
+        match self {
+            PlaybackRes::Full => PlaybackRes::Half,
+            PlaybackRes::Half => PlaybackRes::Quarter,
+            PlaybackRes::Quarter => PlaybackRes::Eighth,
+            _ => PlaybackRes::Sixteenth,
+        }
+    }
+    /// The next step up (Full is the finest).
+    pub fn up(self) -> Self {
+        match self {
+            PlaybackRes::Sixteenth => PlaybackRes::Eighth,
+            PlaybackRes::Eighth => PlaybackRes::Quarter,
+            PlaybackRes::Quarter => PlaybackRes::Half,
+            _ => PlaybackRes::Full,
+        }
+    }
     pub fn scale(self) -> f32 {
         match self {
             PlaybackRes::Full => 1.0,
@@ -317,6 +335,12 @@ pub struct MonitorView {
     pub paused_res: PlaybackRes,
     /// High Quality Playback: play at the paused resolution when it is higher.
     pub high_quality: bool,
+    /// Automatic playback resolution: step down while playback misses its frame budget, back up
+    /// when it holds with room to spare. Picking a resolution by hand turns this off.
+    pub auto_res: bool,
+    /// The measurement behind `auto_res` (not saved: it describes this run, not the project).
+    #[serde(skip)]
+    pub auto_res_state: AutoRes,
     /// Magnification: None = Fit, else the zoom factor (1.0 = 100%: one frame pixel per screen pixel).
     pub zoom: Option<f32>,
     /// Pan offset of a magnified picture from the centre (points).
@@ -343,12 +367,108 @@ pub struct MonitorView {
     pub guides: Vec<Guide>,
 }
 
+/// Automatic playback resolution: this machine's own frame interval, and the steps it calls for.
+///
+/// The line is the sequence's own frame duration: a level that measures over it cannot play in real
+/// time, and staying there is what makes playback stutter. A window well over it (times
+/// [`AutoRes::BLOWN`], the preview bar's own red line) steps down at once; a marginal overshoot has
+/// to last [`AutoRes::MISS_SECONDS`] first, so one hiccup does not drop the picture. A step up is
+/// only taken when this level's own measurement predicts the next finer one still fits, because a
+/// step finer quadruples the pixels ([`AutoRes::NEXT_LEVEL_PIXELS`]).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AutoRes {
+    /// Frame intervals of the current window, in milliseconds.
+    samples: Vec<f64>,
+    /// Seconds spent comfortably inside the budget since the last step up.
+    calm: f64,
+    /// Seconds spent over the budget but not blown past it, since the last window under it.
+    miss: f64,
+    /// The last window's median interval in milliseconds: what this machine actually achieves.
+    /// Kept across steps, since it is a measurement and not a decision.
+    last_median: f64,
+}
+
+impl AutoRes {
+    /// Multiple of the frame duration that counts as blown: the preview bar's red line.
+    pub const BLOWN: f64 = filmcraft_render::preview::REALTIME_BUDGET;
+    /// Seconds over the budget, without blowing past it, before stepping down anyway.
+    pub const MISS_SECONDS: f64 = 2.0;
+    /// Seconds that predict a finer level still fits before stepping up.
+    pub const CALM_SECONDS: f64 = 3.0;
+    /// Pixels per step finer: Full, 1/2, 1/4 and so on each quadruple the pixels, so this level's
+    /// measured interval times this is what the next finer one is expected to cost.
+    pub const NEXT_LEVEL_PIXELS: f64 = 4.0;
+    /// Intervals to collect before deciding (about a sixth of a second at 60 Hz).
+    pub const WINDOW: usize = 8;
+
+    /// Feed one frame interval in milliseconds against the sequence's frame duration: -1 step down,
+    /// 1 step up, 0 stay.
+    pub fn push(&mut self, dt_ms: f64, frame_ms: f64) -> i8 {
+        if dt_ms.is_nan() || dt_ms <= 0.0 || frame_ms.is_nan() || frame_ms <= 0.0 {
+            return 0;
+        }
+        self.samples.push(dt_ms);
+        if self.samples.len() < Self::WINDOW {
+            return 0;
+        }
+        let mut sorted = self.samples.clone();
+        sorted.sort_by(f64::total_cmp);
+        let median = sorted[sorted.len() / 2];
+        self.last_median = median;
+        if median > frame_ms * Self::BLOWN {
+            self.reset();
+            return -1;
+        }
+        // Seconds of playback, not seconds of rendering: a frame that renders faster than the
+        // sequence period still takes a whole period to reach the screen, and the clock a person
+        // feels is the playback one. Counting render time here made a calm spell need ~25 s of
+        // playback before the picture climbed back, and made a miss take as long to add up.
+        let elapsed_s = dt_ms.max(frame_ms) / 1000.0;
+        if median > frame_ms {
+            // Over the line but not blown past it: a level that misses the budget is not a level to
+            // stay on, but it has to keep missing before the picture is dropped a step.
+            self.miss += elapsed_s;
+            self.calm = 0.0;
+            if self.miss >= Self::MISS_SECONDS {
+                self.reset();
+                return -1;
+            }
+            return 0;
+        }
+        self.miss = 0.0;
+        if median * Self::NEXT_LEVEL_PIXELS < frame_ms {
+            self.calm += elapsed_s;
+            if self.calm >= Self::CALM_SECONDS {
+                self.reset();
+                return 1;
+            }
+        } else {
+            self.calm = 0.0;
+        }
+        0
+    }
+
+    /// This machine's own frame interval as the last window measured it, in milliseconds: what a
+    /// proxy decision should be made against, rather than a table timed on another machine.
+    pub fn measured_ms(&self) -> Option<f64> {
+        (self.last_median > 0.0).then_some(self.last_median)
+    }
+
+    fn reset(&mut self) {
+        self.samples.clear();
+        self.calm = 0.0;
+        self.miss = 0.0;
+    }
+}
+
 impl Default for MonitorView {
     fn default() -> Self {
         Self {
             res: PlaybackRes::Half,
             paused_res: PlaybackRes::Full,
             high_quality: false,
+            auto_res: true,
+            auto_res_state: AutoRes::default(),
             zoom: None,
             pan: [0.0, 0.0],
             time_zoom: None,
@@ -451,6 +571,13 @@ pub struct UiState {
     pub custom_label_color: Option<crate::panels::custom_colors::Draft>,
     #[serde(default)]
     pub language: crate::i18n::Language,
+    /// Panels drawn in a language of their own: only the overrides are stored, keyed by
+    /// `PanelKind::id()`. A panel with no entry follows `language`.
+    #[serde(default)]
+    pub panel_language: std::collections::BTreeMap<String, crate::i18n::Language>,
+    /// The panel language editor: which panel's strings it lists, and its own chrome state.
+    #[serde(default)]
+    pub i18n_editor: crate::i18n_editor::EditorState,
     pub tool: Tool,
     pub mode: Mode,
     pub workspace: String,
@@ -467,6 +594,11 @@ pub struct UiState {
     pub source: MonitorView,
     pub project_search: String,
     pub effects_search: String,
+    /// Motion presets card: chosen kind, length (s), easing and direction (None = the kind's default).
+    pub motion_kind: String,
+    pub motion_secs: f32,
+    pub motion_easing: String,
+    pub motion_dir: Option<String>,
     /// Expanded bins in the project list view.
     pub expanded_bins: Vec<u64>,
     /// Expanded folders in the Effects panel.
@@ -644,6 +776,21 @@ pub struct UiState {
     /// Media Browser view state (tree, path field, Edit Columns…). See `panels::media_browser`.
     #[serde(default)]
     pub media_browser: crate::panels::media_browser::MediaBrowserUi,
+    /// Transient UI state for Gemini BYOK Captions and Silence Cutting in the Text panel.
+    #[serde(skip)]
+    pub text_ai: crate::panels::text_ai::TextAiState,
+    /// The Map panel: the view, the marker, the route and its keyframes.
+    #[serde(default)]
+    pub map: crate::panels::map_panel::MapState,
+    /// The Motion (AI) panel: the look, the link, the prompt and the reply.
+    #[serde(default)]
+    pub motion_ai: crate::panels::motion_ai::MotionAiState,
+    /// The Image to editable shapes (AI) dialog.
+    #[serde(skip)]
+    pub image_svg: crate::image_to_svg_ui::ImageSvgState,
+    /// The Visuals (AI) dialog.
+    #[serde(skip)]
+    pub visuals: crate::visuals_ui::VisualsState,
 }
 
 /// An open Edit / Clip / File menu dialog: the engine command it runs on OK and the parameters
@@ -1012,6 +1159,8 @@ impl Default for UiState {
             palette_manager: None,
             custom_label_color: None,
             language: crate::i18n::Language::default(),
+            panel_language: std::collections::BTreeMap::new(),
+            i18n_editor: Default::default(),
             tool: Tool::Selection,
             mode: Mode::Edit,
             workspace: "Editing".into(),
@@ -1023,6 +1172,10 @@ impl Default for UiState {
             source: MonitorView::default(),
             project_search: String::new(),
             effects_search: String::new(),
+            motion_kind: "slideUp".into(),
+            motion_secs: 0.6,
+            motion_easing: "easeOut".into(),
+            motion_dir: None,
             expanded_bins: vec![],
             expanded_fx: vec!["Video Transitions".into(), "Video Transitions/Dissolve".into()],
             lumetri_grid_folder: None,
@@ -1078,9 +1231,33 @@ impl Default for UiState {
             keys: Default::default(),
             project_panel: Default::default(),
             media_browser: Default::default(),
+            text_ai: Default::default(),
+            map: Default::default(),
+            motion_ai: Default::default(),
+            image_svg: Default::default(),
+            visuals: Default::default(),
             fullscreen_program: false,
             cinema_was_fullscreen: false,
             cinema_prev_focus: None,
+        }
+    }
+}
+
+impl UiState {
+    /// The language `panel` draws in: its own when it has one set, else the interface language.
+    pub fn language_for(&self, panel: PanelKind) -> crate::i18n::Language {
+        self.panel_language.get(&panel.id()).copied().unwrap_or(self.language)
+    }
+
+    /// Give `panel` a language of its own, or with `None` put it back on the interface language.
+    pub fn set_panel_language(&mut self, panel: PanelKind, language: Option<crate::i18n::Language>) {
+        match language {
+            Some(l) if l != self.language => {
+                self.panel_language.insert(panel.id(), l);
+            }
+            _ => {
+                self.panel_language.remove(&panel.id());
+            }
         }
     }
 }

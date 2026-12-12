@@ -1,0 +1,4132 @@
+# Arabic (ar) catalog. Columns, separated by a TAB:  context <TAB> source <TAB> translation
+#
+# Format as in es.tsv. Wording uses Egyptian Arabic with common video-editing terms such as
+# كابشن, تايم لاين, سيكوينس. Untranslated strings show in English. RTL geometry is handled by the
+# UI panels' direction helpers; the timeline's time axis remains left-to-right.
+#
+# Clean-room: every entry was written from the plain meaning of the English text. No proprietary
+# localisation resource, string table or product UI was consulted or copied.
+
+	API Key: Configured	مفتاح API: تم الإعداد
+	Add	إضافة
+	Advanced: model and filler words	إعدادات متقدمة: الموديل وكلمات الحشو
+	Applies to the clips selected in the timeline.	يُطبَّق على المقاطع المحددة في التايم لاين.
+	Apply Cut	قص السكتات تلقائيًا
+	Apply to Selected Clips	تطبيق على المقاطع المحددة
+	Arabic	العربية
+	Auto-detect	تلقائي
+	Bring your own Gemini API key in Settings ▸ Media Analysis & Transcription. On this platform, your key is kept for this session only (in memory, never written to disk) and never logged.	استخدم مفتاح Gemini API الخاص بك من الإعدادات ▸ تحليل الوسائط والتفريغ النصي. على هذا النظام يُحفظ المفتاح لهذه الجلسة فقط (في الذاكرة ولا يُكتب على القرص) ولا يتم تسجيله.
+	Bring your own Gemini API key in Settings ▸ Media Analysis & Transcription. Your key is protected by the OS credential store and never logged.	استخدم مفتاح Gemini API الخاص بك من الإعدادات ▸ تحليل الوسائط والتفريغ النصي. المفتاح محمي بمخزن بيانات الاعتماد في النظام ولا يتم تسجيله.
+	Caption style	ستايل الكابشن
+	Clear Preview	مسح المعاينة
+	Custom filler word	كلمة حشو مخصصة
+	Cut settings	إعدادات القص
+	Detect Silences	كشف السكتات
+	Detects the quiet parts and cuts them out of the selected clips.	يكشف السكتات ويقصّها من المقاطع المحددة.
+	Direction	الاتجاه
+	Ease In	تسارع للداخل
+	Ease Out	تسارع للخارج
+	Easing	التسارع
+	English	الإنجليزية
+	Fade In	ظهور تدريجي
+	French	الفرنسية
+	Gemini Captions (BYOK)	الكابشن الذكي (Gemini)
+	Generate Captions	توليد الكابشن بالذكاء الاصطناعي
+	Generated SRT captions will appear here. You can edit text or timings before importing onto the timeline.	سيظهر ملف SRT المولّد هنا. تقدر تعدّل النص أو التوقيت قبل الإضافة للتايم لاين.
+	German	الألمانية
+	Hindi	الهندية
+	Import to Timeline	إضافة للتايم لاين
+	Language	اللغة
+	Length	المدة
+	Linear	خطي
+	Min silence	أقل مدة للسكتة
+	Model	الموديل
+	Motion Presets	قوالب الحركة
+	No silent ranges found at these settings.	لا توجد سكتات بهذه الإعدادات.
+	No transcript in this sequence.	لا يوجد نص في هذا السيكوينس.
+	Open a sequence to detect and cut silences	افتح سيكوينس لكشف السكتات وقصها
+	Original	الأصل
+	Padding	هامش
+	Podcast	بودكاست
+	Pop	نبضة
+	Reads the audio and proposes B-roll, icons and image moments.	يقرأ الصوت ويقترح لقطات B-roll وأيقونات وصورًا.
+	Reels / Shorts	ريلز / شورتس
+	Remove filler words	إزالة كلمات الحشو
+	Russian	الروسية
+	SRT Preview (editable)	معاينة SRT (قابلة للتعديل)
+	Set API Key…	ضبط مفتاح API…
+	Silence Cut	قص السكتات
+	Slide In	انزلاق للداخل
+	Slide Up	انزلاق لأعلى
+	Slow Zoom	تقريب بطيء
+	Smooth	ناعم
+	Spanish	الإسبانية
+	Spin In	دوران للداخل
+	Threshold	حد الصوت
+	Translate to	ترجمة إلى
+	Translate	ترجمة
+	Translation	الترجمة
+	Turkish	التركية
+	Turns the sequence audio into editable captions.	يحوّل صوت السيكوينس إلى كابشن قابل للتعديل.
+	Urdu	الأردية
+	Word-by-word captions	كابشن كلمة بكلمة
+	YouTube	يوتيوب
+	← Captions	← الكابشن
+	Default Arabic fillers: {list}	كلمات الحشو العربية الافتراضية: {list}
+	Generated {lines} lines ({words} words). Edit SRT below before importing.	تم توليد {lines} سطر ({words} كلمة). عدّل ملف SRT بالأسفل قبل الإضافة.
+	Imported {cues} caption(s) onto timeline.	تمت إضافة {cues} كابشن على التايم لاين.
+	Preview: {count} silent range(s) ({secs} s total). Non-destructive until applied.	معاينة: {count} سكتة (إجمالي {secs} ثانية). لا يتم أي تغيير حتى يتم التطبيق.
+	Translated {cues} cues to {lang}.	تمت ترجمة {cues} سطر إلى {lang}.
+	{count} filler hit(s) detected	تم رصد {count} كلمة حشو
+	Color Grading	تدريج الألوان
+	Video Scopes	مقاييس الفيديو
+	Captions	الكابشن
+	Silence	السكتات
+	Graphics	الجرافيك
+	Transcript	النص
+	List Color Grading Presets	عرض بريسيتات تدريج الألوان
+	Apply Color Grading Preset	تطبيق بريسيت تدريج الألوان
+	Color Grading Preset Thumbnails	صور مصغّرة لبريسيتات تدريج الألوان
+	Toggle Color Grading Section	إظهار/إخفاء قسم تدريج الألوان
+	Color Grading Section	قسم تدريج الألوان
+	Read Video Scopes	قراءة مقاييس الفيديو
+	Color Grading Presets	بريسيتات تدريج الألوان
+	Add Color Grading to clip	إضافة تدريج الألوان للكليب
+	For color management parameters, go to the Settings tab in the Color Grading panel.	لإعدادات إدارة الألوان، افتح تبويب الإعدادات في بانل تدريج الألوان.
+	Ultra Key	Ultra Key
+	Warp Stabilizer	Warp Stabilizer
+	Morph Cut	Morph Cut
+	Enable External Video Output	تفعيل خرج الفيديو الخارجي
+	Visuals (AI)	العناصر البصرية (AI)
+	Visuals (AI)…	العناصر البصرية (AI)…
+	Analyzing sends the selected audio to Google (Gemini) with your own key. On unpaid use Google may keep and review inputs. Do not use private or client material.	التحليل يرسل الصوت المحدد إلى Google (Gemini) بمفتاحك الخاص. في الاستخدام المجاني قد تحتفظ Google بالمدخلات وتراجعها. لا تستخدم مواد خاصة أو تخص عملاء.
+	I understand the selected audio goes to Google	أفهم أن الصوت المحدد سيُرسل إلى Google
+	Analyze selected audio	تحليل الصوت المحدد
+	Add your Gemini key first: Settings ▸ Media Analysis & Transcription.	أضف مفتاح Gemini أولًا: الإعدادات ▸ تحليل الوسائط والتفريغ النصي.
+	{n} scenes from {s} of audio	{n} مشهد من {s} من الصوت
+	{n} visual opportunities found. Nothing was added.	تم العثور على {n} فرصة بصرية. لم تتم إضافة أي شيء.
+	No icons matched. Regenerate or try another type.	لا توجد أيقونات مطابقة. جرّب نوعًا آخر.
+	Add as editable layers	إضافة كطبقات قابلة للتعديل
+	Preview only, nothing is added yet.	معاينة فقط، لم تتم الإضافة بعد.
+	Added {n} editable layers.	تمت إضافة {n} طبقة قابلة للتعديل.
+	Preview	معاينة
+	Close	إغلاق
+	Nothing found for this scene. Try another type.	لا توجد نتائج لهذا المشهد. جرّب نوعًا آخر.
+	Add to the timeline	إضافة إلى الخط الزمني
+	Map frame ready. Nothing was added yet.	إطار الخريطة جاهز. لم تتم الإضافة بعد.
+	Prompt ready. Nothing was generated yet.	الوصف جاهز. لم يتم توليد أي شيء بعد.
+	Added to the timeline.	تمت الإضافة إلى الخط الزمني.
+	Added to the project.	تمت الإضافة إلى المشروع.
+	Added to the project, but not to the timeline	تمت الإضافة إلى المشروع، لكن ليس إلى الخط الزمني
+	Added to {track} ({from} - {to})	تمت الإضافة إلى {track} ({from} - {to})
+	Added to {track}	تمت الإضافة إلى {track}
+	{n} icons found. Nothing was added.	تم العثور على {n} أيقونة. لم تتم إضافة أي شيء.
+	{n} results found. Nothing was added.	تم العثور على {n} نتيجة. لم تتم إضافة أي شيء.
+	Cancel	إلغاء
+	AI-generated image (Pollinations, free, rate-limited)	صورة مولّدة بالذكاء الاصطناعي (Pollinations، مجاني، بعدد طلبات محدود)
+	Credit unknown: check the source page before publishing	الكريدت غير معروف: راجع صفحة المصدر قبل النشر
+	Credit: {c}	الكريدت: {c}
+	This text goes to {p}. Edit it if you want, then send.	النص ده هيتبعت لـ {p}. عدّله لو عايز، وبعدين ابعت.
+	Send to {p}	ابعت لـ {p}
+	Map frames are off: no free tile source allows this use yet.	إطارات الخريطة متوقفة: مفيش مصدر بلاطات مجاني بيسمح بالاستخدام ده لحد الآن.
+
+# The Map panel: the offline map of Egypt, its marker, route, style and keyframes.
+	Map	الخريطة
+	Search a city or coordinates	ابحث عن مدينة أو إحداثيات
+	No city matches that search.	مفيش مدينة بالبحث ده.
+	Coordinates	إحداثيات
+	Marker	العلامة
+	Drag on the map to move it	اسحب على الخريطة لتحريكها
+	Latitude	خط العرض
+	Longitude	خط الطول
+	Snap to the nearest city	التصاق بأقرب مدينة
+	Name	الاسم
+	Remove	إزالة
+	Add marker	إضافة علامة
+	Marker removed	تم حذف العلامة
+	Marker at {name}	علامة عند {name}
+	the centre	المركز
+	Route	المسار
+	{n} points · {km} km	{n} نقاط · {km} كم
+	Draw route	ارسم مسار
+	Add point	إضافة نقطة
+	Clear	مسح
+	Width	العرض
+	Colour	اللون
+	Dashed	متقطع
+	Arrow	سهم
+	Flight arc	قوس الطيران
+	Plane	الطائرة
+	Stop at the end	يتوقف في النهاية
+	Map style	ستايل الخريطة
+	Embedded data, no internet	بيانات مدمجة، بدون إنترنت
+	Country	الدولة
+	Any country, by name	أي دولة، بالاسم
+	Projection	الإسقاط
+	Mercator	ميكروتور
+	Equidistant	متساوي
+	Theme	التيم
+	Dark	داكن
+	Light	فاتح
+	Schematic	مخطط
+	Layers	الطبقات
+	Water	مياه
+	Labels	أسماء
+	Borders	حدود
+	Animation	الأنيميشن
+	Keyframes at {times}	كيفرمات عند {times}
+	Centre	المركز
+	Zoom	تكبير
+	Zoom {level}	تكبير {level}
+	{km} km	{km} كم
+	Create map layer	إنشاء طبقة خريطة
+	Reset	إعادة ضبط
+	Map reset	تم إعادة ضبط الخريطة
+	The layer is placed at the playhead and animates through the four keyframes.	الطبقة بتتحط عند رأس التشغيل وبتتحرك مع الكي فريمات الأربعة.
+	Map layer added to the timeline	تمت إضافة طبقة الخريطة على التايم لاين
+	The map layer was not added	طبقة الخريطة ما اتضافتش
+	Cairo	القاهرة
+	Alexandria	الإسكندرية
+	Port Said	بورسعيد
+	Ismailia	الإسماعيلية
+	Suez	السويس
+	Luxor	الأقصر
+	Aswan	أسوان
+
+# The in-app updater dialog.
+	CADR Studio Updates	تحديثات CADR Studio
+	Update check is not supported in the web browser.	التحقق من التحديثات مش مدعوم في المتصفح.
+	Checking…	بيتحقق…
+	Unavailable	غير متاح
+	Current Version:	النسخة الحالية:
+	Latest Version:	أحدث نسخة:
+	Latest Test Build:	أحدث نسخة تجريبية:
+	Include test builds (public GitHub pre-releases)	تضمين النسخ التجريبية (الإصدارات التجريبية العلنية على GitHub)
+	Include test builds	تضمين النسخ التجريبية
+	Off by default. When off, only normal releases are checked.	متوقف افتراضيًا. ولما يكون متوقف، بيتم التحقق من الإصدارات العادية بس.
+	Checking Madboly1/CADR-EDIT on GitHub Releases…	بيتم التحقق من Madboly1/CADR-EDIT على إصدارات GitHub…
+	CADR Studio is up to date.	CADR Studio محدّث لآخر نسخة.
+	Check Again	تحقق مرة أخرى
+	Test builds are unfinished and public. The installer is verified (SHA-256) before it runs.	النسخ التجريبية غير مكتملة وعلنية. بيتم التحقق من المثبّت (SHA-256) قبل تشغيله.
+	Download & Restart to Update	نزّل وأعد التشغيل للتحديث
+	View on GitHub	عرض على GitHub
+	Downloading {tag} ({done} / {total} MB)…	بيتم تنزيل {tag} ({done} / {total} ميجابايت)…
+	You have unsaved project changes. Save your work before restarting, or restart now to install the update.	عندك تغييرات في المشروع مش متحفظة. احفظ شغلك قبل إعادة التشغيل.
+	Update downloaded and verified. Ready to restart and install.	تم تنزيل التحديث والتحقق منه. جاهز لإعادة التشغيل والتثبيت.
+	Restart to Update	أعد التشغيل للتحديث
+	Update failed: {err}	فشل التحديث: {err}
+	The last update was not applied ({why})	التحديث الأخير ما اتطبقش ({why})
+	Release Notes	ملاحظات الإصدار
+	No release notes provided.	مفيش ملاحظات إصدار.
+	Save and restart to update	احفظ وأعد التشغيل للتحديث
+	The project could not be saved, so the update was not installed: {err}	المشروع ما اتحفظش، فالتحديث ما اتثبتش: {err}
+	{count} selected	محدد: {count}
+	Egypt	مصر
+	Distance	المسافة
+	A cut sequence with transitions, effects and music	سيكوينس جاهزة فيها انتقالات ومؤثرات وموسيقى
+	Add media to your project. Drop files or folders anywhere in the window, or choose a source below.	ضيف ميديا لمشروعك. اسحب الملفات أو الفولدرات في أي مكان في النافذة، أو اختار مصدر من تحت.
+	Bars and Tone	بارات ونغمة مرجعية
+	Browse files…	تصفح الملفات…
+	Demo footage	فوتيدج تجريبي
+	Demo project	مشروع تجريبي
+	Home	الرئيسية
+	Import	استيراد
+	Movies, audio and stills from disk	فيديو وصوت وصور من الجهاز
+	New Project	مشروع جديد
+	No recent projects	مفيش مشاريع حديثة
+	Open Project…	افتح مشروع…
+	Recent	الحديثة
+	SMPTE HD bars with 1 kHz reference tone	بارات SMPTE HD مع نغمة مرجعية 1 كيلوهرتز
+	Six procedural 1080p clips with sound	ست كليبات 1080p مولّدة بالكود وفيها صوت
+	Project	المشروع
+	Media Browser	مستعرض الميديا
+	Libraries	المكتبات
+	Info	معلومات
+	Effects	المؤثرات
+	Markers	العلامات
+	History	السجل
+	Source	المصدر
+	Effect Controls	إعدادات المؤثر
+	Audio Clip Mixer	مازج صوت الكليب
+	Metadata	البيانات الوصفية
+	Program	البرنامج
+	Timeline	التايم لاين
+	Tools	الأدوات
+	Audio Meters	مؤشرات الصوت
+	Audio Track Mixer	مازج مسارات الصوت
+	Essential Graphics	الجرافيك الأساسي
+	Essential Sound	الصوت الأساسي
+	Text to Speech	تحويل النص لصوت
+	Properties	الخصائص
+	Text	النص
+	AI	الذكاء الاصطناعي
+	AI Captions	كابشن بالذكاء الاصطناعي
+	Events	الأحداث
+	Progress	التقدم
+	Reference Monitor	شاشة المرجع
+	Timecode	التايم كود
+	Project Notes	ملاحظات المشروع
+	File	ملف
+	Edit	تحرير
+	Clip	الكليب
+	Sequence	السيكوينس
+	Graphics and Titles	الجرافيك والعناوين
+	View	عرض
+	Window	نافذة
+	Help	مساعدة
+	Visuals	العناصر البصرية
+	Make Proxies	اعمل بروكسي
+	Not Now	مش دلوقتي
+	This sequence cannot play in real time on this machine. Making proxies for {items} clip(s) takes about {minutes} minute(s), and playback then reads those smaller copies. Export always uses the originals.	السيكوينس ده مش هيشتغل في الوقت الحقيقي على الجهاز ده. عمل بروكسي لـ {items} كليب بياخد حوالي {minutes} دقيقة، وبعدها التشغيل بيقرأ النسخ الأصغر دي. التصدير دايمًا بيستخدم الأصول الأصلية.
+	Find	بحث
+	Create Search Bin	إنشاء Search Bin
+	OK	موافق
+	Project Settings	إعدادات المشروع
+	Edit Offline File	تعديل الملف الأوفلاين
+	Source Settings	إعدادات المصدر
+	Update Metadata	تحديث البيانات الوصفية
+	Scene Edit Detection	كشف قطع المشاهد
+	Analyze	تحليل
+	Simplify Sequence	تبسيط السيكوينس
+	Simplify	تبسيط
+	Transcribe Sequence	تفريغ السيكوينس
+	Transcribe	تفريغ
+	Save as Template	حفظ كقالب
+	Save	حفظ
+	System Compatibility Report	تقرير توافق النظام
+	New Color Matte	كولور مات جديد
+	Color Matte Color	لون الكولور مات
+	no GPU adapter: the CPU compositor is used	مفيش كارت GPU: التركيب بيتم على الـ CPU
+	CADR Studio Project	مشروع CADR Studio
+	Exported {path}	تم التصدير إلى {path}
+	Exported {path}; not in the LUT: {effects}	تم التصدير إلى {path}؛ مش موجود في الـ LUT: {effects}
+	Media	الميديا
+	{name} (Simplified)	{name} (مبسّط)
+	Find in:	بحث في:
+	Find:	بحث:
+	Search:	بحث:
+	Clip Names and Markers	أسماء الكليبات والعلامات
+	Clip Names	أسماء الكليبات
+	Match:	مطابقة:
+	All	الكل
+	Any	أي
+	Case Sensitive	حساس لحالة الأحرف
+	Name:	الاسم:
+	Project: {name}	المشروع: {name}
+	General	عام
+	Scratch Disks	أقراص السكراتش
+	Ingest Settings	إعدادات الاستيراد
+	Captured and Generated:	المسجَّل والمولَّد:
+	Video Previews:	معاينات الفيديو:
+	Audio Previews:	معاينات الصوت:
+	Project Auto Save:	الحفظ التلقائي للمشروع:
+	Same as Project	نفس المشروع
+	Browse…	تصفح…
+	Path: {path}	المسار: {path}
+	Ingest	استيراد
+	Copy	نسخ
+	Transcode	إعادة ترميز
+	Create Proxies	اعمل بروكسي
+	Copy and Create Proxies	نسخ وعمل بروكسي
+	Action:	الإجراء:
+	Destination:	الوجهة:
+	Next to the media	جنب الميديا
+	Video Rendering and Playback	الرندر والتشغيل
+	Renderer:	الرندر:
+	Video	الفيديو
+	Display Format:	صيغة العرض:
+	Audio	الصوت
+	Audio Samples	سامبلات الصوت
+	Milliseconds	مللي ثانية
+	Capture	تسجيل
+	Capture Format:	صيغة التسجيل:
+	Action and Title Safe Areas	مناطق الأمان للحركة والعناوين
+	Title Safe Area	منطقة أمان العناوين
+	Action Safe Area	منطقة أمان الحركة
+	File Path	مسار الملف
+	Type	النوع
+	File Size	حجم الملف
+	Total Duration	المدة الكلية
+	Average Data Rate	متوسط البت ريت
+	{codec} · {rate} Hz · {n} channel(s)	{codec} · {rate} هرتز · {n} قناة
+	Media Name:	اسم الميديا:
+	Tape Name:	اسم الشريط:
+	Description:	الوصف:
+	Scene:	المشهد:
+	Shot/Take:	اللقطة/التيك:
+	Log Note:	ملاحظة التسجيل:
+	Codec: {codec}	الكوديك: {codec}
+	Write the metadata of the selected clip(s) ({n}) to XMP files next to their media?	أكتب البيانات الوصفية للكليبات المحددة ({n}) في ملفات XMP جنب الميديا؟
+	Existing XMP files written by other applications are left unchanged.	ملفات XMP الموجودة والمكتوبة بتطبيقات تانية مش هتتغير.
+	To {name}	إلى {name}
+	Ordering:	الترتيب:
+	Sort Order	ترتيب الفرز
+	Selection Order	ترتيب التحديد
+	Placement:	الموضع:
+	Sequentially	بالتتابع
+	At Unnumbered Markers	عند العلامات غير المرقّمة
+	Method:	الطريقة:
+	Insert Edit	إدراج
+	Overwrite Edit	كتابة فوق
+	Clip Overlap:	تراكب الكليبات:
+	Frames per Still:	عدد الفريمات لكل صورة:
+	Transitions	الانتقالات
+	Apply Default Audio Transition	تطبيق الانتقال الصوتي الافتراضي
+	Apply Default Video Transition	تطبيق الانتقال الافتراضي للفيديو
+	Ignore Options	خيارات التجاهل
+	Ignore Audio	تجاهل الصوت
+	Ignore Video	تجاهل الفيديو
+	Apply a cut at each detected cut point	اعمل قطع عند كل نقطة قطع متكشفة
+	Create a bin of subclips from each detected cut point	إنشاء Bin من سَب-كليبات عند كل نقطة قطع
+	Create a clip marker at each detected cut point	إضافة علامة كليب عند كل نقطة قطع
+	Sensitivity:	الحساسية:
+	Normalize Mix Track to:	تسوية تراك الميكس إلى:
+	Sequence Name:	اسم السيكوينس:
+	Disabled clips	الكليبات المتعطلة
+	Empty tracks	التراكات الفاضية
+	Gaps	الفراغات
+	Video effects	مؤثرات الفيديو
+	Audio effects	مؤثرات الصوت
+	Text (graphics and captions)	النص (الجرافيك والكابشن)
+	Clips	الكليبات
+	Move clips to the lowest track possible	نقل الكليبات لأقل تراك ممكن
+	Keep:	الاحتفاظ بـ:
+	Video and Audio	الفيديو والصوت
+	Video Only	الفيديو فقط
+	Audio Only	الصوت فقط
+	Language:	اللغة:
+	Mix	ميكس
+	Audio on track {t}	الصوت على تراك {t}
+	Audio analysis:	تحليل الصوت:
+	Recognize when different speakers are talking	التعرّف على اختلاف المتحدثين
+	Template Name:	اسم القالب:
+	Color:	اللون:
+	Width:	العرض:
+	Height:	الارتفاع:
+	Duration:	المدة:
+	Comments:	التعليقات:
+	 (unavailable)	 (غير متاح)
+	Decoders	الديكودرات
+	Containers	الحاويات
+	Export formats	صيغ التصدير
+	Done	تم
+	Match {n} of {total}	مطابق {n} من {total}
+	Saved template {path}	تم حفظ القالب {path}
+	Scene Edit Detection: analysing in the background (see Progress)	كشف قطع المشاهد: بيتم التحليل في الخلفية (شوف التقدم)
+	Delete Search Bin	حذف Search Bin
+	The language changed but could not be saved: {e}	اللغة اتغيرت بس ما اتحفظتش: {e}
+	Project saved to {path}	تم حفظ المشروع في {path}
+	Copy of the project saved to {path}	تم حفظ نسخة من المشروع في {path}
+	(empty)	(فاضي)
+	Not supported by CADR Studio's encoders yet	لسه مش مدعوم في إنكودرات CADR Studio
+	H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VideoToolbox on macOS); none was found on this machine, and CADR Studio has no software H.265 encoder yet. Choose H.264 or ProRes instead.	H.265 (HEVC) محتاج إنكودر هاردوير (NVENC على كروت NVIDIA، أو VideoToolbox على macOS)؛ مفيش واحد منهم على الجهاز ده، وCADR Studio لسه ماعندهاش إنكودر H.265 سوفتوير. اختار H.264 أو ProRes بدالها.
+	AV1 needs a hardware encoder; none was found on this machine, and CADR Studio has no software AV1 encoder yet.	AV1 محتاج إنكودر هاردوير؛ مفيش واحد على الجهاز ده، وCADR Studio لسه ماعندهاش إنكودر AV1 سوفتوير.
+	Media File	ملف ميديا
+	File Name	اسم الملف
+	Sequence name	اسم السيكوينس
+	Location	المكان
+	Folder	فولدر
+	Preset	بريسيت
+	Favorites	المفضلة
+	More presets…	بريسيتات أكتر…
+	Format	الصيغة
+	Multiplexer	الملتيبلكسر
+	The sequence has no caption track.	السيكوينس مافيهاش تراك كابشن.
+	Export Options	خيارات التصدير
+	None	بدون
+	Parent	الأصل
+	Burn Captions Into Video	حرق الكابشن على الفيديو
+	Create Sidecar File	إنشاء ملف سايدكار
+	File Format	صيغة الملف
+	SubRip Subtitle (.srt)	ملف SubRip (.srt)
+	Title	العنوان
+	Creator	المُنشئ
+	Copyright	حقوق النشر
+	Description	الوصف
+	Comment	تعليق
+	Image	الصورة
+	Frame Size	حجم الفريم
+	Match Source	نفس المصدر
+	Frame Rate	الفريم ريت
+	Field Order	ترتيب الحقول
+	Aspect	الأسبكت
+	Custom	مخصص
+	Video Codec	كوديك الفيديو
+	Alpha	ألفا
+	Include Alpha Channel	تضمين قناة الألفا
+	When enabled, GIF transparency is on/off: alpha below 128 is transparent; 128 and above is opaque.	لما يتفعّل، شفافية GIF بتشتغل: الألفا أقل من 128 تبقى شفافة، و128 وأكتر تبقى معتمة.
+	Profile	البروفايل
+	Main (8-bit)	Main (8 بت)
+	Encoder	الإنكودر
+	Hardware (AV1 has no software encoder)	هاردوير (AV1 ماعندهاش إنكودر سوفتوير)
+	Main 10 (10-bit, HDR)	Main 10 (10 بت، HDR)
+	Main (8-bit; Main 10 for HDR sequences)	Main (8 بت؛ Main 10 لسيكوينس HDR)
+	Hardware (H.265 has no software encoder)	هاردوير (H.265 ماعندهاش إنكودر سوفتوير)
+	10-bit color	لون 10 بت
+	Every frame a keyframe (edit-friendly, larger files)	كل فريم كيفريم (أسهل في المونتاج، وملفات أكبر)
+	Level	المستوى
+	Auto	تلقائي
+	Bitrate Encoding	ترميز البت ريت
+	Quality (CRF)	الجودة (CRF)
+	Target Bitrate	البت ريت المستهدف
+	Adaptive ({bpp} bits per pixel)	تكيفي ({bpp} بت لكل بكسل)
+	Maximum Bitrate	أقصى بت ريت
+	Key Frame Distance	المسافة بين الكيفريمات
+	Compression	الضغط
+	ZIP (1 scan line)	ZIP (سطر مسح واحد)
+	ZIP (16 scan lines)	ZIP (16 سطر مسح)
+	Quality	الجودة
+	GPU Rendering	الرندر بالـ GPU
+	Composite on the GPU when available	التركيب على الـ GPU لو متاح
+	Render at Maximum Depth	الرندر بأقصى عمق
+	Use Maximum Render Quality	استخدام أقصى جودة رندر
+	Export Audio	تصدير الصوت
+	Audio Format	صيغة الصوت
+	FLAC (lossless)	FLAC (بدون فقد)
+	Uncompressed (PCM)	بدون ضغط (PCM)
+	Sample Rate	السامبل ريت
+	Match Source ({seq_sr} Hz)	نفس المصدر ({seq_sr} هرتز)
+	Channels	القنوات
+	Mono	مونو
+	Stereo	ستيريو
+	Audio Bitrate	بت ريت الصوت
+	Sample Size	حجم السامبل
+	16 bit	16 بت
+	24 bit	24 بت
+	32 bit	32 بت
+	32 bit float	32 بت float
+	FLAC stores whole-number samples only	FLAC بيحفظ سامبلات صحيحة بس
+	MXF export writes integer PCM only	تصدير MXF بيكتب PCM صحيح بس
+	Compression Level	مستوى الضغط
+	0 fastest, 8 smallest	0 الأسرع، 8 الأصغر
+	Position	الموضع
+	Size / Opacity	الحجم / العتامة
+	Image Overlay	تراكب صورة
+	PNG or JPEG file	ملف PNG أو JPEG
+	Name Overlay	تراكب الاسم
+	Timecode Overlay	تراكب التايم كود
+	Prefix	بادئة
+	Video Limiter	ليمتر الفيديو
+	Luma Min / Max	أقل/أقصى Luma
+	Loudness Normalization	تسوية اللاودنس
+	Target Loudness	اللاودنس المستهدف
+	True Peak Limit	حد True Peak
+	Appearance Settings…	إعدادات المظهر…
+	Active	الحالي
+	Remove from favorites	إزالة من المفضلة
+	Add to favorites	إضافة للمفضلة
+	System Default	افتراضي النظام
+	Default location	المكان الافتراضي
+	Font family	نوع الخط
+	This preference is not available yet.	الإعداد ده لسه مش متاح.
+	Label Color Presets	بريسيتات ألوان الليبل
+	{name} (Modified)	{name} (متعدّل)
+	Revert to the preset's colors and names	رجّع ألوان وأسماء البريسيت الأصلية
+	Import a preset file…	استيراد ملف بريسيت…
+	Imported “{name}”	تم استيراد “{name}”
+	Export the labels to a preset file…	تصدير الليبلات في ملف بريسيت…
+	Exported to {path}	تم التصدير إلى {path}
+	Show the presets folder	افتح فولدر البريسيتات
+	Delete this preset	حذف البريسيت ده
+	Deleted preset “{active}”	تم حذف البريسيت “{active}”
+	Label Colors	ألوان الليبل
+	Decoded frames held for the monitors and thumbnails: {used} of {budget}.	الفريمات المفكوكة المحفوظة للشاشات والصور المصغرة: {used} من {budget}.
+	CADR Studio keeps the rest of the RAM free for other applications.	CADR Studio بيسيب باقي الرام للتطبيقات التانية.
+	not available in this session	مش متاح في الجلسة دي
+	Currently: {loc} — {files} file(s), {size}	حاليًا: {loc} — {files} ملف، {size}
+	 ({ch} output channels)	 ({ch} قناة خرج)
+	Programme left → device output {l}, right → device output {r}{dev}. Outputs beyond the device's channels fall back to 1 and 2.	البرنامج شمال → خرج الجهاز {l}، ويمين → خرج الجهاز {r}{dev}. أي خرج بره قنوات الجهاز بيرجع لـ 1 و2.
+	Auto-saves go to: {dir}	الحفظ التلقائي بيروح لـ: {dir}
+	Recovery copy: {dir}	نسخة الاسترجاع: {dir}
+	Last auto-save {a} · last recovery copy {j}	آخر حفظ تلقائي {a} · آخر نسخة استرجاع {j}
+	Last auto-save {a}	آخر حفظ تلقائي {a}
+	Last recovery copy {j}	آخر نسخة استرجاع {j}
+	Enter new key to replace	اكتب مفتاح جديد للاستبدال
+	Paste your Gemini API key	الصق مفتاح Gemini API بتاعك
+	Save Key	حفظ المفتاح
+	Gemini API key saved securely.	تم حفظ مفتاح Gemini API بأمان.
+	Gemini API key stored for this session only (not saved to disk).	مفتاح Gemini API محفوظ للجلسة دي بس (مش بيتكتب على القرص).
+	Clear Key	مسح المفتاح
+	Gemini API key cleared.	تم مسح مفتاح Gemini API.
+	Status: Configured ({masked}) · Storage: {backend}	الحالة: تم الإعداد ({masked}) · التخزين: {backend}
+	Status: Not configured · Storage: {backend}	الحالة: مش متظبط · التخزين: {backend}
+	Remove Media Cache Files	حذف ملفات كاش الميديا
+	Deleted {n} file(s), {size}.	تم حذف {n} ملف، {size}.
+	Preferences	التفضيلات
+	Reset…	إعادة ضبط…
+	All media is online.	كل الميديا أونلاين.
+	{name} (copy)	{name} (نسخة)
+	Offline	أوفلاين
+	Missing	مفقود
+	Link Media	ربط الميديا
+	{n} clip(s) can't find their media. Locate them, search a folder, or leave them offline.	{n} كليب مش لاقي الميديا بتاعته. حدد مكانها، أو ابحث في فولدر، أو سيبها أوفلاين.
+	Clip Name	اسم الكليب
+	Status	الحالة
+	Match file properties:	المطابقة بخصائص الملف:
+	File Extension	امتداد الملف
+	Clip ID (fingerprint)	معرّف الكليب (البصمة)
+	Duration	المدة
+	Media Start	بداية الميديا
+	Frame Size / Rate	حجم الفريم / الفريم ريت
+	Align Timecode	محاذاة التايم كود
+	Relink others automatically	ربط الباقي تلقائيًا
+	Search in:	بحث في:
+	Exact name matches only	الأسماء المطابقة بالظبط بس
+	Search	بحث
+	No candidates yet — Search a folder or Locate the file.	مفيش نتائج لسه — ابحث في فولدر أو حدد الملف.
+	✔ same file	✔ نفس الملف
+	✔ matches	✔ مطابق
+	✖ different file	✖ ملف مختلف
+	Offline All	الكل أوفلاين
+	Locate…	تحديد الموقع…
+	Link	ربط
+	Nothing found with that name.	مفيش حاجة بالاسم ده.
+	Make Offline	تحويل لأوفلاين
+	Make {n} selected clip(s) offline. Their clips show the offline slate until you link them again.	تحويل {n} كليب محدد لأوفلاين. الكليبات هتظهر بشاشة أوفلاين لحد ما تربطها تاني.
+	Media files remain on disk	ملفات الميديا هتفضل على الجهاز
+	Media files are deleted	ملفات الميديا هتتحذف
+	{n} clip(s) selected.	محدد: {n} كليب.
+	Format and size	الصيغة والحجم
+	Destination	الوجهة
+	Next to the original media, in a Proxies folder	جنب الميديا الأصلية، في فولدر Proxies
+	Proxies are made in the background and attached when done. Export always uses full-resolution media.	البروكسي بيتعمل في الخلفية وبيتربط لما يخلص. التصدير دايمًا بيستخدم الميديا بالدقة الكاملة.
+	Creating {n} proxy file(s)…	بيتم عمل {n} ملف بروكسي…
+	Project Manager	مدير المشروع
+	Sequences	السيكوينسات
+	Resulting Project	المشروع الناتج
+	Collect Files and Copy to New Location	جمع الملفات ونسخها لمكان جديد
+	Consolidate and Transcode	دمج وإعادة ترميز
+	Options	الخيارات
+	Exclude Unused Clips	استبعاد الكليبات غير المستخدمة
+	Include Handles:	تضمين هوامش:
+	 frames	 فريم
+	Include Proxies	تضمين البروكسي
+	Include Preview Files	تضمين ملفات المعاينة
+	Destination Path	مسار الوجهة
+	Disk space: original {original} · resulting {result} ({n} files)	مساحة القرص: الأصلي {original} · الناتج {result} ({n} ملف)
+	Disk space: —	مساحة القرص: —
+	Calculate	حساب
+	Project Manager: writing {path}	مدير المشروع: بيتم الكتابة في {path}
+	Linked {n} clip(s)	تم ربط {n} كليب
+	Paste Attributes	لصق الخصائص
+	Remove Attributes	إزالة الخصائص
+	New Offline File	ملف أوفلاين جديد
+	Nested Sequence Name	اسم السيكوينس المتداخل
+	Make Subclip	عمل سَب-كليب
+	Edit Subclip	تعديل السَب-كليب
+	Modify Clip: Audio Channels	تعديل الكليب: قنوات الصوت
+	Modify Clip: Timecode	تعديل الكليب: التايم كود
+	Frame Hold Options	خيارات تثبيت الفريم
+	Field Options	خيارات الحقول
+	Clip Speed / Duration	سرعة الكليب / المدة
+	Rename	تغيير الاسم
+	Save Project	حفظ المشروع
+	Motion	الحركة
+	Opacity	العتامة
+	Volume	مستوى الصوت
+	Channel Volume	مستوى صوت القناة
+	Panner	البانر
+	Adaptive	تكيفي
+	In Point	نقطة الدخول
+	Out Point	نقطة الخروج
+	Playhead	رأس التشغيل
+	Source Timecode	تايم كود المصدر
+	Sequence Time	وقت السيكوينس
+	Select one clip (or a linked clip) in the Timeline, or one item in the Project panel, to rename	اختار كليب واحد (أو كليب متربط) في التايم لاين، أو عنصر واحد في بانل المشروع، لتغيير الاسم
+	Ticked attributes are removed from the selected clips.	الخصائص المعلّمة بتتشال من الكليبات المحددة.
+	Video Attributes	خصائص الفيديو
+	Audio Attributes	خصائص الصوت
+	No effects	مفيش مؤثرات
+	Scale Attribute Times	تحجيم توقيت الخصائص
+	File Name:	اسم الملف:
+	Clip Name:	اسم الكليب:
+	Contains:	يحتوي على:
+	Frame Rate:	الفريم ريت:
+	Media Start:	بداية الميديا:
+	Subclip: {name}	سَب-كليب: {name}
+	Start:	البداية:
+	End:	النهاية:
+	Restrict Trims To Subclip Boundaries	قصّر التريم على حدود السَب-كليب
+	Convert to Master Clip	تحويل لماستر كليب
+	Clip Channel Format:	صيغة قنوات الكليب:
+	Number of Audio Clips:	عدد كليبات الصوت:
+	Media Source Channels	قنوات مصدر الميديا
+	Ch. {n}	قناة {n}
+	Clip {n}	كليب {n}
+	Source channels the selected audio clips play:	قنوات المصدر اللي كليبات الصوت المحددة بتشغلها:
+	Set Timecode:	ضبط التايم كود:
+	Use the file's timecode	استخدام تايم كود الملف
+	Hold On	تثبيت عند
+	Timecode:	التايم كود:
+	Hold Filters	تثبيت الفلاتر
+	Reverse Field Dominance	عكس ترتيب الحقول
+	Processing Options	خيارات المعالجة
+	Always Deinterlace	إزالة الإنترليس دايمًا
+	Flicker Removal	إزالة الوميض
+	Speed:	السرعة:
+	Enter a positive duration within the supported speed range.	اكتب مدة موجبة في نطاق السرعة المدعوم.
+	Reverse Speed	عكس السرعة
+	Maintain Audio Pitch	الحفاظ على البيتش
+	Ripple Edit, Shifting Trailing Clips	ريبل إديت، مع تحريك الكليبات اللي بعدها
+	Time Interpolation	الاستيفاء الزمني
+	Save changes to “{project_name}” before closing?	أحفظ التغييرات في “{project_name}” قبل الإغلاق؟
+	Don't Save	ماتحفظش
+	About CADR Studio	عن CADR Studio
+	Add Audio Submix Track	إضافة تراك تجميعي للصوت
+	Add Caption at Playhead	إضافة كابشن عند رأس التشغيل
+	Add Chapter Marker…	إضافة ماركر فصل…
+	Add Edit	إضافة نقطة قص
+	Add Edit to All Tracks	إضافة نقطة قص لكل التراكات
+	Add Flash Cue Marker…	إضافة ماركر Flash Cue…
+	Add Frame Hold	تثبيت الفريم
+	Add Guide…	إضافة دليل…
+	Add Marker	إضافة ماركر
+	Add New Caption Track…	إضافة تراك كابشن جديد…
+	Add Range Marker	إضافة ماركر نطاق
+	Add Range Marker to In and Out	إضافة ماركر من In لـ Out
+	Add Tracks…	إضافة تراكات…
+	Adjustment Layer…	طبقة ضبط…
+	Align to Selection	محاذاة مع التحديد
+	Align to Video Frame	محاذاة مع فريم الفيديو
+	Align to Video Frame as Group	محاذاة كجروب مع فريم الفيديو
+	All Panels	كل البانلز
+	Appearance	المظهر
+	Appearance…	المظهر…
+	Apply Audio Transition	تطبيق ترانزيشن صوت
+	Apply Default Transitions to Selection	تطبيق الترانزيشن الافتراضي على التحديد
+	Apply Video Transition	تطبيق ترانزيشن فيديو
+	Arrange	ترتيب
+	ArtCraft Website	موقع ArtCraft
+	Assembly	تجميع
+	Attach Proxies…	ربط البروكسي…
+	Audio Channels…	قنوات الصوت…
+	Audio Gain…	مستوى الصوت…
+	Audio Hardware…	أجهزة الصوت…
+	Audio In	مدخل الصوت
+	Audio Options	خيارات الصوت
+	Audio Out	مخرج الصوت
+	Audio Waveform	موجة الصوت
+	Auto Save…	حفظ تلقائي…
+	Automate to Sequence…	إضافة تلقائية للسيكوينس…
+	Bars and Tone…	بارات ونغمة مرجعية…
+	Bin	بين
+	Bin From Selection	إنشاء بين من التحديد
+	Black Video…	فيديو أسود…
+	Blue	أزرق
+	Bottom	أسفل
+	Breakout to Mono	فصل لقنوات Mono
+	Bring Forward	تقديم للأمام
+	Bring to Front	إحضار للمقدمة
+	Brown	بني
+	Captions and Graphics	الكابشن والجرافيك
+	Captions…	الكابشن…
+	Center at Cut	توسيط عند نقطة القص
+	Start at Cut	البداية عند نقطة القص
+	End at Cut	النهاية عند نقطة القص
+	Custom Start	بداية مخصصة
+	Center Horizontally	توسيط أفقي
+	Center Vertically	توسيط رأسي
+	Clear Guides	مسح الأدلة
+	Clear In	مسح In
+	Clear In and Out	مسح In و Out
+	Clear Markers	مسح الماركرز
+	Clear Out	مسح Out
+	Clear Selected Marker	مسح الماركر المحدد
+	Close All Other Projects	قفل كل المشاريع التانية
+	Close All Projects	قفل كل المشاريع
+	Close Gap	إغلاق الفراغ
+	Close Project	قفل المشروع
+	Color Management…	إدارة الألوان…
+	Color Matte…	خلفية بلون ثابت…
+	Comparison View	عرض المقارنة
+	Composite Video	دمج الفيديو
+	Consolidate Duplicates	تجميع النسخ المكررة
+	Copy Paste Includes Sequence Markers	النسخ واللصق يشمل ماركرز السيكوينس
+	Create Captions from Transcript…	إنشاء كابشن من التفريغ النصي…
+	Create Multi-Camera Source Sequence…	إنشاء سيكوينس مصدر متعدد الكاميرات…
+	Create Proxies…	إنشاء بروكسي…
+	Cut	قص
+	Darkest	الأغمق
+	Delete Render Files	حذف ملفات الرندر
+	Delete Render Files In to Out	حذف ملفات الرندر من In لـ Out
+	Delete Tracks…	حذف تراكات…
+	Delete Transcript	حذف التفريغ النصي
+	Demo Footage	فيديوهات تجريبية
+	Demo Project	مشروع تجريبي
+	Deselect All	إلغاء تحديد الكل
+	Detach Proxies	فصل البروكسي
+	Display Mode	وضع العرض
+	Distribute	توزيع
+	Distribute Horizontally	توزيع أفقي
+	Distribute Space Horizontally	توزيع المسافات أفقيًا
+	Distribute Space Vertically	توزيع المسافات رأسيًا
+	Distribute Vertically	توزيع رأسي
+	Duplicate	تكرار
+	Dynamic Audio Waveforms	موجات صوت متحركة
+	Edit Offline…	تعديل الملف الأوفلاين…
+	Edit Original	تعديل الملف الأصلي
+	Edit Subclip…	تعديل الساب كليب…
+	Editing	المونتاج
+	Ellipse	شكل بيضاوي
+	Enable	تفعيل
+	Enable Remix	تفعيل الريمكس
+	Export	إكسبورت
+	Extract	استخراج
+	Extract Audio	استخراج الصوت
+	Field Options…	خيارات الحقول…
+	File…	ملف…
+	Fill frame	ملء الفريم
+	Find Next	بحث عن التالي
+	Find…	بحث…
+	Fit	ملاءمة
+	Fit to frame	ملاءمة مع الفريم
+	Flatten	دمج الطبقات
+	Frame Blending	مزج الفريمات
+	Frame Hold Options…	خيارات تثبيت الفريم…
+	Frame Sampling	أخذ عينات الفريمات
+	From Bin	من البين
+	From Source Monitor	من شاشة المصدر
+	From Source Monitor, Match Frame	مطابقة الفريم من شاشة المصدر
+	From file…	من ملف…
+	Full	كامل
+	Generate Audio Waveform	إنشاء موجة الصوت
+	Go to Gap	الانتقال للفراغ
+	Go to In	الانتقال إلى In
+	Go to Out	الانتقال إلى Out
+	Go to Split	الانتقال لنقطة القص
+	Graphics…	الجرافيك…
+	Group	تجميع
+	Hide All Caption Tracks	إخفاء كل تراكات الكابشن
+	High Quality Playback	تشغيل بجودة عالية
+	Clear History	مسح السجل
+	Import From	استيراد من
+	Import Image Sequence…	استيراد تسلسل صور…
+	Import from Media Browser	استيراد من مستعرض الميديا
+	Import…	استيراد…
+	Ingest Settings…	إعدادات تجهيز الميديا…
+	Insert	إدراج
+	Insert Frame Hold Segment	إدراج جزء فريم ثابت
+	Interpret Footage…	تفسير خصائص الفيديو…
+	Keyboard Shortcuts…	اختصارات الكيبورد…
+	Label	الليبل
+	Labels…	الليبلز…
+	Left	شمال
+	Lift	رفع
+	Link Media…	ربط الميديا…
+	Refresh Changed Media	تحديث الميديا المتغيرة
+	Linked Selection	تحديد مرتبط
+	Lock Guides	قفل الأدلة
+	Magnification	مستوى التكبير
+	Make Offline…	فصل الميديا…
+	Make Subclip…	إنشاء ساب كليب…
+	Make Subsequence	إنشاء سيكوينس فرعية
+	Manage Guides…	إدارة الأدلة…
+	Mark Clip	تحديد الكليب
+	Mark In	تحديد In
+	Mark Out	تحديد Out
+	Mark Selection	تحديد الجزء المختار
+	Mark Split	تحديد نقطة القص
+	Match Frame	مطابقة الفريم
+	Media Analysis & Transcription…	تحليل الميديا والتفريغ النصي…
+	Media Cache…	كاش الميديا…
+	Media…	الميديا…
+	Memory…	الذاكرة…
+	Merge Clips…	دمج الكليبات…
+	Modify	تعديل
+	Multi-Camera	متعدد الكاميرات
+	Multi-Camera View	عرض متعدد الكاميرات
+	Nest…	تحويل إلى نيست…
+	New	جديد
+	New Layer	طبقة جديدة
+	New Project Panel	بانل مشروع جديد
+	Next in Sequence	التالي في السيكوينس
+	Next in Track	التالي في التراك
+	Normalize Mix Track…	توحيد مستوى صوت تراك الميكس…
+	Offline File…	ملف أوفلاين…
+	Open Recent	فتح الملفات الأخيرة
+	Clear Recent Files	مسح الملفات الأخيرة
+	Optical Flow	التدفق البصري
+	Overwrite	استبدال
+	Paste	لصق
+	Paste Attributes…	لصق الخصائص…
+	Paste Insert	لصق مع إزاحة
+	Paused Resolution	دقة العرض وقت الإيقاف
+	Playback Resolution	دقة التشغيل
+	Playback…	التشغيل…
+	Plugins…	الإضافات…
+	Polygon	مضلع
+	Previous in Sequence	السابق في السيكوينس
+	Previous in Track	السابق في التراك
+	Project Manager…	مدير المشروع…
+	Project…	المشروع…
+	Reconnect Full Resolution Media…	إعادة ربط الميديا بالدقة الأصلية…
+	Recover Unsaved Changes…	استعادة التغييرات غير المحفوظة…
+	Rectangle	مستطيل
+	Redo	إعادة
+	Remix	ريمكس
+	Remix Properties…	خصائص الريمكس…
+	Remove Attributes…	إزالة الخصائص…
+	Remove Filler Words	إزالة كلمات الحشو
+	Remove Pauses	إزالة السكتات
+	Remove Unused	إزالة العناصر غير المستخدمة
+	Rename…	إعادة تسمية…
+	Render Audio	رندر الصوت
+	Render Effects In to Out	رندر المؤثرات من In لـ Out
+	Render In to Out	رندر من In لـ Out
+	Render Selection	رندر التحديد
+	Replace With Clip	استبدال بكليب
+	Report an Issue…	الإبلاغ عن مشكلة…
+	Reset All Parameters	إعادة ضبط كل القيم
+	Reset Duration	إعادة ضبط المدة
+	Reset to Saved Layout	استعادة توزيع البانلز المحفوظ
+	Restore Captions from Source Clip	استعادة الكابشن من كليب المصدر
+	Reveal Log Files…	فتح ملفات السجل…
+	Reverse Match Frame	مطابقة الفريم العكسية
+	Revert	تراجع عن التغييرات
+	Revert Remix	إلغاء الريمكس
+	Review	مراجعة
+	Right	يمين
+	Ripple Delete	حذف مع تحريك الكليبات
+	Ripple Delete Head Frame	حذف أول فريم مع تحريك الكليبات
+	Ripple Sequence Markers	تحريك ماركرز السيكوينس
+	Safe Margins	حدود الأمان
+	Save All	حفظ الكل
+	Save As…	حفظ باسم…
+	Save a Copy…	حفظ نسخة…
+	Save as Template…	حفظ كقالب…
+	Save Guides as Template…	حفظ الأدلة كقالب…
+	Caribbean	كاريبي
+	Cerulean	أزرق سماوي
+	Export As Motion Graphics Template…	تصدير كقالب موشن جرافيك…
+	CADR Studio Help…	مساعدة CADR Studio…
+	Forest	أخضر غامق
+	Get Media File Properties for	عرض خصائص الميديا لـ
+	Go to Next Caption Segment	الانتقال لمقطع الكابشن التالي
+	Go to Next Marker	الانتقال للماركر التالي
+	Go to Previous Caption Segment	الانتقال لمقطع الكابشن السابق
+	Go to Previous Marker	الانتقال للماركر السابق
+	Green	أخضر
+	Guide Templates	قوالب الأدلة
+	Delete Redoable Actions	حذف العمليات القابلة للإعادة
+	Delete the dimmed actions after the current state? They cannot be redone.	تحذف العمليات المعتمة بعد الحالة الحالية؟ مش هتقدر تعيدها بعد كده.
+	Install Motion Graphics Template…	تثبيت قالب موشن جرافيك…
+	Join the ArtCraft Discord…	انضم لسيرفر ArtCraft على Discord…
+	Lavender	لافندر
+	Learning	التعلّم
+	Medium	متوسط
+	Motion Graphics Template…	قالب موشن جرافيك…
+	Native renderer active (aerender not found)	الرندر الداخلي شغال (ملف aerender مش موجود)
+	Purple	بنفسجي
+	Red	أحمر
+	Render via After Effects (aerender)	رندر باستخدام After Effects (aerender)
+	Replace Fonts in Projects…	استبدال الخطوط في المشاريع…
+	Rose	وردي
+	Scale to Frame Size	ملاءمة حجم الفريم
+	Scene Edit Detection…	اكتشاف نقاط القص بين المشاهد…
+	Scratch Disks…	أقراص التخزين المؤقت…
+	Search Bin	بين البحث
+	Select	تحديد
+	Select All	تحديد الكل
+	Select All Matching	تحديد كل العناصر المطابقة
+	Select Label Group	تحديد مجموعة الليبل
+	Select Next Graphic	تحديد الجرافيك التالي
+	Select Next Layer	تحديد الطبقة التالية
+	Select Previous Graphic	تحديد الجرافيك السابق
+	Select Previous Layer	تحديد الطبقة السابقة
+	Selection Follows Playhead	التحديد بيتبع رأس التشغيل
+	Selection as CADR Studio Project…	تصدير التحديد كمشروع CADR Studio…
+	Selection…	التحديد…
+	Send Backward	إرسال للخلف
+	Send to Back	إرسال إلى الخلفية
+	Sequence From Clip	إنشاء سيكوينس من الكليب
+	Sequence Settings…	إعدادات السيكوينس…
+	Sequence…	السيكوينس…
+	Show Active Caption Tracks Only	إظهار تراكات الكابشن النشطة بس
+	Show All Caption Tracks	إظهار كل تراكات الكابشن
+	Show All Marker Colors	إظهار كل ألوان الماركرز
+	Show Duplicate Frame Markers	إظهار ماركرز الفريمات المكررة
+	Show Guides	إظهار الأدلة
+	Show Rulers	إظهار المساطر
+	Show Through Edits	إظهار القصات المتصلة
+	Simplify Sequence…	تبسيط السيكوينس…
+	Snap in Program Monitor	الالتقاط في شاشة البرنامج
+	Snap in Timeline	الالتقاط في التايم لاين
+	Source Settings…	إعدادات المصدر…
+	Speed/Duration…	السرعة والمدة…
+	Synchronize…	مزامنة…
+	System Compatibility Report…	تقرير توافق النظام…
+	Tan	بني فاتح
+	Teal	تركواز
+	Timecode…	التايم كود…
+	Timeline…	التايم لاين…
+	Toggle Proxies	تشغيل/إيقاف البروكسي
+	Top	أعلى
+	Transcribe Sequence…	تفريغ السيكوينس نصيًا…
+	Transcribe…	تفريغ نصي…
+	Transparency Grid	شبكة الشفافية
+	Transparent Video…	فيديو شفاف…
+	Trim Edit	تعديل نقطة القص
+	Trim…	تريم…
+	Undo	تراجع
+	Ungroup	فك التجميع
+	Universal Counting Leader…	شريط العدّ التمهيدي…
+	Update Metadata…	تحديث البيانات الوصفية…
+	Upgrade Caption to Graphic	تحويل الكابشن لجرافيك
+	Upgrade to Source Graphic	تحويل إلى جرافيك مصدر
+	Use Native Renderer	استخدام الرندر الداخلي
+	Vertical Text	نص رأسي
+	Video In	مدخل الفيديو
+	Video Options	خيارات الفيديو
+	Video Out	مخرج الفيديو
+	Video and Audio Waveform Split	فصل موجة الفيديو والصوت
+	Violet	موف
+	Workspaces	مساحات العمل
+	Yellow	أصفر
+	Zoom In	تكبير
+	Zoom Out	تصغير
+	Zoom to Sequence	تكبير لعرض السيكوينس بالكامل
+	{name} - Edited	{name} - تم التعديل
+	Full screen	ملء الشاشة
+	Master volume: use the Audio Track Mixer	مستوى الصوت الرئيسي: استخدم مازج تراك الصوت
+	Quick Export	إكسبورت سريع
+	Join the ArtCraft Discord (discord.gg/artcraft)	انضم لسيرفر ArtCraft على Discord (discord.gg/artcraft)
+	Interpret Footage	تفسير خصائص الفيديو
+	Color Management · {n} item	إدارة الألوان · عنصر {n}
+	Color Management · {n} items	إدارة الألوان · {n} عناصر
+	Media colour space (from file metadata): {detected}	مساحة ألوان الميديا (من بيانات الملف): {detected}
+	Override media colour space:	تغيير مساحة ألوان الميديا يدويًا:
+	Use file metadata	استخدام بيانات الملف
+	Sequence Color Management	إدارة ألوان السيكوينس
+	Working Color Space	مساحة الألوان المستخدمة
+	Wide gamut color (composite in BT.2020)	نطاق ألوان واسع (دمج باستخدام BT.2020)
+	Auto tone map media (HDR and log into SDR)	ضبط درجات ألوان الميديا تلقائيًا (HDR وLog إلى SDR)
+	Audio Gain	مستوى الصوت
+	Set Gain to:	ضبط المستوى على:
+	Adjust Gain by:	تعديل المستوى بمقدار:
+	Normalize Max Peak to:	توحيد أعلى Peak إلى:
+	Normalize All Peaks to:	توحيد كل مستويات Peak إلى:
+	Peak Amplitude: {peak}	أعلى سعة للصوت: {peak}
+	Standard	قياسي
+	Add Tracks	إضافة تراكات
+	Amount	الكمية
+	Placement	الموضع
+	Track type	نوع التراك
+	Add video tracks	إضافة تراكات فيديو
+	Add audio tracks	إضافة تراكات صوت
+	Add audio submix tracks	إضافة تراكات تجميع صوت
+	After {name}	بعد {name}
+	Before First Track	قبل أول تراك
+	Delete Tracks	حذف التراكات
+	Video Tracks	تراكات الفيديو
+	Audio Tracks	تراكات الصوت
+	Delete Video Tracks	حذف تراكات الفيديو
+	Delete Audio Tracks	حذف تراكات الصوت
+	All Empty Tracks	كل التراكات الفاضية
+	Caption Tracks	تراكات الكابشن
+	Delete Caption Tracks	حذف تراكات الكابشن
+	Delete Caption Track	حذف تراك الكابشن
+	Delete Empty Caption Tracks	حذف تراكات الكابشن الفاضية
+	Version {version}	الإصدار {version}
+	A clean-room, pure-Rust non-linear video editor. Part of the ArtCraft family.	برنامج مونتاج غير خطي مكتوب بالكامل بلغة Rust، ومن عائلة ArtCraft.
+	Join the ArtCraft Discord	انضم لسيرفر ArtCraft على Discord
+	Source code on GitHub	الكود المصدري على GitHub
+	Report an issue	الإبلاغ عن مشكلة
+	MIT OR Apache-2.0. Fonts: Inter, Noto Serif and JetBrains Mono (SIL OFL 1.1).	ترخيص MIT أو Apache-2.0. الخطوط: Inter وNoto Serif وJetBrains Mono (SIL OFL 1.1).
+	just now	حالًا
+	{n} s ago	منذ {n} ثانية
+	{n} min ago	منذ {n} دقيقة
+	{n} h ago	منذ {n} ساعة
+	All Events	كل الأحداث
+	Warnings and Errors	التحذيرات والأخطاء
+	Errors Only	الأخطاء بس
+	Clear All	مسح الكل
+	No events.	مفيش أحداث.
+	Show finished jobs	إظهار المهام المكتملة
+	Cancelled	اتلغت
+	Failed: {e}	فشلت: {e}
+	No background jobs.	مفيش مهام شغالة في الخلفية.
+	Recover Unsaved Changes	استعادة التغييرات غير المحفوظة
+	Untitled	بدون عنوان
+	CADR Studio was closed while “{name}” had unsaved changes.	اتقفل CADR Studio وفيه تغييرات مش محفوظة في “{name}”.
+	CADR Studio quit unexpectedly while “{name}” had unsaved changes.	CADR Studio قفل بشكل مفاجئ وفيه تغييرات مش محفوظة في “{name}”.
+	Recover unsaved changes from {when}?	تستعيد التغييرات غير المحفوظة من {when}؟
+	The project had not been saved yet.	المشروع لسه ما اتحفظش قبل كده.
+	{n} sessions have unsaved changes:	فيه تغييرات غير محفوظة في {n} جلسات:
+	Discard	تجاهل التغييرات
+	Recover	استعادة
+	Are you sure you want to discard your changes to '{file}'?	متأكد إنك عايز تتجاهل التغييرات اللي عملتها في '{file}'؟
+	Replace File	استبدال الملف
+	“{file}” already exists in “{folder}”. Do you want to replace it?	الملف “{file}” موجود بالفعل في “{folder}”. عايز تستبدله؟
+	Replace	استبدال
+	Yes	أيوه
+	No	لأ
+	Community	المجتمع
+	Join us on Discord	انضم لينا على Discord
+	Select a clip to view its metadata.	اختار كليب عشان تشوف بياناته.
+	Clip: {name}	الكليب: {name}
+	Open	فتح
+	(no sequence)	(مفيش سيكوينس)
+	Show or hide {color} markers	إظهار أو إخفاء ماركرز {color}
+	{tc}  Chapter	{tc}  فصل
+	No markers. Press M to add one.	مفيش ماركرز. اضغط M عشان تضيف واحد.
+	All markers are hidden by the colour filter.	كل الماركرز مخفية بسبب فلتر الألوان.
+	Type:	النوع:
+	Video:	الفيديو:
+	Codec:	الكوديك:
+	Settings:	الإعدادات:
+	Playhead:	رأس التشغيل:
+	Video {n}:	فيديو {n}:
+	Audio {n}:	صوت {n}:
+	UI:	الواجهة:
+	{fps} fps · {n} frames queued	{fps} فريم/ث · {n} فريم في قائمة الانتظار
+	{panel} — coming in a later milestone	{panel} — هيتوفر في إصدار لاحق
+	Close Panel	قفل البانل
+	Close Other Timeline Panels	قفل بانلز التايم لاين التانية
+	Close All	قفل الكل
+	Maximize Frame	تكبير الإطار
+	Restore Frame	استعادة حجم الإطار
+	Restore Workspace	استعادة مساحة العمل
+	Reveal Sequence in Project	إظهار السيكوينس في المشروع
+	Video Thumbnails	صور مصغرة للفيديو
+	Audio Waveforms	موجات الصوت
+	Work Area Bar	شريط نطاق العمل
+	Start: {tc}	البداية: {tc}
+	End: {tc}	النهاية: {tc}
+	Duration: {tc}	المدة: {tc}
+	Delete Preset	حذف البريسيت
+	Export Preset…	تصدير البريسيت…
+	Import Presets…	استيراد بريسيتات…
+	Effect presets	بريسيتات الإفكتس
+	OMF Export Settings	إعدادات تصدير OMF
+	AAF Export Settings	إعدادات تصدير AAF
+	OMF Title:	عنوان OMF:
+	Mixdown video	دمج مسارات الفيديو
+	Audio:	الصوت:
+	Encapsulate	تضمين داخل الملف
+	Separate Audio	فصل الصوت
+	Embed	تضمين
+	Separate Files	ملفات منفصلة
+	Link to Media	ربط بالميديا
+	Audio File Format:	صيغة ملف الصوت:
+	Sample Rate:	معدل العينة:
+	Bits per Sample:	عدد البتات لكل عينة:
+	Rendering:	الرندر:
+	Trim audio files	قص ملفات الصوت
+	Handle Frames:	فريمات إضافية:
+	Render audio clip effects	رندر إفكتس كليب الصوت
+	Breakout to mono	فصل إلى قنوات Mono
+	Save Preset	حفظ البريسيت
+	Scale	المقياس
+	Anchor to In Point	تثبيت عند نقطة In
+	Anchor to Out Point	تثبيت عند نقطة Out
+	Without keyframes	من غير كي فريمز
+	Saved preset “{name}”	تم حفظ البريسيت “{name}”
+	Current duration {seconds} s	المدة الحالية {seconds} ثانية
+	Remix Properties	خصائص الريمكس
+	Target Duration:	المدة المطلوبة:
+	Segments:	المقاطع:
+	Fewer · More	أقل · أكتر
+	Variations:	النسخ المختلفة:
+	Remixed to {seconds} s	تم عمل ريمكس لمدة {seconds} ثانية
+	{mode} · no clip	{mode} · مفيش كليب
+	{mode} · no sequence	{mode} · مفيش سيكوينس
+	Remove Row	حذف الصف
+	Add a timecode row	إضافة صف تايم كود
+	Mute	كتم الصوت
+	Send {n} Level	مستوى الإرسال {n}
+	Show Keyframes	إظهار الكي فريمز
+	Clip Keyframes	كي فريمز الكليب
+	Track Keyframes	كي فريمز التراك
+	Delete	حذف
+	Untitled Workspace	مساحة عمل بدون اسم
+	New Workspace	مساحة عمل جديدة
+	Edit Workspaces	تعديل مساحات العمل
+	Restore Original	استعادة الأصل
+	Search effects	بحث عن إفكت
+	Metadata Display	عرض البيانات الوصفية
+	Save As New View Preset	حفظ كإعداد عرض جديد
+	Manage Saved View Presets	إدارة إعدادات العرض المحفوظة
+	Freeform View Options	خيارات العرض الحر
+	Save Arrangement	حفظ الترتيب
+	Saves the view, columns, sort, thumbnail and font size.	بيحفظ طريقة العرض والأعمدة والترتيب والصور المصغرة وحجم الخط.
+	Grid spacing:	المسافة بين عناصر الشبكة:
+	Default clip size:	حجم الكليب الافتراضي:
+	Snap to grid	محاذاة مع الشبكة
+	Show clip names	إظهار أسماء الكليبات
+	Show durations	إظهار المدد
+	Show:	إظهار:
+	Search fields	بحث في الحقول
+	Project Metadata	بيانات المشروع
+	Add Property…	إضافة خاصية…
+	Column order	ترتيب الأعمدة
+	{n}. (empty)	{n}. (فاضي)
+	Restore	استعادة
+	Overwrite with Current View	استبدال بالعرض الحالي
+	Graphics text search arrives with M10.1–M10.2	البحث في نصوص الجرافيك هيتوفر في M10.1–M10.2
+	Open a sequence to work with captions	افتح سيكوينس عشان تشتغل على الكابشن
+	Add captions	إضافة كابشن
+	Create a caption track or import a caption file.	أنشئ تراك كابشن أو استورد ملف كابشن.
+	Create new caption track	إنشاء تراك كابشن جديد
+	Import captions file…	استيراد ملف كابشن…
+	New {format} track	تراك {format} جديد
+	Add caption at playhead	إضافة كابشن عند رأس التشغيل
+	Split caption at playhead	تقسيم الكابشن عند رأس التشغيل
+	Merge selected captions	دمج الكابشن المحدد
+	Delete selected captions	حذف الكابشن المحدد
+	No captions on this track. Press + to add one at the playhead.	مفيش كابشن على التراك ده. اضغط + لإضافة كابشن عند رأس التشغيل.
+	No matching captions.	مفيش كابشن مطابق.
+	Open a sequence to see its transcript	افتح سيكوينس عشان تشوف التفريغ النصي
+	Transcribe sequence	تفريغ السيكوينس نصيًا
+	Speech-to-text turns the dialogue into editable text.	تحويل الكلام لنص بيحوّل الحوار لنص تقدر تعدّله.
+	This build has no speech-to-text; import a transcript with transcript.set.	النسخة دي مفيهاش تحويل كلام لنص؛ استورد التفريغ باستخدام transcript.set.
+	Extract selected text	استخراج النص المحدد
+	Lift selected text	رفع النص المحدد
+	Create captions	إنشاء كابشن
+	Speaker	المتحدث
+	Box	مربع
+	Align	محاذاة
+	Align left	محاذاة للشمال
+	Align center	توسيط
+	Align right	محاذاة لليمين
+	Position: top	الموضع: فوق
+	Position: middle	الموضع: في النص
+	Position: bottom	الموضع: تحت
+	(gap)	(فراغ)
+	Out: {name}	Out: {name}
+	In: {name}	In: {name}
+	Play Around Edit (Space loops, Shift+K once)	تشغيل حوالين نقطة القص (Space للتكرار، Shift+K مرة واحدة)
+	Trim Backward Many	تريم للخلف بعدة فريمات
+	Trim Backward	تريم للخلف
+	Apply Default Transitions	تطبيق الترانزيشن الافتراضي
+	Apply Default Transitions to Selection (Shift+D)	تطبيق الترانزيشن الافتراضي على التحديد (Shift+D)
+	Trim Forward	تريم للأمام
+	Trim Forward Many	تريم للأمام بعدة فريمات
+	Exit Trim Mode	الخروج من وضع التريم
+	Voice-over Record (right-click: Voice-Over Record Settings…)	تسجيل فويس أوفر (كليك يمين: إعدادات تسجيل الفويس أوفر…)
+	Voice-Over Record Settings…	إعدادات تسجيل الفويس أوفر…
+	Recording voice-over…	جاري تسجيل الفويس أوفر…
+	Voice-over recorded: {p}	تم تسجيل الفويس أوفر: {p}
+	Voice-over recording stopped (nothing recorded)	تم إيقاف تسجيل الفويس أوفر (مفيش تسجيل)
+	Post-roll	وقت بعد التسجيل
+	● Recording	● تسجيل شغال
+	Voice-Over Record Settings	إعدادات تسجيل الفويس أوفر
+	Source:	المصدر:
+	Default Input	المدخل الافتراضي
+	Input:	المدخل:
+	Channel {n}	القناة {n}
+	Countdown Sound Cues	أصوات العد التنازلي
+	Pre-roll:	وقت قبل التسجيل:
+	 seconds	 ثانية
+	Post-roll:	وقت بعد التسجيل:
+	Playback starts the pre-roll before the playhead (or the In point); with In/Out marked, recording punches in and out there.	التشغيل بيبدأ فترة ما قبل التسجيل قبل رأس التشغيل (أو نقطة In)؛ ولو محدد In وOut، التسجيل بيبدأ وينتهي عندهم.
+	Effect	إفكت
+	Clip Fx Editor	محرر إفكتس الكليب
+	Track Fx Editor	محرر إفكتس التراك
+	Master Gain	مستوى الصوت الرئيسي
+	Band {n}	النطاق {n}
+	Solo	سولو
+	Bypass	تجاوز الإفكت
+	Thr	العتبة
+	Ratio	النسبة
+	Att	الهجوم
+	Rel	التحرير
+	Gain	مستوى الصوت
+	Output Gain	مستوى الخرج
+	Limiter	محدد مستوى الصوت
+	Link Channels	ربط القنوات
+	Limiter Threshold	عتبة محدد الصوت
+	Limiter Release	زمن تحرير محدد الصوت
+	Auto Gate	بوابة صوت تلقائية
+	Attack	زمن الهجوم
+	Release	زمن التحرير
+	Hold	زمن التثبيت
+	Compressor	كومبريسور
+	Auto Makeup	تعويض تلقائي للمستوى
+	Makeup	تعويض المستوى
+	Expander	إكسباندر
+	Soft Clip	قص ناعم
+	(no sequences)	(مفيش سيكوينسات)
+	(no clips)	(مفيش كليبات)
+	Show Transport Controls	إظهار أزرار التشغيل
+	Loop	تكرار
+	Multi-Camera Audio Follows Video	صوت الكاميرا بيتبع الفيديو
+	Multi-Camera Record	تسجيل متعدد الكاميرات
+	Multi-Camera Selection Top Down	ترتيب اختيار الكاميرات من فوق لتحت
+	Show Multi-Camera Preview Monitor	إظهار شاشة معاينة الكاميرات المتعددة
+	Auto-Adjust Multi-Camera Playback Quality	ضبط جودة تشغيل الكاميرات المتعددة تلقائيًا
+	Transmit Multi-Camera View	إرسال عرض الكاميرات المتعددة
+	Multi-Camera Layout	تخطيط الكاميرات المتعددة
+	Automatic	تلقائي
+	Edit Cameras…	تعديل الكاميرات…
+	Add Marker (M)	إضافة ماركر (M)
+	Mark In (I)	تحديد In (I)
+	Mark Out (O)	تحديد Out (O)
+	Go to In (Shift+I)	الانتقال إلى In (Shift+I)
+	Step Back 1 Frame (Left)	رجوع فريم واحد (Left)
+	Play-Stop Toggle (Space)	تشغيل/إيقاف (Space)
+	Step Forward 1 Frame (Right)	تقديم فريم واحد (Right)
+	Go to Out (Shift+O)	الانتقال إلى Out (Shift+O)
+	Insert (,)	إدراج (,)
+	Overwrite (.)	استبدال (.)
+	Export Frame (Shift+E)	تصدير فريم (Shift+E)
+	Lift (;)	رفع (;)
+	Extract (')	استخراج (')
+	Export Frame: use Export mode (M6)	تصدير فريم: استخدم وضع الإكسبورت (M6)
+	Button Editor	محرر الأزرار
+	More transport controls	المزيد من أزرار التشغيل
+	Multi-Camera Record on	تشغيل تسجيل الكاميرات المتعددة
+	Multi-Camera Record off	إيقاف تسجيل الكاميرات المتعددة
+	{first} - Merged	{first} - مدمج
+	Voice-over record (right-click: Voice-Over Record Settings…)	تسجيل فويس أوفر (كليك يمين لفتح إعدادات تسجيل الفويس أوفر…)
+	{first} Multicam	{first} متعدد الكاميرات
+	In Points	نقاط In
+	Out Points	نقاط Out
+	Clip Marker	ماركر الكليب
+	Merge Clips	دمج الكليبات
+	Create Multi-Camera Source Sequence	إنشاء سيكوينس مصدر متعدد الكاميرات
+	Synchronize Clips	مزامنة الكليبات
+	{n} clip(s): {names}	عدد الكليبات: {n} — {names}
+	{n} clip(s) selected; the clip on the reference track stays put.	تم تحديد {n} كليب؛ الكليب الموجود على التراك المرجعي هيفضل في مكانه.
+	Synchronize Point	نقطة المزامنة
+	Ignore Hours	تجاهل الساعات
+	first marker	أول ماركر
+	Offset Audio by:	إزاحة الصوت بمقدار:
+	Offset:	الإزاحة:
+	Reference track:	التراك المرجعي:
+	lowest (V1…)	الأقل (V1…)
+	Remove Audio from AV Clip	فصل الصوت عن كليب الفيديو والصوت
+	Camera 1	الكاميرا 1
+	All Cameras	كل الكاميرات
+	Switch Audio	تبديل الصوت
+	Camera Names	أسماء الكاميرات
+	Enumerate Cameras	ترقيم الكاميرات
+	Camera Angle Metadata	بيانات زاوية الكاميرا
+	Move source clips to Processed Clips bin	نقل كليبات المصدر إلى بين الكليبات المعالجة
+	Synchronized {n} clip group(s)	تمت مزامنة {n} مجموعة كليبات
+	Merged clip created	تم إنشاء كليب مدمج
+	Multi-camera source sequence with {n} camera(s)	سيكوينس مصدر متعدد الكاميرات بعدد {n} كاميرا
+	No multi-camera clip at the playhead	مفيش كليب متعدد الكاميرات عند رأس التشغيل
+	Camera {n} — {name}	الكاميرا {n} — {name}
+	Page {page} of {pages}	صفحة {page} من {pages}
+	Previous page	الصفحة السابقة
+	Next page	الصفحة التالية
+	Multi-Camera Record On/Off (0)	تشغيل/إيقاف تسجيل الكاميرات المتعددة (0)
+	Record	تسجيل
+	Edit Cameras	تعديل الكاميرات
+	Cameras shown in the Multi-Camera view (uncheck to hide).	الكاميرات اللي بتظهر في عرض الكاميرات المتعددة (شيل علامة الصح لإخفائها).
+	Recorded {n} multi-camera cut(s)	تم تسجيل {n} قصّة بالكاميرات المتعددة
+	Clamp Signal	تحديد مستوى الإشارة
+	Presets	بريسيتات
+	Source Monitor	شاشة المصدر
+	Program Monitor	شاشة البرنامج
+	Clip Mixer	مازج الكليب
+	Project Panel	بانل المشروع
+	Effects Panel	بانل الإفكتس
+	Effect Controls Panel	بانل إعدادات الإفكت
+	Media Browser Panel	بانل مستعرض الميديا
+
+# Audio, colour and mask controls.
+	Parade ({kind})	باريد ({kind})
+	Waveform ({kind})	شكل الموجة ({kind})
+	Parade Type	نوع الباريد
+	Waveform Type	نوع شكل الموجة
+	Vectorscope Targets	أهداف الفكتورسكوب
+	Colour Space	مساحة اللون
+	Brightness	السطوع
+	Signal Scale	مقياس الإشارة
+	Histogram	هيستوجرام
+	Time Remapping	إعادة ضبط سرعة الكليب
+	A file dialog is already open	في نافذة اختيار ملفات مفتوحة بالفعل
+	Timeline: (no sequences)	التايم لاين: مفيش سيكوينس مفتوح
+	Browse	استعراض
+	Select audio clips, then click a preset to apply it.	حدد كليبات الصوت، وبعدها اضغط على بريسيت لتطبيقه.
+	{name} (user)	{name} (مخصص)
+	Select audio clips to edit them here	حدد كليبات صوت عشان تعدّلها هنا
+	Multiple Clips Selected	تم تحديد أكتر من كليب
+	The selected clips have different audio types. Assign one type to edit them together.	الكليبات المحددة أنواع الصوت فيها مختلفة. اختار نوع واحد عشان تعدّلها مع بعض.
+	Assign an audio type to the selection:	اختار نوع الصوت للكليبات المحددة:
+	Clear Audio Type	مسح نوع الصوت
+	Preset:	البريسيت:
+	(Custom)	(مخصص)
+	Preset name	اسم البريسيت
+	Reduce Noise	تقليل النويز
+	Reduce Rumble	تقليل صوت الاهتزاز
+	DeHum	إزالة الهمهمة الكهربائية
+	DeEss	تقليل صوت السين والشين الحاد
+	Reduce Reverb	تقليل الصدى
+	Dynamics	داينامكس
+	EQ	إيكولايزر
+	Enhance Speech	تحسين وضوح الكلام
+	Low Tone	نغمة منخفضة
+	High Tone	نغمة مرتفعة
+	Reverb	صدى
+	Stereo Width	اتساع الستيريو
+	Remixing music to a target duration is not available yet. Trim the clip and add a crossfade instead.	إعادة توزيع الموسيقى عشان توصل لمدة محددة مش متاحة حاليًا. قص الكليب وضيف كروس فيد بدل كده.
+	Pan	تحريك الصوت يمين وشمال
+	Auto-Match	مطابقة تلقائية
+	Not matched yet	لسه متمشّت المطابقة
+	Matches each of the {n} clips on its own.	بيعمل مطابقة لكل كليب من الـ {n} لوحده.
+	Duck against:	خفّض الصوت وقت:
+	Untagged	من غير تصنيف
+	Sensitivity	الحساسية
+	Reduce By	تقليل بمقدار
+	Fades	الفيدز
+	Generate Keyframes	إنشاء كي فريمز
+	Clip Volume	مستوى صوت الكليب
+	(no clip selected)	(مفيش كليب متحدد)
+	Master · {name}	ماستر · {name}
+	Input LUT	LUT الإدخال
+	Color	اللون
+	Temperature	حرارة اللون
+	Tint	صبغة اللون
+	Saturation	التشبع
+	Exposure	التعريض
+	Contrast	التباين
+	Highlights	الإضاءات
+	Shadows	الظلال
+	Whites	الأبيض
+	Blacks	الأسود
+	HDR	HDR
+	HDR White	الأبيض في HDR
+	HDR Specular	اللمعات في HDR
+	Look	اللوك
+	Look LUT	LUT اللوك
+	Intensity	الشدة
+	Adjustments	التعديلات
+	Faded Film	تأثير فيلم باهت
+	Sharpen	زيادة الحدة
+	Vibrance	حيوية الألوان
+	RGB Curves	منحنيات RGB
+	HDR Range	نطاق HDR
+	Hue Saturation Curves	منحنيات درجة اللون والتشبع
+	Hue vs Sat	درجة اللون مقابل التشبع
+	Hue vs Hue	درجة اللون مقابل درجة اللون
+	Hue vs Luma	درجة اللون مقابل الإضاءة
+	Luma vs Sat	الإضاءة مقابل التشبع
+	Sat vs Sat	التشبع مقابل التشبع
+	Midtones	درجات اللون المتوسطة
+	Key	كي
+	Hue	درجة اللون
+	Hue Range	نطاق درجة اللون
+	Saturation Min	أقل تشبع
+	Luma Min	أقل إضاءة
+	Luma Max	أعلى إضاءة
+	Soften	تنعيم
+	Show Mask	إظهار الماسك
+	Off	إيقاف
+	Color/Gray	لون/رمادي
+	Color/Black	لون/أسود
+	White/Black	أبيض/أسود
+	Refine	تحسين
+	Denoise	إزالة النويز
+	Blur	بلور
+	Correction	تصحيح
+	Hue Shift	تغيير درجة اللون
+	Midpoint	نقطة المنتصف
+	Roundness	الاستدارة
+	Feather	تنعيم الحواف
+	LUT	LUT
+	Color Match	مطابقة الألوان
+	Reference	مرجع
+	Face Detection (protect skin tones)	اكتشاف الوجوه (لحماية درجات لون البشرة)
+	Apply Match	تطبيق المطابقة
+	Create ellipse mask	إنشاء ماسك بيضاوي
+	Create 4-point polygon mask	إنشاء ماسك مضلع بأربع نقاط
+	Free draw bezier	رسم مسار بيزييه حر
+	Click in the Program monitor to place mask points (drag for curves); click the first point or press Enter to close	اضغط في شاشة العرض عشان تحط نقاط الماسك (واسحب لعمل منحنيات). اضغط على أول نقطة أو Enter عشان تقفل المسار.
+	Delete Mask	حذف الماسك
+	Inverted	معكوس
+	Drag: move · Alt-click: smooth/corner · Cmd-click: delete	اسحب للتحريك · Alt مع الضغط: ناعم/زاوية · Cmd مع الضغط: حذف
+	Track selected mask backward	تتبّع الماسك المحدد للخلف
+	Track selected mask backward 1 frame	تتبّع الماسك المحدد فريم واحد للخلف
+	Track selected mask forward 1 frame	تتبّع الماسك المحدد فريم واحد للأمام
+	Track selected mask forward	تتبّع الماسك المحدد للأمام
+	Stop tracking	إيقاف التتبّع
+	Tracking method: {method}	طريقة التتبّع: {method}
+	Composite	دمج
+	Comparison	مقارنة
+	Video and Waveform	فيديو وشكل الموجة
+
+# Effect controls, graphics, typography and audio mixer.
+	Source · {name}	المصدر · {name}
+	Reset Effect	إعادة ضبط الإفكت
+	Reset Parameter	إعادة ضبط القيمة
+	Save Preset…	حفظ بريسيت…
+	Custom Setup	إعدادات مخصصة
+	Edit…	تعديل…
+	Show graphs	إظهار الرسوم البيانية
+	Toggle animation	تشغيل/إيقاف الأنيميشن
+	Eyedropper (pick a color from the Program monitor)	القطّارة (اختار لون من شاشة العرض)
+	Eyedropper: no picture to sample	القطّارة: مفيش صورة نقدر ناخد منها لون
+	Add/Remove Keyframe	إضافة/حذف كي فريم
+	Bezier	بيزييه
+	Auto Bezier	بيزييه تلقائي
+	Continuous Bezier	بيزييه متصل
+	Select a clip to grade	حدد كليب عشان تعمل له كولور جريدنج
+	Select a clip to see its properties	حدد كليب عشان تشوف خصائصه
+	Anchor point	نقطة الارتكاز
+	Rotation	الدوران
+	Speed {n}%	السرعة {n}%
+	Value	القيمة
+	Velocity	السرعة
+	Default	افتراضي
+	Custom ({n} points)	مخصص ({n} نقطة)
+	Select a graphic clip, or use the Type tool (T) on the Program monitor	حدد كليب جرافيك، أو استخدم أداة الكتابة (T) على شاشة العرض
+	Create new graphic	إنشاء جرافيك جديد
+	New Text Layer	طبقة نص جديدة
+	New Text	نص جديد
+	New Rectangle	مستطيل جديد
+	New Ellipse	شكل بيضاوي جديد
+	Delete Layer	حذف الطبقة
+	Select a layer to edit its properties.	حدد طبقة عشان تعدّل خصائصها.
+	Align Left	محاذاة لليسار
+	Align Center Horizontally	توسيط أفقي
+	Align Right	محاذاة لليمين
+	Align Top	محاذاة لأعلى
+	Align Center Vertically	توسيط رأسي
+	Align Bottom	محاذاة لأسفل
+	Font	الخط
+	Font Style	نمط الخط
+	Font Size	حجم الخط
+	Alignment	المحاذاة
+	Left Align Text	محاذاة النص لليسار
+	Center Align Text	توسيط النص
+	Right Align Text	محاذاة النص لليمين
+	Justify	ضبط النص
+	Tracking	المسافة بين الحروف
+	Leading	المسافة بين السطور
+	Baseline Shift	إزاحة خط الأساس
+	Text Box Width	عرض مربع النص
+	Style	الستايل
+	Faux Bold	عريض وهمي
+	Faux Italic	مائل وهمي
+	All Caps	كل الحروف كابيتال
+	Small Caps	حروف كابيتال صغيرة
+	Underline	تسطير
+	Strikethrough	يتوسطه خط
+	OpenType	OpenType
+	Kerning	ضبط المسافة بين حرفين
+	Ligatures	وصل الحروف
+	Shape	الشكل
+	Size	الحجم
+	Corner Radius	استدارة الزوايا
+	Polygon Sides	عدد أضلاع المضلع
+	Fill	التعبئة
+	Stroke	حدود الشكل
+	Stroke 2	الحدود 2
+	Background	الخلفية
+	   Opacity	   الشفافية
+	   Size	   الحجم
+	   Corner Radius	   استدارة الزوايا
+	Shadow	الظل
+	   Angle	   الزاوية
+	   Distance	   المسافة
+	   Blur	   البلور
+	Search templates	البحث في القوالب
+	All Categories	كل التصنيفات
+	Install…	تثبيت…
+	Install Motion Graphics Template (.fcgt)	تثبيت قالب موشن جرافيك (.fcgt)
+	No templates match.	مفيش قوالب مطابقة.
+	{category} · My Template	{category} · قالبي
+	Apply	تطبيق
+	{n} editable properties	{n} خاصية قابلة للتعديل
+	   Template: {name}	   القالب: {name}
+	Intro Duration	مدة المقدمة
+	Outro Duration	مدة الخاتمة
+	Roll	تمرير
+	Start Off Screen	ابدأ خارج الشاشة
+	End Off Screen	انتهِ خارج الشاشة
+	Preroll	قبل التشغيل
+	Postroll	بعد التشغيل
+	Video Frame	فريم الفيديو
+	Pin To	تثبيت على
+	Pinned Edges	الحواف المثبتة
+	CADR Studio Graphics Template	قالب جرافيك CADR Studio
+	{n} Font	الخط: {n}
+	{n} Size	الحجم: {n}
+	{n} Color	اللون: {n}
+	{n} Position	الموضع: {n}
+	Show {n}	إظهار {n}
+	My Templates	قوالبي
+	Export As Motion Graphics Template	تصدير كقالب موشن جرافيك
+	Category:	التصنيف:
+	Editable properties:	الخصائص القابلة للتعديل:
+	Saved as a CADR Studio graphics template (.fcgt) in your templates folder.	اتحفظ كقالب جرافيك لـ CADR Studio (.fcgt) في فولدر القوالب.
+	Exported graphics template to {path}	تم تصدير قالب الجرافيك إلى {path}
+	Replace Fonts in Projects	استبدال الخطوط في المشاريع
+	Fonts used in the project:	الخطوط المستخدمة في المشروع:
+	{f} (missing)	{f} (مش موجود)
+	Replace:	استبدال بـ:
+	Replaced {n} font uses	تم استبدال الخط في {n} موضع
+	Show/Hide Effects and Sends	إظهار/إخفاء الإفكتس والإرسالات
+	Audio Track Mixer menu	قائمة مازج مسارات الصوت
+	Show/Hide Tracks…	إظهار/إخفاء المسارات…
+	Meter Input(s) Only	قياس المدخلات فقط
+	Show/Hide Tracks	إظهار/إخفاء المسارات
+	Show All	إظهار الكل
+	Post-Fader	بعد الفيدر
+	Remove Effect	إزالة الإفكت
+	Fill the slots above first	املأ الخانات اللي فوق الأول
+	pre 	قبل 
+	Pre-Fader	قبل الفيدر
+	Mute Send	كتم الإرسال
+	Remove Send	إزالة الإرسال
+	New Submix	مازج فرعي جديد
+	Pan / balance (drag; double-click: centre)	توزيع الصوت يمين/شمال (اسحب؛ دبل كليك للتوسيط)
+
+# Recording, media browser, project panel and timeline controls.
+	Solo safe	سولو آمن
+	Enable track for recording	تفعيل المسار للتسجيل
+	Volume (drag; double-click: 0 dB)	مستوى الصوت (اسحب؛ دبل كليك لضبطه على 0 dB)
+	5.1 panner (drag the puck; double-click: front centre)	موزّع صوت 5.1 (اسحب المؤشر؛ دبل كليك للتوسيط الأمامي)
+	Center	المنتصف
+	Go to In Point	انتقال لنقطة البداية
+	Go to Out Point	انتقال لنقطة النهاية
+	Play In to Out	تشغيل من البداية للنهاية
+	Record (voice-over on the record-enabled track)	تسجيل (فويس أوفر على المسار المفعّل للتسجيل)
+	Write keyframes	تسجيل الكي فريمز
+	Something went wrong while drawing the window. Your project is still open; save it to be safe.	حصلت مشكلة أثناء رسم النافذة. مشروعك لسه مفتوح؛ احفظه للاحتياط.
+	Continue	متابعة
+	Go Back	رجوع
+	Go Forward	للأمام
+	Up One Level	مجلد واحد لأعلى
+	File Types Displayed	أنواع الملفات المعروضة
+	List View	عرض القائمة
+	Thumbnail View	عرض الصور المصغرة
+	Open Ingest Settings	فتح إعدادات استيراد الميديا
+	Import as Image Sequence	استيراد كسلسلة صور
+	{sel} of {total} items selected	تم تحديد {sel} من أصل {total} عنصر
+	{total} items	{total} عنصر
+	Cannot open {dir}: {e}	مش قادر أفتح {dir}: {e}
+	Local Drives	الأقراص المحلية
+	Network	الشبكة
+	Recent Directories	المجلدات الأخيرة
+	  (none)	  (مفيش)
+	Remove from Favorites	إزالة من المفضلة
+	Add to Favorites	إضافة للمفضلة
+	Clear Recent Directories	مسح المجلدات الأخيرة
+	Open In Source Monitor	فتح في شاشة المصدر
+	Reveal in Finder	إظهار في مدير الملفات
+	Edit Columns…	تعديل الأعمدة…
+	Hover Scrub	معاينة بالسحب فوق العنصر
+	New Media Browser Panel	بانل مستعرض ميديا جديد
+	Create Folder For Imported Projects	إنشاء فولدر للمشاريع المستوردة
+	Allow Duplicate Media During Project Import	السماح بتكرار الميديا أثناء استيراد المشروع
+	Refresh	تحديث
+	Edit Columns	تعديل الأعمدة
+	Guides	الأدلة الإرشادية
+	(no audio)	(مفيش صوت)
+	Generating waveform…	بيتم إنشاء شكل الموجة…
+	Reference  {tc}	مرجع  {tc}
+	Set	تعيين
+	Set the reference to the playhead	تعيين المرجع عند رأس التشغيل
+	Reference: next frame	المرجع: الفريم التالي
+	Reference: previous frame	المرجع: الفريم السابق
+	RGBA Channels	قنوات RGBA
+	Add Guide	إضافة دليل إرشادي
+	Save Guides as Template	حفظ الأدلة كقالب
+	Manage Guides	إدارة الأدلة الإرشادية
+	Orientation:	الاتجاه:
+	Vertical	رأسي
+	Horizontal	أفقي
+	Position:	الموضع:
+	No saved guide templates.	مفيش قوالب أدلة محفوظة.
+	Bin: {name}	البِن: {name}
+	Up one level	مجلد واحد لأعلى
+	Video Usage: {vu}  Audio Usage: {au}	استخدام الفيديو: {vu}  استخدام الصوت: {au}
+	Icon View	عرض الأيقونات
+	Freeform View	عرض حر
+	Sort Icons	ترتيب الأيقونات
+	Clear (Delete)	مسح (Delete)
+	New Item	عنصر جديد
+	New Bin	بِن جديد
+	Automate to Sequence	ترتيب تلقائي في سيكوينس
+	User Order	ترتيب المستخدم
+	Descending	تنازلي
+	Refresh Project	تحديث المشروع
+	Reveal Project in Finder…	إظهار المشروع في مدير الملفات…
+	New Bin From Selection	إنشاء بِن من التحديد
+	New Search Bin	إنشاء بِن للبحث
+	New Project Shortcut	اختصار مشروع جديد
+	List	قائمة
+	Icon	أيقونة
+	Freeform	عرض حر
+	Preview Area	منطقة المعاينة
+	Thumbnails	صور مصغرة
+	Thumbnails show effects applied	الصور المصغرة بتعرض الإفكتس المطبقة
+	Thumbnail controls for all pointing devices	التحكم في الصور المصغرة لكل أجهزة التأشير
+	Refresh Sort Order	تحديث ترتيب العناصر
+	Metadata Display…	عرض البيانات الوصفية…
+	Save Current View Preset	حفظ إعدادات العرض الحالية كبريسيت
+	Restore View Preset	استعادة بريسيت العرض
+	Project View Preset {n}	بريسيت عرض المشروع {n}
+	Freeform View Options…	خيارات العرض الحر…
+	Media missing	الميديا مش موجودة
+	Unreadable	غير قابل للقراءة
+	Open in Source Monitor	فتح في شاشة المصدر
+	Open in Timeline	فتح في التايم لاين
+	New Sequence From Clip	إنشاء سيكوينس من الكليب
+	Set Poster Frame	تعيين فريم الغلاف
+	Proxy	بروكسي
+	Open in Place	فتح في نفس المكان
+	Open in New Tab	فتح في تاب جديد
+	Open in New Window	فتح في نافذة جديدة
+	{n} items	{n} عنصر
+	Stack	تجميع
+	Unstack	فك التجميع
+	Clip Size	حجم الكليب
+	Larger	أكبر
+	Smaller	أصغر
+	Align to Grid	محاذاة للشبكة
+	Reset to Grid	إعادة ضبط للشبكة
+	Save Arrangement…	حفظ الترتيب…
+	Restore Arrangement	استعادة الترتيب
+	Delete Arrangement	حذف الترتيب
+	Drop media here to create sequence.	اسحب الميديا هنا عشان تنشئ سيكوينس.
+	Double-click a sequence in the Project panel to open it here.	دبل كليك على سيكوينس في بانل المشروع عشان تفتحها هنا.
+	Open Demo Project	فتح مشروع تجريبي
+	Insert and overwrite sequences as nests or individual clips	إدراج واستبدال السيكوينس كنيست أو كليبات منفصلة
+	Snap in Timeline (S)	المحاذاة في التايم لاين (S)
+	Caption track options	خيارات مسار الكابشن
+	Timeline Display Settings	إعدادات عرض التايم لاين
+	Show Video Thumbnails	إظهار صور الفيديو المصغرة
+	Head	البداية
+	Head and Tail	البداية والنهاية
+	Continuous	مستمر
+	Show Audio Waveform	إظهار شكل الموجة الصوتية
+	Expand All Tracks	توسيع كل المسارات
+	Minimize All Tracks	تصغير كل المسارات
+	Unrendered: should play back in real time	من غير رندر: المفروض يشتغل في الوقت الحقيقي
+	Unrendered: render to play back in real time	من غير رندر: اعمل رندر عشان يشتغل في الوقت الحقيقي
+	Rendered preview	معاينة معمول لها رندر
+	✓ Enable	✓ تفعيل
+	Unlink	فصل الربط
+	(Default)	(افتراضي)
+	(RGB) Gamma	جاما (RGB)
+	(RGB) Input Black Level	مستوى الأسود للإدخال (RGB)
+	(RGB) Input White Level	مستوى الأبيض للإدخال (RGB)
+
+# Common effects, preferences and audio settings.
+	(RGB) Output Black Level	مستوى الأسود للإخراج (RGB)
+	(RGB) Output White Level	مستوى الأبيض للإخراج (RGB)
+	+ Cmd	+ Cmd
+	+ Opt	+ Opt
+	10 Bit Black Point	نقطة الأسود 10-bit
+	10 Bit White Point	نقطة الأبيض 10-bit
+	105mm Prime	عدسة ثابتة 105mm
+	29.97 fps Drop-Frame	تايم كود Drop-Frame بمعدل 29.97 fps
+	29.97 fps Non Drop-Frame	تايم كود Non Drop-Frame بمعدل 29.97 fps
+	35mm Prime	عدسة ثابتة 35mm
+	3D Roll	لفة ثلاثية الأبعاد
+	3D Rotate	دوران ثلاثي الأبعاد
+	3D Spin	دوران سريع ثلاثي الأبعاد
+	3D Spinback	دوران للخلف ثلاثي الأبعاد
+	4-Color Gradient	تدرج بأربعة ألوان
+	5.1 Media	ميديا 5.1
+	5.1 Mixdown Type	نوع دمج الصوت 5.1
+	50-300mm Zoom	زووم 50-300mm
+	59.94 fps Drop-Frame	تايم كود Drop-Frame بمعدل 59.94 fps
+	59.94 fps Non Drop-Frame	تايم كود Non Drop-Frame بمعدل 59.94 fps
+	ASC CDL	ASC CDL
+	Accessible color contrast	تباين ألوان مناسب لسهولة القراءة
+	Animate zoom, scrolling and menus	تحريك الزووم والتمرير والقوائم
+	Action-Safe Margin	هامش المنطقة الآمنة
+	Active Monitor	الشاشة النشطة
+	Add tracks automatically when editing source clips onto the Timeline	إضافة المسارات تلقائيًا عند إدراج كليبات المصدر في التايم لاين
+	Place files dropped onto the Timeline directly on the Timeline	وضع الملفات المسحوبة على التايم لاين مباشرةً
+	1 file	ملف واحد
+	{n} files	{n} ملفات
+	Additional Scale	مقياس إضافي
+	Additive Dissolve	انتقال تلاشي إضافي
+	Additive Dissolve (Legacy)	انتقال تلاشي إضافي (قديم)
+	Adjust	ضبط
+	Advanced	متقدم
+	Aggressive	قوي
+	Align and Transform	محاذاة وتحويل
+	All lines	كل السطور
+	Allow Selection tool to choose Roll and Ripple trims without modifier key	السماح لأداة التحديد باختيار قص Roll وRipple من غير الضغط على زر إضافي
+	Allow current tool to change trim type of previously selected edit point	السماح للأداة الحالية بتغيير نوع القص لنقطة المونتاج المحددة قبل كده
+	Allow duplicate media during project import	السماح بتكرار الميديا أثناء استيراد المشروع
+	Alpha Adjust	ضبط ألفا
+	Alpha Blurriness	نعومة ألفا
+	Alpha Channel	قناة ألفا
+	Alpha Glow	توهج ألفا
+	Always import embedded CEA-708 closed captions with wide aspect.	استيراد الكابشن المغلق المضمّن CEA-708 دائمًا بنسبة عرض عريضة.
+	Always override audio tags	تجاوز تصنيفات الصوت دائمًا
+	Ambience	الأجواء المحيطة
+	Ambience Intensity	شدة الأجواء المحيطة
+	Ambience Light Color	لون إضاءة الأجواء
+	Amount of Noise	كمية النويز
+	Amount to Decolor	مقدار إزالة اللون
+	Amount to Tint	مقدار الصبغة
+	Amplifier	مضخّم
+	Amplify	تضخيم
+	Amplitude	سعة الإشارة
+	Amplitude and Compression	سعة الإشارة والضغط
+	Analog	أنالوج
+	Analog Delay	تأخير أنالوج
+	Analyze all imported media to search for visuals or audio	تحليل كل الميديا المستوردة للبحث عن عناصر بصرية أو صوت
+	Anamorphic	أنامورفيك
+	Anchor	مرساة
+	Anchor Point	نقطة الارتكاز
+	Angle	الزاوية
+	Anti-aliasing Quality	جودة تنعيم الحواف
+	Anti-flicker Filter	فلتر تقليل الوميض
+	Antialiasing for Best Quality	تنعيم الحواف لأفضل جودة
+	Asymmetry	عدم التماثل
+	At Startup	عند بدء التشغيل
+	At playback end, return to beginning when restarting playback	عند نهاية التشغيل، ارجع للبداية لما تبدأ التشغيل من جديد
+	Attempt to force hardware to document sample rate	محاولة فرض معدل العينة المحدد على جهاز الصوت
+	Audio Codec	كودك الصوت
+	Audio Duration	مدة الصوت
+	Audio Effects	إفكتس الصوت
+	Audio Hardware	أجهزة الصوت
+	Audio In Point	نقطة بداية الصوت
+	Audio Info	معلومات الصوت
+	Audio Out Point	نقطة نهاية الصوت
+	Audio Time Units	وحدات زمن الصوت
+	Audio Transition Default Duration	المدة الافتراضية لانتقالات الصوت
+	Audio Transitions	انتقالات الصوت
+	Audio Usage	استخدام الصوت
+	Auto Align	محاذاة تلقائية
+	Auto Reframe	إعادة تأطير تلقائية
+	Auto Save	حفظ تلقائي
+	Auto Save also saves the current project(s)	الحفظ التلقائي بيحفظ المشروع الحالي كمان
+	Auto-tag audio types in the timeline	تصنيف أنواع الصوت تلقائيًا في التايم لاين
+	Auto-transcribe all imported clips	تفريغ كل الكليبات المستوردة تلقائيًا
+	Auto-transcribe only clips in sequences	تفريغ الكليبات الموجودة في السيكوينس بس تلقائيًا
+	Automatch Time	وقت المطابقة التلقائية
+	Automatic Click Remover	إزالة الطقطقة تلقائيًا
+	Automatically Hide Dependent Clips	إخفاء الكليبات المرتبطة تلقائيًا
+	Automatically Save Every	الحفظ التلقائي كل
+	Automatically delete cache files older than	حذف ملفات الكاش الأقدم من تلقائيًا
+	Automatically delete oldest cache files when cache exceeds	حذف أقدم ملفات الكاش تلقائيًا لما حجم الكاش يتجاوز
+	Automatically refresh growing files	تحديث الملفات اللي حجمها بيزيد تلقائيًا
+	Automatically resume playback for growing files in Source Monitor	استكمال تشغيل الملفات اللي حجمها بيزيد تلقائيًا في شاشة المصدر
+	Automatically save projects	حفظ المشاريع تلقائيًا
+	Automatically transcribe clips	تفريغ الكليبات تلقائيًا
+	Automation Keyframe Optimization	تحسين كي فريمز الأتمتة
+	Background Color	لون الخلفية
+	Background Corner Radius	استدارة زوايا الخلفية
+	Background Opacity	شفافية الخلفية
+	Background Size	حجم الخلفية
+	Background fill	تعبئة الخلفية
+	Balance	توازن
+	Balanced Voice	صوت متوازن
+	Band 1	النطاق 1
+	Band 2	النطاق 2
+	Band 3	النطاق 3
+	Band 4	النطاق 4
+	Band 5	النطاق 5
+	Band Pass	تمرير نطاق ترددي
+	Band Slide	انزلاق النطاق
+	Band Stop	منع نطاق ترددي
+	Bandpass	تمرير نطاق ترددي
+	Barn Doors	ستارة متحركة
+	Basic	أساسي
+	Basic 3D	ثلاثي الأبعاد أساسي
+	Basic Correction	تصحيح أساسي
+	Bass	البيس
+	Behind	خلف
+	Bessel	بيسل
+	Bevel Alpha	حافة بارزة لألفا
+	Bevel join	وصلة مشطوفة
+	Binauralizer - Ambisonics	تحويل Ambisonics لصوت ثنائي الأذن
+
+# Video and audio effect names.
+	Bins	البِنز
+	Black	أسود
+	Black & White	أبيض وأسود
+	Black Input Level	مستوى الأسود للإدخال
+	Black and white	أبيض وأسود
+	Black and white with crushed blacks and strong contrast	أبيض وأسود مع سواد أعمق وتباين قوي
+	Bleach Bypass	تأثير Bleach Bypass
+	Bleach-bypass style: desaturated with hard contrast	ستايل Bleach Bypass: ألوان أقل وتباين حاد
+	Blend	مزج
+	Blend Mode	وضع المزج
+	Blend With Original	مزج مع الأصل
+	Blending Mode	وضع المزج
+	Block Dissolve	تلاشي على شكل مربعات
+	Block Height	ارتفاع المربع
+	Block Motion	حركة المربعات
+	Block Size	حجم المربع
+	Block Width	عرض المربع
+	Blocks	مربعات
+	Blue Blurriness	نعومة الأزرق
+	Blue Curve	منحنى الأزرق
+	Blue Offset	إزاحة الأزرق
+	Blue Power	قوة الأزرق
+	Blue Slope	ميل الأزرق
+	Blue-Blue	أزرق-أزرق
+	Blue-Const	أزرق-ثابت
+	Blue-Green	أزرق-أخضر
+	Blue-Red	أزرق-أحمر
+	Blur & Sharpen	بلور وحدّة
+	Blur Amount	مقدار البلور
+	Blur Angle	زاوية البلور
+	Blur Dimensions	أبعاد البلور
+	Blur Dissolve	تلاشي ضبابي
+	Blur Layer	طبقة البلور
+	Blur Length	طول البلور
+	Blurriness	درجة الضبابية
+	Bokeh Blur	بلور بوكيه
+	Boost	تعزيز
+	Border	الإطار
+	Border Color	لون الإطار
+	Border Width	سمك الإطار
+	Bottom Center	منتصف الأسفل
+	Bottom Left	أسفل اليسار
+	Bottom Right	أسفل اليمين
+	Bounce	ارتداد
+	Branching	تفرّع
+	Bright	ساطع
+	Bright Air	هواء ساطع
+	Bright Studio	استوديو ساطع
+	Brightness & Contrast	السطوع والتباين
+	British Stack	تكديس بريطاني
+	Brush Hardness	حدة الفرشاة
+	Brush Opacity	شفافية الفرشاة
+	Brush Position	موضع الفرشاة
+	Brush Size	حجم الفرشاة
+	Brush Spacing (secs)	المسافة بين ضربات الفرشاة (ثواني)
+	Brush Strokes	ضربات الفرشاة
+	Bubbles	فقاعات
+	Bulge	انتفاخ
+	Bulge Smoother	تنعيم الانتفاخ
+	Bump Height	ارتفاع البروز
+	Burn Alpha	حرق ألفا
+	Burn Chroma	حرق الكروما
+	Burn Color	حرق اللون
+	Butt cap	نهاية مسطحة
+	Butterworth	باتروورث
+	CEA-608	CEA-608
+	CEA-708	CEA-708
+	Cache analysis results for re-use	حفظ نتائج التحليل في الكاش لاستخدامها مرة تانية
+	Camera Angle	زاوية الكاميرا
+	Camera Blur	بلور الكاميرا
+	Camera Shake	اهتزاز الكاميرا
+	Capitalisation	حالة الأحرف
+	Cathedral	كاتدرائية
+	Cell Pattern	نمط الخلايا
+	Center Channel Pan	توزيع القناة الوسطى
+	Center Gradient	تدرج من المنتصف
+	Center Input	إدخال من المنتصف
+	Center Out	من المنتصف للخارج
+	Center Point (Latitude)	نقطة المنتصف (خط العرض)
+	Center Point (Longitude)	نقطة المنتصف (خط الطول)
+	Center Split	انقسام من المنتصف
+	Center of Sphere	مركز الكرة
+	Cents	سنت
+	Change to Color	تحويل إلى لون
+	Changes are copied in the background a moment after each edit. If CADR Studio quits unexpectedly, they are offered the next time it starts.	التغييرات بتتحفظ في الخلفية بعد كل تعديل بلحظات. لو CADR Studio قفل بشكل مفاجئ، هتظهرلك لاستعادتها أول ما تفتحه تاني.
+	Channel	القناة
+	Channel Blur	بلور القناة
+	Channel Mix	مزج القنوات
+	Channel Mixer	مازج القنوات
+	Chaos	عشوائية
+	Chebyshev	تشيبيشيف
+	Checker Wipe	مسح بنمط رقعة الشطرنج
+	Checkerboard	رقعة شطرنج
+	Chinese	الصينية
+	Choke	تضييق
+	Chorus	كورَس صوتي
+	Chorus/Flanger	كورَس/فلانجر
+	Chroma	كروما
+	Chroma Leak	تسرّب الكروما
+	Chromatic Aberration (Blue)	انحراف لوني (أزرق)
+	Chromatic Aberration (Green)	انحراف لوني (أخضر)
+	Chromatic Aberration (Red)	انحراف لوني (أحمر)
+	Cineon Converter	محول Cineon
+	Circle	دائرة
+	Clarity	الوضوح
+	Clean Combo	صوت نقي ومتوازن
+	Clean Up Noisy Dialogue	تنقية الحوار من النويز
+	Clear Muddiness	إزالة كتمة الصوت
+	Client	العميل
+	Clip Level	مستوى الكليب
+	Clipping	قص الإشارة
+	Clock Wipe	مسح دائري
+	Clock Wipe (Legacy)	مسح دائري (قديم)
+	Clockwise	مع عقارب الساعة
+	Clone	استنساخ
+	Closed Captions	كابشن مغلق
+	Color & Alpha	اللون وألفا
+	Color 1	اللون 1
+	Color 2	اللون 2
+	Color 3	اللون 3
+
+# Colour, transitions and preferences.
+	Color 4	اللون 4
+	Color Balance	توازن الألوان
+	Color Burn	حرق اللون
+	Color Channel	قناة اللون
+	Color Correction	تصحيح الألوان
+	Color Distortion	تشويه الألوان
+	Color Dodge	تفتيح اللون
+	Color Emboss	بروز اللون
+	Color Key	مفتاح اللون
+	Color Pass	تمرير اللون
+	Color Replace	استبدال اللون
+	Color Space	مساحة اللون
+	Color Theme	سمة الألوان
+	Color To Leave	اللون المطلوب الاحتفاظ به
+	Color Tolerance	تسامح اللون
+	Color Wheels & Match	عجلات الألوان والمطابقة
+	Colorize	تلوين
+	Columns	أعمدة
+	Complexity	التعقيد
+	Composite In Back	دمج في الخلف
+	Composite In Front	دمج في الأمام
+	Composite Using	الدمج باستخدام
+	Composite on Original	دمج على الأصل
+	Compound Blur	بلور مركّب
+	Compression Before Clipping	ضغط قبل قص الإشارة
+	Constant Gain	كسب ثابت
+	Constant Power	طاقة ثابتة
+	Conversion Type	نوع التحويل
+	Convolution Reverb	صدى بالمحاكاة الالتفافية
+	Cool Blue	أزرق بارد
+	Cool, desaturated and punchy	ألوان باردة وأقل تشبعًا وتباينها قوي
+	Core Width	عرض المركز
+	Corner	الزاوية
+	Corner Pin	تثبيت الزوايا
+	Count	العدد
+	Counter-clockwise	عكس اتجاه عقارب الساعة
+	Crash Recovery	استعادة بعد التعطل
+	Crawl Left	تمرير لليسار
+	Crawl Right	تمرير لليمين
+	Create folder for imported projects	إنشاء فولدر للمشاريع المستوردة
+	Creative	إبداعي
+	Crop	قص الإطار
+	Crop Less <-> Smooth More	قص أقل <-> تنعيم أكتر
+	Cross Displacement	إزاحة متقاطعة
+	Cross Dissolve	تلاشي متبادل
+	Cross Dissolve (Legacy)	تلاشي متبادل (قديم)
+	Cross Zoom	زووم متقاطع
+	Cross Zoom (Legacy)	زووم متقاطع (قديم)
+	Crossfade	كروس فيد
+	Crossovers	نقاط الفصل الترددي
+	Crystallize	تأثير بلوري
+	Crystals	بلورات
+	Cube Spin	دوران مكعب
+	Curl Radius	نصف قطر الالتفاف
+	Current Time	الوقت الحالي
+	Cursor	المؤشر
+	Curvature	الانحناء
+	Curve	منحنى
+	Curves	منحنيات
+	Custom Color	لون مخصص
+	Cutoff	حد القطع
+	Cyan-teal shadows and warm highlights with a little more contrast	ظلال سماوي مائل للتركواز وإضاءات دافئة مع تباين أعلى شوية
+	Cycle (in Revolutions)	الدورة (بعدد اللفات)
+	Cycle Evolution	تطور الدورة
+	Damping	التخميد
+	Damping HF	تخميد الترددات العالية
+	Damping LF	تخميد الترددات المنخفضة
+	Darken	تغميق
+	Darker Color	اللون الأغمق
+	Date Created	تاريخ الإنشاء
+	Date Modified	تاريخ التعديل
+	Day for night: darker, cooler and less saturated	تحويل النهار لليل: أغمق وأبرد وأقل تشبعًا
+	DeEsser	تقليل حدة السين والشين
+	DeHummer	إزالة الهمهمة
+	DeNoise	إزالة النويز
+	DeReverb	إزالة الصدى
+	Decay	التلاشي
+	Decay Time (RT60)	زمن التلاشي (RT60)
+	Default Audio Tracks	مسارات الصوت الافتراضية
+	Default Emoji font	خط الإيموجي الافتراضي
+	Default Media Scaling	تحجيم الميديا الافتراضي
+	Default Output	الإخراج الافتراضي
+	Default closed caption font	خط الكابشن المغلق الافتراضي
+	Default language	اللغة الافتراضية
+	Default paragraph direction	اتجاه الفقرة الافتراضي
+	Default subtitle and text font	الخط الافتراضي للترجمة والنص
+	Delay	تأخير
+	Delay 1	تأخير 1
+	Delay 2	تأخير 2
+	Delay 3	تأخير 3
+	Delay 4	تأخير 4
+	Delay and Echo	تأخير وصدى
+	Delete files older than	حذف الملفات الأقدم من
+	Delete oldest files when the cache exceeds	حذف أقدم الملفات لما الكاش يتجاوز
+	Delete…	حذف…
+	Depth	العمق
+	Desaturate	تقليل التشبع
+	Detail Amplitude	سعة التفاصيل
+	Detail Level	مستوى التفاصيل
+	Detailed Analysis	تحليل تفصيلي
+	Device Class	فئة الجهاز
+	Dialogue	الحوار
+	Diamond	ماسي
+	Difference	الفرق
+	Dimensions	الأبعاد
+	Dimmed	باهت
+	Dip to Black	تلاشي إلى الأسود
+	Dip to Black (Legacy)	تلاشي إلى الأسود (قديم)
+	Dip to Color	تلاشي إلى لون
+	Dip to White	تلاشي إلى الأبيض
+	Dip to White (Legacy)	تلاشي إلى الأبيض (قديم)
+	Directional	اتجاهي
+	Directional Blur	بلور اتجاهي
+	Directional Blur (Legacy)	بلور اتجاهي (قديم)
+	Disable video output when in the background	إيقاف خرج الفيديو لما البرنامج يكون في الخلفية
+	Disperse	تشتيت
+	Displacement	إزاحة
+	Display Color Management	إدارة ألوان الشاشة
+	Display Color Settings	إعدادات ألوان الشاشة
+	Display out of sync indicators for unlinked clips	إظهار علامات عدم التزامن للكليبات غير المرتبطة
+
+# Distortion, fades, audio processing and frame controls.
+	Dissolve	تلاشي
+	Dissolve Blocks	تلاشي المربعات
+	Distance to Image	المسافة للصورة
+	Distort	تشويه
+	Distortion	التشويه
+	Distortion Complexity	تعقيد التشويه
+	Distortion Rate	معدل التشويه
+	Distortion Type	نوع التشويه
+	Divide	قسمة
+	Do not delete cache files automatically	عدم حذف ملفات الكاش تلقائيًا
+	Don't label speakers	عدم وضع أسماء للمتحدثين
+	Double-click	دبل كليك
+	Draft decoding at reduced playback resolution (H.264: faster, some frames less filtered)	فك ترميز بجودة أقل أثناء المعاينة (H.264: أسرع، لكن بعض الفريمات بتكون أقل تنقية)
+	Drive	محرك الأقراص
+	Drop Shadow	ظل ساقط
+	Dry	جاف
+	Dry Out	إخراج الصوت الجاف
+	Dry Up a Roomy Voice	تقليل إحساس الصدى في الصوت
+	Duck Deep Under Dialogue	خفض الصوت بشكل كبير تحت الحوار
+	Duck Under Dialogue	خفض الصوت تحت الحوار
+	Duck Under Voice and Effects	خفض الصوت تحت التعليق والمؤثرات
+	Ducking	خفض تلقائي للصوت
+	Dutch	الهولندية
+	Dynamic Link	ربط ديناميكي
+	Dynamics Processing	معالجة الداينامكس
+	Early Reflections	الانعكاسات المبكرة
+	Earthquake	زلزال
+	Ease In and Out	تسارع وتباطؤ تدريجي
+	Echo	صدى
+	Echo Glow	توهج مع صدى
+	Echo Operator	معالج الصدى
+	Echo Time (seconds)	زمن الصدى (بالثواني)
+	Echoes	أصداء
+	Edge Color	لون الحافة
+	Edge Feather	تنعيم الحافة
+	Edge Glow	توهج الحافة
+	Edge Sharpness	حدة الحافة
+	Edge Softness	نعومة الحافة
+	Edge Thickness	سمك الحافة
+	Edge Thin	ترقيق الحافة
+	Edge Threshold	حد الحافة
+	Edge Type	نوع الحافة
+	Edge Width	عرض الحافة
+	Elliptical	بيضاوي
+	Emboss	نقش بارز
+	Enable HSL Secondary	تفعيل تصحيح HSL الثانوي
+	Enable ProRes hardware accelerated encoding, if available	تفعيل ترميز ProRes بتسريع الهاردوير لو متاح
+	Enable clip and XMP metadata linking	تفعيل ربط بيانات الكليب وXMP الوصفية
+	Enable developer mode	تفعيل وضع المطور
+	Enable hardware accelerated decoding (requires restart)	تفعيل فك الترميز بتسريع الهاردوير (يتطلب إعادة التشغيل)
+	Enable language auto-detection	تفعيل اكتشاف اللغة تلقائيًا
+	Enable proxies	تفعيل البروكسي
+	End Color	لون النهاية
+	End Point	نقطة النهاية
+	End of Ramp	نهاية التدرج
+	Error	خطأ
+	Evolution	التطور
+	Evolution Options	خيارات التطور
+	Exciter Amount	مقدار تحسين الترددات
+	Exciter Mode	وضع تحسين الترددات
+	Exclusion	استبعاد
+	Exponential Fade	تلاشي أُسّي
+	Extended Dynamic Range Monitoring	مراقبة النطاق الديناميكي الممتد
+	FFT Filter	فلتر FFT
+	Fade	تلاشي
+	Fade Out	اختفاء تدريجي
+	Faded Matte	مات باهت
+	Falloff	التدرج في الشدة
+	Far Away	بعيد
+	Fast	سريع
+	Faster Motion	حركة أسرع
+	Feedback	تغذية راجعة
+	Feedback 1	تغذية راجعة 1
+	Feedback 2	تغذية راجعة 2
+	Feedback 3	تغذية راجعة 3
+	Feedback 4	تغذية راجعة 4
+	Feet + Frames 16mm	قدم + فريم (16mm)
+	Feet + Frames 35mm	قدم + فريم (35mm)
+	Female	أنثى
+	Fill Background	تعبئة الخلفية
+	Fill Color	لون التعبئة
+	Fill Left with Right	ملء اليسار من اليمين
+	Fill Point	نقطة التعبئة
+	Fill Right with Left	ملء اليمين من اليسار
+	Fill Selector	محدد التعبئة
+	Film Dissolve	تلاشي سينمائي
+	Film Dissolve (Legacy)	تلاشي سينمائي (قديم)
+	Film Roll	لفة فيلم
+	Filter	فلتر
+	Filter Frequency	تردد الفلتر
+	Filter Resonance	رنين الفلتر
+	Filter and EQ	فلتر وإيكولايزر
+	Final Delay	التأخير النهائي
+	Find Edges	اكتشاف الحواف
+	Flanger	فلانجر
+	Flare	وهج العدسة
+	Flare Brightness	سطوع وهج العدسة
+	Flare Center	مركز وهج العدسة
+	Flare Color	لون وهج العدسة
+	Flash	وميض
+	Flicker	وميض متقطع
+	Flickers	ومضات متقطعة
+	Flip Motion	قلب الحركة
+	Flip Over	قلب
+	Float	عائم
+	Focus	تركيز
+	Focus Blur	بلور التركيز
+	Focus Point	نقطة التركيز
+	Focus Shape	شكل التركيز
+	Focus Size	حجم التركيز
+	Fold Motion	حركة الطي
+	Foldback	ارتداد صوتي
+	Four Scopes (RGB, 8 bit)	أربع مقاييس (RGB، 8-bit)
+	Four Scopes (YUV, float, no clamp)	أربع مقاييس (YUV، عائم، بدون تحديد)
+	Fractal Influence	تأثير الفراكتال
+	Fractal Type	نوع الفراكتال
+	Frame	فريم
+	Frame Color	لون الفريم
+	Frame Count	عدد الفريمات
+	Frame Layout	تخطيط الفريم
+
+# Frame, colour, HDR and audio effects.
+	Frame Width	عرض الفريم
+	Frame cache for monitors and thumbnails	كاش الفريمات للشاشات والصور المصغرة
+	Frames	فريمات
+	Framing	تأطير
+	Frequency	التردد
+	From	من
+	From East	من الشرق
+	From North	من الشمال
+	From South	من الجنوب
+	From West	من الغرب
+	From the Left	من اليسار
+	From the Right	من اليمين
+	Front + LFE	أمامي + LFE
+	Front + Rear	أمامي + خلفي
+	Front + Rear + LFE	أمامي + خلفي + LFE
+	Front Only	أمامي فقط
+	Fuzz	تشويش
+	GB	جيجابايت
+	Gamma	جاما
+	Gamma Correction	تصحيح جاما
+	Gamut Warning	تحذير نطاق الألوان
+	Gamut Warning Color	لون تحذير نطاق الألوان
+	Gap	فجوة
+	Gap Color	لون الفجوة
+	Gaussian Blur	بلور جاوسي
+	Gaussian Blur (Legacy)	بلور جاوسي (قديم)
+	Generate	توليد
+	Generate Timecode	إنشاء تايم كود
+	Generate waveforms and conform audio using multithreading	إنشاء أشكال الموجة وتجهيز الصوت باستخدام تعدد المهام
+	Generate waveforms automatically during import	إنشاء أشكال الموجة تلقائيًا أثناء الاستيراد
+	Ghosts	ظلال شبحية
+	Glass	زجاج
+	Glint	لمعة
+	Glitch	جليتش
+	Glow	توهج
+	Glow Brightness	سطوع التوهج
+	Glow Color	لون التوهج
+	Glow Only	التوهج فقط
+	Glow Radius	نصف قطر التوهج
+	Glow Saturation	تشبع التوهج
+	Glow Width	عرض التوهج
+	Golden Hour	الساعة الذهبية
+	Good	جيد
+	Gradient	تدرج لوني
+	Gradient End	نهاية التدرج
+	Gradient Layer	طبقة التدرج
+	Gradient Placement	موضع التدرج
+	Gradient Scatter	تشتت التدرج
+	Gradient Shape	شكل التدرج
+	Gradient Start	بداية التدرج
+	Gradient Wipe	انتقال مسح متدرج
+	Gradient Wipe (Legacy)	انتقال مسح متدرج (قديم)
+	Grain Size	حجم الحبيبات
+	Graphic Equalizer (10 Bands)	إيكولايزر رسومي (10 نطاقات)
+	Graphic Equalizer (20 Bands)	إيكولايزر رسومي (20 نطاق)
+	Graphic Equalizer (30 Bands)	إيكولايزر رسومي (30 نطاق)
+	Green Blurriness	نعومة الأخضر
+	Green Curve	منحنى الأخضر
+	Green Offset	إزاحة الأخضر
+	Green Power	قوة الأخضر
+	Green Slope	ميل الأخضر
+	Green-Blue	أخضر-أزرق
+	Green-Const	أخضر-ثابت
+	Green-Green	أخضر-أخضر
+	Green-Red	أخضر-أحمر
+	Grid	الشبكة
+	Grow	تكبير
+	Growing Files	الملفات اللي حجمها بيزيد
+	Grunge	جرونج
+	Grunge & Distort	جرونج وتشويه
+	GuitarSuite	GuitarSuite
+	HDR Graphics White (Nits)	الأبيض للجرافيك في HDR (Nits)
+	HLS Vectorscope + Histogram	فكتورسكوب HLS + هيستوجرام
+	HSL Secondary	تصحيح HSL الثانوي
+	Hard	حاد
+	Hard Clip	قص حاد
+	Hard Light	ضوء قوي
+	Hard Limiter	محدد صوت قوي
+	Hard Mix	مزج قوي
+	Hardware decoding	فك الترميز بالهاردوير
+	Hardware decoding: Auto uses the system's video decoder (VideoToolbox on macOS, Media Foundation on Windows, VA-API or NVDEC for H.264 and HEVC on Linux) for the streams it supports, and CADR Studio's own decoder for everything else or if the hardware fails. Media that is already open keeps its decoder until it is reopened.	فك الترميز بالهاردوير: وضع تلقائي بيستخدم مشغل الفيديو الخاص بالنظام (VideoToolbox على macOS، وMedia Foundation على Windows، وVA-API أو NVDEC لـ H.264 وHEVC على Linux) للصيغ اللي بيدعمها، وبيستخدم مشغل CADR Studio في باقي الحالات أو لو الهاردوير فشل. الميديا المفتوحة بالفعل هتفضل على نفس المشغل لحد ما تقفلها وتفتحها تاني.
+	Head Size	حجم الرأس
+	Heart	قلب
+	Height	الارتفاع
+	Hexagon	سداسي
+	Hide Back Face	إخفاء الوجه الخلفي
+	Hide CADR Studio	إخفاء CADR Studio
+	Hide Others	إخفاء النوافذ الأخرى
+	High	مرتفع
+	High Cutoff	حد الترددات العالية
+	High Frequency Cut	قطع الترددات العالية
+	High Frequency Damping	تخميد الترددات العالية
+	High Pass	تمرير الترددات العالية
+	High Shelf	رف الترددات العالية
+	High Shelf Gain	كسب رف الترددات العالية
+	High contrast with held highlights and deep shadows	تباين قوي مع الحفاظ على الإضاءات وظلال عميقة
+	Highlight	إضاءة
+	Highlight Blue Balance	توازن الأزرق في الإضاءات
+	Highlight Brightness	سطوع الإضاءات
+	Highlight Color	لون الإضاءات
+	Highlight Green Balance	توازن الأخضر في الإضاءات
+	Highlight Red Balance	توازن الأحمر في الإضاءات
+	Highlight Rolloff	تدرج الإضاءات
+	Highlight Threshold	حد الإضاءات
+	Highlight Tint	صبغة الإضاءات
+	Highlights Lightness	سطوع الإضاءات
+	Highpass	تمرير الترددات العالية
+	Hindi digits	الأرقام الهندية
+	Horizontal 16:9	أفقي 16:9
+	Horizontal Alignment	محاذاة أفقية
+	Horizontal Blocks	مربعات أفقية
+	Horizontal Decentering	إزاحة أفقية عن المركز
+	Horizontal Displacement	إزاحة أفقية
+	Horizontal Flip	قلب أفقي
+	Horizontal Margin	هامش أفقي
+	Horizontal and Vertical	أفقي ورأسي
+	Hue Center	مركز درجة اللون
+	Hue Tolerance	تسامح درجة اللون
+	I/O Buffer Size	حجم مخزن الإدخال/الإخراج
+	Ignore Alpha	تجاهل ألفا
+
+# Image, keying, light and trim controls.
+	Image Control	التحكم في الصورة
+	Immersive Video	فيديو غامر
+	Import numbered stills as image sequences	استيراد الصور المرقمة كسلاسل صور
+	Impulse	استجابة نبضية
+	In a Room	داخل غرفة
+	In the Media Cache	في كاش الميديا
+	In the project	في المشروع
+	In/Out Duration	مدة البداية والنهاية
+	Include captions on import	تضمين الكابشن أثناء الاستيراد
+	Incoming	وارد
+	Indeterminate Media Timebase	معدل إطارات ميديا غير محدد
+	Initial Delay	التأخير الأولي
+	Inner	داخلي
+	Inner Radius	نصف القطر الداخلي
+	Input Boost	تعزيز الإدخال
+	Inset	إدخال للداخل
+	Inside	بالداخل
+	Inside Color	اللون الداخلي
+	Inter	خط Inter
+	Interior Room Tone	الصوت المحيط داخل الغرفة
+	Internal Black Point	نقطة الأسود الداخلية
+	Internal White Point	نقطة الأبيض الداخلية
+	Interpolation	الاستيفاء
+	Intersect	تقاطع
+	Inverse Falloff	تدرج عكسي
+	Invert	عكس
+	Invert Alpha	عكس ألفا
+	Invert Blur	عكس البلور
+	Invert Fill	عكس التعبئة
+	Invert Gradient	عكس التدرج
+	Invert Left	عكس اليسار
+	Invert Right	عكس اليمين
+	Iris	قزحية
+	Iris Box	قزحية مربعة
+	Iris Cross	قزحية متقاطعة
+	Iris Diamond	قزحية ماسية
+	Iris Radius	نصف قطر القزحية
+	Iris Rotation	دوران القزحية
+	Iris Round	قزحية دائرية
+	Iris Shape	شكل القزحية
+	Italian	الإيطالية
+	Japanese	اليابانية
+	JetBrains Mono	خط JetBrains Mono
+	Join Through Edits	وصل عبر نقاط المونتاج
+	Ripple Trim In	قص البداية مع تحريك الكليبات التالية
+	Ripple Trim Out	قص النهاية مع تحريك الكليبات التالية
+	Roll Edit	تعديل رول
+	Trim In	قص البداية
+	Trim Out	قص النهاية
+	Kaleidoscope	كاليدوسكوب
+	Keep a recovery copy of unsaved changes	الاحتفاظ بنسخة استعادة من التغييرات غير المحفوظة
+	Key Color	لون المفتاح
+	Keying	العزل بالمفتاح اللوني
+	Korean	الكورية
+	Label Defaults	إعدادات التصنيفات الافتراضية
+	Label speakers	إضافة أسماء للمتحدثين
+	Large Hall	قاعة كبيرة
+	Large Trim Offset	إزاحة قص كبيرة
+	Large Volume Adjustment	تعديل كبير لمستوى الصوت
+	Latch	تثبيت
+	Layer Name	اسم الطبقة
+	Leave Color	اللون المستثنى
+	Left - Left	يسار - يسار
+	Left - Right	يسار - يمين
+	Left channel to device output	القناة اليسرى إلى مخرج الجهاز
+	Left to Right	من اليسار لليمين
+	Left to right	من اليسار لليمين
+	Legacy	قديم
+	Lens Blur	بلور العدسة
+	Lens Distortion	تشويه العدسة
+	Lens Flare	وهج العدسة
+	Lens Type	نوع العدسة
+	Level 1	المستوى 1
+	Level 2	المستوى 2
+	Level 3	المستوى 3
+	Level 4	المستوى 4
+	Levels	المستويات
+	Lifted blacks, softer contrast, muted colour	أسود مرفوع وتباين أنعم وألوان هادية
+	Light 1	إضاءة 1
+	Light 2	إضاءة 2
+	Light 3	إضاءة 3
+	Light 4	إضاءة 4
+	Light 5	إضاءة 5
+	Light Angle	زاوية الإضاءة
+	Light Color	لون الإضاءة
+	Light Intensity	شدة الإضاءة
+	Light Leak	تسرب ضوئي
+	Light Leaks	تسربات ضوئية
+	Light Sweep	مرور ضوئي
+	Light Type	نوع الإضاءة
+	Lighten	تفتيح
+	Lighter Color	اللون الأفتح
+	Lighting Effects	تأثيرات الإضاءة
+	Lightning	برق
+	Lights & Blurs	إضاءات وبلور
+	Lights & Glows	إضاءات وتوهجات
+	Line Thickness	سمك الخط
+	Linear Burn	حرق خطي
+	Linear Dodge (Add)	تفتيح خطي (إضافة)
+	Linear Light	ضوء خطي
+	Linear Ramp	تدرج خطي
+	Linear Wipe	مسح خطي
+	Linear Wipe (Legacy)	مسح خطي (قديم)
+	Linear keyframe thinning	تقليل كثافة الكي فريمز الخطية
+	Linear to Log	من خطي إلى Log
+	Liquid Distortion	تشويه سائل
+	Local Projects	المشاريع المحلية
+	Log Note	تسجيل ملاحظة
+	Log to Linear	من Log إلى خطي
+	Log to Log	من Log إلى Log
+	Logo Cutout	قص الشعار
+	Long Shadow	ظل طويل
+	Look-Ahead Time	زمن الاستباق
+	Loudness	جهارة الصوت
+	Loudness Maximizer	تعظيم جهارة الصوت
+	Loudness Meter	مقياس جهارة الصوت
+	Louver	شرائح
+	Low	منخفض
+	Low Frequency Cut	قطع الترددات المنخفضة
+	Low Pass	تمرير الترددات المنخفضة
+
+# Media cache, luma, mastering and noise controls.
+	Low Shelf	رف الترددات المنخفضة
+	Low Shelf Gain	كسب رف الترددات المنخفضة
+	Lower Left	أسفل اليسار
+	Lower Right	أسفل اليمين
+	Lowpass	تمرير الترددات المنخفضة
+	Luma	الإضاءة
+	Luma Curve	منحنى الإضاءة
+	Luma Fade	تلاشي الإضاءة
+	Luma Key	مفتاح الإضاءة
+	Luma Source	مصدر الإضاءة
+	Luma and Chroma	الإضاءة والكروما
+	Luminance	السطوع
+	Luminance Threshold	حد السطوع
+	Luminosity	الإضاءة
+	MB	ميجابايت
+	Magenta	ماجنتا
+	Magnify	تكبير
+	Magnify (Legacy)	تكبير (قديم)
+	Maintain pitch while shuttling	الحفاظ على طبقة الصوت أثناء التنقل السريع
+	Major Radius	نصف القطر الأكبر
+	Male	ذكر
+	Mango	مانجو
+	Map Black To	تحويل الأسود إلى
+	Map White To	تحويل الأبيض إلى
+	Maps full-range levels into 16–235 (video range) with a luma curve	تحويل مستويات النطاق الكامل إلى 16–235 (نطاق الفيديو) باستخدام منحنى الإضاءة
+	Mask Only	الماسك فقط
+	Master Amplitude	السعة الرئيسية
+	Mastering	ماسترينج
+	Match frame sets in point	مطابقة الفريمات بتعيين نقطة البداية
+	Matte	مات
+	Matte Alpha	ألفا المات
+	Matte Cleanup	تنظيف المات
+	Matte Generation	إنشاء المات
+	Matte Luma	إضاءة المات
+	Maximum	الحد الأقصى
+	Maximum Amplitude	أقصى سعة للإشارة
+	Maximum Block Size	أقصى حجم للمربع
+	Maximum Blur	أقصى بلور
+	Maximum Project Versions	أقصى عدد لنسخ المشروع
+	Maximum Reduction	أقصى تقليل
+	Maximum Scale	أقصى تحجيم
+	Media Analysis	تحليل الميديا
+	Media Analysis & Transcription	تحليل الميديا والتفريغ النصي
+	Media Cache	كاش الميديا
+	Media Cache Database	قاعدة بيانات كاش الميديا
+	Media Cache Files	ملفات كاش الميديا
+	Media Cache Management	إدارة كاش الميديا
+	Media Duration	مدة الميديا
+	Media End	نهاية الميديا
+	Media Time	زمن الميديا
+	Media Timecode	تايم كود الميديا
+	Media Type	نوع الميديا
+	Media analysis and transcriptions will be cached in the Media Cache folder. Reanalysis won't be required if the media is imported into another project on this computer.	نتائج تحليل الميديا والتفريغ النصي هتتحفظ في فولدر كاش الميديا. مش هتحتاج تعيد التحليل لو استوردت نفس الميديا في مشروع تاني على نفس الكمبيوتر.
+	Median	وسيط
+	Medium Room	غرفة متوسطة
+	Memory	الذاكرة
+	Metadata & Timecode Burn-in	البيانات الوصفية وحرق التايم كود على الصورة
+	Method	الطريقة
+	Metrics Kerning	ضبط المسافات حسب مقاييس الخط
+	Mid	متوسط
+	Mid Point	نقطة المنتصف
+	Midtone Blue Balance	توازن الأزرق في الدرجات المتوسطة
+	Midtone Green Balance	توازن الأخضر في الدرجات المتوسطة
+	Midtone Red Balance	توازن الأحمر في الدرجات المتوسطة
+	Midtones Lightness	سطوع الدرجات المتوسطة
+	Minimum	الحد الأدنى
+	Minimum time	أقل مدة
+	Minimum time interval thinning	تقليل الكي فريمز حسب أقل فاصل زمني
+	Minor Radius	نصف القطر الأصغر
+	Mirror	انعكاس
+	Mirror Alternate	انعكاس بالتبادل
+	Missing font replacement	استبدال الخط المفقود
+	Miter join	وصلة حادة
+	Miter limit	حد الوصلة الحادة
+	Mixed Crystals	بلورات مختلطة
+	Mode	الوضع
+	Modern High Gain	كسب عالي حديث
+	Modulation	تعديل الإشارة
+	Modulation Rate	معدل التعديل
+	Mono Media	ميديا أحادية الصوت
+	Monochrome	أحادي اللون
+	Monochrome toned cyan-blue	أحادي اللون بدرجات سماوي وأزرق
+	Monochrome toned warm brown	أحادي اللون بدرجات بني دافئ
+	Monoscopic	أحادي الرؤية
+	Monospace only	خطوط ثابتة العرض فقط
+	More colour in the less saturated areas	ألوان أكتر في المناطق الأقل تشبعًا
+	Mosaic	فسيفساء
+	Mosaic (Legacy)	فسيفساء (قديم)
+	Motion Blur	بلور الحركة
+	Motion Camera	كاميرا الحركة
+	Motion Preset	بريسيت حركة
+	Motion Tween	استيفاء الحركة
+	Move	تحريك
+	Movie	فيلم
+	Movie (audio and video)	فيلم (صوت وفيديو)
+	Multiband Compressor	كمبروسر متعدد النطاقات
+	Multichannel Mono Media	ميديا متعددة القنوات أحادية الصوت
+	Multiply	ضرب
+	Multitap Delay	تأخير متعدد النقرات
+	Music	موسيقى
+	Mute input during timeline recording	كتم صوت الإدخال أثناء التسجيل في التايم لاين
+	Narrow	ضيق
+	Neon Color	لون نيون
+	Neon Wipe	مسح نيون
+	Next to original media files	بجوار ملفات الميديا الأصلية
+	Night	ليل
+	No Motion	بدون حركة
+	No Scroll	بدون تمرير
+	No plugins are installed. Changes will take effect the next time you start CADR Studio.	مفيش بلاجنز متثبتة. التغييرات هتظهر بعد ما تشغل CADR Studio تاني.
+	Noise	نويز
+	Noise & Grain	نويز وحبيبات
+	Noise (Legacy)	نويز (قديم)
+	Noise Level	مستوى النويز
+	Noise Reduction/Restoration	تقليل النويز واستعادة الصوت
+	Noise Type	نوع النويز
+	Non-Additive Dissolve	تلاشي غير إضافي
+	Normal	عادي
+	Notch 1	نطاق مرفوض 1
+	Notch 2	نطاق مرفوض 2
+	Notch 3	نطاق مرفوض 3
+
+# Output, playback and effects library labels.
+	Notch 4	نطاق مرفوض 4
+	Notch 5	نطاق مرفوض 5
+	Notch 6	نطاق مرفوض 6
+	Notch Filter	فلتر رفض نطاق ترددي
+	Notch Width	عرض النطاق المرفوض
+	Number Of Echoes	عدد مرات الصدى
+	Number of Harmonics	عدد التوافقيات
+	Obsolete	قديم وغير مستخدم
+	Octagon	مثمن
+	Offset	إزاحة
+	Offset (Turbulence)	إزاحة (اضطراب)
+	Offset From	إزاحة من
+	Offset To	إزاحة إلى
+	Omni	شامل الاتجاهات
+	On	تشغيل
+	On Original Image	على الصورة الأصلية
+	On Transparent	على خلفية شفافة
+	Open Air	مكان مفتوح
+	Open Most Recent	فتح آخر مشروع
+	Open in new window	فتح في نافذة جديدة
+	Open in place	فتح في نفس المكان
+	Open new tab	فتح تاب جديد
+	Opens up the shadows	يفتح الظلال
+	Order	الترتيب
+	Orientation	الاتجاه
+	Outer	خارجي
+	Outgoing	صادر
+	Output	الإخراج
+	Output Mapping	توزيع المخارج
+	Outside	بالخارج
+	Outside Color	اللون الخارجي
+	Overflow	تجاوز الحدود
+	Overlay	تراكب
+	Overshoot	تجاوز
+	Page Peel	تقليب صفحة
+	Page Scroll	تمرير الصفحة
+	Page Turn	قلب الصفحة
+	Paint Bucket	دلو الطلاء
+	Paint On Black	الرسم على الأسود
+	Paint On Original Image	الرسم على الصورة الأصلية
+	Paint On Transparent	الرسم على خلفية شفافة
+	Paint On White	الرسم على الأبيض
+	Paint Style	ستايل الرسم
+	Paint Surface	سطح الرسم
+	Pan (Y Axis)	تحريك رأسي (محور Y)
+	Panel Wipe	مسح اللوحة
+	Panels	البانلز
+	Panner - Ambisonics	موزّع الصوت - Ambisonics
+	Parade	باريد
+	Parade (RGB)	باريد (RGB)
+	Parametric Equalizer	إيكولايزر بارامتري
+	Passband Ripple	تموج نطاق التمرير
+	Path	المسار
+	Path Points	نقاط المسار
+	Pause Media Encoder queue during playback	إيقاف قائمة Media Encoder مؤقتًا أثناء التشغيل
+	Peak Frequency	تردد الذروة
+	Peak Gain	كسب الذروة
+	Pedestal	مستوى القاعدة
+	Pentagon	خماسي
+	Per line	لكل سطر
+	Percent Blur	نسبة البلور
+	Perspective	منظور
+	Phase Difference	فرق الطور
+	Phaser	فيزر
+	Phone Call	مكالمة هاتفية
+	Phosphor	فوسفور
+	Phosphor Color	لون الفوسفور
+	Photocopy	تصوير ضوئي
+	Photocopy Color	لون التصوير الضوئي
+	Pillow	وسادة
+	Pin All	تثبيت الكل
+	Pin Horizontal	تثبيت أفقي
+	Pin Light	ضوء التثبيت
+	Pin Vertical	تثبيت رأسي
+	Pinning	التثبيت
+	Pitch Shifter	تغيير طبقة الصوت
+	Plate	بلات
+	Plateau Wipe	مسح مسطح
+	Plateaus	مستويات مسطحة
+	Plates	بلاتات
+	Play after rendering previews	التشغيل بعد رندر المعاينات
+	Play audio while scrubbing in Source and Program Monitors	تشغيل الصوت أثناء السحب في شاشتي المصدر والعرض
+	Playback	التشغيل
+	Playhead position determines trim monitor loop playback	موضع رأس التشغيل هو اللي بيحدد تكرار التشغيل في شاشة القص
+	Plugins	البلاجنز
+	Podcast Voice	صوت بودكاست
+	Point 1	النقطة 1
+	Point 1 Color	لون النقطة 1
+	Point 1 Latitude	خط عرض النقطة 1
+	Point 1 Longitude	خط طول النقطة 1
+	Point 2	النقطة 2
+	Point 2 Color	لون النقطة 2
+	Point 2 Latitude	خط عرض النقطة 2
+	Point 2 Longitude	خط طول النقطة 2
+	Point 3	النقطة 3
+	Point 3 Color	لون النقطة 3
+	Point 3 Latitude	خط عرض النقطة 3
+	Point 3 Longitude	خط طول النقطة 3
+	Point 4	النقطة 4
+	Point 5	النقطة 5
+	Point 6	النقطة 6
+	Point 7	النقطة 7
+	Point 8	النقطة 8
+	Points	النقاط
+	Policy	السياسة
+	Pop Motion	حركة Pop
+	Portuguese	البرتغالية
+	Position & Rotation	الموضع والدوران
+	Position Amount	مقدار تغيير الموضع
+	Position, Scale & Rotation	الموضع والتحجيم والدوران
+	Position, Scale, Rotation	الموضع والتحجيم والدوران
+	Posterize	تقليل تدرجات الألوان
+	Posterize Time	تقليل معدل الفريمات
+	Pre-Delay	تأخير مسبق
+	Presence Lift	رفع وضوح الصوت
+	Preserve Luminosity	الحفاظ على السطوع
+	Preserve Scale	الحفاظ على التحجيم
+	ProcAmp	ProcAmp
+	Projecting cap	نهاية بارزة
+	Projects	المشاريع
+
+# RGB, transitions, render and sequence settings.
+	Pull Motion	سحب الحركة
+	Pulls highlights and whites down	يقلل الإضاءات والأجزاء البيضاء
+	Push	دفع
+	Push (Legacy)	دفع (قديم)
+	Q	Q
+	RAM reserved for other applications	الرام المحجوزة للتطبيقات التانية
+	RGB	RGB
+	RGB Split	فصل قنوات RGB
+	RGB-White	أبيض RGB
+	Radial	شعاعي
+	Radial Blur	بلور شعاعي
+	Radial Ramp	تدرج شعاعي
+	Radial Wipe	مسح شعاعي
+	Radial Wipe (Legacy)	مسح شعاعي (قديم)
+	Radio Announcer	مذيع راديو
+	Radio Voice	صوت راديو
+	Radius	نصف القطر
+	Ramp	تدرج
+	Ramp Shape	شكل التدرج
+	Random	عشوائي
+	Random Seed	قيمة العشوائية
+	Range	النطاق
+	Ray	شعاع
+	Ray Color	لون الشعاع
+	Ray Length	طول الشعاع
+	Rays	أشعة
+	Rays Only	الأشعة فقط
+	Read	قراءة
+	Rec. 2100	Rec. 2100
+	Rec. 601	Rec. 601
+	Rec. 709	Rec. 709
+	Red Blurriness	نعومة الأحمر
+	Red Curve	منحنى الأحمر
+	Red Offset	إزاحة الأحمر
+	Red Power	قوة الأحمر
+	Red Slope	ميل الأحمر
+	Red-Blue	أحمر-أزرق
+	Red-Const	أحمر-ثابت
+	Red-Green	أحمر-أخضر
+	Red-Red	أحمر-أحمر
+	Reduce Axis	تقليل المحور
+	Reduce Interlace Flicker	تقليل وميض التشابك
+	Reflected	منعكس
+	Reflection Angle	زاوية الانعكاس
+	Reflection Center	مركز الانعكاس
+	Refraction	انكسار
+	Reframe Offset	إزاحة إعادة التأطير
+	Reframe Zoom	زووم إعادة التأطير
+	Refresh growing Files Every	تحديث الملفات اللي حجمها بيزيد كل
+	Relaxed	خفيف
+	Release Time	زمن التحرير
+	Relief	بروز
+	Remaining	متبقي
+	Remove Fringe	إزالة الحواف اللونية
+	Render Edit in Audition files to:	رندر ملفات التعديل في Audition إلى:
+	Render audio when rendering video	رندر الصوت أثناء رندر الفيديو
+	Repair	إصلاح
+	Repeat Edge Pixels	تكرار بكسلات الحواف
+	Replace Color	استبدال اللون
+	Replace With Clip From Source Monitor	استبدال بكليب من شاشة المصدر
+	Replicate	تكرار
+	Responsive Design - Position	تصميم متجاوب - الموضع
+	Responsive Design - Time	تصميم متجاوب - التوقيت
+	Restore open sequences when opening projects	استعادة السيكوينس المفتوحة عند فتح المشاريع
+	Result	النتيجة
+	Retro	ريترو
+	Reveal Nested Sequence	إظهار السيكوينس المتداخلة
+	Reveal Original Image	إظهار الصورة الأصلية
+	Reveal in Project	إظهار في المشروع
+	Reverb Amount	مقدار الصدى
+	Reverse	عكس
+	Right - Left	يمين - يسار
+	Right - Right	يمين - يمين
+	Right channel to device output	القناة اليمنى إلى مخرج الجهاز
+	Right to left	من اليمين لليسار
+	Ripple trim adds edits to keep both sides of trim in sync	قص Ripple بيضيف تعديلات عشان يحافظ على تزامن الناحيتين
+	Roll (Z Axis)	دوران حول محور Z
+	Room Size	حجم الغرفة
+	Rotation Amount	مقدار الدوران
+	Roughen	تخشين
+	Roughen Color	لون التخشين
+	Roughen Edges	تخشين الحواف
+	Round cap	نهاية دائرية
+	Round join	وصلة دائرية
+	Rounded Crop	قص بحواف دائرية
+	Rows	صفوف
+	Rusty	صدئ
+	Rusty Color	لون الصدأ
+	SFX	مؤثرات صوتية
+	Saturation at 50 %	التشبع عند 50%
+	Save .cfa and .pek media cache files next to original media files when possible	حفظ ملفات كاش الميديا .cfa و.pek بجوار ملفات الميديا الأصلية لو أمكن
+	Scale (Degrees)	التحجيم (بالدرجات)
+	Scale Amount	مقدار التحجيم
+	Scale From	تحجيم من
+	Scale Height	تحجيم الارتفاع
+	Scale Match	مطابقة التحجيم
+	Scale To	تحجيم إلى
+	Scale Width	تحجيم العرض
+	Scale to frame size	تحجيم لحجم الفريم
+	Scan Lines	خطوط المسح
+	Scene	مشهد
+	Scientific Filter	فلتر علمي
+	Scratch disk location for Captured Audio	مكان حفظ الملفات المؤقتة للصوت المسجل
+	Screen	شاشة
+	Seconds	ثواني
+	Segments	مقاطع
+	Semi-tones	أنصاف النغمات
+	Sequence Name	اسم السيكوينس
+	Sequence Timecode	تايم كود السيكوينس
+	Set focus on the Timeline when performing Insert/Overwrite edits	نقل التركيز للتايم لاين عند تنفيذ Insert أو Overwrite
+	Set to frame size	ضبط على حجم الفريم
+	Setting	إعداد
+	Settings	الإعدادات
+	Shadow Angle	زاوية الظل
+	Shadow Blue Balance	توازن الأزرق في الظلال
+	Shadow Blur	بلور الظل
+	Shadow Color	لون الظل
+	Shadow Distance	مسافة الظل
+	Shadow Green Balance	توازن الأخضر في الظلال
+	Shadow Only	الظل فقط
+
+# Shadow, shape, stabilization and stereo controls.
+	Shadow Opacity	شفافية الظل
+	Shadow Red Balance	توازن الأحمر في الظلال
+	Shadow Size	حجم الظل
+	Shadow Tint	صبغة الظل
+	Shadows Lightness	سطوع الظلال
+	Shake	اهتزاز
+	Shape Dissolve	تلاشي الأشكال
+	Shape Flow	تدفق الشكل
+	Shape Size	حجم الشكل
+	Shapes	الأشكال
+	Shard Size	حجم الشظايا
+	Sharp Colors	ألوان حادة
+	Sharpen Amount	مقدار زيادة الحدة
+	Shift Center To	نقل المركز إلى
+	Shift clips that overlap trim point during ripple trimming	تحريك الكليبات المتداخلة مع نقطة القص أثناء قص Ripple
+	Shot	لقطة
+	Show "Project:" and "Bin:" in Project panel tab	إظهار "Project:" و"Bin:" في تاب بانل المشروع
+	Show Clip Mismatch Warning dialog	إظهار تحذير عدم تطابق الكليب
+	Show Event Indicator	إظهار مؤشر الأحداث
+	Show Focus Area	إظهار منطقة التركيز
+	Show Home	إظهار الرئيسية
+	Show Mask Tracker Preview	إظهار معاينة تتبّع الماسك
+	Show Only Noise	إظهار النويز فقط
+	Show Open Dialog	إظهار نافذة الفتح
+	Show Project Load Error Dialog	إظهار نافذة خطأ تحميل المشروع
+	Show Rich Tool Tips	إظهار تلميحات الأدوات التفصيلية
+	Show Tool Tips	إظهار تلميحات الأدوات
+	Show Workspace Reset Warning dialog on double click	إظهار تحذير إعادة ضبط مساحة العمل عند الدبل كليك
+	Show system compatibility issues at startup	إظهار مشاكل توافق النظام عند بدء التشغيل
+	Shrink	تصغير
+	Shutter Angle	زاوية الغالق
+	Similarity	التشابه
+	Simple Notch Filter	فلتر رفض نطاق بسيط
+	Simple Parametric EQ	إيكولايزر بارامتري بسيط
+	Simple Text	نص بسيط
+	Single-band Compressor	كمبروسر أحادي النطاق
+	Sinusoidal	جيبي
+	Skew	إمالة
+	Skew Axis	محور الإمالة
+	Slats	شرائح
+	Slice	شريحة
+	Slices	شرائح
+	Slide	انزلاق
+	Slide (Legacy)	انزلاق (قديم)
+	Slope	الميل
+	Slow	بطيء
+	Slower Motion	حركة أبطأ
+	Small Room	غرفة صغيرة
+	Smart Limit	حد ذكي
+	Smart Tools	أدوات ذكية
+	Smart quotes	علامات اقتباس ذكية
+	Smooth Motion	حركة ناعمة
+	Smooth Scroll	تمرير سلس
+	Smoothness	النعومة
+	Snap playhead in Timeline when Snap is enabled	محاذاة رأس التشغيل في التايم لاين لما تكون خاصية Snap مفعّلة
+	Soft	ناعم
+	Soft Clamp	تحديد ناعم
+	Soft Edges (Best Quality)	حواف ناعمة (أفضل جودة)
+	Soft Light	ضوء ناعم
+	Soft Wipe	مسح ناعم
+	Soften Harshness	تنعيم الحدة
+	Softness	النعومة
+	Solarize	تأثير سولاريز
+	Solid Colors	ألوان ثابتة
+	Source Point	نقطة المصدر
+	Source Text	نص المصدر
+	Spacer	مسافة فاصلة
+	Speaker Angle	زاوية السماعة
+	Speaker Labeling	تسمية المتحدثين
+	Special	خاص
+	Special Effects	مؤثرات خاصة
+	Speech model	موديل الكلام
+	Speed	السرعة
+	Spherize	تحويل إلى شكل كروي
+	Spiky	مدبب
+	Spill	تسرّب اللون
+	Spill Suppression	إزالة تسرّب اللون
+	Spin	دوران
+	Spin Direction	اتجاه الدوران
+	Spin Motion	حركة الدوران
+	Split	تقسيم
+	Split (Legacy)	تقسيم (قديم)
+	Spotlight	ضوء كاشف
+	Spread	انتشار
+	Spring Motion	حركة نابضية
+	Square	مربع
+	Square (Width Only)	مربع (العرض فقط)
+	Square 1:1	مربع 1:1
+	Stabilization	تثبيت
+	Stabilize Only	تثبيت فقط
+	Stabilize, Crop	تثبيت وقص
+	Stabilize, Crop, Auto-scale	تثبيت وقص وتحجيم تلقائي
+	Stabilize, Synthesize Edges	تثبيت وتوليد الحواف
+	Stages	مراحل
+	Star	نجمة
+	Star Wipe	مسح نجمي
+	Start Angle	زاوية البداية
+	Start Color	لون البداية
+	Start Point	نقطة البداية
+	Start at 0	ابدأ من 0
+	Start at 1	ابدأ من 1
+	Start of Ramp	بداية التدرج
+	Start with an Empty Project	ابدأ بمشروع فارغ
+	Starting Intensity	شدة البداية
+	Static Plates	طبقات ثابتة
+	Step forward/back many	تقديم/ترجيع عدة فريمات
+	Stereo Expand	توسيع الستيريو
+	Stereo Expander	موسّع الستيريو
+	Stereo Imagery	الصورة الستيريو
+	Stereo Media	ميديا ستيريو
+	Stereo Phasing	تغيير طور الستيريو
+	Stereoscopic - Over/Under	مجسم - فوق/تحت
+	Stereoscopic - Side by Side	مجسم - جنب بعض
+	Still	صورة ثابتة
+	Still Image Default Duration	المدة الافتراضية للصورة الثابتة
+	Stone Church	كنيسة حجرية
+	Stopband Attenuation	توهين نطاق الإيقاف
+	Straight Color	لون مباشر
+	Strength	القوة
+	Stretch	تمديد
+
+# Transitions, subtitles, and utility effects.
+	Stretch Gradient to Fit	تمديد التدرج لملء المساحة
+	Stretch Map to Fit	تمديد الخريطة لملء المساحة
+	Stretch Width or Height	تمديد العرض أو الارتفاع
+	Stretch Wipe	مسح متمدد
+	Stretch to Fit Frame	تمديد لملء الفريم
+	Stripe	شريط
+	Stripes	أشرطة
+	Strobe Color	لون الوميض
+	Strobe Duration (secs)	مدة الوميض (ثواني)
+	Strobe Light	ضوء متقطع
+	Strobe Period (secs)	فترة الوميض (ثواني)
+	Stroke 2 Color	لون الحد 2
+	Stroke 2 Type	نوع الحد 2
+	Stroke 2 Width	عرض الحد 2
+	Stroke Angle	زاوية الحد
+	Stroke Color	لون الحد
+	Stroke Density	كثافة الحدود
+	Stroke Length	طول الحد
+	Stroke Length (secs)	طول الحد (ثواني)
+	Stroke Only	الحدود فقط
+	Stroke Randomness	عشوائية الحدود
+	Stroke Type	نوع الحد
+	Stroke Width	عرض الحد
+	Stroke line cap	شكل نهاية الخط
+	Stroke line join	شكل وصلة الخط
+	Studio Reverb	صدى الاستوديو
+	Stylize	إضفاء طابع فني
+	Subclip End	نهاية الكليب الفرعي
+	Subclip Start	بداية الكليب الفرعي
+	Subspace Warp	تشويه الفضاء الفرعي
+	Subtitle	ترجمة نصية
+	Subtract	طرح
+	Sum multichannel outputs to mono in Source Monitor	دمج مخارج الصوت متعددة القنوات في قناة Mono داخل شاشة المصدر
+	Super Narrow	ضيق جدًا
+	Surface Gloss	لمعان السطح
+	Surface Material	خامة السطح
+	Surround Reverb	صدى محيطي
+	Swap	تبديل
+	Swap Channels	تبديل القنوات
+	Swivel	دوران محوري
+	Synthetic	اصطناعي
+	TV Power	طاقة التلفزيون
+	Tape	شريط
+	Tape Name	اسم الشريط
+	Tape/Tube	شريط/أنبوب
+	Target Aspect	نسبة الأبعاد المستهدفة
+	Target Color	اللون المستهدف
+	Target Field of View	مجال الرؤية المستهدف
+	Teal & Orange	تركواز وبرتقالي
+	Telephone	هاتف
+	Teletext	تليتكست
+	Template Properties	خصائص القالب
+	Text Animator	محرّك النص
+	Text Color	لون النص
+	The media cache holds render previews of unsaved projects and other files CADR Studio can recreate. Deleting them is always safe; CADR Studio rebuilds them as needed.	كاش الميديا بيحتفظ بمعاينات الرندر للمشاريع غير المحفوظة وملفات تانية يقدر CADR Studio يعيد إنشاءها. حذفها آمن، والبرنامج هيعيد بناءها وقت الحاجة.
+	Thickness	السُمك
+	Tile Gradient	تدرج موزع على مربعات
+	Tilt	إمالة
+	Tilt (X Axis)	إمالة (محور X)
+	Time	الوقت
+	Time and Pitch	الوقت وطبقة الصوت
+	Timecode Conversion	تحويل التايم كود
+	Timeline Mouse Scrolling	تمرير التايم لاين بالماوس
+	Timeline Playback Auto-Scrolling	التمرير التلقائي للتايم لاين أثناء التشغيل
+	Tint Color	لون الصبغة
+	To	إلى
+	Tolerance	التسامح
+	Tone	النغمة
+	Top Center	منتصف الأعلى
+	Top Left	أعلى اليسار
+	Top Right	أعلى اليمين
+	Touch	لمس
+	Track Matte Key	مفتاح مات المسار
+	Transcription	التفريغ النصي
+	Transcription preferences	إعدادات التفريغ النصي
+	Transform	تحويل
+	Transformers	أدوات التحويل
+	Transience	العابر
+	Transition Completion	اكتمال الانتقال
+	Transition Softness	نعومة الانتقال
+	Transparency	الشفافية
+	Trash	سلة المحذوفات
+	Travel Motion	حركة انتقالية
+	Treble	الترددات العالية
+	Triangle	مثلث
+	Trim	قص
+	Tube	أنبوب
+	Tube-modeled Compressor	كمبروسر بمحاكاة الأنابيب
+	Tubular	أنبوبي
+	Turbulent	مضطرب
+	Turbulent Displace	إزاحة مضطربة
+	Turbulent Sharp	اضطراب حاد
+	Turbulent Smooth	اضطراب ناعم
+	Turbulent Smoother	تنعيم الاضطراب
+	Tweed	تويت
+	Twirl	التفاف
+	Twirl (Legacy)	التفاف (قديم)
+	Twirl Center	مركز الالتفاف
+	Twirl Radius	نصف قطر الالتفاف
+	Twist	ليّ
+	Twist Smoother	تنعيم الليّ
+	Typewriter	آلة كاتبة
+	Uniform Scale	تحجيم موحد
+	Uniform Spacing	مسافات موحدة
+	Unsharp Mask	ماسك زيادة الحدة
+	Update it at least every	تحديثه على الأقل كل
+	Update timeline dynamically during ripple edits.	تحديث التايم لاين بشكل ديناميكي أثناء تعديلات Ripple.
+	Upper Frequency	التردد الأعلى
+	Upper Left	أعلى اليسار
+	Upper Right	أعلى اليمين
+	Use Color Noise	استخدام نويز لوني
+	Use End Color	استخدام لون النهاية
+	Use File	استخدام ملف
+	Use Glow Color	استخدام لون التوهج
+	Use Media Source	استخدام مصدر الميديا
+	Use Tint Color	استخدام لون الصبغة
+	Utility	أدوات مساعدة
+	VHS Damage	تلف شريط VHS
+	VR Blur	بلور الواقع الافتراضي
+	VR Chroma Leaks	تسربات كروما الواقع الافتراضي
+
+# VR, video formats and workspace commands.
+	VR Chromatic Aberrations	انحرافات لونية للواقع الافتراضي
+	VR Color Gradients	تدرجات ألوان للواقع الافتراضي
+	VR De-Noise	إزالة النويز للواقع الافتراضي
+	VR Digital Glitch	جليتش رقمي للواقع الافتراضي
+	VR Fractal Noise	نويز فراكتال للواقع الافتراضي
+	VR Glow	توهج للواقع الافتراضي
+	VR Gradient Wipe	مسح متدرج للواقع الافتراضي
+	VR Iris Wipe	مسح قزحي للواقع الافتراضي
+	VR Light Leaks	تسربات ضوئية للواقع الافتراضي
+	VR Light Rays	أشعة ضوئية للواقع الافتراضي
+	VR Mobius Zoom	زووم موبيوس للواقع الافتراضي
+	VR Plane to Sphere	تحويل مستوى إلى كرة للواقع الافتراضي
+	VR Projection	إسقاط الواقع الافتراضي
+	VR Random Blocks	مربعات عشوائية للواقع الافتراضي
+	VR Rotate Sphere	تدوير كرة الواقع الافتراضي
+	VR Sharpen	زيادة الحدة للواقع الافتراضي
+	VR Spherical Blur	بلور كروي للواقع الافتراضي
+	Validate Content Credentials on import	التحقق من بيانات اعتماد المحتوى أثناء الاستيراد
+	Vectorscope (YUV)	فكتورسكوب (YUV)
+	Vectorscope + Waveform YC	فكتورسكوب + شكل الموجة YC
+	Vectorscope HLS	فكتورسكوب HLS
+	Vectorscope YUV	فكتورسكوب YUV
+	Venetian Blinds	ستائر شرائح
+	Vertical 4:5	رأسي 4:5
+	Vertical 9:16	رأسي 9:16
+	Vertical Alignment	محاذاة رأسية
+	Vertical Blocks	مربعات رأسية
+	Vertical Decentering	إزاحة رأسية عن المركز
+	Vertical Displacement	إزاحة رأسية
+	Vertical Flip	قلب رأسي
+	Vertical Margin	هامش رأسي
+	Very Narrow	ضيق جدًا
+	Video 1	فيديو 1
+	Video 2	فيديو 2
+	Video 3	فيديو 3
+	Video 4	فيديو 4
+	Video 5	فيديو 5
+	Video 6	فيديو 6
+	Video 7	فيديو 7
+	Video 8	فيديو 8
+	Video Duration	مدة الفيديو
+	Video Effects	إفكتس الفيديو
+	Video In Point	نقطة بداية الفيديو
+	Video Info	معلومات الفيديو
+	Video Out Point	نقطة نهاية الفيديو
+	Video Transition Default Duration	المدة الافتراضية لانتقالات الفيديو
+	Video Transitions	انتقالات الفيديو
+	Video Usage	استخدام الفيديو
+	Vignette	فيجنيت
+	Vivid Light	ضوء حيوي
+	Vocal Booth	غرفة تسجيل صوت
+	Vocal Enhancer	تحسين الصوت البشري
+	Voice	صوت
+	Voice in a Hall	صوت داخل قاعة
+	Volumetric Rays	أشعة حجمية
+	Warm Film	فيلم دافئ
+	Warm Room	غرفة دافئة
+	Warm Voice	صوت دافئ
+	Warm print stock with gentle roll-off	ألوان طباعة دافئة مع تدرج ناعم للإضاءات
+	Warm, soft late-afternoon light	إضاءة دافئة وناعمة لوقت آخر النهار
+	Warning	تحذير
+	Wave	موجة
+	Wave Height	ارتفاع الموجة
+	Wave Speed	سرعة الموجة
+	Wave Warp	تشويه متموج
+	Wave Width	عرض الموجة
+	Waveform	شكل الموجة
+	Waveform (Luma)	شكل الموجة (الإضاءة)
+	Waveform (RGB)	شكل الموجة (RGB)
+	Wavelength	الطول الموجي
+	Wet	مبلل
+	Wet Out	إخراج الصوت المعالج
+	When Opening a Project	عند فتح مشروع
+	Whip	انتقال خاطف
+	Whip (Legacy)	انتقال خاطف (قديم)
+	White	أبيض
+	White Input Level	مستوى الأبيض للإدخال
+	White Is High	الأبيض هو الأعلى
+	Wide Outdoor	مكان خارجي واسع
+	Widener	موسّع
+	Wiggle	اهتزاز عشوائي
+	Wipe	مسح
+	Wipe Angle	زاوية المسح
+	Wonder Glow	توهج مميز
+	Wrap Back	الالتفاف للخلف
+	Write	كتابة
+	Write XMP ID to files on import	كتابة معرّف XMP في الملفات أثناء الاستيراد
+	Write clip markers to XMP	كتابة علامات الكليب في XMP
+	Write-on	رسم تدريجي
+	X Rotation	دوران X
+	Y Rotation	دوران Y
+	YC	YC
+	YC no Chroma	YC بدون كروما
+	YUV	YUV
+	Yellow-green highlights and blue-lifted shadows from crossed channel curves	إضاءات أصفر مخضر وظلال مرفوعة للأزرق باستخدام منحنيات قنوات متقاطعة
+	Z Position	موضع Z
+	Z Rotation	دوران Z
+	Zoom Amount	مقدار الزووم
+	Zoom Blur	بلور زووم
+	Zoom Strength	قوة الزووم
+	days	أيام
+	frames	فريمات
+	milliseconds	مللي ثانية
+	minute(s)	دقيقة/دقائق
+	second(s)	ثانية/ثواني
+	seconds	ثواني
+	AAF…	AAF…
+	Audio…	صوت…
+	Avid Log Exchange…	Avid Log Exchange…
+	Color…	ألوان…
+	EDL…	EDL…
+	Edit Workspaces…	تعديل مساحات العمل…
+	FCPXML…	FCPXML…
+	Final Cut Pro XML…	Final Cut Pro XML…
+	General…	عام…
+	OMF…	OMF…
+	OpenTimelineIO…	OpenTimelineIO…
+	Save Changes to this Workspace	حفظ التغييرات في مساحة العمل دي
+	Save as New Workspace…	حفظ كمساحة عمل جديدة…
+	Automate To Sequence	ترتيب تلقائي في سيكوينس
+
+# Keyboard shortcuts, export queue and formats.
+	Normalize Mix Track	توحيد مستوى مسار الميكس
+	Flash Cue Marker	علامة إشارة Flash
+	Avid Log Exchange	Avid Log Exchange
+	{name} Selection.fcproj	تحديد {name}.fcproj
+	 (removed from {list})	 (اتشال من {list})
+	{key} can't be used as a shortcut	مينفعش تستخدم {key} كاختصار
+	Keyboard Shortcuts	اختصارات الكيبورد
+	{active} (modified)	{active} (متعدل)
+	Loaded “{name}”	تم تحميل “{name}”
+	My Shortcuts	اختصاراتي
+	Export…	تصدير…
+	Export: no file chosen (agents: shortcuts.export {path})	التصدير: مفيش ملف متحدد (للأتمتة: shortcuts.export {path})
+	Import: no file chosen (agents: shortcuts.import {path})	الاستيراد: مفيش ملف متحدد (للأتمتة: shortcuts.import {path})
+	Keyboard: US (macOS)	تخطيط الكيبورد: أمريكي (macOS)
+	Keyboard: US	تخطيط الكيبورد: أمريكي
+	Save preset as:	حفظ البريسيت باسم:
+	Commands:	الأوامر:
+	{panel} Panel	بانل {panel}
+	Application shortcuts work whatever panel has focus	اختصارات البرنامج بتشتغل مهما كان البانل النشط
+	Panel shortcuts override application shortcuts while that panel has focus	اختصارات البانل بتكون لها الأولوية طول ما البانل نشط
+	Modifier held / selected	زر التعديل المضغوط / المحدد
+	Search commands or keys	ابحث عن أوامر أو أزرار
+	Selected: {command}	المحدد: {command}
+	Command	الأمر
+	Shortcut	الاختصار
+	Type a shortcut… (Esc cancels)	اضغط الاختصار… (Esc للإلغاء)
+	Add another shortcut	إضافة اختصار تاني
+	No matching commands	مفيش أوامر مطابقة
+	Key:	الزر:
+	Modifiers	أزرار التعديل
+	Nothing is assigned to this key	مفيش اختصار مرتبط بالزر ده
+	Click a key on the keyboard to see its shortcuts	اضغط على زر في الكيبورد عشان تشوف اختصاراته
+	Assign {key} to {command}	تعيين {key} للأمر {command}
+	Conflict: {key} is assigned to {commands} ({ctx})	تعارض: الزر {key} متعيّن للأوامر {commands} ({ctx})
+	 and 	 و
+	Click a command's Shortcut cell and press keys to assign it; + adds another shortcut.	اضغط على خانة الاختصار للأمر وبعدها اضغط الأزرار المطلوبة؛ علامة + بتضيف اختصار تاني.
+	Cleared {n} shortcut(s) of {command}	تم مسح {n} اختصار للأمر {command}
+	No export preset named `{name}`	مفيش بريسيت تصدير بالاسم `{name}`
+	Open a sequence to export	افتح سيكوينس عشان تصدّر
+	Destinations	أماكن التصدير
+	Queue ({n})	قائمة التصدير ({n})
+	Send exports here with Send to Queue, then start the queue.	ابعت عمليات التصدير هنا من خلال «إرسال لقائمة التصدير»، وبعدها ابدأ القائمة.
+	Ready	جاهز
+	Encoding {n}%	جاري الترميز {n}%
+	Start Queue	بدء قائمة التصدير
+	Stop	إيقاف
+	Clear Finished	مسح المنتهي
+	WebVTT (.vtt)	WebVTT (.vtt)
+	Audio only	صوت فقط
+	Scaling	التحجيم
+	Scale To Fit	تحجيم لملء الإطار
+	Scale To Fill	تحجيم لملء الإطار بالكامل
+	Stretch To Fill	تمديد لملء الإطار
+	Summary	ملخص
+	Sequence, {w}x{h}, {fps} fps, {rate} Hz	سيكوينس، {w}x{h}، {fps} fps، {rate} Hz
+	Estimated file size: {size}	حجم الملف المتوقع: {size}
+	Send to Queue	إرسال لقائمة التصدير
+	Exporting {path}	جاري تصدير {path}
+	Added to the export queue	اتضاف لقائمة التصدير
+	Preset Manager	إدارة البريسيتات
+	Search presets	ابحث في البريسيتات
+	Favorites only	المفضلة بس
+	Show in the Preset menu	إظهار في قائمة البريسيتات
+	User	المستخدم
+	Save current settings as:	حفظ الإعدادات الحالية باسم:
+	Export presets	تصدير البريسيتات
+	Import: no file chosen (agents: export.presets.import {path})	الاستيراد: مفيش ملف متحدد (للأتمتة: export.presets.import {path})
+	Export: no file chosen (agents: export.presets.export {path, names})	التصدير: مفيش ملف متحدد (للأتمتة: export.presets.export {path, names})
+	Quick Export: open a sequence first	التصدير السريع: افتح سيكوينس الأول
+	File Name & Location	اسم الملف ومكان الحفظ
+	Quick Export: {path}	التصدير السريع: {path}
+	Graphics problem: switched to software compositing	مشكلة في الجرافيكس: تم التحويل للمعالجة بالسوفت وير
+	GPU acceleration is unavailable; preview renders on the CPU	تسريع GPU مش متاح؛ المعاينة هتتعمل بالـ CPU
+	Exporting	جاري التصدير
+	Click to select, or click in empty space and drag to marquee select. Use Shift, Opt, and Cmd for other options.	اضغط للتحديد، أو اضغط في مساحة فاضية واسحب لتحديد مجموعة. استخدم Shift وOpt وCmd لخيارات تانية.
+	Click to select all clips to the right in all tracks. Shift-click for a single track.	اضغط لتحديد كل الكليبات اللي على اليمين في كل المسارات. Shift مع الضغط لتحديد مسار واحد.
+	Click to select all clips to the left in all tracks. Shift-click for a single track.	اضغط لتحديد كل الكليبات اللي على الشمال في كل المسارات. Shift مع الضغط لتحديد مسار واحد.
+	Drag an edit point to ripple trim; later clips move to keep the gap closed.	اسحب نقطة المونتاج لعمل Ripple Trim؛ الكليبات اللي بعدها هتتحرك عشان الفجوة تفضل مقفولة.
+	Drag an edit point to roll it: the out of one clip and the in of the next move together.	اسحب نقطة المونتاج لعمل Roll؛ نهاية كليب وبداية اللي بعده بيتحركوا مع بعض.
+	Drag an edge to change the clip's speed so it fills the new duration.	اسحب طرف الكليب عشان تغيّر سرعته ويملأ المدة الجديدة.
+	Drag the edge of a music clip to remix it to the new duration at musically matching beats.	اسحب طرف كليب الموسيقى عشان يعيد توزيعها على المدة الجديدة مع الحفاظ على توافق الإيقاع.
+	Click to split a clip. Shift-click to split all tracks.	اضغط لتقسيم كليب. Shift مع الضغط لتقسيم كل المسارات.
+	Drag a clip to slip its source in/out without moving it.	اسحب الكليب لتغيير نقطتي البداية والنهاية من المصدر من غير ما تحرك مكانه.
+	Drag a clip to slide it between its neighbours.	اسحب الكليب لتحريكه بين الكليبات اللي جنبه.
+	Drag to scroll the timeline.	اسحب لتمرير التايم لاين.
+	Click to zoom in; Opt-click to zoom out.	اضغط للتقريب؛ Opt مع الضغط للتبعيد.
+	CADR Studio hit an error	حصل خطأ في CADR Studio
+	Details: {path}	التفاصيل: {path}
+	Opened {url}	تم فتح {url}
+	Step Back 1 Frame	رجوع فريم واحد
+	Step Forward 1 Frame	تقديم فريم واحد
+	Match Playhead	مطابقة رأس التشغيل
+	Gang to Program	ربط بشاشة العرض
+	AAC Audio	صوت AAC
+	AAC Audio 48 kHz 320 kbps	صوت AAC بتردد 48 kHz وجودة 320 kbps
+	MPEG-4 audio (.m4a), stereo 48 kHz AAC-LC at 320 kbps	صوت MPEG-4 (.m4a)، ستيريو 48 kHz AAC-LC بمعدل 320 kbps
+	MP3	MP3
+	MP3 48 kHz 320 kbps	MP3 بتردد 48 kHz وجودة 320 kbps
+	MPEG audio (.mp3), joint stereo 48 kHz at 320 kbps	صوت MPEG (.mp3)، ستيريو مشترك 48 kHz بمعدل 320 kbps
+	AIFF	AIFF
+	AIFF 48 kHz 16-bit	AIFF بتردد 48 kHz وعمق 16-bit
+	AIFF, stereo 48 kHz 16-bit PCM	AIFF، ستيريو 48 kHz و16-bit PCM
+	FLAC	FLAC
+	FLAC 48 kHz 24-bit	FLAC بتردد 48 kHz وعمق 24-bit
+	FLAC, stereo 48 kHz 24-bit, lossless	FLAC، ستيريو 48 kHz و24-bit بدون فقدان جودة
+	APV	APV
+	APV 422-10	APV 422-10
+	APV 422-12	APV 422-12
+	Anamorphic 2:1 (2.0)	أنامورفيك 2:1 (2.0)
+	Animated GIF	GIF متحرك
+	Animated GIF 640×360	GIF متحرك 640×360
+	Apple ProRes	Apple ProRes
+	Apple ProRes 422	Apple ProRes 422
+	Apple ProRes 422 HQ	Apple ProRes 422 HQ
+	Apple ProRes 422 LT	Apple ProRes 422 LT
+	Apple ProRes 422 Proxy	Apple ProRes 422 Proxy
+	Apple ProRes 4444	Apple ProRes 4444
+	Apple ProRes 4444 with Alpha	Apple ProRes 4444 مع قناة ألفا
+	Apple ProRes 4444 XQ	Apple ProRes 4444 XQ
+	Application	التطبيق
+
+# Editing commands, shortcuts and export presets.
+	Apply Guide Template	تطبيق قالب الأدلة الإرشادية
+	Auto Save Now	حفظ تلقائي دلوقتي
+	Auto-Match Loudness	مطابقة جهارة الصوت تلقائيًا
+	Avid DNxHR	Avid DNxHR
+	Avid DNxHR HQ	Avid DNxHR HQ
+	Avid DNxHR LB	Avid DNxHR LB
+	Avid DNxHR SQ	Avid DNxHR SQ
+	Avid-style OP-Atom: DNxHR HQ picture file plus one 24-bit 48 kHz PCM file per channel (_A1, _A2…)	صيغة OP-Atom بأسلوب Avid: ملف صورة DNxHR HQ بالإضافة لملف صوت PCM ‏24-bit 48 kHz لكل قناة (_A1، _A2…)
+	BMP	BMP
+	BMP Sequence	سلسلة صور BMP
+	Baseline	خط الأساس
+	Begin Text Editing for a Graphic Layer	بدء تعديل النص في طبقة الجرافيك
+	Begins With	يبدأ بـ
+	Blur In	بلور للداخل
+	Blur Out	بلور للخارج
+	Brightens inside a feathered circular mask	تفتيح المنطقة داخل ماسك دائري بحواف ناعمة
+	Broadcast	بث
+	CBR	معدل بت ثابت (CBR)
+	Cancel Dynamic Trim	إلغاء القص الديناميكي
+	Cancel Queued Export	إلغاء التصدير الموجود في القائمة
+	Center Left	منتصف اليسار
+	Center Right	منتصف اليمين
+	Center align text	توسيط النص
+	Change Mask	تغيير الماسك
+	Clear All Events	مسح كل الأحداث
+	Clear Edit Point Selection	إلغاء تحديد نقاط المونتاج
+	Clear Finished Exports	مسح عمليات التصدير المنتهية
+	Clear Poster Frame	مسح فريم الغلاف
+	Close Bin	إغلاق البِن
+	Close Sequence	إغلاق السيكوينس
+	Contains	يحتوي على
+	Cut to Camera 1	القطع إلى الكاميرا 1
+	Cut to Camera 2	القطع إلى الكاميرا 2
+	Cut to Camera 3	القطع إلى الكاميرا 3
+	Cut to Camera 4	القطع إلى الكاميرا 4
+	Cut to Camera 5	القطع إلى الكاميرا 5
+	Cut to Camera 6	القطع إلى الكاميرا 6
+	Cut to Camera 7	القطع إلى الكاميرا 7
+	Cut to Camera 8	القطع إلى الكاميرا 8
+	Cut to Camera 9	القطع إلى الكاميرا 9
+	D1/DV NTSC (0.9091)	D1/DV NTSC (0.9091)
+	D1/DV PAL (1.0940)	D1/DV PAL (1.0940)
+	DVCPRO HD (1.5)	DVCPRO HD (1.5)
+	Darkens outside a feathered oval mask	تغميق المنطقة خارج ماسك بيضاوي بحواف ناعمة
+	Decrease Audio Tracks Height	تقليل ارتفاع مسارات الصوت
+	Decrease Clip Volume	تقليل صوت الكليب
+	Decrease Clip Volume Many	تقليل صوت الكليب بمقدار كبير
+	Decrease Font Size by Five Units	تصغير الخط خمس درجات
+	Decrease Font Size by One Unit	تصغير الخط درجة واحدة
+	Decrease Leading by Five Units	تقليل المسافة بين السطور خمس درجات
+	Decrease Leading by One Unit	تقليل المسافة بين السطور درجة واحدة
+	Decrease Video Tracks Height	تقليل ارتفاع مسارات الفيديو
+	Delete Captions	حذف الكابشن
+	Delete Graphic Layer	حذف طبقة الجرافيك
+	Delete Guide Template	حذف قالب الأدلة
+	Delete Media Cache Files	حذف ملفات كاش الميديا
+	Discard Unsaved Changes	تجاهل التغييرات غير المحفوظة
+	Does Not Contain	لا يحتوي على
+	Download Speech Model	تنزيل موديل الكلام
+	Dynamic Trim Stop	إيقاف القص الديناميكي
+	Edit Caption Text	تعديل نص الكابشن
+	Ellipse Tool	أداة الشكل البيضاوي
+	Ends With	ينتهي بـ
+	Entire Source	المصدر بالكامل
+	EssentialSound	الصوت الأساسي
+	Export Frame	تصدير فريم
+	Extend Next Edit To Playhead	تمديد المونتاج التالي لرأس التشغيل
+	Extend Previous Edit To Playhead	تمديد المونتاج السابق لرأس التشغيل
+	Extend Selected Edit to Playhead	تمديد المونتاج المحدد لرأس التشغيل
+	Extend Selection Down	توسيع التحديد لأسفل
+	Extend Selection Left	توسيع التحديد لليسار
+	Extend Selection Right	توسيع التحديد لليمين
+	Extend Selection Up	توسيع التحديد لأعلى
+	Gaussian Blur from 0 to 60 over the last second	بلور جاوسي من 0 إلى 60 خلال الثانية الأخيرة
+	Gaussian Blur from 60 to 0 over the first second	بلور جاوسي من 60 إلى 0 خلال الثانية الأولى
+	Generate Ducking Keyframes	إنشاء كي فريمز خفض الصوت تلقائيًا
+	Go to Next Edit Point	انتقال لنقطة المونتاج التالية
+	Go to Next Edit Point on Any Track	انتقال لنقطة المونتاج التالية في أي مسار
+	Go to Previous Edit Point	انتقال لنقطة المونتاج السابقة
+	Go to Previous Edit Point on Any Track	انتقال لنقطة المونتاج السابقة في أي مسار
+	Go to Selected Clip End	انتقال لنهاية الكليب المحدد
+	Go to Selected Clip Start	انتقال لبداية الكليب المحدد
+	Go to Sequence End	انتقال لنهاية السيكوينس
+	Go to Sequence Start	انتقال لبداية السيكوينس
+	H.264	H.264
+	AV1	AV1
+	H.264 1920×1080 for video sharing sites, VBR 1 pass, 16 Mbps	H.264 بدقة 1920×1080 لمواقع مشاركة الفيديو، VBR مرور واحد، 16 Mbps
+	H.264 1920×1080, VBR 1 pass, 20 Mbps target, AAC 320 kbps	H.264 بدقة 1920×1080، VBR مرور واحد، مستهدف 20 Mbps، وAAC بمعدل 320 kbps
+	H.264 1920×1080, VBR 2 pass, 18 Mbps	H.264 بدقة 1920×1080، VBR مرورين، 18 Mbps
+	H.264 3840×2160 for video sharing sites, VBR 1 pass, 45 Mbps	H.264 بدقة 3840×2160 لمواقع مشاركة الفيديو، VBR مرور واحد، 45 Mbps
+	H.264 3840×2160, VBR 1 pass, 60 Mbps target, AAC 320 kbps	H.264 بدقة 3840×2160، VBR مرور واحد، مستهدف 60 Mbps، وAAC بمعدل 320 kbps
+	H.264 3840×2160, VBR 2 pass, 50 Mbps	H.264 بدقة 3840×2160، VBR مرورين، 50 Mbps
+	H.264 9:16 portrait for short-form social video, scaled to fill, 12 Mbps	H.264 رأسي 9:16 للفيديوهات القصيرة، تحجيم لملء الإطار، 12 Mbps
+	H.264 at the sequence's frame size and rate; 0.05 bits per pixel	H.264 بنفس مقاس ومعدل فريمات السيكوينس؛ 0.05 بت لكل بكسل
+	H.264 at the sequence's frame size and rate; 0.1 bits per pixel	H.264 بنفس مقاس ومعدل فريمات السيكوينس؛ 0.1 بت لكل بكسل
+	H.264 at the sequence's frame size and rate; bitrate adapts to the frame size (0.2 bits per pixel)	H.264 بنفس مقاس ومعدل فريمات السيكوينس؛ معدل البت بيتغير حسب حجم الفريم (0.2 بت لكل بكسل)
+	HD Anamorphic 1080 (1.333)	HD أنامورفيك 1080 (1.333)
+	Hand Tool	أداة اليد
+	High Quality 1080p HD	جودة عالية 1080p HD
+	High Quality 2160p 4K	جودة عالية 2160p 4K
+	Image Sequence	سلسلة صور
+	Increase Audio Tracks Height	زيادة ارتفاع مسارات الصوت
+	Increase Clip Volume	زيادة صوت الكليب
+	Increase Clip Volume Many	زيادة صوت الكليب بمقدار كبير
+	Increase Font Size by Five Units	تكبير الخط خمس درجات
+	Increase Font Size by One Unit	تكبير الخط درجة واحدة
+	Increase Leading by Five Units	زيادة المسافة بين السطور خمس درجات
+	Increase Leading by One Unit	زيادة المسافة بين السطور درجة واحدة
+	Increase Video Tracks Height	زيادة ارتفاع مسارات الفيديو
+	Large blocks resolving to the picture over the first second	مربعات كبيرة بتتحول للصورة خلال الثانية الأولى
+	Left align text	محاذاة النص لليسار
+	Looping GIF, 640×360 at 15 fps	GIF متكرر، 640×360 بمعدل 15 fps
+	Lower First	الأقل أولًا
+	MXF OP-Atom	MXF OP-Atom
+	MXF OP-Atom DNxHR (Avid)	MXF OP-Atom DNxHR (Avid)
+	MXF OP1a	MXF OP1a
+	MXF OP1a DNxHR HQ	MXF OP1a DNxHR HQ
+	MXF OP1a H.264	MXF OP1a H.264
+	MXF OP1a ProRes 422 HQ	MXF OP1a ProRes 422 HQ
+	MXF OP1a, DNxHR HQ (8-bit 4:2:2), 24-bit 48 kHz PCM, start timecode	MXF OP1a، DNxHR HQ (8-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz، تايم كود البداية
+
+# Multicam, keyboard commands and export formats.
+	MXF OP1a, H.264 High long GOP (0.3 bits per pixel), 24-bit 48 kHz PCM	MXF OP1a، H.264 High long GOP (0.3 بت لكل بكسل)، صوت PCM ‏24-bit 48 kHz
+	MXF OP1a, ProRes 422 HQ, 24-bit 48 kHz PCM, start timecode	MXF OP1a، ProRes 422 HQ، صوت PCM ‏24-bit 48 kHz، تايم كود البداية
+	Main	رئيسي
+	Mark In (Hover Scrub)	تحديد نقطة البداية (معاينة بالسحب)
+	Mark Out (Hover Scrub)	تحديد نقطة النهاية (معاينة بالسحب)
+	Masks	الماسكات
+	Match Source – Adaptive High Bitrate	مطابقة المصدر – معدل بت عالي متكيف
+	Match Source – Adaptive Low Bitrate	مطابقة المصدر – معدل بت منخفض متكيف
+	Match Source – Adaptive Medium Bitrate	مطابقة المصدر – معدل بت متوسط متكيف
+	Matches	تطابقات
+	Maximize or Restore Active Frame	تكبير أو استعادة الفريم النشط
+	Maximize or Restore Frame Under Cursor	تكبير أو استعادة الفريم تحت المؤشر
+	Media Browser Settings	إعدادات مستعرض الميديا
+	MediaBrowser	مستعرض الميديا
+	MediaCache	كاش الميديا
+	Merge Captions	دمج الكابشن
+	Mixer	مازج الصوت
+	Mosaic In	فسيفساء للداخل
+	Move All Audio Targets Down	تحريك كل أهداف الصوت لأسفل
+	Move All Audio Targets Up	تحريك كل أهداف الصوت لأعلى
+	Move All Video Targets Down	تحريك كل أهداف الفيديو لأسفل
+	Move All Video Targets Up	تحريك كل أهداف الفيديو لأعلى
+	Move Selection Down	تحريك التحديد لأسفل
+	Move Selection End	الانتقال لنهاية التحديد
+	Move Selection Home	الانتقال لبداية التحديد
+	Move Selection Left	تحريك التحديد لليسار
+	Move Selection Page Down	تحريك التحديد صفحة لأسفل
+	Move Selection Page Up	تحريك التحديد صفحة لأعلى
+	Move Selection Right	تحريك التحديد لليمين
+	Move Selection Up	تحريك التحديد لأعلى
+	Multi-Camera Record On/Off Toggle	تشغيل/إيقاف تسجيل الكاميرات المتعددة
+	Multicam	كاميرات متعددة
+	Navigate to End of Segment	الانتقال لنهاية الجزء
+	Navigate to Next Line	الانتقال للسطر التالي
+	Navigate to Next Word	الانتقال للكلمة التالية
+	Navigate to Previous Line	الانتقال للسطر السابق
+	Navigate to Previous Word	الانتقال للكلمة السابقة
+	Navigate to Start of Segment	الانتقال لبداية الجزء
+	Navigation	التنقل
+	Next Multi-Camera Page	صفحة الكاميرات المتعددة التالية
+	Nudge Clip Selection Down	تحريك تحديد الكليب لأسفل
+	Nudge Clip Selection Left Five Frames	تحريك تحديد الكليب لليسار 5 فريمات
+	Nudge Clip Selection Left One Frame	تحريك تحديد الكليب لليسار فريم واحد
+	Nudge Clip Selection Right Five Frames	تحريك تحديد الكليب لليمين 5 فريمات
+	Nudge Clip Selection Right One Frame	تحريك تحديد الكليب لليمين فريم واحد
+	Nudge Clip Selection Up	تحريك تحديد الكليب لأعلى
+	Nudge Selected Object down by five	تحريك العنصر المحدد لأسفل 5 درجات
+	Nudge Selected Object down by one	تحريك العنصر المحدد لأسفل درجة واحدة
+	Nudge Selected Object to left by five	تحريك العنصر المحدد لليسار 5 درجات
+	Nudge Selected Object to left by one	تحريك العنصر المحدد لليسار درجة واحدة
+	Nudge Selected Object to right by five	تحريك العنصر المحدد لليمين 5 درجات
+	Nudge Selected Object to right by one	تحريك العنصر المحدد لليمين درجة واحدة
+	Nudge Selected Object up by five	تحريك العنصر المحدد لأعلى 5 درجات
+	Nudge Selected Object up by one	تحريك العنصر المحدد لأعلى درجة واحدة
+	Nudge Volume +1dB	زيادة الصوت 1dB
+	Nudge Volume +3dB	زيادة الصوت 3dB
+	Nudge Volume -1dB	خفض الصوت 1dB
+	Nudge Volume -3dB	خفض الصوت 3dB
+	Numbered BMP stills (24-bit)	صور BMP مرقمة (24-bit)
+	JPEG	JPEG
+	Targa	Targa
+	DPX	DPX
+	JPEG Sequence	سلسلة صور JPEG
+	Targa Sequence	سلسلة صور Targa
+	DPX Sequence	سلسلة صور DPX
+	Numbered JPEG stills (quality 90)	صور JPEG مرقمة (جودة 90)
+	Numbered Targa stills (24-bit, uncompressed)	صور Targa مرقمة (24-bit، بدون ضغط)
+	Numbered DPX stills (10-bit RGB)	صور DPX مرقمة (10-bit RGB)
+	OpenEXR	OpenEXR
+	OpenEXR Sequence	سلسلة صور OpenEXR
+	Numbered OpenEXR stills (half float, linear, uncompressed)	صور OpenEXR مرقمة (Half Float، خطية، بدون ضغط)
+	Numbered PNG stills at the sequence's frame size	صور PNG مرقمة بنفس مقاس فريمات السيكوينس
+	Numbered TIFF stills (RGB, 8-bit)	صور TIFF مرقمة (RGB، 8-bit)
+	Opacity 0 → 100 % over the first second	الشفافية من 0 إلى 100% خلال الثانية الأولى
+	Opacity 100 → 0 % over the last second	الشفافية من 100 إلى 0% خلال الثانية الأخيرة
+	Open Bin	فتح البِن
+	Open Search	فتح البحث
+	PNG	PNG
+	PNG Sequence	سلسلة صور PNG
+	Panel	بانل
+	Pen Tool	أداة القلم
+	PiP 35% Upper Right	صورة داخل صورة 35% أعلى اليمين
+	Picture-in-picture: 35 % scale in the upper right	صورة داخل صورة: تحجيم 35% في أعلى اليمين
+	Play Around	تشغيل حول نقطة التشغيل
+	Play In to Out with Preroll/Postroll	تشغيل من البداية للنهاية مع وقت قبل وبعد التشغيل
+	Play from Playhead to Out Point	تشغيل من رأس التشغيل لنقطة النهاية
+	Play/Stop	تشغيل/إيقاف
+	Previous Multi-Camera Page	صفحة الكاميرات المتعددة السابقة
+	Progressive	تدريجي
+	ProjectPanel	بانل المشروع
+	QuickTime (Motion JPEG)	QuickTime (Motion JPEG)
+	QuickTime, APV 422-10 (10-bit 4:2:2), 24-bit 48 kHz PCM	QuickTime، APV 422-10 (10-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, APV 422-12 (12-bit 4:2:2), 24-bit 48 kHz PCM	QuickTime، APV 422-12 (12-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, DNxHR HQ (8-bit 4:2:2), 24-bit 48 kHz PCM	QuickTime، DNxHR HQ (8-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, DNxHR LB (8-bit 4:2:2), 24-bit 48 kHz PCM	QuickTime، DNxHR LB (8-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, DNxHR SQ (8-bit 4:2:2), 24-bit 48 kHz PCM	QuickTime، DNxHR SQ (8-bit 4:2:2)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 422 HQ, 24-bit 48 kHz PCM	QuickTime، ProRes 422 HQ، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 422 LT, 24-bit 48 kHz PCM	QuickTime، ProRes 422 LT، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 422 Proxy, 24-bit 48 kHz PCM	QuickTime، ProRes 422 Proxy، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 4444 (4:4:4), 24-bit 48 kHz PCM	QuickTime، ProRes 4444 (4:4:4)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 4444 (4:4:4) with alpha channel, 24-bit 48 kHz PCM	QuickTime، ProRes 4444 (4:4:4) مع قناة ألفا، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 4444 XQ (4:4:4), 24-bit 48 kHz PCM	QuickTime، ProRes 4444 XQ (4:4:4)، صوت PCM ‏24-bit 48 kHz
+	QuickTime, ProRes 422, 24-bit 48 kHz PCM	QuickTime، ProRes 422، صوت PCM ‏24-bit 48 kHz
+	Quit CADR Studio	إغلاق CADR Studio
+	Rate Stretch Tool	أداة تمديد السرعة
+	Razor Tool	أداة الشفرة
+	Rectangle Tool	أداة المستطيل
+	Remix Tool	أداة إعادة توزيع الموسيقى
+	Right align text	محاذاة النص لليمين
+	Ripple Edit Tool	أداة Ripple Edit
+	Ripple Trim Next Edit to Playhead	قص Ripple للمونتاج التالي عند رأس التشغيل
+	Ripple Trim Previous Edit to Playhead	قص Ripple للمونتاج السابق عند رأس التشغيل
+	Rolling Edit Tool	أداة Rolling Edit
+	Select Camera 1	اختيار الكاميرا 1
+	Select Camera 2	اختيار الكاميرا 2
+	Select Camera 3	اختيار الكاميرا 3
+	Select Camera 4	اختيار الكاميرا 4
+	Select Camera 5	اختيار الكاميرا 5
+	Select Camera 6	اختيار الكاميرا 6
+	Select Camera 7	اختيار الكاميرا 7
+
+# Selection, trim, playback and keyboard commands.
+	Select Camera 8	اختيار الكاميرا 8
+	Select Camera 9	اختيار الكاميرا 9
+	Select Clip at Playhead	تحديد الكليب عند رأس التشغيل
+	Select Find Box	تحديد مربع البحث
+	Select Next Clip	تحديد الكليب التالي
+	Select Next Panel	تحديد البانل التالي
+	Select Previous Clip	تحديد الكليب السابق
+	Select Previous Panel	تحديد البانل السابق
+	Select to Next Line	تحديد حتى السطر التالي
+	Select to Next Word	تحديد حتى الكلمة التالية
+	Select to Previous Line	تحديد حتى السطر السابق
+	Select to Previous Word	تحديد حتى الكلمة السابقة
+	Select to Segment End	تحديد حتى نهاية الجزء
+	Select to Segment Start	تحديد حتى بداية الجزء
+	Selection Tool	أداة التحديد
+	Set Comparison Reference	تعيين مرجع المقارنة
+	Set Creative Look	تعيين اللوك الإبداعي
+	Set Input LUT	تعيين LUT الإدخال
+	Set Project Panel View	تعيين طريقة عرض بانل المشروع
+	Show Next Screen	إظهار الشاشة التالية
+	Show Previous Screen	إظهار الشاشة السابقة
+	Show Program Transcript	إظهار تفريغ شاشة العرض
+	Shuttle Left	تشغيل سريع لليسار
+	Shuttle Right	تشغيل سريع لليمين
+	Shuttle Slow Left	تشغيل بطيء لليسار
+	Shuttle Slow Right	تشغيل بطيء لليمين
+	Shuttle Stop	إيقاف التشغيل السريع
+	Slide Clip Selection Left Five Frames	تحريك الكليب المحدد لليسار 5 فريمات
+	Slide Clip Selection Left One Frame	تحريك الكليب المحدد لليسار فريم واحد
+	Slide Clip Selection Right Five Frames	تحريك الكليب المحدد لليمين 5 فريمات
+	Slide Clip Selection Right One Frame	تحريك الكليب المحدد لليمين فريم واحد
+	Slide Tool	أداة Slide
+	Slip Clip Selection Left Five Frames	تحريك مصدر الكليب المحدد لليسار 5 فريمات
+	Slip Clip Selection Left One Frame	تحريك مصدر الكليب المحدد لليسار فريم واحد
+	Slip Clip Selection Right Five Frames	تحريك مصدر الكليب المحدد لليمين 5 فريمات
+	Slip Clip Selection Right One Frame	تحريك مصدر الكليب المحدد لليمين فريم واحد
+	Slip Tool	أداة Slip
+	Social Vertical 1080×1920	فيديو سوشيال رأسي 1080×1920
+	Soft Vignette	فيجنيت ناعم
+	Source In/Out	نقطتا البداية والنهاية للمصدر
+	Split Caption	تقسيم الكابشن
+	Square Pixels (1.0)	بكسلات مربعة (1.0)
+	Stack Clips	تجميع الكليبات فوق بعض
+	Start Export Queue	بدء قائمة التصدير
+	Start Voice-over Recording	بدء تسجيل الفويس أوفر
+	Step Back Five Frames	رجوع 5 فريمات
+	Step Back One Frame	رجوع فريم واحد
+	Step Forward Five Frames	تقديم 5 فريمات
+	Step Forward One Frame	تقديم فريم واحد
+	Stop Export Queue	إيقاف قائمة التصدير
+	Stop Multi-Camera Recording	إيقاف تسجيل الكاميرات المتعددة
+	Stop Voice-over Recording	إيقاف تسجيل الفويس أوفر
+	Sync Voice-over Capture	مزامنة تسجيل الفويس أوفر
+	TIFF	TIFF
+	TIFF Sequence	سلسلة صور TIFF
+	TextPanel	بانل النص
+	Thumbnail Size Next	تكبير حجم الصورة المصغرة للدرجة التالية
+	Thumbnail Size Previous	تصغير حجم الصورة المصغرة للدرجة السابقة
+	Toggle All Audio Targets	تفعيل/إيقاف كل أهداف الصوت
+	Toggle All Source Audio	تفعيل/إيقاف كل صوت المصدر
+	Toggle All Source Video	تفعيل/إيقاف كل فيديو المصدر
+	Toggle All Video Targets	تفعيل/إيقاف كل أهداف الفيديو
+	Toggle Audio During Scrubbing	تشغيل/كتم الصوت أثناء السحب
+	Toggle Full Screen	تبديل وضع ملء الشاشة
+	Toggle Mute for All Targeted Audio Tracks	كتم/تشغيل كل مسارات الصوت المستهدفة
+	Toggle Solo for All Targeted Audio Tracks	تفعيل/إلغاء Solo لكل مسارات الصوت المستهدفة
+	Toggle Source/Program Monitor Focus	التبديل بين التركيز على شاشة المصدر وشاشة العرض
+	Toggle Target Audio 1	تفعيل/إيقاف هدف الصوت 1
+	Toggle Target Audio 2	تفعيل/إيقاف هدف الصوت 2
+	Toggle Target Audio 3	تفعيل/إيقاف هدف الصوت 3
+	Toggle Target Audio 4	تفعيل/إيقاف هدف الصوت 4
+	Toggle Target Audio 5	تفعيل/إيقاف هدف الصوت 5
+	Toggle Target Audio 6	تفعيل/إيقاف هدف الصوت 6
+	Toggle Target Audio 7	تفعيل/إيقاف هدف الصوت 7
+	Toggle Target Audio 8	تفعيل/إيقاف هدف الصوت 8
+	Toggle Target Video 1	تفعيل/إيقاف هدف الفيديو 1
+	Toggle Target Video 2	تفعيل/إيقاف هدف الفيديو 2
+	Toggle Target Video 3	تفعيل/إيقاف هدف الفيديو 3
+	Toggle Target Video 4	تفعيل/إيقاف هدف الفيديو 4
+	Toggle Target Video 5	تفعيل/إيقاف هدف الفيديو 5
+	Toggle Target Video 6	تفعيل/إيقاف هدف الفيديو 6
+	Toggle Target Video 7	تفعيل/إيقاف هدف الفيديو 7
+	Toggle Target Video 8	تفعيل/إيقاف هدف الفيديو 8
+	Toggle Track Output for All Targeted Video Tracks	تفعيل/إيقاف خرج كل مسارات الفيديو المستهدفة
+	Toggle Trim Type	تبديل نوع القص
+	Toggle View	تبديل طريقة العرض
+	Track Select Backward Tool	أداة تحديد المسارات للخلف
+	Track Select Forward Tool	أداة تحديد المسارات للأمام
+	Track Selected Mask	تتبّع الماسك المحدد
+	Trim Next Edit to Playhead	قص المونتاج التالي عند رأس التشغيل
+	Trim Previous Edit to Playhead	قص المونتاج السابق عند رأس التشغيل
+	Trimming	القص
+	Type Tool	أداة الكتابة
+	Unstack Clips	فك تجميع الكليبات
+	Upper First	الأعلى أولًا
+	VBR, 1 pass	معدل بت متغير، مرور واحد
+	VBR, 2 pass	معدل بت متغير، مرورين
+	CRF (constant quality)	CRF (جودة ثابتة)
+	Vimeo 1080p Full HD	Vimeo 1080p Full HD
+	Vimeo 2160p 4K Ultra HD	Vimeo 2160p 4K Ultra HD
+	Voice-over Record	تسجيل فويس أوفر
+	Voiceover	فويس أوفر
+	WAV, stereo 48 kHz 16-bit PCM	WAV، ستيريو 48 kHz و16-bit PCM
+	WAV, stereo 48 kHz 24-bit PCM	WAV، ستيريو 48 kHz و24-bit PCM
+	Warm Tint	صبغة دافئة
+	Warm highlights, brown shadows	إضاءات دافئة وظلال بنية
+	Waveform Audio	صوت Waveform
+	Waveform Audio 48 kHz 16-bit	صوت Waveform بتردد 48 kHz وعمق 16-bit
+	Waveform Audio 48 kHz 24-bit	صوت Waveform بتردد 48 kHz وعمق 24-bit
+	Web & Social	الويب والسوشيال
+	Work Area	منطقة العمل
+	Write Automation	تسجيل الأتمتة
+	YouTube 1080p Full HD	YouTube 1080p Full HD
+	YouTube 2160p 4K Ultra HD	YouTube 2160p 4K Ultra HD
+	Zoom Program Monitor to 100%	تكبير شاشة العرض إلى 100%
+	Zoom Program Monitor to Fit	ملاءمة شاشة العرض مع المساحة
+	Zoom Source Monitor to 100%	تكبير شاشة المصدر إلى 100%
+	Zoom Source Monitor to Fit	ملاءمة شاشة المصدر مع المساحة
+	Zoom Tool	أداة الزووم
+	with:	باستخدام:
+
+# Graphics templates, language and project metadata.
+	Interface Language	لغة الواجهة
+	System Language	لغة النظام
+	Cinematic	سينمائي
+	Film Emulation	محاكاة الأفلام
+	Technical	تقني
+	Teal Shadows, Warm Skin	ظلال تركواز وبشرة دافئة
+	Night Exterior	مشهد خارجي ليلي
+	Golden Dusk	غروب ذهبي
+	Steel Blue	أزرق فولاذي
+	Hard Sun	شمس حادة
+	Faded Print	طباعة باهتة
+	Silver Retention	احتفاظ فضي
+	Cross Processed	معالجة متقاطعة
+	Warm Negative	نيجاتيف دافئ
+	Neutral Mono	أحادي محايد
+	Hard Mono	أحادي بتباين قوي
+	Sepia Tone	درجة سيبيا
+	Cold Mono	أحادي بارد
+	Lift Shadows	رفع الظلال
+	Protect Highlights	حماية الإضاءات
+	Half Saturation	نصف التشبع
+	Boost Vibrance	تعزيز حيوية الألوان
+	Legal Range Squeeze	ضغط نطاق الألوان إلى النطاق القياسي
+	A boxed label with a round pointer; move the label and the pointer follows.	عنوان داخل صندوق بمؤشر دائري؛ حرّك العنوان والمؤشر هيتحرك معاه.
+	A rounded tag that fits its text, with a status dot.	شارة بحواف دائرية على قد النص وبها نقطة حالة.
+	A title on a rounded card with a soft shadow.	عنوان على بطاقة دائرية الحواف بظل ناعم.
+	Accent Color	لون التمييز
+	Bar Color	لون الشريط
+	Box Color	لون الصندوق
+	Box Opacity	شفافية الصندوق
+	Callout – Pointer	تعليق توضيحي – مؤشر
+	Callout – Tag	تعليق توضيحي – شارة
+	Callouts	التعليقات التوضيحية
+	Credits	شكر وتقدير
+	Dot Color	لون النقطة
+	Heading	عنوان رئيسي
+	Large centred title, accent rule and subtitle.	عنوان كبير في المنتصف، وخط تمييز، وعنوان فرعي.
+	Lower Third – Rule	عنوان سفلي – خط
+	Lower Third – Slab	عنوان سفلي – شريط
+	Lower Thirds	العناوين السفلية
+	Name Color	لون الاسم
+	Name Size	حجم الاسم
+	Name and role on a coloured slab that widens with the name.	الاسم والوظيفة على شريط ملون بيزيد عرضه حسب طول الاسم.
+	Name over a thin rule that always matches the name's width.	الاسم فوق خط رفيع عرضه دايمًا على قد الاسم.
+	Pointer Color	لون المؤشر
+	Role	الوظيفة
+	Rule Color	لون الخط
+	Show Dot	إظهار النقطة
+	Show Role	إظهار الوظيفة
+	Slab Color	لون الشريط
+	Tag Color	لون الشارة
+	Title Color	لون العنوان
+	Title Size	حجم العنوان
+	Title – Boxed	عنوان – داخل صندوق
+	Title – Centered	عنوان – في المنتصف
+	Titles	العناوين
+	Select an item to preview it	حدد عنصر عشان تعاينه
+	End Credits	شكر وتقدير ختامي
+	End Credits – Roll	شكر وتقدير ختامي – تمرير رأسي
+	Ticker – Crawl	شريط إخباري – تمرير أفقي
+	Centred credits that roll up from below the frame and leave at the top.	نص شكر وتقدير في المنتصف بيطلع من تحت الفريم ويختفي من فوق.
+	A news-style line that crawls in from the right and leaves at the left.	سطر بأسلوب الأخبار يدخل من اليمين ويخرج من اليسار.
+	out	خروج
+	in	دخول
+	no Chinese font is installed on this system; the interface stays in English	مفيش خط صيني متثبت على النظام ده؛ الواجهة هتفضل بالإنجليزي
+	no Korean font is installed on this system; the interface stays in English	مفيش خط كوري متثبت على النظام ده؛ الواجهة هتفضل بالإنجليزي
+	no Japanese font is installed on this system; the interface stays in English	مفيش خط ياباني متثبت على النظام ده؛ الواجهة هتفضل بالإنجليزي
+	Show	إظهار
+	Sort	ترتيب
+	Reverse the order	عكس الترتيب
+	Grab bag	متنوعات
+	Table	جدول
+	No contributor data was built into this copy.	مفيش بيانات عن المساهمين في النسخة دي.
+	No model credits were built into this copy.	مفيش بيانات عن مصادر الموديلات في النسخة دي.
+	Company	الشركة
+	Version	الإصدار
+	Commits	الكوميتات
+	% of all commits	% من إجمالي الكوميتات
+	Lines +/−	السطور المضافة/المحذوفة
+	Audio output failed: playing without sound (check Settings > Audio Hardware)	فشل إخراج الصوت: التشغيل هيكون من غير صوت (راجع الإعدادات > أجهزة الصوت)
+	Audio output is not responding: playing without sound (check Settings > Audio Hardware)	إخراج الصوت مش بيستجيب: التشغيل هيكون من غير صوت (راجع الإعدادات > أجهزة الصوت)
+	About	حول البرنامج
+	Contributors	المساهمون
+	Models	الموديلات
+	Text Properties	خصائص النص
+	Text Box Height	ارتفاع مربع النص
+	Paragraph Text	نص فقرة
+	Point Text	نص نقطي
+	Text Layer Type	نوع طبقة النص
+	Text Styling	تنسيق النص
+	 · {time} left	 · متبقي {time}
+	Discard take	حذف التسجيل
+	Voice-over take discarded	تم حذف تسجيل الفويس أوفر
+	Binary assets added	تمت إضافة ملفات ثنائية
+	Binary assets removed	تمت إزالة ملفات ثنائية
+	Deselect All Project Items	إلغاء تحديد كل عناصر المشروع
+	Display name	الاسم المعروض
+	First commit	أول كوميت
+	H.265 (HEVC)	H.265 (HEVC)
+	Last commit	آخر كوميت
+	Line delta	فرق عدد السطور
+	Lines added	السطور المضافة
+	Lines deleted	السطور المحذوفة
+	Merged PRs	طلبات الدمج المدمجة
+	Name (A–Z)	الاسم (A–Z)
+	Real name	الاسم الحقيقي
+	Select All Project Items	تحديد كل عناصر المشروع
+	Username	اسم المستخدم
+	Vertical Type Tool	أداة الكتابة الرأسية
+	Go to previous keyframe	الانتقال للكي فريم السابق
+	Go to next keyframe	الانتقال للكي فريم التالي
+	Add keyframe	إضافة كي فريم
+	Remove keyframe	إزالة كي فريم
+	Turn on animation and add keyframe	تشغيل الأنيميشن وإضافة كي فريم
+	Click to select, or click in empty space and drag to marquee select. Use Shift, Alt, and Ctrl for other options.	اضغط للتحديد، أو اضغط في مساحة فاضية واسحب لتحديد مجموعة. استخدم Shift وAlt وCtrl لخيارات تانية.
+	Click to zoom in; Alt-click to zoom out.	اضغط للتقريب؛ Alt مع الضغط للتبعيد.
+	Drag: move · Alt-click: smooth/corner · Ctrl-click: delete	اسحب للتحريك · Alt مع الضغط: ناعم/زاوية · Ctrl مع الضغط: حذف
+	Drag inward to round the corners	اسحب للداخل عشان تدوّر الزوايا
+	Sequence Settings	إعدادات السيكوينس
+	Color Management	إدارة الألوان
+
+# Sequence settings, markers, presets and diagnostics.
+	VR Properties	خصائص الواقع الافتراضي
+	Editing Mode:	وضع المونتاج:
+	Timebase:	معدل الإطارات:
+	Frame Size:	مقاس الفريم:
+	Pixel Aspect Ratio:	نسبة أبعاد البكسل:
+	Fields:	الحقول:
+	Channel Format:	صيغة القنوات:
+	Number of Channels:	عدد القنوات:
+	Preview File Format:	صيغة ملف المعاينة:
+	Working Color Space:	مساحة اللون المستخدمة:
+	Projection:	الإسقاط:
+	Layout:	التخطيط:
+	Captured View:	زاوية العرض المسجلة:
+	Video Previews	معاينات الفيديو
+	No Fields (Progressive Scan)	بدون حقول (مسح تدريجي)
+	Custom ({ratio})	مخصص ({ratio})
+	{rate} frames/second	{rate} فريم في الثانية
+	{rate} fps Drop-Frame Timecode	تايم كود Drop-Frame بمعدل {rate} fps
+	{rate} fps Non Drop-Frame Timecode	تايم كود Non Drop-Frame بمعدل {rate} fps
+	{rate} fps Timecode	تايم كود بمعدل {rate} fps
+	horizontal	أفقي
+	vertical	رأسي
+	Scale motion effects proportionally when changing frame size	تحجيم إفكتس الحركة بنفس النسبة عند تغيير مقاس الفريم
+	Maximum Bit Depth	أقصى عمق بت
+	Maximum Render Quality	أعلى جودة رندر
+	Composite in Linear Color	دمج الألوان في مساحة خطية
+	Auto Tone Map Media (HDR and log into SDR)	ضبط درجات ألوان الميديا تلقائيًا (HDR وLog إلى SDR)
+	Configure…	تهيئة…
+	Not supported in CADR Studio yet	لسه مش مدعوم في CADR Studio
+	CADR Studio always composites in linear light	CADR Studio دايمًا بيعمل الدمج في إضاءة خطية
+	Loop marked range	تكرار تشغيل النطاق المحدد
+	Play Source	تشغيل المصدر
+	Source Play/Stop	تشغيل/إيقاف المصدر
+	Stop Source	إيقاف المصدر
+	New Sequence	سيكوينس جديدة
+	Tracks	المسارات
+	tracks	مسارات
+	Clear Transition	مسح الترانزيشن
+	Set Transition Duration	تحديد مدة الترانزيشن
+	Appearance Mode	وضع المظهر
+	Dark Theme	الثيم الداكن
+	Light Theme	الثيم الفاتح
+	Next Appearance Mode	وضع المظهر التالي
+	Sync with system	مزامنة مع النظام
+	UI Scale	تحجيم الواجهة
+	Auto (system)	تلقائي (حسب النظام)
+	In	دخول
+	Out	خروج
+	Export Markers as CSV…	تصدير العلامات كملف CSV…
+	Fill Type	نوع التعبئة
+	Gradient Angle	زاوية التدرج
+	Linear Gradient	تدرج خطي
+	Solid	لون ثابت
+	Edit Narration	تعديل التعليق الصوتي
+	Dock Panel	إرساء البانل
+	Undock Panel	فصل البانل
+	Docking Action	إجراء الإرساء
+	Resize floating panel	تغيير حجم البانل العائم
+	Get Project Notes	عرض ملاحظات المشروع
+	Edit Project Notes	تعديل ملاحظات المشروع
+	Notes for this project: to-dos, instructions, frame numbers… Saved with the project.	ملاحظات المشروع: مهام، تعليمات، أرقام فريمات… بتتحفظ مع المشروع.
+	Use Effect Shutter Angle	استخدام زاوية الغالق الخاصة بالإفكت
+	Safe graphics mode: {mode}	وضع جرافيكس آمن: {mode}
+	An earlier start failed with the default graphics. Updating the graphics driver usually fixes this.	فشل تشغيل سابق باستخدام إعدادات الجرافيكس الافتراضية. تحديث تعريف كارت الشاشة غالبًا بيحل المشكلة.
+	Use Default Graphics	استخدام إعدادات الجرافيكس الافتراضية
+	The default graphics are used from the next start.	هيتم استخدام إعدادات الجرافيكس الافتراضية من التشغيل الجاي.
+	DirectX 12 only	DirectX 12 فقط
+	software rendering	رندر بالسوفت وير
+	integrated GPU	كارت شاشة مدمج
+	Saves this session's log and shows it in your file manager.	يحفظ سجل الجلسة دي ويفتح مكانه في مدير الملفات.
+	Shows a report on this computer.	يعرض تقرير عن الكمبيوتر ده.
+	Couldn't open your web browser	مش قادر أفتح متصفح الإنترنت
+	Open this address in your browser yourself:	افتح العنوان ده بنفسك في المتصفح:
+	Reset Interface Zoom	إعادة ضبط زووم الواجهة
+	Track Color	لون المسار
+	Open a sequence to search its graphics	افتح سيكوينس عشان تبحث في الجرافيك بتاعها
+	No text graphics in this sequence. Add text with the Type tool.	مفيش جرافيك نصي في السيكوينس دي. ضيف نص باستخدام أداة الكتابة.
+	No matching text.	مفيش نص مطابق.
+	Edit Marker…	تعديل العلامة…
+	In:	البداية:
+	Marker Color:	لون العلامة:
+	Options:	الخيارات:
+	Comment Marker	علامة تعليق
+	Chapter Marker	علامة فصل
+	Segmentation Marker	علامة تقسيم
+	Web Link	رابط ويب
+	Flash Cue Point	نقطة إشارة Flash
+	Invalid duration: {error}	مدة غير صحيحة: {error}
+	Show Video Names	إظهار أسماء الفيديو
+	Show Audio Names	إظهار أسماء الصوت
+	Video Names	أسماء الفيديو
+	Audio Names	أسماء الصوت
+	The control server is disabled: FILMCRAFT_CONTROL_TOKEN must contain 64 random hex characters (see docs/control-protocol.md)	سيرفر التحكم متوقف: لازم FILMCRAFT_CONTROL_TOKEN يحتوي على 64 حرفًا عشوائيًا من النظام الست عشري (راجع docs/control-protocol.md)
+	Clip Mismatch Warning	تحذير عدم تطابق الكليب
+	This clip does not match the sequence settings.	الكليب ده مش متوافق مع إعدادات السيكوينس.
+	Clip: {settings}	الكليب: {settings}
+	Sequence: {settings}	السيكوينس: {settings}
+	Change the sequence to match the clip's settings?	تغيير إعدادات السيكوينس عشان تطابق إعدادات الكليب؟
+	Change Sequence Settings	تغيير إعدادات السيكوينس
+	Keep Existing Settings	الاحتفاظ بالإعدادات الحالية
+	Temporal Interpolation	الاستيفاء الزمني
+	Select items to clear	حدد العناصر اللي عايز تمسحها
+	Opens in your web browser: {url}	بيفتح في متصفح الإنترنت: {url}
+	A range marker needs a positive duration	علامة النطاق لازم يكون ليها مدة أكبر من صفر
+	Add Custom Color	إضافة لون مخصص
+	Add and apply	إضافة وتطبيق
+	Add color	إضافة لون
+	Add custom color	إضافة لون مخصص
+	Add custom color…	إضافة لون مخصص…
+	Author	المؤلف
+	Chapter	الفصل
+	Choose Color…	اختيار لون…
+	Choose color with system picker	اختيار لون باستخدام أداة النظام
+	Color picker	أداة اختيار اللون
+	Color selected markers	تغيير لون العلامات المحددة
+	Custom Color…	لون مخصص…
+	Delete Marker	حذف العلامة
+	Delete selected markers	حذف العلامات المحددة
+	Edit Custom Color	تعديل اللون المخصص
+	Edit Marker	تعديل العلامة
+	Edit color	تعديل اللون
+	Editing or removing a swatch leaves assigned colors unchanged.	تعديل أو حذف عينة اللون مش بيغير الألوان المستخدمة بالفعل.
+	Enter six hex digits, for example FF80C0.	اكتب 6 أرقام أو حروف Hex، مثال: FF80C0.
+	Hex	Hex
+	Hex color	لون Hex
+	Manage Colors	إدارة الألوان
+	Manage Colors…	إدارة الألوان…
+	Marker owner is unavailable	صاحب العلامة مش متاح
+	No markers	مفيش علامات
+	No matching markers	مفيش علامات مطابقة
+	No saved colors	مفيش ألوان محفوظة
+	No sequence open	مفيش سيكوينس مفتوحة
+	No source clip open	مفيش كليب مصدر مفتوح
+	Notes	ملاحظات
+	Project Colors	ألوان المشروع
+	Range marker	علامة نطاق
+	Remove saved color	إزالة اللون المحفوظ
+	Save color	حفظ اللون
+	Search markers	البحث في العلامات
+	Search name, notes, author	ابحث بالاسم أو الملاحظات أو المؤلف
+	Select all	تحديد الكل
+	Select all visible markers	تحديد كل العلامات الظاهرة
+	Sequence: {name}	السيكوينس: {name}
+	Source: {name}	المصدر: {name}
+	Source: {name} (shared source markers)	المصدر: {name} (علامات مصدر مشتركة)
+	System color picker unavailable: {error}	أداة اختيار اللون في النظام مش متاحة: {error}
+	Time is outside the supported range	الوقت خارج النطاق المدعوم
+	Remove Custom Color	إزالة اللون المخصص
+	Edit Markers	تعديل العلامات
+	Delete Markers	حذف العلامات
+	Marker changed or was removed. Reopen it to continue.	العلامة اتغيرت أو اتمسحت. افتحها تاني عشان تكمل.
+	URL	URL
+	Open Link	فتح الرابط
+	Opens this address in your web browser	بيفتح العنوان ده في متصفح الإنترنت
+	Enter a valid HTTP or HTTPS URL without credentials	اكتب رابط HTTP أو HTTPS صحيح من غير بيانات تسجيل دخول
+	Previous	السابق
+	Next	التالي
+	Enter a valid HH:MM:SS:FF timecode	اكتب تايم كود صحيح بالتنسيق HH:MM:SS:FF
+	Open Presets Folder	فتح فولدر البريسيتات
+	Scan Presets Folder	فحص فولدر البريسيتات
+	From preset file:	من ملف بريسيت:
+	No presets folder: the app has no data directory	مفيش فولدر بريسيتات: البرنامج معندوش فولدر بيانات
+	Imported {n} preset(s)	تم استيراد {n} بريسيت
+	Imported {n} preset(s); {skipped} skipped	تم استيراد {n} بريسيت؛ وتم تخطي {skipped}
+	Imported {n} preset(s); {warnings} with unsupported parameters	تم استيراد {n} بريسيت؛ وفيه {warnings} بإعدادات غير مدعومة
+	Imported {n} preset(s); {skipped} skipped, {warnings} with unsupported parameters	تم استيراد {n} بريسيت؛ تم تخطي {skipped}، وفيه {warnings} بإعدادات غير مدعومة
+	Imported {n} preset(s); not imported: {error}	تم استيراد {n} بريسيت؛ ولم يتم استيراد: {error}
+	Preset library updated: {imported} loaded, {removed} removed	تم تحديث مكتبة البريسيتات: تحميل {imported} وإزالة {removed}
+	Preset library updated	تم تحديث مكتبة البريسيتات
+	Preset library is up to date	مكتبة البريسيتات محدثة بالفعل
+	High 10	High 10
+	All Intra	كل فريم مستقل
+	H.264 High 10 Master	ملف ماستر H.264 High 10
+	H.264 High 10 Intra	H.264 High 10 Intra
+	H.264 High 10 (10-bit 4:2:0) at the sequence's size, constant quality CRF 16, AAC 320 kbps; a 10-bit master	H.264 High 10 (10-bit 4:2:0) بمقاس السيكوينس، جودة ثابتة CRF 16، وصوت AAC بمعدل 320 kbps؛ ملف ماستر 10-bit
+	H.264 High 10 Intra (10-bit 4:2:0, every frame a keyframe), CRF 12, AAC 320 kbps; an edit-friendly intermediate	H.264 High 10 Intra (10-bit 4:2:0، كل فريم كي فريم)، CRF 12، وصوت AAC بمعدل 320 kbps؛ ملف وسيط مناسب للمونتاج
+	Shows CADR Studio version and licence information.	يعرض إصدار CADR Studio ومعلومات الترخيص.
+
+# The silence cut status lines and the map route status line.
+	Detected Silences ({checked}/{total} selected · {secs} s)	الصمت اللي اتلقى ({checked}/{total} محدد · {secs} ث)
+	Removed {removed} silent range(s) ({secs} s) with A/V sync preserved. Undo anytime.	اتشال {removed} مقطع ساكت ({secs} ث) والصوت متزامن مع الصورة. تقدر ترجع بـ Undo في أي وقت.
+	Route point added · {n} points	اتضافت نقطة على المسار · {n} نقطة
+	{projection} · Natural Earth · WGS84	{projection} · Natural Earth · WGS84
+
+# The Motion (AI) panel: the look from a style, picture or link, the scene from the clip's audio.
+	Motion (AI)	موشن (AI)
+	The look comes from a style, a picture, or a link. The scene comes from the audio of the clip you select. Nothing is sent unless you tick the box.	اللوك بييجي من ستايل أو صورة أو لينك. والمشهد بييجي من صوت الكليب اللي بتختاره. مفيش حاجة بتتبعت غير لما تعلم على المربع.
+	Describe the scene you want, in any language	اوصف المشهد اللي عايزه، بأي لغة
+	pick one or more	اختار واحد أو أكتر
+	Motion style	ستايل الموشن
+	Style: {name}	الستايل: {name}
+	Choose image…	اختار صورة…
+	No image	من غير صورة
+	https://…	https://…
+	Use link	استخدم اللينك
+	YouTube links are read by Gemini itself. Other pages are read by the app first. If a link cannot be opened, nothing is sent.	لينكات يوتيوب Gemini بيقراها بنفسه. الصفحات التانية التطبيق بيقراها الأول. لو اللينك مش بيتفتح، مفيش حاجة بتتبعت.
+	YouTube link. Gemini reads the video from the link; nothing is downloaded.	لينك يوتيوب. Gemini بيقرا الفيديو من اللينك؛ مفيش تحميل.
+	The app reads this page first, and the text goes with the prompt.	التطبيق بيقرا الصفحة دي الأول، والنص بيروح مع البرومبت.
+	The link must start with https://	اللينك لازم يبدأ بـ https://
+	Paste a link that starts with https://	الصق لينك يبدأ بـ https://
+	{name} · {secs} s selected	{name} · {secs} ث محدد
+	Select a clip on the timeline; its audio is what the scene is built from.	اختار كليب على التايم لاين؛ صوته هو اللي المشهد بيتبني منه.
+	Only the audio of the selected clip ({secs} s) goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded. On unpaid use Google may keep and review inputs.	صوت الكليب المحدد ({secs} ث) بس هو اللي بيروح لجوجل (Gemini) بمفتاحك، ومعاه نص البرومبت واللينك. الفيديو نفسه عمره ما بيترفع. في الاستخدام المجاني جوجل ممكن تحتفظ بالمدخلات وتراجعها.
+	Only the audio of the clip you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded.	صوت الكليب اللي بتختاره بس هو اللي بيروح لجوجل (Gemini) بمفتاحك، ومعاه نص البرومبت واللينك. الفيديو نفسه عمره ما بيترفع.
+	I understand this clip's audio goes to Google	فاهم إن صوت الكليب ده بيروح لجوجل
+	Send this clip's audio	ابعت صوت الكليب ده
+	Build prompt only	اعمل البرومبت بس
+	A long YouTube video costs more on your own key; a short clip or a single moment is better.	فيديو يوتيوب الطويل بيكلف أكتر على مفتاحك؛ مقطع قصير أو لحظة واحدة أحسن.
+	Prompt	البرومبت
+	Prompt copied.	البرومبت اتنسخ.
+	The prompt appears here.	البرومبت هيظهر هنا.
+	Gemini's reply	رد Gemini
+	Gemini's reply appears here; paste one here to build from it	رد Gemini هيظهر هنا؛ الصقه هنا لو عايز تبني عليه
+	Build sequence	اعمل السيكوينس
+	Built on the timeline.	اتعمل على التايم لاين.
+	Landed on the timeline over the selection.	اتحط على التايم لاين فوق التحديد.
+	Landed on the timeline over the selection · {secs} s	اتحط على التايم لاين فوق التحديد · {secs} ث
+	Describe the scene first.	اوصف المشهد الأول.
+	Prompt built. Copy it into Gemini, then paste the reply below.	البرومبت جاهز. انسخه في Gemini وبعدين الصق الرد تحت.
+	Gemini answered. Build the sequence when the recipe reads right.	Gemini رد. اعمل السيكوينس لما الوصف يبقى مظبوط.
+
+# The panels' remaining strings: caption export, graphics templates, LUT export, the update check, the image-to-shapes flow and the translation panel itself.
+	1 frame ({seconds} s)	فريم واحد ({seconds} ث)
+	{frames} frames ({seconds} s)	{frames} فريم ({seconds} ث)
+	Add Track	ضيف تراك
+	Delete Track	امسح التراك
+	Caption Track	تراك الكابشن
+	Caption Export Settings	إعدادات تصدير الكابشن
+	Auto Playback Resolution	دقة التشغيل التلقائية
+	Check for Updates…	اتأكد من التحديثات…
+	Looks for a newer CADR Studio release and offers to update.	بيدور على إصدار أحدث من CADR Studio ويعرض التحديث.
+	Copy the file path	انسخ مسار الملف
+	Could not save	مش قادر أحفظ
+	Saved to	اتحفظ في
+	Saved automatically to	اتحفظ أوتوماتيك في
+	Cube LUT	LUT بصيغة Cube
+	Export .cube…	صدّر .cube…
+	Exported {path} as {format}, from its file extension	اتصدّر {path} بصيغة {format}، على حسب امتداد الملف
+	{name} already exists, so nothing was exported. To replace it, choose it in the save dialog.	{name} موجود بالفعل، فمفيش حاجة اتصدّرت. عشان تستبدله، اختاره في نافذة الحفظ.
+	Easy Ease	ايزي إيز
+	Set as Default Transition	خليه الانتقال الافتراضي
+	Full Screen Program Monitor	مونيتور البروجرام بشاشة كاملة
+	Generate with Gemini (BYOK)…	ولّد بـ Gemini (بمفتاحك)…
+	Graphics Template (.fcgt, .mogrt)	تمبلت جرافيكس (.fcgt, .mogrt)
+	Motion Graphics Template	تمبلت موشن جرافيكس
+	Motion Graphics Template (.mogrt)	تمبلت موشن جرافيكس (.mogrt)
+	Motion Graphics Templates (.mogrt)	تمبلتات موشن جرافيكس (.mogrt)
+	Motion Graphics Template. Text is drawn here; other layers need After Effects.	تمبلت موشن جرافيكس. النص بيتعرض هنا؛ الطبقات التانية محتاجة After Effects.
+	Install Motion Graphics Template (.fcgt or .mogrt)	ثبّت تمبلت موشن جرافيكس (.fcgt أو .mogrt)
+	Image to editable shapes (AI)	صورة لأشكال قابلة للتعديل (AI)
+	Image to editable shapes (AI)…	صورة لأشكال قابلة للتعديل (AI)…
+	{n} shapes ready, {k} skipped. Preview only, nothing is added yet.	{n} شكل جاهز، و{k} اتخطى. معاينة بس، مفيش حاجة اتضافت لسه.
+	I understand this image goes to Google	فاهم إن الصورة دي بتروح لجوجل
+	Send this image to Google	ابعت الصورة دي لجوجل
+	The image you choose is sent to Google (Gemini) with your own key. On unpaid use Google may keep and review inputs. Do not use private or client material.	الصورة اللي بتختارها بتتبعت لجوجل (Gemini) بمفتاحك. في الاستخدام المجاني جوجل ممكن تحتفظ بالمدخلات وتراجعها. متستخدمش مواد خاصة أو بتاعة عملاء.
+	No image chosen	مفيش صورة مختارة
+	Optional note	ملاحظة اختيارية
+	Optional note, e.g. flat icon style	ملاحظة اختيارية، مثلاً ستايل أيقونة مسطحة
+	Responsive Design – Time remaps the graphic's layer keyframes; clip effects like Opacity and Motion keep media time	Responsive Design – الوقت بيعيد توقيت كي فريمات طبقات الجرافيك؛ إفكتات الكليب زي الشفافية والموشن بتفضل على وقت الميديا
+	Source In/Out is only 1 frame. Choose Entire Source to export the whole sequence.	المحدد من السورس فريم واحد بس. اختار السورس كله عشان تصدّر السيكوينس كامل.
+	Nothing matches.	مفيش حاجة مطابقة.
+	Edit: {title}	تعديل: {title}
+	Translate This Panel…	ترجم البانل ده…
+	Translated	مترجم
+	Type the Arabic for each string. Leave a box empty to keep the shipped text.	اكتب العربي لكل نص. سيب الخانة فاضية عشان يفضل النص الأصلي.
+	Arabic for this panel	العربي للبانل ده
+	Draw the panel once with this window open and its strings appear here.	افتح البانل مرة والنافذة دي مفتوحة، وهتظهر نصوصه هنا.
+	follows the window	بيتبع النافذة
+	this panel only	البانل ده بس
+	Camera	الكاميرا
+	Camera on	الكاميرا شغالة
+	Animate camera	تحريك الكاميرا
+	Selected clip	المقطع المحدد
+	3D Layer	طبقة 3D
+	No clip selected	مفيش مقطع محدد
+	Layers without 3D keep their place in the stack.	الطبقات من غير 3D بتفضل مكانها في الترتيب.
+	Reset camera	إعادة ضبط الكاميرا
+	Open a sequence to use the camera.	افتح سيكوينس عشان تستخدم الكاميرا.
+	camera	كاميرا
+	{n} keyframes	{n} كيفريم
+	Animate	التحريك على
+	Range Start	بداية النطاق
+	Range End	نهاية النطاق
+	Range Offset	إزاحة النطاق
+	Characters	حروف
+	Words	كلمات
+	Lines	أسطر
+	Animator Position	موضع المحرّك
+	Animator Scale	مقياس المحرّك
+	Animator Rotation	دوران المحرّك
+	Animator Opacity	عتامة المحرّك
+	Expression	تعبير
+	Expression Editor	محرر التعبير
+	Shape Contents	محتويات الشكل
+	Content	المحتوى
+	Star Type	نوع النجمة
+	Star Points	عدد النقاط
+	Outer Radius	نصف القطر الخارجي
+	Star Rotation	دوران النجمة
+	Fill Opacity	عتامة التعبئة
+	Line Cap	طرف الخط
+	Line Join	وصلة الخط
+	Dash Length	طول الشرطة
+	Dash Gap	المسافة بين الشُرَط
+	Trim Paths	قص المسار
+	Trim Start	بداية القص
+	Trim End	نهاية القص
+	Trim Offset	إزاحة القص
+	Butt	مسطح
+	Miter	مدبب
+	Bevel	مشطوف
+	Round	دائري
+	Shape Position	موضع الشكل
+	Path Curve Handles	مقابض منحنيات المسار
+	Track Matte	مات المسار
+	No Matte	بدون مات
+	Alpha Matte	مات ألفا
+	Alpha Inverted Matte	مات ألفا معكوس
+	Luma Matte	مات الإضاءة
+	Luma Inverted Matte	مات إضاءة معكوس
+	Group Layers	تجميع الطبقات
+	Copies	عدد النسخ
+	Repeater Offset	إزاحة التكرار
+	Repeater Rotation	دوران التكرار
+	Repeater Scale	مقياس التكرار
+	Repeater Opacity	عتامة التكرار
+	Offset Paths	إزاحة المسار
+	Merge Paths	دمج المسارات
+	No Merge	بدون دمج
+	Exclude	استبعاد
+	Samples	عدد العينات
+	Format:	التنسيق:
+	Depth:	عمق اللون:
+	Path:	المسار:
+	Import into project	استيراد للمشروع
+	This file already exists: {path}	الملف ده موجود بالفعل: {path}
+	Keep existing file	الاحتفاظ بالملف الحالي
+	Frame time: {time}	وقت الفريم: {time}
+	Exported frame to {path}	تم تصدير الفريم إلى {path}
+
+	I understand the selected audio and optional reference picture go to Google	فاهم إن صوت الكليبات المحددة والصورة المرجعية الاختيارية هيتبعتوا لجوجل
+	The optional reference picture is also sent to Google (Gemini) so it can describe the image.	الصورة المرجعية الاختيارية كمان بتتبعت لجوجل (Gemini) عشان يوصفها.
+	Audio from {count} selected clip(s) ({secs} s total) goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded. On unpaid use Google may keep and review inputs.	صوت {count} كليب محدد (إجمالي {secs} ثانية) بيتبعت لجوجل (Gemini) باستخدام مفتاحك، مع نص الطلب والرابط. الفيديو نفسه مش بيتبعت. في الاستخدام المجاني، جوجل ممكن تحتفظ بالمدخلات وتراجعها.
+	Audio from the clip(s) you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded.	صوت الكليب أو الكليبات اللي بتحددها بيتبعت لجوجل (Gemini) باستخدام مفتاحك، مع نص الطلب والرابط. الفيديو نفسه مش بيتبعت.

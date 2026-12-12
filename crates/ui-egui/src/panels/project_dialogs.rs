@@ -35,7 +35,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         match &mut d {
             ProjectDialog::MetadataDisplay { columns, filter } => metadata_display(app, ui, columns, filter, &mut run),
             ProjectDialog::SavePresetAs { name } => {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
                     let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(name).desired_width(240.0)), "Name");
                     push(app, "projectDialog.name", &r, "Name");
@@ -50,7 +50,10 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             }
             ProjectDialog::ManagePresets { selected, name } => manage_presets(app, ui, selected, name, &mut run, &mut close),
             ProjectDialog::FreeformOptions { options } => {
-                egui::Grid::new("ff-options").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
+                ui.set_width(420.0);
+                ui.with_layout(
+                    crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Min), egui::Layout::right_to_left(egui::Align::Min)),
+                    |ui| egui::Grid::new("ff-options").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
                     ui.label(tl!("Grid spacing:"));
                     let r = ui.add(crate::widgets::number_drag(&mut options.grid).range(4.0..=200.0).suffix(" pt"));
                     push(app, "projectDialog.grid", &r, "Grid spacing");
@@ -59,7 +62,8 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     let r = ui.add(crate::widgets::number_drag(&mut options.card_size).range(48.0..=480.0).suffix(" pt"));
                     push(app, "projectDialog.cardSize", &r, "Default clip size");
                     ui.end_row();
-                });
+                }),
+                );
                 for (id, label, v) in [
                     ("snap", tl!("Snap to grid"), &mut options.snap),
                     ("showNames", tl!("Show clip names"), &mut options.show_names),
@@ -73,7 +77,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 }
             }
             ProjectDialog::SaveArrangement { name, bin, width } => {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Name:"));
                     let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(name).desired_width(240.0)), "Name");
                     push(app, "projectDialog.name", &r, "Name");
@@ -115,7 +119,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
 fn ok_cancel(app: &mut FilmcraftApp, ui: &mut egui::Ui, close: &mut bool) -> bool {
     ui.separator();
     let mut ok = false;
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         let r = ui.button(tl!("Cancel"));
         push(app, "projectDialog.cancel", &r, "Cancel");
         if r.clicked() {
@@ -130,7 +134,7 @@ fn ok_cancel(app: &mut FilmcraftApp, ui: &mut egui::Ui, close: &mut bool) -> boo
 
 fn metadata_display(app: &mut FilmcraftApp, ui: &mut egui::Ui, columns: &mut Vec<String>, filter: &mut String, run: &mut Option<(String, Value)>) {
     let all = filmcraft_engine::project_panel::all_columns(&app.session.project);
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(tl!("Show:"));
         let r =
             crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(filter).hint_text(tl!("Search fields")).desired_width(220.0)), "Search fields");
@@ -138,7 +142,7 @@ fn metadata_display(app: &mut FilmcraftApp, ui: &mut egui::Ui, columns: &mut Vec
     });
     ui.add_space(4.0);
     let f = filter.to_ascii_lowercase();
-    ui.horizontal_top(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         // every field, checked when shown
         ui.vertical(|ui| {
             ui.label(egui::RichText::new(tl!("Project Metadata")).strong());
@@ -158,7 +162,7 @@ fn metadata_display(app: &mut FilmcraftApp, ui: &mut egui::Ui, columns: &mut Vec
                     }
                 }
             });
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Add Property…"));
                 push(app, "projectDialog.addProperty", &r, "Add Property…");
                 if r.clicked() && !filter.trim().is_empty() && !columns.iter().any(|c| c.eq_ignore_ascii_case(filter.trim())) {
@@ -175,7 +179,7 @@ fn metadata_display(app: &mut FilmcraftApp, ui: &mut egui::Ui, columns: &mut Vec
                 ui.set_min_width(200.0);
                 let mut mv: Option<(usize, isize)> = None;
                 for (i, c) in columns.iter().enumerate() {
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         let up = ui.add_enabled(i > 1, egui::Button::new("▲").small());
                         push(app, &format!("projectDialog.up.{c}"), &up, "Move up");
                         let down = ui.add_enabled(i > 0 && i + 1 < columns.len(), egui::Button::new("▼").small());
@@ -224,7 +228,7 @@ fn manage_presets(app: &mut FilmcraftApp, ui: &mut egui::Ui, selected: &mut usiz
         }
     });
     let filled = presets.get(*selected).is_some_and(Option::is_some);
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(tl!("Name:"));
         let r = crate::widgets::accessible_name(ui.add_enabled(filled, egui::TextEdit::singleline(name).desired_width(200.0)), "Name");
         push(app, "projectDialog.name", &r, "Name");
@@ -234,7 +238,7 @@ fn manage_presets(app: &mut FilmcraftApp, ui: &mut egui::Ui, selected: &mut usiz
             *run = Some(("project.viewPreset.rename".into(), json!({"slot": *selected + 1, "name": name})));
         }
     });
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         let b = ui.add_enabled(filled, egui::Button::new(tl!("Restore")));
         push(app, "projectDialog.restore", &b, "Restore");
         if b.clicked() {

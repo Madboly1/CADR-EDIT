@@ -21,6 +21,7 @@ const LEAD: f32 = 26.0;
 
 pub fn item_icon(k: &ItemKind) -> Icon {
     match k {
+        ItemKind::Media(m) if m.info.container == "MOGRT" => Icon::Adjust,
         ItemKind::Media(m) => match m.info.kind {
             filmcraft_media::MediaKind::AudioOnly => Icon::Audio,
             filmcraft_media::MediaKind::Still | filmcraft_media::MediaKind::ImageSequence => Icon::Image,
@@ -614,7 +615,7 @@ pub fn list_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
     let mut x = rect.min.x + LEAD - out.state.clamped_offset().x;
     let sort = app.session.prefs.project_panel.view.sort.clone();
     for c in &lc.cols {
-        let cr = Rect::from_min_size(pos2(x, hr.min.y), vec2(c.width, header_h));
+        let cr = crate::rtl::mirror(hr, Rect::from_min_size(pos2(x, hr.min.y), vec2(c.width, header_h)));
         let vis = cr.intersect(hr);
         if vis.width() > 1.0 {
             let id = egui::Id::unique((&v.prefix, "col", &c.name));
@@ -627,10 +628,19 @@ pub fn list_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
             // The sort arrow sits in the right of the header. Leave it a gap so it does not cover the name (#1295).
             let arrow = if sort.column == c.name { 14.0 } else { 0.0 };
             let label = cr.shrink2(vec2(4.0, 0.0));
-            let label = egui::Rect::from_min_max(label.min, pos2((label.max.x - arrow).max(label.min.x), label.max.y)).intersect(hr);
-            hp.with_clip_rect(label).galley(pos2(cr.min.x + 6.0, cr.center().y - g.size().y / 2.0), g, t.text_dim);
+            let label = (if crate::rtl::panel_is_rtl() {
+                egui::Rect::from_min_max(pos2((label.min.x + arrow).min(label.max.x), label.min.y), label.max)
+            } else {
+                egui::Rect::from_min_max(label.min, pos2((label.max.x - arrow).max(label.min.x), label.max.y))
+            })
+            .intersect(hr);
+            hp.with_clip_rect(label).galley(
+                pos2(crate::rtl::pick(cr.min.x + 6.0, cr.max.x - 6.0 - g.size().x), cr.center().y - g.size().y / 2.0),
+                g,
+                t.text_dim,
+            );
             if sort.column == c.name {
-                let ax = cr.max.x - 8.0;
+                let ax = crate::rtl::pick(cr.max.x - 8.0, cr.min.x + 8.0);
                 let (a, b) = if sort.descending { (cr.center().y + 4.0, cr.center().y - 4.0) } else { (cr.center().y - 4.0, cr.center().y + 4.0) };
                 hp.line_segment([pos2(ax, b), pos2(ax, a)], Stroke::new(1.3, t.text_dim));
                 hp.line_segment([pos2(ax - 3.0, a + (b - a).signum() * 3.0), pos2(ax, a)], Stroke::new(1.3, t.text_dim));
@@ -647,7 +657,7 @@ pub fn list_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
             });
         }
         // resize handle on the column's right edge
-        let hr2 = Rect::from_center_size(pos2(cr.max.x, hr.center().y), vec2(8.0, header_h));
+        let hr2 = Rect::from_center_size(pos2(crate::rtl::pick(cr.max.x, cr.min.x), hr.center().y), vec2(8.0, header_h));
         let visible = hr2.intersects(hr);
         // a handle dragged past the header's end stays registered, or its release would be missed
         let dragging = app.ui.project_panel.column_drag.as_ref().is_some_and(|(d, _)| *d == c.name);
@@ -656,12 +666,14 @@ pub fn list_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
             let resp = ui.interact(if visible { hr2.intersect(hr) } else { hr2 }, id, Sense::drag()).on_hover_cursor(egui::CursorIcon::ResizeColumn);
             if visible {
                 app.auto.add(&format!("{}.list.resize.{}", v.prefix, c.name), hr2.intersect(hr), "Resize column");
-                hp.line_segment([pos2(cr.max.x, hr.min.y + 4.0), pos2(cr.max.x, hr.max.y - 4.0)], Stroke::new(1.0, t.separator));
+                let edge = crate::rtl::pick(cr.max.x, cr.min.x);
+                hp.line_segment([pos2(edge, hr.min.y + 4.0), pos2(edge, hr.max.y - 4.0)], Stroke::new(1.0, t.separator));
             }
             // the width lives in UI state while dragging: had the drag changed the preferences
             // already, the command would see nothing new and not write preferences.json
             if resp.dragged_by(egui::PointerButton::Primary) {
-                app.ui.project_panel.column_drag = Some((c.name.clone(), (c.width + resp.drag_delta().x).clamp(30.0, 800.0)));
+                let delta = crate::rtl::pick(resp.drag_delta().x, -resp.drag_delta().x);
+                app.ui.project_panel.column_drag = Some((c.name.clone(), (c.width + delta).clamp(30.0, 800.0)));
             }
             if resp.drag_stopped_by(egui::PointerButton::Primary) {
                 let w = app.ui.project_panel.column_drag.take().filter(|(d, _)| *d == c.name).map_or(c.width, |(_, w)| w);
@@ -778,6 +790,8 @@ fn background_menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, v: &View, bin: Opt
 #[allow(clippy::too_many_arguments)]
 fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, filter: &str, row: &mut usize, actions: &mut Actions, v: &View, lc: &ListCtx) {
     let t = app.tokens;
+    // A right-to-left panel indents from the right edge, so a bin's tree grows leftwards; each
+    // placement below picks its side with `crate::rtl::pick`.
     let (bins, items) = pp::bin_children(&app.session.project, bin, &app.session.prefs.project_panel.view.sort);
     for bid in bins {
         let Some(b) = app.session.project.root.find_bin(bid).cloned() else { continue };
@@ -791,12 +805,16 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
         }
         *row += 1;
         let x = r.min.x + LEAD + depth as f32 * 14.0;
-        let tri = Rect::from_center_size(pos2(x + 5.0, r.center().y), vec2(14.0, 14.0));
+        let tri = crate::rtl::mirror(r, Rect::from_center_size(pos2(x + 5.0, r.center().y), vec2(14.0, 14.0)));
         icons::paint(ui.painter(), tri.shrink(2.0), if open { Icon::ChevronDown } else { Icon::ChevronRight }, t.text_dim);
-        icons::paint(ui.painter(), Rect::from_center_size(pos2(x + 20.0, r.center().y), vec2(14.0, 14.0)), Icon::Folder, BIN_COLOR);
-        let name_r = Rect::from_min_max(pos2(x + 30.0, r.min.y + 2.0), pos2((r.min.x + LEAD + lc.cols[0].width - 4.0).max(x + 80.0), r.max.y - 2.0));
+        icons::paint(ui.painter(), crate::rtl::mirror(r, Rect::from_center_size(pos2(x + 20.0, r.center().y), vec2(14.0, 14.0))), Icon::Folder, BIN_COLOR);
+        let name_r = crate::rtl::mirror(
+            r,
+            Rect::from_min_max(pos2(x + 30.0, r.min.y + 2.0), pos2((r.min.x + LEAD + lc.cols[0].width - 4.0).max(x + 80.0), r.max.y - 2.0)),
+        );
         if !rename_field(app, ui, name_r, None, Some(b.id.0), &v.prefix) {
-            ui.painter().with_clip_rect(name_r).text(pos2(name_r.min.x + 2.0, r.center().y), Align2::LEFT_CENTER, &b.name, Tokens::ui(lc.font), t.text);
+            let name_at = pos2(crate::rtl::pick(name_r.min.x + 2.0, name_r.max.x - 2.0), r.center().y);
+            ui.painter().with_clip_rect(name_r).text(name_at, crate::rtl::anchor(Align2::LEFT_CENTER), &b.name, Tokens::ui(lc.font), t.text);
         }
         app.auto.add(&format!("{}.bin.{}", v.prefix, b.id.0), r.intersect(ui.clip_rect()), &b.name);
         app.auto.add(&format!("{}.bin.{}.toggle", v.prefix, b.id.0), tri, "Expand");
@@ -805,7 +823,7 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
             crate::panels::start_drag_bin(ui, b.id.0);
         }
         if resp.clicked() {
-            let on_tri = resp.interact_pointer_pos().is_some_and(|p| p.x < x + 12.0);
+            let on_tri = resp.interact_pointer_pos().is_some_and(|p| crate::rtl::pick(p.x < x + 12.0, p.x > r.max.x - (x - r.min.x) - 12.0));
             if on_tri || app.ui.project_panel.selected_bin == Some(b.id.0) && !resp.double_clicked() {
                 if open {
                     app.ui.expanded_bins.retain(|x| *x != b.id.0);
@@ -843,7 +861,7 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
         }
         *row += 1;
         // label chip
-        let chip = Rect::from_center_size(pos2(r.min.x + 13.0, r.center().y), vec2(12.0, 12.0));
+        let chip = crate::rtl::mirror(r, Rect::from_center_size(pos2(r.min.x + 13.0, r.center().y), vec2(12.0, 12.0)));
         ui.painter().rect_filled(chip, 2.5, label_color(app, it.label, it.custom_label_color));
         app.auto.add(&format!("{}.item.{}.label", v.prefix, id.0), chip, &it.label_value());
         let mut x = r.min.x + LEAD;
@@ -851,44 +869,58 @@ fn list_bin(app: &mut FilmcraftApp, ui: &mut egui::Ui, bin: &Bin, depth: usize, 
         let nx = x + depth as f32 * 14.0 + 14.0;
         let mut icon_x = nx;
         if lc.thumbs {
-            let th = Rect::from_min_size(pos2(nx, r.min.y + 3.0), vec2((lc.row_h - 6.0) * 16.0 / 9.0, lc.row_h - 6.0));
+            let th = crate::rtl::mirror(r, Rect::from_min_size(pos2(nx, r.min.y + 3.0), vec2((lc.row_h - 6.0) * 16.0 / 9.0, lc.row_h - 6.0)));
             thumb(app, ui, th, &it, None);
-            icon_x = th.max.x + 4.0;
+            icon_x = crate::rtl::pick(th.max.x + 4.0, th.min.x - 4.0);
         }
-        icons::paint(ui.painter(), Rect::from_center_size(pos2(icon_x + 7.0, r.center().y), vec2(14.0, 14.0)), item_icon(&it.kind), t.icon);
-        let name_r = Rect::from_min_max(pos2(icon_x + 18.0, r.min.y + 2.0), pos2(x + name_w - 4.0, r.max.y - 2.0));
+        icons::paint(
+            ui.painter(),
+            crate::rtl::mirror(r, Rect::from_center_size(pos2(icon_x + 7.0, r.center().y), vec2(14.0, 14.0))),
+            item_icon(&it.kind),
+            t.icon,
+        );
+        let name_r = crate::rtl::mirror(r, Rect::from_min_max(pos2(icon_x + 18.0, r.min.y + 2.0), pos2(x + name_w - 4.0, r.max.y - 2.0)));
         let badge = media_badge(app, &it);
         if !rename_field(app, ui, name_r, Some(id.0), None, &v.prefix) {
             let (text_r, badges) = name_room(&badge, name_r);
             // a name cut short ends in "…" and shows in full on hover, as on the cards
             let color = if badge.offline { OFFLINE } else { t.text };
-            let g = elided_name(ui, &it.name, Tokens::ui(lc.font), color, text_r.max.x - name_r.min.x - 2.0);
+            let room = crate::rtl::pick(text_r.max.x - name_r.min.x - 2.0, name_r.max.x - text_r.min.x - 2.0);
+            let g = elided_name(ui, &it.name, Tokens::ui(lc.font), color, room);
             let elided = g.elided;
-            let at = pos2(name_r.min.x + 2.0, r.center().y - g.size().y / 2.0);
+            let at = pos2(crate::rtl::pick(name_r.min.x + 2.0, name_r.max.x - 2.0 - g.size().x), r.center().y - g.size().y / 2.0);
             let end = at.x + g.size().x;
             ui.painter().with_clip_rect(text_r).galley(at, g, color);
             if elided && ui.rect_contains_pointer(text_r) {
                 resp.clone().on_hover_text(&it.name);
             }
             if badges {
-                paint_badges(app, ui, &badge, pos2(end.min(text_r.max.x) + 6.0, r.center().y), &v.prefix, id);
+                let badge_at = crate::rtl::pick(pos2(end.min(text_r.max.x) + 6.0, r.center().y), pos2(at.x - 6.0, r.center().y));
+                paint_badges(app, ui, &badge, badge_at, &v.prefix, id);
             }
         }
         x += name_w;
         for c in lc.cols.iter().skip(1) {
-            let cr = Rect::from_min_size(pos2(x, r.min.y), vec2(c.width, r.height()));
+            let cr = crate::rtl::mirror(r, Rect::from_min_size(pos2(x, r.min.y), vec2(c.width, r.height())));
+            let cell_x = |inset: f32| crate::rtl::pick(cr.min.x + inset, cr.max.x - inset);
             let p = ui.painter().with_clip_rect(cr.shrink2(vec2(2.0, 0.0)).intersect(ui.clip_rect()));
             if c.name == "Label" {
                 p.rect_filled(
-                    Rect::from_center_size(pos2(cr.min.x + 12.0, cr.center().y), vec2(10.0, 10.0)),
+                    Rect::from_center_size(pos2(cell_x(12.0), cr.center().y), vec2(10.0, 10.0)),
                     2.0,
                     label_color(app, it.label, it.custom_label_color),
                 );
-                p.text(pos2(cr.min.x + 22.0, cr.center().y), Align2::LEFT_CENTER, crate::i18n::t(&it.label_value()), Tokens::ui(lc.font - 0.5), t.text_dim);
+                p.text(
+                    pos2(cell_x(22.0), cr.center().y),
+                    crate::rtl::anchor(Align2::LEFT_CENTER),
+                    crate::i18n::t(&it.label_value()),
+                    Tokens::ui(lc.font - 0.5),
+                    t.text_dim,
+                );
             } else {
                 let (text, _) = pp::cell(&app.session.project, &it, &c.name);
                 let text = if c.name == "Media Type" { crate::i18n::t(&text).to_string() } else { text };
-                p.text(pos2(cr.min.x + 6.0, cr.center().y), Align2::LEFT_CENTER, text, Tokens::ui(lc.font - 0.5), t.text_dim);
+                p.text(pos2(cell_x(6.0), cr.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), text, Tokens::ui(lc.font - 0.5), t.text_dim);
             }
             x += c.width;
         }
@@ -973,29 +1005,44 @@ fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, id: ItemId, pre: &st
         ui.painter().line_segment([pos2(x, th.min.y), pos2(x, th.max.y)], Stroke::new(1.0, Color32::from_rgb(0x5a, 0x9b, 0xf0)));
     }
     // video / audio badges
-    let mut bx = th.max.x - 4.0;
+    let mut bx = crate::rtl::pick(th.max.x - 4.0, th.min.x + 4.0);
     for (has, icon) in [
         (it.has_audio(), Icon::Audio),
         (it.has_video() && !matches!(it.kind, ItemKind::Sequence(_)), Icon::Film),
         (matches!(it.kind, ItemKind::Sequence(_)), Icon::Sequence),
     ] {
         if has {
-            let br = Rect::from_min_max(pos2(bx - 15.0, th.max.y - 17.0), pos2(bx, th.max.y - 5.0));
+            let br = if crate::rtl::panel_is_rtl() {
+                Rect::from_min_max(pos2(bx, th.max.y - 17.0), pos2(bx + 15.0, th.max.y - 5.0))
+            } else {
+                Rect::from_min_max(pos2(bx - 15.0, th.max.y - 17.0), pos2(bx, th.max.y - 5.0))
+            };
             ui.painter().rect_filled(br, 2.0, Color32::from_black_alpha(160));
             icons::paint(ui.painter(), br.shrink(1.5), icon, Color32::from_rgb(0x8f, 0xb8, 0xf5));
-            bx -= 17.0;
+            bx += crate::rtl::pick(-17.0, 17.0);
         }
     }
     let badge = media_badge(app, &it);
     if badge.offline {
         let band = Rect::from_min_max(pos2(th.min.x, th.max.y - 20.0), th.max);
         ui.painter().rect_filled(band, 0.0, Color32::from_rgba_unmultiplied(0x5c, 0x10, 0x16, 230));
-        icons::paint(ui.painter(), Rect::from_center_size(pos2(band.min.x + 12.0, band.center().y), vec2(13.0, 13.0)), Icon::Offline, Color32::WHITE);
-        ui.painter().text(pos2(band.min.x + 24.0, band.center().y), Align2::LEFT_CENTER, badge.offline_text, Tokens::ui(10.5), Color32::WHITE);
+        icons::paint(
+            ui.painter(),
+            Rect::from_center_size(pos2(crate::rtl::pick(band.min.x + 12.0, band.max.x - 12.0), band.center().y), vec2(13.0, 13.0)),
+            Icon::Offline,
+            Color32::WHITE,
+        );
+        ui.painter().text(
+            pos2(crate::rtl::pick(band.min.x + 24.0, band.max.x - 24.0), band.center().y),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+            badge.offline_text,
+            Tokens::ui(10.5),
+            Color32::WHITE,
+        );
         offline_badge(app, ui, band, pre, id, &badge);
     }
     if badge.proxy {
-        let pr = Rect::from_min_size(pos2(th.max.x - 22.0, th.min.y + 4.0), vec2(18.0, 14.0));
+        let pr = Rect::from_min_size(pos2(crate::rtl::pick(th.max.x - 22.0, th.min.x + 4.0), th.min.y + 4.0), vec2(18.0, 14.0));
         ui.painter().rect_filled(pr, 2.0, if badge.proxy_on { t.accent } else { Color32::from_gray(70) });
         ui.painter().text(pr.center(), Align2::CENTER_CENTER, "P", Tokens::ui(10.0), Color32::WHITE);
         app.auto.add(&format!("{pre}.item.{}.proxy", id.0), pr, "Proxy attached");
@@ -1008,14 +1055,22 @@ fn card(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, id: ItemId, pre: &st
         let dtext = if secs >= 3600 { format!("{}:{:02}:{:02}", secs / 3600, (secs / 60) % 60, secs % 60) } else { format!("{}:{:02}", secs / 60, secs % 60) };
         let dg = ui.painter().layout_no_wrap(dtext, Tokens::ui(f - 1.0), t.text_dim);
         dw = dg.size().x;
-        ui.painter().galley(pos2(th.max.x - dw, ty - dg.size().y / 2.0), dg, t.text_dim);
+        ui.painter().galley(pos2(crate::rtl::pick(th.max.x - dw, th.min.x), ty - dg.size().y / 2.0), dg, t.text_dim);
     }
-    let nr = Rect::from_min_max(pos2(th.min.x, th.max.y + 2.0), pos2(th.max.x - dw - 6.0, th.max.y + 20.0));
+    let nr = if crate::rtl::panel_is_rtl() {
+        Rect::from_min_max(pos2(th.min.x + dw + 6.0, th.max.y + 2.0), pos2(th.max.x, th.max.y + 20.0))
+    } else {
+        Rect::from_min_max(pos2(th.min.x, th.max.y + 2.0), pos2(th.max.x - dw - 6.0, th.max.y + 20.0))
+    };
     if show_name && !rename_field(app, ui, nr, Some(id.0), None, pre) {
-        ui.painter().rect_filled(Rect::from_min_size(pos2(th.min.x, ty - 5.0), vec2(8.0, 10.0)), 1.5, label_color(app, it.label, it.custom_label_color));
+        ui.painter().rect_filled(
+            Rect::from_min_size(pos2(crate::rtl::pick(th.min.x, th.max.x - 8.0), ty - 5.0), vec2(8.0, 10.0)),
+            1.5,
+            label_color(app, it.label, it.custom_label_color),
+        );
         let g = elided_name(ui, &it.name, Tokens::ui(f - 0.5), if badge.offline { OFFLINE } else { t.text }, nr.max.x - th.min.x - 12.0);
         let elided = g.elided;
-        ui.painter().galley(pos2(th.min.x + 12.0, ty - g.size().y / 2.0), g, t.text);
+        ui.painter().galley(pos2(crate::rtl::pick(th.min.x + 12.0, th.max.x - 12.0 - g.size().x), ty - g.size().y / 2.0), g, t.text);
         if elided {
             resp = resp.on_hover_text(&it.name);
         }
@@ -1110,7 +1165,10 @@ pub fn icon_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
                 if i >= n {
                     break;
                 }
-                let r = Rect::from_min_size(pos2(row.min.x + 12.0 + k as f32 * cell.x, row.min.y + 8.0), vec2(size, th_h + 20.0));
+                let r = Rect::from_min_size(
+                    pos2(crate::rtl::pick(row.min.x + 12.0 + k as f32 * cell.x, row.max.x - 12.0 - size - k as f32 * cell.x), row.min.y + 8.0),
+                    vec2(size, th_h + 20.0),
+                );
                 if i < bins.len() {
                     bin_card(app, ui, r, &bins[i], v, actions);
                     continue;
@@ -1140,12 +1198,35 @@ pub fn icon_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View
 pub fn freeform_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &View, filter: &str, actions: &mut Actions) {
     let t = app.tokens;
     let opts = app.session.prefs.project_panel.freeform.clone();
-    // the footer's Zoom scales the canvas (#3774); cards keep their positions and sizes unscaled
+    // The footer's Zoom scales the canvas (#3774); cards keep their positions and sizes unscaled.
     let z = freeform_zoom(v.icon_size);
-    // the canvas width the cards wrap at, unscaled: the layout commands below get the same one
-    let width = rect.width() / z;
+    // ScrollArea reserves the canvas with allocate_exact_size below. Its initial viewport must be
+    // finite even while a dock is being resized; do not let an invalid panel edge become the
+    // desired content size (egui then advances its cursor with a NaN rect).
+    let available = ui.available_rect_before_wrap().size();
+    let finite_axis = |value: f32, fallback: f32| {
+        if value.is_finite() && value > 0.0 {
+            value
+        } else if fallback.is_finite() && fallback > 0.0 {
+            fallback
+        } else {
+            1.0
+        }
+    };
+    let viewport = vec2(finite_axis(rect.width(), available.x), finite_axis(rect.height(), available.y));
+    // The canvas width the cards wrap at, unscaled: layout commands below get the same one.
+    let width = viewport.x / z;
     let mut cards: Vec<Card> = pp::freeform_layout(&app.session.project, Some(v.bin), &opts, width);
-    cards.retain(|c| matches_filter(app, ItemId(c.item), filter));
+    // Invalid legacy positions or sizes must not create non-finite card rectangles or canvas extents.
+    cards.retain(|c| {
+        matches_filter(app, ItemId(c.item), filter)
+            && c.x.is_finite()
+            && c.y.is_finite()
+            && c.size.is_finite()
+            && c.size > 0.0
+            && ((c.x + c.size + 40.0) * z).is_finite()
+            && ((c.y + c.size * 9.0 / 16.0 + 60.0) * z).is_finite()
+    });
     let drag_key = egui::Id::unique((&v.prefix, "ff-drag"));
     // (dragged item, offset so far)
     let dragging: Option<(u64, egui::Vec2)> = ui.ctx().data(|d| d.get_temp(drag_key));
@@ -1156,8 +1237,7 @@ pub fn freeform_view(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, v: &
             c.item == d || (sel.contains(&d) && sel.contains(&c.item)) || (stack_of_d.is_some() && c.stack == stack_of_d)
         })
     };
-    let extent =
-        cards.iter().fold(vec2(rect.width(), rect.height()), |e, c| vec2(e.x.max((c.x + c.size + 40.0) * z), e.y.max((c.y + c.size * 9.0 / 16.0 + 60.0) * z)));
+    let extent = cards.iter().fold(viewport, |e, c| vec2(e.x.max((c.x + c.size + 40.0) * z), e.y.max((c.y + c.size * 9.0 / 16.0 + 60.0) * z)));
     // a middle-button drag anywhere on the canvas pans it, the content following the pointer, as in
     // the Timeline and the monitors (#579); cards move only with the primary button
     let (offset_key, pan_key) = (egui::Id::unique((&v.prefix, "ff-offset")), egui::Id::unique((&v.prefix, "ff-pan")));

@@ -13,12 +13,23 @@ use crate::theme::Tokens;
 /// Height of the header bar. With `integrated_titlebar` it sits in the macOS title-bar strip.
 pub const HEIGHT: f32 = 38.0;
 
+fn pick_direction<T>(rtl: bool, ltr: T, right_to_left: T) -> T {
+    if rtl { right_to_left } else { ltr }
+}
+
 /// Draws the header bar in `rect` and handles its clicks: Home, the mode tabs, the workspace name
 /// and its menu (the workspaces, then Reset to Saved Layout, Save Changes to this Workspace, Save as
-/// New Workspace… and Edit Workspaces…), Discord and the quick actions.
+/// New Workspace… and Edit Workspaces…), and the quick actions.
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let p = ui.painter().clone();
+    // Freeze the direction for this whole draw. A menu click can change the language while the
+    // header is still being laid out; reading the thread-local direction again halfway through
+    // would mirror the right-hand controls differently from the menu titles in the same frame.
+    let rtl = crate::rtl::panel_is_rtl();
+    let mr = |r: Rect| {
+        if rtl { Rect::from_min_max(pos2(rect.min.x + rect.max.x - r.max.x, r.min.y), pos2(rect.min.x + rect.max.x - r.min.x, r.max.y)) } else { r }
+    };
     p.rect_filled(rect, 0.0, t.header_bg);
     p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, Color32::BLACK));
     let drag = ui.interact(rect, egui::Id::unique("header-drag"), Sense::click_and_drag());
@@ -31,7 +42,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     }
     let mut x = rect.min.x + if app.integrated_titlebar { 104.0 } else { 14.0 };
     // Home
-    let home = Rect::from_center_size(pos2(x + 10.0, rect.center().y), vec2(26.0, 26.0));
+    let home = mr(Rect::from_center_size(pos2(x + 10.0, rect.center().y), vec2(26.0, 26.0)));
     let hresp = ui.interact(home, egui::Id::unique("hdr-home"), Sense::click()).on_hover_text(tl!("Home"));
     app.auto.add("header.home", home, "Home");
     if hresp.hovered() {
@@ -46,14 +57,16 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     for (m, label, shown) in [(Mode::Import, "Import", tl!("Import")), (Mode::Edit, "Edit", tl!("Edit")), (Mode::Export, "Export", tl!("Export"))] {
         let active = app.ui.mode == m;
         let galley = p.layout_no_wrap(shown.to_string(), Tokens::ui(14.0), if active { t.tab_text_active } else { t.tab_text });
-        let r = Rect::from_min_size(pos2(x - 6.0, rect.min.y + 6.0), vec2(galley.size().x + 12.0, rect.height() - 12.0));
+        let r = mr(Rect::from_min_size(pos2(x - 6.0, rect.min.y + 6.0), vec2(galley.size().x + 12.0, rect.height() - 12.0)));
         let resp = ui.interact(r, egui::Id::unique(("mode", label)), Sense::click());
         app.auto.add(&format!("header.mode.{}", label.to_ascii_lowercase()), r, label);
         let col = if active || resp.hovered() { t.tab_text_active } else { t.tab_text };
         let gw = galley.size().x;
-        p.galley_with_override_text_color(pos2(x, rect.center().y - galley.size().y / 2.0), galley, col);
+        let gr = mr(Rect::from_min_size(pos2(x, rect.center().y - galley.size().y / 2.0), galley.size()));
+        p.galley_with_override_text_color(gr.min, galley, col);
         if active {
-            p.line_segment([pos2(x, rect.min.y + 29.0), pos2(x + gw, rect.min.y + 29.0)], Stroke::new(2.0, t.tab_text_active));
+            let ur = mr(Rect::from_min_size(pos2(x, rect.min.y + 29.0), vec2(gw, 0.0)));
+            p.line_segment([ur.min, pos2(ur.min.x + gw, ur.min.y)], Stroke::new(2.0, t.tab_text_active));
         }
         if resp.clicked() {
             app.ui.mode = m;
@@ -63,20 +76,24 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut left_end = x;
     // In-window menus when there is no native menu bar.
     if app.ui.show_menu_bar {
-        let menu_rect = Rect::from_min_max(pos2(x + 6.0, rect.min.y + 7.0), pos2(x + 520.0, rect.max.y - 7.0));
-        let mut mu = ui.new_child(egui::UiBuilder::new().max_rect(menu_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        // The bar stops short of the centred title and of the right-hand cluster (five 38 pt buttons
+        // plus the workspace name), so at the 900px floor the menus can never run under them.
+        let menu_right = (rect.max.x - 14.0 - 5.0 * 38.0 - 132.0).max(x + 60.0);
+        let menu_rect = mr(Rect::from_min_max(pos2(x + 6.0, rect.min.y + 7.0), pos2(menu_right, rect.max.y - 7.0)));
+        let layout = pick_direction(rtl, egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center));
+        let mut mu = ui.new_child(egui::UiBuilder::new().max_rect(menu_rect).layout(layout));
         mu.style_mut().visuals.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
         mu.style_mut().visuals.widgets.inactive.bg_stroke = Stroke::NONE;
         mu.style_mut().visuals.override_text_color = Some(t.text_dim);
         crate::menus::menu_bar(app, &mut mu);
-        left_end = mu.min_rect().max.x;
+        left_end = pick_direction(rtl, mu.min_rect().max.x, mu.min_rect().min.x);
     }
     // Document title, centred
     let title = if app.session.is_dirty() { tlf!("{name} - Edited", name = app.session.project.name) } else { app.session.project.name.clone() };
     // Right cluster: icons at ~38 pt pitch, then workspace name in caps.
     let mut rx = rect.max.x - 14.0;
     let mut btn = |ui: &mut egui::Ui, icon: Icon, id: &str, tip: &str, app: &mut FilmcraftApp| -> egui::Response {
-        let r = Rect::from_center_size(pos2(rx - 14.0, rect.center().y), vec2(28.0, 28.0));
+        let r = mr(Rect::from_center_size(pos2(rx - 14.0, rect.center().y), vec2(28.0, 28.0)));
         rx -= 38.0;
         let resp = ui.interact(r, egui::Id::unique(("hdr", id)), Sense::click()).on_hover_text(tip);
         app.auto.add(&format!("header.{id}"), r, tip);
@@ -105,7 +122,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         app.ui.export.quick_open = !app.ui.export.quick_open;
         ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("quick-export-toggled"), true));
     }
-    crate::panels::export_mode::quick_export(app, ui.ctx(), pos2(qx - 340.0, rect.max.y + 4.0));
+    crate::panels::export_mode::quick_export(app, ui.ctx(), pos2(pick_direction(rtl, qx - 340.0, qx), rect.max.y + 4.0));
     // Appearance Mode: click for the next one (Auto, Light, Dark); the icon shows the current one.
     let (icon, mode) = match app.session.prefs.appearance.appearance_mode.as_str() {
         "auto" => (Icon::Monitor, tl!("Sync with system")),
@@ -122,41 +139,43 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // workspace name (caps)
     let ws = crate::i18n::to_uppercase(crate::i18n::t(&app.ui.workspace));
     let wg = p.layout_no_wrap(ws.clone(), Tokens::ui(11.0), t.text_dim);
-    let wr = Rect::from_min_size(pos2(rx - wg.size().x + 10.0, rect.center().y - 10.0), vec2(wg.size().x + 8.0, 20.0));
+    let wr = mr(Rect::from_min_size(pos2(rx - wg.size().x + 10.0, rect.center().y - 10.0), vec2(wg.size().x + 8.0, 20.0)));
     let wresp = ui.interact(wr, egui::Id::unique("hdr-ws-name"), Sense::click());
     app.auto.add("header.workspaceName", wr, &ws);
-    p.galley_with_override_text_color(pos2(wr.min.x + 4.0, rect.center().y - wg.size().y / 2.0), wg, if wresp.hovered() { t.text } else { t.text_dim });
-    // Community: a labelled Discord button, always one click away.
-    {
-        let label = "Discord";
-        let g = p.layout_no_wrap(label.to_string(), Tokens::ui(12.0), Color32::WHITE);
-        let w = g.size().x + 34.0;
-        let r = Rect::from_min_size(pos2(wr.min.x - w - 14.0, rect.center().y - 12.0), vec2(w, 24.0));
-        let resp = ui.interact(r, egui::Id::unique("hdr-discord"), Sense::click()).on_hover_text(tl!("Join the ArtCraft Discord (discord.gg/artcraft)"));
-        app.auto.add("header.discord", r, "Join the ArtCraft Discord");
-        ui.painter().rect_filled(r, 12.0, if resp.hovered() { t.accent_hover } else { t.accent });
-        icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 14.0, r.center().y), vec2(14.0, 14.0)), Icon::Chat, Color32::WHITE);
-        ui.painter().galley(pos2(r.min.x + 25.0, r.center().y - g.size().y / 2.0), g, Color32::WHITE);
-        // Localized menus and user titles can be wider than English. Use the actual gap.
-        let left = left_end + 12.0;
-        let right = r.min.x - 12.0;
-        if right > left + 40.0 {
-            let mut job = egui::text::LayoutJob::simple_singleline(title, Tokens::ui(14.0), t.tab_text_active);
-            job.wrap.max_width = right - left;
-            job.wrap.max_rows = 1;
-            let galley = p.layout_job(job);
-            let half = galley.size().x / 2.0;
-            let center = if rect.center().x - half >= left && rect.center().x + half <= right { rect.center().x } else { (left + right) / 2.0 };
-            p.with_clip_rect(Rect::from_min_max(pos2(left, rect.min.y), pos2(right, rect.max.y))).galley(
-                pos2(center - half, rect.center().y - galley.size().y / 2.0),
-                galley,
-                t.tab_text_active,
-            );
+    p.galley_with_override_text_color(pos2(wr.min.x + 4.0, wr.center().y - wg.size().y / 2.0), wg, if wresp.hovered() { t.text } else { t.text_dim });
+    // Subtle update badge when a newer CADR Studio release is available on GitHub.
+    let mut right_edge = wr.min.x;
+    if let Some(ver) = crate::updates_ui::available_version(app).map(str::to_string) {
+        let label = format!("Update v{ver}");
+        let ug = p.layout_no_wrap(label.clone(), Tokens::semibold(11.0), Color32::WHITE);
+        let bw = ug.size().x + 16.0;
+        let ur = mr(Rect::from_min_size(pos2(right_edge - bw - 10.0, rect.center().y - 10.0), vec2(bw, 20.0)));
+        let uresp = ui
+            .interact(ur, egui::Id::unique("hdr-update-badge"), Sense::click())
+            .on_hover_text("A newer CADR Studio release is available — click to review and install");
+        app.auto.add("header.updateAvailable", ur, &label);
+        let fill = if uresp.hovered() { t.accent.gamma_multiply(0.88) } else { t.accent };
+        p.rect_filled(ur, 10.0, fill);
+        p.galley(pos2(ur.center().x - ug.size().x * 0.5, ur.center().y - ug.size().y * 0.5), ug, Color32::WHITE);
+        if uresp.clicked() {
+            crate::updates_ui::open_dialog(app);
         }
-
-        if resp.clicked() {
-            crate::links::open(app, ui.ctx(), crate::links::DISCORD);
-        }
+        right_edge = pick_direction(rtl, ur.min.x, ur.max.x);
+    }
+    // Document title uses the available space between the menus and workspace name / update badge.
+    let (left, right) = pick_direction(rtl, (left_end + 12.0, right_edge - 12.0), (right_edge + 12.0, left_end - 12.0));
+    if right > left + 40.0 {
+        let mut job = egui::text::LayoutJob::simple_singleline(title, Tokens::ui(14.0), t.tab_text_active);
+        job.wrap.max_width = right - left;
+        job.wrap.max_rows = 1;
+        let galley = p.layout_job(job);
+        let half = galley.size().x / 2.0;
+        let center = if rect.center().x - half >= left && rect.center().x + half <= right { rect.center().x } else { (left + right) / 2.0 };
+        p.with_clip_rect(Rect::from_min_max(pos2(left, rect.min.y), pos2(right, rect.max.y))).galley(
+            pos2(center - half, rect.center().y - galley.size().y / 2.0),
+            galley,
+            t.tab_text_active,
+        );
     }
     let popup_id = egui::Id::unique("workspaces-popup");
     if ws_resp.clicked() || wresp.clicked() {
@@ -206,6 +225,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 
 #[cfg(test)]
 mod tests {
+    use super::{HEIGHT, show};
+
     #[test]
     fn workspace_name_uppercasing_is_turkish_aware() {
         crate::i18n::set_current(crate::i18n::Language::Tr);
@@ -213,5 +234,92 @@ mod tests {
         assert_eq!(crate::i18n::to_uppercase("Altyazılar ve Grafikler"), "ALTYAZILAR VE GRAFİKLER");
         crate::i18n::set_current(crate::i18n::Language::En);
         assert_eq!(crate::i18n::to_uppercase("Birleştirme"), "BIRLEŞTIRME");
+    }
+
+    fn test_app() -> (crate::FilmcraftApp, std::path::PathBuf) {
+        let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default());
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let prefs_path = std::env::temp_dir().join(format!("filmcraft-language-{}-{nonce}.json", std::process::id()));
+        app.session.prefs_path = Some(prefs_path.clone());
+        app.ui.show_menu_bar = true;
+        (app, prefs_path)
+    }
+
+    fn assert_saved_language(path: &std::path::Path, code: &str) {
+        let bytes = std::fs::read(path).expect("language preference file must be written");
+        let prefs: serde_json::Value = serde_json::from_slice(&bytes).expect("saved preferences must be valid JSON");
+        assert_eq!(prefs["general"]["interfaceLanguage"], code);
+    }
+
+    fn draw_header(app: &mut crate::FilmcraftApp, ctx: &egui::Context) {
+        app.auto.elements.clear();
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, HEIGHT));
+        ctx.set_language(Some(app.ui.language.bcp47().to_owned()));
+        let input = egui::RawInput { screen_rect: Some(rect), ..Default::default() };
+        ctx.run_ui(input, |ui| show(app, ui, rect)).textures_delta.clear();
+    }
+
+    /// Only titles that fit are registered individually; the rest live under menu.overflow.
+    /// Assert the real registry contract rather than assuming every top-level title fits.
+    fn assert_menu_direction(app: &crate::FilmcraftApp, rtl: bool) -> Vec<String> {
+        let titles: Vec<(String, egui::Rect)> = app
+            .auto
+            .elements
+            .iter()
+            .filter(|element| element.id.starts_with("menu.") && element.id != "menu.overflow")
+            .map(|element| {
+                let [x, y, w, h] = element.rect;
+                (element.id.clone(), egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(w, h)))
+            })
+            .collect();
+        assert!(!titles.is_empty(), "at least one top-level menu title must be drawn");
+        for (id, rect) in &titles {
+            assert!(rect.is_finite() && rect.width() > 0.0 && rect.height() > 0.0, "{id} has invalid geometry: {rect:?}");
+        }
+        for pair in titles.windows(2) {
+            if rtl {
+                assert!(pair[0].1.min.x > pair[1].1.min.x, "visible titles must run RTL: {} then {}", pair[0].0, pair[1].0);
+            } else {
+                assert!(pair[0].1.min.x < pair[1].1.min.x, "visible titles must run LTR: {} then {}", pair[0].0, pair[1].0);
+            }
+        }
+        titles.into_iter().map(|(id, _)| id).collect()
+    }
+
+    #[test]
+    fn menu_bar_survives_arabic_to_english_switch() {
+        let ctx = egui::Context::default();
+        let (mut app, prefs_path) = test_app();
+
+        crate::i18n::set_current(crate::i18n::Language::Ar);
+        app.ui.language = crate::i18n::Language::Ar;
+        draw_header(&mut app, &ctx);
+        assert_menu_direction(&app, true);
+
+        crate::menus::invoke_command(&mut app, &ctx, "app.language.english", serde_json::json!({})).expect("switching to English must persist the preference");
+        assert_eq!(app.ui.language, crate::i18n::Language::En);
+        assert_eq!(app.session.prefs.general.interface_language, "en");
+        assert!(!app.ui.status.contains("could not be saved"), "English preference must persist for the next launch");
+        assert_eq!(crate::i18n::current(), crate::i18n::Language::En);
+        assert_saved_language(&prefs_path, "en");
+
+        draw_header(&mut app, &ctx);
+        assert_menu_direction(&app, false);
+        std::fs::remove_file(prefs_path).ok();
+    }
+
+    /// Repeated ar → en → ar → en changes must redraw titles using the current direction.
+    #[test]
+    fn menu_bar_direction_tracks_repeated_language_switches() {
+        let ctx = egui::Context::default();
+        let (mut app, prefs_path) = test_app();
+        for language in [crate::i18n::Language::Ar, crate::i18n::Language::En, crate::i18n::Language::Ar, crate::i18n::Language::En] {
+            let command = if language == crate::i18n::Language::Ar { "app.language.arabic" } else { "app.language.english" };
+            crate::menus::invoke_command(&mut app, &ctx, command, serde_json::json!({})).expect("language preference must be saved");
+            draw_header(&mut app, &ctx);
+            assert_menu_direction(&app, language == crate::i18n::Language::Ar);
+            assert_saved_language(&prefs_path, if language == crate::i18n::Language::Ar { "ar" } else { "en" });
+        }
+        std::fs::remove_file(prefs_path).ok();
     }
 }

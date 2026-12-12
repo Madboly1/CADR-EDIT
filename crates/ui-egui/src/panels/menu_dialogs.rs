@@ -222,7 +222,7 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
             let (filter, ext, name) = if id == "file.exportAle" {
                 (tl!("Avid Log Exchange"), "ale", format!("{}.ale", app.session.project.name))
             } else {
-                (tl!("FilmCraft Project"), "fcproj", tlf!("{name} Selection.fcproj", name = app.session.project.name))
+                (tl!("CADR Studio Project"), "fcproj", tlf!("{name} Selection.fcproj", name = app.session.project.name))
             };
             let mut p = params.clone();
             if !p.is_object() {
@@ -270,8 +270,13 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
             }));
         }
         "file.mediaPropertiesFile" if params.get("path").is_none() => {
-            let exts: Vec<&str> =
-                filmcraft_media::VIDEO_EXTENSIONS.iter().chain(filmcraft_media::AUDIO_EXTENSIONS).chain(filmcraft_media::STILL_EXTENSIONS).copied().collect();
+            let exts: Vec<&str> = filmcraft_media::VIDEO_EXTENSIONS
+                .iter()
+                .chain(filmcraft_media::AUDIO_EXTENSIONS)
+                .chain(filmcraft_media::STILL_EXTENSIONS)
+                .chain(filmcraft_media::TEMPLATE_EXTENSIONS)
+                .copied()
+                .collect();
             let id = id.to_string();
             return Some(app.pick(FileDialog::open_file(tl!("Media"), &exts), move |app, paths| {
                 let Some(path) = paths.into_iter().next() else { return Ok(Value::Null) };
@@ -419,7 +424,7 @@ fn check(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &s
 }
 
 fn text(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &str, label: &str, width: f32) {
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(label);
         let mut v = p.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
         let r = ui.add(egui::TextEdit::singleline(&mut v).desired_width(width));
@@ -436,7 +441,7 @@ struct NumberOptions {
 }
 
 fn number(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &str, label: &str, options: NumberOptions) {
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(label);
         let mut v = p.get(key).and_then(Value::as_f64).unwrap_or(0.0);
         let r = ui.add(crate::widgets::number_drag(&mut v).range(options.range).suffix(options.suffix));
@@ -448,7 +453,7 @@ fn number(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &
 }
 
 fn radios(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &str, label: &str, options: &[(&str, &str)]) {
-    ui.horizontal_wrapped(|ui| {
+    crate::rtl::row_wrapped(ui, |ui| {
         ui.label(label);
         for (k, l) in options {
             let r = ui.radio(p[key].as_str() == Some(*k), *l);
@@ -461,7 +466,7 @@ fn radios(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &
 }
 
 fn combo(ui: &mut egui::Ui, elems: &mut Elems, id: &str, label: &str, value: &mut Value, options: &[(String, String)]) {
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         if !label.is_empty() {
             ui.label(label);
         }
@@ -480,7 +485,7 @@ fn combo(ui: &mut egui::Ui, elems: &mut Elems, id: &str, label: &str, value: &mu
 
 /// A color swatch that opens the color picker; the parameter is `#rrggbb`.
 fn color(ui: &mut egui::Ui, elems: &mut Elems, pre: &str, p: &mut Value, key: &str, label: &str) {
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(label);
         let c = p.get(key).and_then(Value::as_str).and_then(filmcraft_color::parse_hex).unwrap_or([0.0, 0.0, 0.0, 1.0]);
         let mut rgb = [c[0], c[1], c[2]].map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
@@ -519,7 +524,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 ui.separator();
                 if p["scope"] == "timeline" {
                     let mut t = p["rows"][0]["text"].as_str().unwrap_or_default().to_string();
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         ui.label(tl!("Find:"));
                         let r = ui.add(egui::TextEdit::singleline(&mut t).desired_width(240.0));
                         push(&mut elems, "find.row.0.text", &r, "Find");
@@ -539,7 +544,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     let ops: Vec<(String, String)> = FindOp::ALL.iter().map(|o| (o.name().to_string(), o.label().to_string())).collect();
                     for n in 0..2 {
                         let mut row = p["rows"][n].clone();
-                        ui.horizontal(|ui| {
+                        crate::rtl::row_centered(ui, |ui| {
                             combo(ui, &mut elems, &format!("find.row.{n}.column"), "", &mut row["column"], &cols);
                             combo(ui, &mut elems, &format!("find.row.{n}.operator"), "", &mut row["operator"], &ops);
                             let mut t = row["text"].as_str().unwrap_or_default().to_string();
@@ -549,7 +554,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         });
                         p["rows"][n] = row;
                     }
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         ui.label(tl!("Match:"));
                         for (v, key, l) in [(true, "all", tl!("All")), (false, "any", tl!("Any"))] {
                             let r = ui.radio(p["matchAll"].as_bool() == Some(v), l);
@@ -574,7 +579,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             }
             "project.settings" => {
                 ui.label(tlf!("Project: {name}", name = d.info["project"].as_str().unwrap_or_default()));
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     for (k, l) in [("general", tl!("General")), ("scratchDisks", tl!("Scratch Disks")), ("ingest", tl!("Ingest Settings"))] {
                         let r = ui.selectable_label(p["tab"].as_str() == Some(k), l);
                         push(&mut elems, format!("projectSettings.tab.{k}"), &r, l);
@@ -593,7 +598,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                             ("autoSave", tl!("Project Auto Save:")),
                         ] {
                             ui.label(RichText::new(l).strong());
-                            ui.horizontal(|ui| {
+                            crate::rtl::row_centered(ui, |ui| {
                                 let mut v = p[k].as_str().unwrap_or_default().to_string();
                                 let r = ui.add(egui::TextEdit::singleline(&mut v).hint_text(tl!("Same as Project")).desired_width(240.0));
                                 push(&mut elems, format!("projectSettings.scratch.{k}"), &r, l);
@@ -628,7 +633,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                             ("copyAndCreateProxies".to_string(), tl!("Copy and Create Proxies").to_string()),
                         ];
                         combo(ui, &mut elems, "projectSettings.ingest.action", tl!("Action:"), &mut ing["action"], &actions);
-                        ui.horizontal(|ui| {
+                        crate::rtl::row_centered(ui, |ui| {
                             ui.label(tl!("Destination:"));
                             let mut v = ing["destination"].as_str().unwrap_or_default().to_string();
                             let r = ui.add(egui::TextEdit::singleline(&mut v).hint_text(tl!("Next to the media")).desired_width(220.0));
@@ -663,7 +668,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         combo(ui, &mut elems, "projectSettings.captureFormat", tl!("Capture Format:"), &mut p["captureFormat"], &pairs(&["DV", "HDV"]));
                         ui.label(RichText::new(tl!("Action and Title Safe Areas")).strong());
                         for (k, l) in [("titleSafe", tl!("Title Safe Area")), ("actionSafe", tl!("Action Safe Area"))] {
-                            ui.horizontal(|ui| {
+                            crate::rtl::row_centered(ui, |ui| {
                                 ui.label(l);
                                 for (i, axis) in ["horizontal", "vertical"].iter().enumerate() {
                                     let mut v = p[k][i].as_f64().unwrap_or(0.0);
@@ -764,7 +769,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 check(ui, &mut elems, pre, p, "applyCuts", tl!("Apply a cut at each detected cut point"));
                 check(ui, &mut elems, pre, p, "createSubclips", tl!("Create a bin of subclips from each detected cut point"));
                 check(ui, &mut elems, pre, p, "generateMarkers", tl!("Create a clip marker at each detected cut point"));
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ui.label(tl!("Sensitivity:"));
                     let mut v = p["sensitivity"].as_f64().unwrap_or(50.0);
                     let r = ui.add(egui::Slider::new(&mut v, 0.0..=100.0));
@@ -862,7 +867,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.colored_label(egui::Color32::from_rgb(0xe0, 0x60, 0x60), &d.error);
         }
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             if !info_only {
                 let r = ui.button(if d.command == "edit.find" { tl!("Done") } else { tl!("Cancel") });
                 push(&mut elems, format!("{pre}.cancel"), &r, "Cancel");
@@ -983,23 +988,23 @@ pub fn search_bin_rows(
             ui.painter().rect_filled(r, 0.0, t.row_alt);
         }
         *row += 1;
-        let x = r.min.x + 6.0;
+        let edge = crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0);
         crate::icons::paint(
             ui.painter(),
-            egui::Rect::from_center_size(egui::pos2(x + 5.0, r.center().y), egui::vec2(10.0, 10.0)),
-            if open { crate::icons::Icon::ChevronDown } else { crate::icons::Icon::ChevronRight },
+            egui::Rect::from_center_size(egui::pos2(crate::rtl::pick(edge + 5.0, edge - 5.0), r.center().y), egui::vec2(10.0, 10.0)),
+            if open { crate::icons::Icon::ChevronDown } else { crate::rtl::pick(crate::icons::Icon::ChevronRight, crate::icons::Icon::ChevronLeft) },
             t.text_dim,
         );
         crate::icons::paint(
             ui.painter(),
-            egui::Rect::from_center_size(egui::pos2(x + 20.0, r.center().y), egui::vec2(13.0, 13.0)),
+            egui::Rect::from_center_size(egui::pos2(crate::rtl::pick(edge + 20.0, edge - 20.0), r.center().y), egui::vec2(13.0, 13.0)),
             crate::icons::Icon::Search,
             t.icon,
         );
         let matches = sb.query.find(&app.session.project);
         ui.painter().text(
-            egui::pos2(x + 32.0, r.center().y),
-            Align2::LEFT_CENTER,
+            egui::pos2(crate::rtl::pick(edge + 32.0, edge - 32.0), r.center().y),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
             format!("{} ({})", sb.name, matches.len()),
             crate::theme::Tokens::ui(12.0),
             t.text,

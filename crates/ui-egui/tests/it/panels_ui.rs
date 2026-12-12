@@ -1052,3 +1052,68 @@ fn opening_a_clip_in_source_clears_another_panels_maximize() {
     assert_eq!(d.app().ui.keys.maximized, None, "the maximize is cleared so Source is visible");
     assert_eq!(d.app().ui.focused, PanelKind::Source);
 }
+
+/// The AI actions, one docked panel each: captions, visuals and silence cut. Each is opened from
+/// the Window menu, each has its own primary button, and the Gemini ones say whether a key is set.
+/// The Text panel keeps its own copies of the same actions, so these are additional ways in, not a
+/// move. Motion presets have one home, the Effects panel's Presets bin (`motion.*` in scripted.rs).
+#[test]
+fn the_ai_actions_each_have_a_panel_of_their_own() {
+    let mut d = Driver::demo();
+    d.ok("ui.menu.invoke", json!({"id": "window.panel.AiCaptions"}));
+    d.frames(3);
+    assert!(d.has("panel.tab.AiCaptions"), "the AI Captions panel has no tab");
+    assert_eq!(d.ok("ui.inspect", json!({}))["ui"]["focused"], json!("AiCaptions"));
+    // The strip it would have crowded keeps its four tabs, which is the whole point of the frame
+    // of its own: five tabs there truncated "Effect Controls" and "Audio Clip Mixer".
+    let layout = d.ok("ui.docking", json!({}))["layout"].clone();
+    let mut strips = Vec::new();
+    strips_holding(&layout, "Source", &mut strips);
+    assert_eq!(strips.len(), 1, "Source sits in one tab strip: {strips:?}");
+    assert_eq!(strips[0], ["Source", "EffectControls", "AudioClipMixer", "Metadata"], "the Source strip keeps its four tabs");
+    for key in ["ai.card.captions", "ai.captions.generate", "ai.captions.key", "ai.captions.language.ar", "ai.captions.wordByWord"] {
+        assert!(!d.ids(key).is_empty(), "AI Captions: no {key}");
+    }
+
+    d.ok("ui.menu.invoke", json!({"id": "window.panel.AiSilence"}));
+    d.frames(3);
+    assert!(d.has("panel.tab.AiSilence"), "the Silence Cut panel has no tab");
+    for key in ["ai.card.silence", "ai.silence.detect", "ai.silence.clear", "ai.silence.apply"] {
+        assert!(!d.ids(key).is_empty(), "Silence Cut: no {key}");
+    }
+
+    d.ok("ui.menu.invoke", json!({"id": "window.panel.AiVisuals"}));
+    d.frames(3);
+    assert!(d.has("panel.tab.AiVisuals"), "the Visuals (AI) panel has no tab");
+    for key in ["ai.card.visuals", "ai.visuals.open", "ai.visuals.key"] {
+        assert!(!d.ids(key).is_empty(), "Visuals (AI): no {key}");
+    }
+
+    // the old ways in still work: the Text panel's Captions tab is untouched
+    d.ok("ui.menu.invoke", json!({"id": "window.panel.Text"}));
+    d.frames(3);
+    assert!(d.has("panel.tab.Text"));
+}
+
+/// Every tab strip in a serialized docking layout that holds `panel`, in layout order.
+fn strips_holding(v: &serde_json::Value, panel: &str, out: &mut Vec<Vec<String>>) {
+    match v {
+        serde_json::Value::Object(map) => {
+            if let Some(serde_json::Value::Array(items)) = map.get("panels") {
+                let names: Vec<String> = items.iter().filter_map(|i| i.as_str().map(str::to_string)).collect();
+                if names.iter().any(|n| n == panel) {
+                    out.push(names);
+                }
+            }
+            for child in map.values() {
+                strips_holding(child, panel, out);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for child in items {
+                strips_holding(child, panel, out);
+            }
+        }
+        _ => {}
+    }
+}

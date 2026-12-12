@@ -145,7 +145,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         ui.label(&title);
         ui.add_space(6.0);
         if width >= 560.0 {
-            ui.horizontal_top(|ui| {
+            crate::rtl::row(ui, |ui| {
                 ui.spacing_mut().item_spacing.x = 16.0;
                 ui.vertical(|ui| {
                     ui.set_width(width - 112.0);
@@ -248,7 +248,7 @@ fn actions(app: &mut FilmcraftApp, ui: &mut egui::Ui, previous: Option<&Marker>,
     if vertical {
         ui.with_layout(egui::Layout::top_down(egui::Align::Center), &mut buttons);
     } else {
-        ui.horizontal_wrapped(&mut buttons);
+        crate::rtl::row_wrapped(ui, &mut buttons);
     }
     action
 }
@@ -318,17 +318,28 @@ fn field_row(ui: &mut egui::Ui, label: &str, contents: impl FnOnce(&mut egui::Ui
 fn field_row_height(ui: &mut egui::Ui, label: &str, min_height: f32, contents: impl FnOnce(&mut egui::Ui)) {
     // Match a TextEdit's first line and its two-pixel top/bottom margin, including Notes.
     let label_height = (ui.text_style_height(&egui::TextStyle::Body) + ui.spacing().extra_text_line_spacing + 4.0).max(min_height);
-    ui.horizontal_top(|ui| {
-        ui.allocate_ui_with_layout(vec2(76.0, label_height), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(label);
-        });
+    crate::rtl::row(ui, |ui| {
+        ui.allocate_ui_with_layout(
+            vec2(76.0, label_height),
+            crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)),
+            |ui| {
+                ui.label(label);
+            },
+        );
         ui.vertical(contents);
     });
 }
 
 fn fields(app: &mut FilmcraftApp, ui: &mut egui::Ui, draft: &mut Draft, rate: filmcraft_time::FrameRate) {
     field_row(ui, tl!("Name"), |ui| {
-        let response = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut draft.name).desired_width(f32::INFINITY)), tl!("Name"));
+        let response = crate::widgets::accessible_name(
+            ui.add(
+                egui::TextEdit::singleline(&mut draft.name)
+                    .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
+                    .desired_width(f32::INFINITY),
+            ),
+            tl!("Name"),
+        );
         app.auto.add_response("markerProperties.name", &response, tl!("Name"));
         if draft.focus_name {
             response.request_focus();
@@ -338,12 +349,19 @@ fn fields(app: &mut FilmcraftApp, ui: &mut egui::Ui, draft: &mut Draft, rate: fi
     ui.add_space(6.0);
     // Useful for multi-user projects: attribution belongs to the marker, not the current OS user.
     field_row(ui, tl!("Author"), |ui| {
-        let response = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut draft.author).desired_width(f32::INFINITY)), tl!("Author"));
+        let response = crate::widgets::accessible_name(
+            ui.add(
+                egui::TextEdit::singleline(&mut draft.author)
+                    .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
+                    .desired_width(f32::INFINITY),
+            ),
+            tl!("Author"),
+        );
         app.auto.add_response("markerProperties.author", &response, tl!("Author"));
     });
     ui.add_space(10.0);
     field_row_height(ui, tl!("Time"), ui.spacing().interact_size.y, |ui| {
-        ui.horizontal_wrapped(|ui| {
+        crate::rtl::row_wrapped(ui, |ui| {
             let response = timecode_field(ui, &mut draft.time, rate, tl!("Time"));
             app.auto.add_response("markerProperties.time", &response, tl!("Time"));
             ui.add_space(16.0);
@@ -360,7 +378,12 @@ fn fields(app: &mut FilmcraftApp, ui: &mut egui::Ui, draft: &mut Draft, rate: fi
     field_row(ui, tl!("Notes"), |ui| {
         egui::ScrollArea::vertical().id_salt("marker-notes").max_height(120.0).auto_shrink([false, false]).show(ui, |ui| {
             let mut response = crate::widgets::accessible_name(
-                ui.add(egui::TextEdit::multiline(&mut draft.comment).desired_width(f32::INFINITY).desired_rows(8)),
+                ui.add(
+                    egui::TextEdit::multiline(&mut draft.comment)
+                        .align(crate::rtl::pick(egui::Align2::LEFT_TOP, egui::Align2::RIGHT_TOP))
+                        .desired_width(f32::INFINITY)
+                        .desired_rows(8),
+                ),
                 tl!("Notes"),
             );
             // Register the visible editor area so automation can still focus a long scrolled note.
@@ -374,7 +397,7 @@ fn fields(app: &mut FilmcraftApp, ui: &mut egui::Ui, draft: &mut Draft, rate: fi
         ui.label(tl!("Options"));
         ui.label(tl!("Color"));
         ui.vertical(|ui| {
-            ui.horizontal_wrapped(|ui| {
+            crate::rtl::row_wrapped(ui, |ui| {
                 ui.spacing_mut().item_spacing.x = 3.0;
                 for preset in Label::ALL {
                     let response =
@@ -395,7 +418,7 @@ fn fields(app: &mut FilmcraftApp, ui: &mut egui::Ui, draft: &mut Draft, rate: fi
                 colors.push(color);
             }
             egui::ScrollArea::vertical().id_salt("marker-custom-colors").max_height(100.0).show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
+                crate::rtl::row_wrapped(ui, |ui| {
                     ui.spacing_mut().item_spacing.x = 3.0;
                     for color in colors {
                         let hex = color.hex();
@@ -419,7 +442,7 @@ fn fields(app: &mut FilmcraftApp, ui: &mut egui::Ui, draft: &mut Draft, rate: fi
         ui.add_space(10.0);
         let group = ui.vertical(|ui| {
             for kind in [MarkerKind::Comment, MarkerKind::Chapter, MarkerKind::Segmentation, MarkerKind::WebLink] {
-                ui.horizontal_wrapped(|ui| {
+                crate::rtl::row_wrapped(ui, |ui| {
                     let label = kind_label(kind);
                     let response = ui.radio_value(&mut draft.kind, kind, label);
                     app.auto.add_response(&format!("markerProperties.kind.{}", kind_id(kind)), &response, label);
@@ -553,7 +576,7 @@ fn color_dialog(app: &mut FilmcraftApp, ctx: &egui::Context, draft: &mut Draft) 
             ui.colored_label(ui.visuals().error_fg_color, &draft.error);
         }
         ui.separator();
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let response = ui.add_enabled(editor.value().is_some(), egui::Button::new(tl!("Add color")));
             app.auto.add_response("markerColor.add", &response, tl!("Add color"));
             add = response.clicked();

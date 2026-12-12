@@ -107,7 +107,7 @@ pub fn show(ui: &mut egui::Ui, auto: &mut Registry, hooks: &mut HostHooks, prefi
     }
     draft.poll_native();
     if hooks.pick_color.is_some() && draft.native_error.is_none() {
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             preview_and_hex(ui, auto, prefix, draft);
             let response = ui.button(tl!("Choose Color…"));
             auto.add_response(&format!("{prefix}.native"), &response, tl!("Choose color with system picker"));

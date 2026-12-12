@@ -1074,11 +1074,13 @@ fn import_source(
     {
         v.frame_rate = crate::settings::timebase_rate(&s.prefs.media.indeterminate_timebase);
     }
+    let mogrt_def = src.mogrt_definition().cloned();
+    let display_name = mogrt_def.as_ref().map(|d| d.capsule_name.trim()).filter(|n| !n.is_empty()).map(str::to_string).unwrap_or_else(|| name.clone());
     let path_s = path.to_string();
     s.media.allow(path);
-    let id = s.edit(&format!("Import {name}"), |p, _| {
-        Ok(p.add_item(
-            &name,
+    let id = s.edit(&format!("Import {display_name}"), |p, _| {
+        let id = p.add_item(
+            &display_name,
             label,
             ItemKind::Media(Box::new(MediaClip {
                 media: MediaRef::File { path: path_s },
@@ -1092,7 +1094,11 @@ fn import_source(
                 identity: Some(identity),
             })),
             bin,
-        ))
+        );
+        if let Some(def) = mogrt_def {
+            p.mogrt_templates.insert(id, def);
+        }
+        Ok(id)
     })?;
     s.media.insert_file(id, path, src);
     Ok(id)
@@ -1883,21 +1889,6 @@ fn build() -> Vec<CommandSpec> {
             // Project Settings ▸ Ingest: copy / transcode / create proxies
             // (image sequences are many files: ingest copies and transcodes single files only)
             let item_ids: Vec<ItemId> = ids.iter().filter(|i| !image_sequences.iter().any(|q| q["item"].as_u64() == Some(**i))).map(|i| ItemId(*i)).collect();
-            // Settings ▸ Media Analysis & Transcription ▸ Automatically transcribe clips
-            let ma = &s.prefs.media_analysis;
-            if ma.auto_transcribe && ma.auto_transcribe_scope == "allImported" && !ids.is_empty() {
-                let audio: Vec<u64> = ids.iter().copied().filter(|i| s.project.item(ItemId(*i)).is_some_and(|it| it.has_audio())).collect();
-                if !audio.is_empty() {
-                    // without speech-to-text the setting can't act: say so instead of importing
-                    // silently untranscribed (#89)
-                    let r = crate::transcript::can_transcribe(s)
-                        .map_err(EngineError::Other)
-                        .and_then(|()| s.execute("transcript.generate", json!({"items": audio})));
-                    if let Err(e) = r {
-                        errors.push(format!("transcription: {e}"));
-                    }
-                }
-            }
             let ingest = match crate::proxies::ingest(s, &item_ids) {
                 Ok(v) => v,
                 Err(e) => {
@@ -1912,6 +1903,9 @@ fn build() -> Vec<CommandSpec> {
             } else {
                 json!({"items": ids, "sequences": sequences, "documents": reports, "errors": errors})
             };
+            if let Some(v) = crate::playability::after_import(s, &item_ids) {
+                out["proxies"] = v;
+            }
             if !image_sequences.is_empty() {
                 out["imageSequences"] = json!(image_sequences);
             }
@@ -4213,14 +4207,25 @@ fn build() -> Vec<CommandSpec> {
     v.extend(crate::color::commands());
     v.extend(crate::graphics::commands());
     v.extend(crate::graphic_templates::commands());
+    v.extend(crate::mogrt::commands());
+    v.extend(crate::motion_builder::commands());
     v.extend(crate::shortcuts::commands());
     v.extend(crate::relink::commands());
     v.extend(crate::proxies::commands());
+    v.extend(crate::playability::commands());
     v.extend(crate::project_manager::commands());
     v.extend(crate::masks::commands());
     v.extend(crate::presets::commands());
     v.extend(crate::export_tools::commands());
     v.extend(crate::transcript::commands());
+    v.extend(crate::gemini::commands());
+
+    v.extend(crate::image_to_svg::commands());
+    v.extend(crate::map_layer::commands());
+    v.extend(crate::iconify::commands());
+    v.extend(crate::visual_plan::commands());
+    v.extend(crate::visual_sources::commands());
+    v.extend(crate::silence::commands());
     v.extend(crate::panels::commands());
     v.extend(crate::scopes::commands());
     v.extend(crate::remix::commands());

@@ -15,13 +15,16 @@
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
+pub mod anim;
 pub mod fonts;
 pub mod layout;
 pub mod mask;
 pub mod raster;
 pub mod render;
 pub mod sfnt;
+pub mod svg;
 
+pub use anim::{Animator, Based, GlyphAnim};
 pub use fonts::{FaceId, Resolved, families, picker_families, resolve};
 pub use layout::{Align, Caps, Glyph, Layout, Line, ParagraphStyle, StyleRun, TextStyle, layout, layout_rich, measure};
 pub use mask::StrokeKind;

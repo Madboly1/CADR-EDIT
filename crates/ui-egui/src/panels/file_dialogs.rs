@@ -54,9 +54,9 @@ pub fn show_recovery(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             let name = c["projectName"].as_str().unwrap_or(tl!("Untitled"));
             let when = c["savedAt"].as_str().unwrap_or("");
             let why = if c["cleanExit"].as_bool() == Some(true) {
-                tlf!("FilmCraft was closed while “{name}” had unsaved changes.", name)
+                tlf!("CADR Studio was closed while “{name}” had unsaved changes.", name)
             } else {
-                tlf!("FilmCraft quit unexpectedly while “{name}” had unsaved changes.", name)
+                tlf!("CADR Studio quit unexpectedly while “{name}” had unsaved changes.", name)
             };
             ui.label(RichText::new(why).size(13.5).color(t.text));
             ui.add_space(4.0);
@@ -80,17 +80,20 @@ pub fn show_recovery(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             }
             ui.add_space(18.0);
             let id = items[choice]["id"].as_str().unwrap_or("").to_string();
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 if button(app, ui, "recovery.discard", tl!("Discard"), false) {
                     if let Err(e) = app.session.execute("file.discardRecovery", json!({ "id": id })) {
                         app.ui.status = e.to_string();
                     }
                     choice = 0;
                 }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
                     if button(app, ui, "recovery.recover", tl!("Recover"), true) {
                         match app.session.execute("file.recover", json!({ "id": id })) {
-                            Ok(_) => open = false,
+                            Ok(_) => {
+                                open = false;
+                                app.ui.mode = crate::state::Mode::Edit;
+                            }
                             Err(e) => app.ui.status = e.to_string(),
                         }
                     }
@@ -118,7 +121,7 @@ pub fn show_revert(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             ui.add_space(6.0);
             ui.label(RichText::new(tlf!("Are you sure you want to discard your changes to '{file}'?", file)).size(13.5).color(t.text));
             ui.add_space(18.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
                 if button(app, ui, "revert.yes", tl!("Yes"), true) {
                     if let Err(e) = app.session.execute("file.revert", json!({})) {
                         app.ui.status = e.to_string();
@@ -132,6 +135,48 @@ pub fn show_revert(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
         });
     });
     // (the modal's own close also fires on Escape: not while a drag is being cancelled, #580)
+    open && (!r.should_close() || ctx.input(|i| i.pointer.any_down()))
+}
+
+/// "This sequence cannot play in real time here: make proxies for it?" — the one prompt the `ask`
+/// setting shows. The size of the job is in the words, and Export always reads the originals.
+pub fn show_proxy_offer(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
+    let t = app.tokens;
+    let (items, seconds) = app.proxy_offer.map_or((0, 0), |(_, i, s)| (i, s));
+    let minutes = ((seconds as f64) / 60.0).ceil().max(1.0) as i64;
+    let mut open = true;
+    let r = egui::Modal::new(egui::Id::unique("proxy-offer-modal")).frame(modal_frame(&t)).show(ctx, |ui| {
+        ui.set_width(460.0);
+        Frame::new().inner_margin(Margin { left: 28, right: 28, top: 24, bottom: 20 }).show(ui, |ui| {
+            ui.label(RichText::new(tl!("Make Proxies")).size(18.0).strong().color(t.text));
+            ui.add_space(6.0);
+            ui.separator();
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new(tlf!(
+                    "This sequence cannot play in real time on this machine. Making proxies for {items} clip(s) takes about {minutes} minute(s), and playback then reads those smaller copies. Export always uses the originals.",
+                    items,
+                    minutes
+                ))
+                .size(13.5)
+                .color(t.text),
+            );
+            ui.add_space(18.0);
+            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+                if button(app, ui, "proxyOffer.create", tl!("Make Proxies"), true) {
+                    if let Err(e) = app.session.execute("media.makePlayableHere", json!({"wait": false})) {
+                        app.ui.status = e.to_string();
+                    }
+                    app.proxy_offer = None;
+                    open = false;
+                }
+                if button(app, ui, "proxyOffer.later", tl!("Not Now"), false) {
+                    app.proxy_offer = None;
+                    open = false;
+                }
+            });
+        });
+    });
     open && (!r.should_close() || ctx.input(|i| i.pointer.any_down()))
 }
 
@@ -153,7 +198,7 @@ pub fn show_overwrite(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.add_space(6.0);
             ui.label(RichText::new(tlf!("“{file}” already exists in “{folder}”. Do you want to replace it?", file, folder)).size(13.5).color(t.text));
             ui.add_space(18.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
                 if button(app, ui, "overwrite.replace", tl!("Replace"), true) {
                     answer = Some(true);
                 }
@@ -178,6 +223,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context, d: Dialog) -> Option<bo
         Dialog::Preferences => Some(crate::panels::settings::show(app, ctx)),
         Dialog::Recovery => Some(show_recovery(app, ctx)),
         Dialog::RevertConfirm => Some(show_revert(app, ctx)),
+        Dialog::ProxyOffer => Some(show_proxy_offer(app, ctx)),
         _ => None,
     }
 }

@@ -563,3 +563,41 @@ fn presets_bin_drag_and_save_dialog() {
     assert_eq!(mine["masks"], 1);
     d.rect("effects.preset.My Vignette");
 }
+
+/// A graphic layer takes masks of its own, the way After Effects masks a layer rather than an
+/// effect on it: the mask rows sit under the layer in Effect Controls, where a video clip's do,
+/// and the layer keeps only the pixels inside the mask (the pixels themselves are checked in
+/// `filmcraft-render`).
+#[test]
+fn a_graphic_layer_takes_masks_of_its_own() {
+    let mut d = Driver::demo();
+    d.ok("ui.set", json!({"workspace": "Effects"}));
+    let seq = d.exec("sequence.inspect", json!({}));
+    let clip = &seq["video"][0]["items"][0];
+    let (start, dur) = (clip["start"].as_i64().unwrap(), clip["duration"].as_i64().unwrap());
+    d.exec("playhead.set", json!({"time": start + dur / 2}));
+    let at = d.exec("sequence.inspect", json!({}))["playhead"].as_i64().unwrap();
+    let title = d.exec("graphics.newText", json!({"text": "Masked", "time": at, "position": [960, 540]}))["clip"].as_u64().unwrap();
+    d.exec("timeline.select", json!({"clips": [title]}));
+    d.frames(4);
+    if !d.has("effectControls.graphic_text.mask.ellipse") {
+        d.ok("ui.click", json!({"id": "effectControls.effect.graphic_text.twirl"}));
+        d.frames(3);
+    }
+    assert!(d.has("effectControls.graphic_text.mask.ellipse"), "the layer takes masks");
+    // the layer's mask tools come first, above its own parameters, as After Effects lists a
+    // layer's masks before its Transform and Contents: reachable without scrolling past a
+    // hundred rows
+    let icon = d.rect("effectControls.graphic_text.mask.ellipse");
+    let first_param = d.rect("effectControls.graphic_text.position.stopwatch");
+    assert!(icon[1] < first_param[1], "the mask tools sit above the layer's parameters: {icon:?} vs {first_param:?}");
+    d.exec("masks.add", json!({"clip": title, "effect": "graphic_text", "shape": "ellipse"}));
+    d.frames(3);
+    let m = d.masks();
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert_eq!(m[0]["name"], "Mask (1)");
+    // the mask's own rows appear under the layer, as they do under a video clip's effect
+    d.rect("effectControls.graphic_text.mask0.feather.stopwatch");
+    d.rect("effectControls.graphic_text.mask0.inverted");
+    d.shot("graphic-layer-mask");
+}

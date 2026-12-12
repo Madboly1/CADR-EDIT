@@ -36,15 +36,28 @@ pub enum PanelKind {
     TextToSpeech,
     Properties,
     Text,
+    /// The AI actions, one docked panel each.
+    AiCaptions,
+    AiVisuals,
+    AiSilence,
+    /// Kept so a layout saved before the split still loads: it draws the AI Captions panel.
+    Ai,
     Events,
     Progress,
     ReferenceMonitor,
     Timecode,
     ProjectNotes,
+    /// The offline map of Egypt, docked like every other panel.
+    Map,
+    /// The sequence 3D camera: its position, rotation and zoom, and the selected clip's depth.
+    Camera3d,
+    /// The Motion (AI) panel: a scene from the selection's audio, a look from a style, a picture
+    /// or a link.
+    MotionAi,
 }
 
 impl PanelKind {
-    pub const ALL: [PanelKind; 28] = [
+    pub const ALL: [PanelKind; 34] = [
         PanelKind::Project,
         PanelKind::MediaBrowser,
         PanelKind::Libraries,
@@ -68,11 +81,17 @@ impl PanelKind {
         PanelKind::TextToSpeech,
         PanelKind::Properties,
         PanelKind::Text,
+        PanelKind::AiCaptions,
+        PanelKind::AiVisuals,
+        PanelKind::AiSilence,
         PanelKind::Events,
         PanelKind::Progress,
         PanelKind::ReferenceMonitor,
         PanelKind::Timecode,
         PanelKind::ProjectNotes,
+        PanelKind::Map,
+        PanelKind::Camera3d,
+        PanelKind::MotionAi,
     ];
     pub fn title(self) -> &'static str {
         match self {
@@ -99,11 +118,20 @@ impl PanelKind {
             PanelKind::TextToSpeech => "Text to Speech",
             PanelKind::Properties => "Properties",
             PanelKind::Text => "Text",
+            PanelKind::AiCaptions => "Captions",
+            PanelKind::AiVisuals => "Visuals",
+            PanelKind::AiSilence => "Silence",
+            PanelKind::Ai => "AI",
             PanelKind::Events => "Events",
             PanelKind::Progress => "Progress",
             PanelKind::ReferenceMonitor => "Reference Monitor",
             PanelKind::Timecode => "Timecode",
             PanelKind::ProjectNotes => "Project Notes",
+            PanelKind::Map => "Map",
+            // "Camera": the tab shares its strip with two other panels and "3D Camera" was cut
+            // to "3D Ca…"; the panel's own header still says what it is.
+            PanelKind::Camera3d => "Camera",
+            PanelKind::MotionAi => "Motion (AI)",
         }
     }
     pub fn id(self) -> String {
@@ -116,6 +144,11 @@ impl PanelKind {
         }
         if n == "videoscopes" || n == "lumetriscopes" {
             return Some(PanelKind::LumetriScopes);
+        }
+        // A layout or workspace saved before the AI split names the one AI panel; it opens as the
+        // captions panel, which is where those controls are now.
+        if n == "ai" {
+            return Some(PanelKind::Ai);
         }
         Self::ALL.iter().copied().find(|p| format!("{p:?}").to_ascii_lowercase() == n || p.title().to_ascii_lowercase().replace(' ', "") == n)
     }
@@ -199,22 +232,67 @@ impl WorkspacePrefs {
         use std::io::Read as _;
         // Preferences are untrusted; bound reading before JSON can allocate from it.
         const MAX_BYTES: u64 = 4 * 1024 * 1024;
-        let Some(bytes) = std::fs::File::open(path).ok().and_then(|file| {
+        let read = |candidate: &std::path::Path| {
             let mut bytes = Vec::new();
-            file.take(MAX_BYTES + 1).read_to_end(&mut bytes).ok()?;
-            (bytes.len() as u64 <= MAX_BYTES).then_some(bytes)
-        }) else {
-            return Self::default();
+            std::fs::File::open(candidate).ok()?.take(MAX_BYTES + 1).read_to_end(&mut bytes).ok()?;
+            (bytes.len() as u64 <= MAX_BYTES).then(|| serde_json::from_slice::<Self>(&bytes).ok()).flatten()
         };
-        serde_json::from_slice(&bytes).unwrap_or_default()
+
+        if let Some(prefs) = read(path) {
+            return prefs;
+        }
+
+        // A previous save may have been interrupted after the old file was moved aside.
+        // Recover the last known-good copy instead of silently starting with default layouts.
+        let backup = path.with_extension("json.bak");
+        if let Some(prefs) = read(&backup) {
+            if path.exists() {
+                let _ = std::fs::remove_file(path);
+            }
+            let _ = std::fs::rename(&backup, path);
+            return prefs;
+        }
+        Self::default()
     }
     pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
         if let Some(d) = path.parent() {
             std::fs::create_dir_all(d)?;
         }
-        let tmp = path.with_extension("json.tmp");
+        // Keep the temporary file beside the destination so the final rename stays on the
+        // same filesystem. Include the process id to avoid collisions with another app instance.
+        let mut tmp_name = path.file_name().unwrap_or_default().to_os_string();
+        tmp_name.push(format!(".{}.tmp", std::process::id()));
+        let tmp = path.with_file_name(tmp_name);
         std::fs::write(&tmp, serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?)?;
-        std::fs::rename(tmp, path)
+
+        match std::fs::rename(&tmp, path) {
+            Ok(()) => Ok(()),
+            Err(_) if path.exists() => {
+                // Windows does not replace an existing destination with std::fs::rename.
+                // Move the old file aside first, and restore it if installing the new file fails.
+                let backup = path.with_extension("json.bak");
+                // Keep a prior backup if the destination has already disappeared (crash recovery).
+                if backup.exists() {
+                    std::fs::remove_file(&backup)?;
+                }
+                std::fs::rename(path, &backup)?;
+                match std::fs::rename(&tmp, path) {
+                    Ok(()) => {
+                        let _ = std::fs::remove_file(backup);
+                        Ok(())
+                    }
+                    Err(error) => {
+                        let _ = std::fs::rename(&backup, path);
+                        let _ = std::fs::remove_file(&tmp);
+                        Err(error)
+                    }
+                }
+            }
+            Err(error) => {
+                let _ = std::fs::remove_file(&tmp);
+                Err(error)
+            }
+        }
     }
 }
 
@@ -535,6 +613,9 @@ pub trait LayoutExt {
     fn restore_timeline(&mut self);
     /// Add a panel as a tab next to `near` (else Project, Program or the first docked panel).
     fn open_near(&mut self, panel: PanelKind, near: PanelKind);
+    /// Add a panel in a frame of its own below `anchor`'s frame, so the tab strip above keeps the
+    /// width its labels need. False when the layout refused it, so the caller falls back to a tab.
+    fn open_in_own_frame(&mut self, panel: PanelKind, anchor: PanelKind) -> bool;
 }
 
 impl LayoutExt for Layout {
@@ -593,6 +674,51 @@ impl LayoutExt for Layout {
             .find(|candidate| docked.contains(candidate))
             .or_else(|| docked.panels().first().map(|first| **first));
         let _ = self.apply(Action::Open { panel, anchor });
+    }
+
+    fn open_in_own_frame(&mut self, panel: PanelKind, anchor: PanelKind) -> bool {
+        let docked = Layout { root: self.root.clone(), floating: vec![] };
+        let Some(anchor) = [anchor, PanelKind::Project, PanelKind::Program].into_iter().find(|candidate| docked.contains(candidate)) else {
+            return false;
+        };
+        // Below the anchor's frame, not a tab in it: a fifth tab there took the width the longer
+        // labels needed. The panel is never lost to a refusal; the caller puts it in the strip.
+        let placement = craft_ui::docking::Placement::Split(craft_ui::docking::Zone::Bottom);
+        if self.apply(Action::OpenAt { panel, anchor, placement }).is_err() {
+            return false;
+        }
+        // The new frame asks for the height its card draws in rather than half the anchor's: at
+        // half, the card's last row is cut by the body's scroll viewport instead of being read.
+        // A refused resize leaves the split as the split made it.
+        if let Some(mut path) = self.root.as_ref().and_then(|root| path_of(root, panel)) {
+            path.pop();
+            let _ = self.apply(Action::ResizeSplit { path, size: SplitSize::FixedSecond(AI_FRAME_HEIGHT) });
+        }
+        true
+    }
+}
+
+/// Height an AI panel's own frame asks for: the tallest card draws its title, its language chips
+/// and both of its checkboxes without the last row being cut by the card's scroll viewport.
+const AI_FRAME_HEIGHT: f32 = 320.0;
+
+/// Path from the root to the tab group holding `panel`: false for a split's first child, true for
+/// its second. None for a panel in a dock or an accordion, which this does not walk.
+fn path_of(node: &Node<PanelKind>, panel: PanelKind) -> Option<Vec<bool>> {
+    match node {
+        Node::Split { first, second, .. } => path_of(first, panel)
+            .map(|mut p| {
+                p.insert(0, false);
+                p
+            })
+            .or_else(|| {
+                path_of(second, panel).map(|mut p| {
+                    p.insert(0, true);
+                    p
+                })
+            }),
+        Node::Tabs { panels, .. } => panels.contains(&panel).then(Vec::new),
+        _ => None,
     }
 }
 
@@ -820,6 +946,47 @@ pub fn placeholder(ui: &mut egui::Ui, rect: Rect, t: &Tokens, text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn workspace_preferences_recover_backup_after_interrupted_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("workspaces.json");
+        let backup = dir.path().join("workspaces.json.bak");
+        let saved = WorkspacePrefs { current: "Color".into(), ..Default::default() };
+        std::fs::write(&backup, serde_json::to_vec(&saved).unwrap()).unwrap();
+
+        assert_eq!(WorkspacePrefs::load(&path), saved);
+        assert!(path.exists(), "the recovered preferences should be restored");
+        assert!(!backup.exists(), "the backup should be consumed after recovery");
+    }
+
+    #[test]
+    fn workspace_preferences_recover_backup_when_current_file_is_corrupt() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("workspaces.json");
+        let backup = dir.path().join("workspaces.json.bak");
+        let saved = WorkspacePrefs { current: "Assembly".into(), ..Default::default() };
+        std::fs::write(&path, b"{not valid json").unwrap();
+        std::fs::write(&backup, serde_json::to_vec(&saved).unwrap()).unwrap();
+
+        assert_eq!(WorkspacePrefs::load(&path), saved);
+        assert_eq!(WorkspacePrefs::load(&path), saved);
+        assert!(!backup.exists(), "the recovered backup should be moved into place");
+    }
+
+    #[test]
+    fn workspace_preferences_can_be_saved_over_an_existing_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("workspaces.json");
+
+        let first = WorkspacePrefs { current: "Editing".into(), ..Default::default() };
+        first.save(&path).unwrap();
+        assert_eq!(WorkspacePrefs::load(&path), first);
+
+        let second = WorkspacePrefs { current: "Color".into(), ..Default::default() };
+        second.save(&path).unwrap();
+        assert_eq!(WorkspacePrefs::load(&path), second);
+    }
 
     #[test]
     fn vertical_workspace_gives_program_the_full_height() {

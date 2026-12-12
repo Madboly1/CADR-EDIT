@@ -57,24 +57,27 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let painter = ui.painter().clone();
     painter.rect_filled(rect, 0.0, t.panel_bg);
     // ---- Browse | Edit
-    let mut x = rect.min.x + PAD;
+    let mut x = crate::rtl::pick(rect.min.x + PAD, rect.max.x - PAD);
     let ty = rect.min.y + 16.0;
     let mut new_tab = None;
     for name in ["Browse", "Edit"] {
         let shown = if name == "Browse" { tl!("Browse") } else { tl!("Edit") };
         let g = painter.layout_no_wrap(shown.to_string(), Tokens::ui(12.5), t.text);
-        let r = Rect::from_min_size(pos2(x, ty - 9.0), vec2(g.size().x, 20.0));
+        let r = Rect::from_min_size(pos2(crate::rtl::pick(x, x - g.size().x), ty - 9.0), vec2(g.size().x, 20.0));
         let resp = ui.interact(r, egui::Id::unique(("es-tab", name)), Sense::click());
         let col = if name == tab || resp.hovered() { t.text } else { t.text_dim };
-        painter.text(pos2(x, ty), Align2::LEFT_CENTER, shown, Tokens::ui(12.5), col);
+        painter.text(pos2(crate::rtl::pick(x, x), ty), crate::rtl::anchor(Align2::LEFT_CENTER), shown, Tokens::ui(12.5), col);
         if name == tab {
-            painter.line_segment([pos2(x, ty + 10.0), pos2(x + g.size().x, ty + 10.0)], Stroke::new(1.5, t.text));
+            painter.line_segment(
+                [pos2(crate::rtl::pick(x, x - g.size().x), ty + 10.0), pos2(crate::rtl::pick(x + g.size().x, x), ty + 10.0)],
+                Stroke::new(1.5, t.text),
+            );
         }
         cx.auto.add(&format!("essentialSound.tab.{name}"), r, name);
         if resp.clicked() {
             new_tab = Some(name.to_string());
         }
-        x += g.size().x + 22.0;
+        x += crate::rtl::pick(g.size().x + 22.0, -(g.size().x + 22.0));
     }
     let body = Rect::from_min_max(pos2(rect.min.x, rect.min.y + 32.0), rect.max);
     if tab == "Browse" {
@@ -118,7 +121,13 @@ fn browse(ui: &mut egui::Ui, cx: &mut Ctx, rect: Rect, presets: &[es::Preset], i
             ui.add_space(8.0);
             let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
             type_icon(ui.painter(), Rect::from_center_size(pos2(r.min.x + 8.0, r.center().y), vec2(16.0, 16.0)), kind, t.text);
-            ui.painter().text(pos2(r.min.x + 24.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(kind.label()), Tokens::semibold(12.5), t.text);
+            ui.painter().text(
+                pos2(crate::rtl::pick(r.min.x + 24.0, r.max.x - 24.0), r.center().y),
+                crate::rtl::anchor(Align2::LEFT_CENTER),
+                crate::i18n::t(kind.label()),
+                Tokens::semibold(12.5),
+                t.text,
+            );
             for p in presets.iter().filter(|p| p.kind == kind) {
                 let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
                 if resp.hovered() {
@@ -179,7 +188,13 @@ fn edit(ui: &mut egui::Ui, cx: &mut Ctx, rect: Rect, items: &[TrackItem], preset
                     p.rect_filled(r.shrink(2.0), 4.0, if resp.hovered() { t.hover } else { t.field_bg });
                     p.rect_stroke(r.shrink(2.0), 4.0, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
                     type_icon(p, Rect::from_center_size(pos2(r.min.x + 26.0, r.center().y), vec2(22.0, 22.0)), kind, t.text);
-                    p.text(pos2(r.min.x + 50.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(kind.label()), Tokens::semibold(13.0), t.text);
+                    p.text(
+                        pos2(crate::rtl::pick(r.min.x + 50.0, r.max.x - 50.0), r.center().y),
+                        crate::rtl::anchor(Align2::LEFT_CENTER),
+                        crate::i18n::t(kind.label()),
+                        Tokens::semibold(13.0),
+                        t.text,
+                    );
                     cx.auto.add(&format!("essentialSound.type.{}", kind.label()), r, kind.label());
                     if resp.clicked() {
                         cx.run("essentialSound.setType", json!({"type": kind.id()}));
@@ -198,8 +213,14 @@ fn typed_body(ui: &mut egui::Ui, cx: &mut Ctx, st: &EssentialSound, items: &[Tra
     let kind = st.kind;
     // type badge + Clear Audio Type
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
-    type_icon(ui.painter(), Rect::from_center_size(pos2(r.min.x + 10.0, r.center().y), vec2(18.0, 18.0)), kind, t.text);
-    ui.painter().text(pos2(r.min.x + 28.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(kind.label()), Tokens::ui(12.5), t.text);
+    type_icon(ui.painter(), Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + 10.0, r.max.x - 10.0), r.center().y), vec2(18.0, 18.0)), kind, t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(r.min.x + 28.0, r.max.x - 28.0), r.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        crate::i18n::t(kind.label()),
+        Tokens::ui(12.5),
+        t.text,
+    );
     let br = Rect::from_min_max(pos2(r.max.x - 122.0, r.min.y + 3.0), pos2(r.max.x, r.max.y - 3.0));
     if button(ui, cx, br, tl!("Clear Audio Type"), "essentialSound.clearType") {
         cx.run("essentialSound.clearType", json!({}));
@@ -212,7 +233,7 @@ fn typed_body(ui: &mut egui::Ui, cx: &mut Ctx, st: &EssentialSound, items: &[Tra
     let mut picked = None;
     let draft_id = egui::Id::unique("es-preset-draft");
     let mut draft: Option<String> = ui.data(|d| d.get_temp(draft_id));
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         let w = ui.available_width() - 56.0;
         let cb = craft_ui::ComboBox::from_id_salt("es-preset").selected_text(&current).width(w).show_ui(ui, |ui| {
             for p in &mine {
@@ -241,7 +262,7 @@ fn typed_body(ui: &mut egui::Ui, cx: &mut Ctx, st: &EssentialSound, items: &[Tra
     }
     if let Some(mut d) = draft.take() {
         let mut done = false;
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let r = crate::widgets::accessible_name(
                 ui.add(egui::TextEdit::singleline(&mut d).hint_text(tl!("Preset name")).desired_width(ui.available_width() - 70.0)),
                 "Preset name",
@@ -344,7 +365,13 @@ fn loudness(ui: &mut egui::Ui, cx: &mut Ctx, st: &EssentialSound, items: &[Track
         (Some(m), Some(tg)) => format!("{m:.1} → {tg:.1} LUFS ({:+.1} dB)", st.loudness.gain_db),
         _ => tl!("Not matched yet").to_string(),
     };
-    ui.painter().text(pos2(br.max.x + 10.0, r.center().y), Align2::LEFT_CENTER, text, Tokens::ui(11.5), t.text_dim);
+    ui.painter().text(
+        pos2(crate::rtl::pick(br.max.x + 10.0, br.min.x - 10.0), r.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        text,
+        Tokens::ui(11.5),
+        t.text_dim,
+    );
     if items.len() > 1 {
         ui.label(egui::RichText::new(tlf!("Matches each of the {n} clips on its own.", n = items.len())).color(t.text_faint).size(11.0));
     }
@@ -423,17 +450,29 @@ fn footer(ui: &mut egui::Ui, cx: &mut Ctx, rect: Rect, st: Option<&EssentialSoun
     if switch(ui, cx, Rect::from_min_size(row.min + vec2(0.0, 4.0), vec2(28.0, 14.0)), st.volume.on, "essentialSound.volume.on", "Clip Volume") {
         cx.set("volume.on", json!(!st.volume.on), true);
     }
-    ui.painter().text(pos2(row.min.x + 38.0, row.center().y), Align2::LEFT_CENTER, tl!("Clip Volume"), Tokens::ui(12.5), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(row.min.x + 38.0, row.max.x - 38.0), row.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        tl!("Clip Volume"),
+        Tokens::ui(12.5),
+        t.text,
+    );
     let vr = Rect::from_min_max(pos2(row.max.x - 70.0, row.min.y), row.max);
     ui.painter().text(pos2(vr.max.x - 18.0, vr.center().y), Align2::RIGHT_CENTER, format!("{:.1}", st.volume.level_db), Tokens::ui(12.0), t.hot_text);
     ui.painter().text(pos2(vr.max.x, vr.center().y), Align2::RIGHT_CENTER, "dB", Tokens::ui(12.0), t.text_dim);
     let track = Rect::from_min_max(pos2(row.min.x + 38.0, row.max.y + 6.0), pos2(row.max.x, row.max.y + 18.0));
     slider_track(ui, cx, track, "volume.levelDb", st.volume.level_db, (-24.0, 15.0), st.volume.on);
-    let mr = Rect::from_min_size(pos2(rect.min.x + PAD, rect.max.y - 24.0), vec2(28.0, 14.0));
+    let mr = Rect::from_min_size(pos2(crate::rtl::pick(rect.min.x + PAD, rect.max.x - PAD - 28.0), rect.max.y - 24.0), vec2(28.0, 14.0));
     if switch(ui, cx, mr, st.mute, "essentialSound.mute", "Mute") {
         cx.set("mute", json!(!st.mute), true);
     }
-    ui.painter().text(pos2(mr.max.x + 10.0, mr.center().y), Align2::LEFT_CENTER, tl!("Mute"), Tokens::ui(12.5), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(mr.max.x + 10.0, mr.min.x - 10.0), mr.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        tl!("Mute"),
+        Tokens::ui(12.5),
+        t.text,
+    );
 }
 
 // ------------------------------------------------------------------------------------- widgets
@@ -445,14 +484,20 @@ fn section_header(ui: &mut egui::Ui, cx: &mut Ctx, sec: Section, open: bool, ena
     ui.painter().line_segment([r.left_top(), r.right_top()], Stroke::new(1.0, t.separator));
     icons::paint(
         ui.painter(),
-        Rect::from_center_size(pos2(r.min.x + 10.0, r.center().y), vec2(11.0, 11.0)),
+        Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + 10.0, r.max.x - 10.0), r.center().y), vec2(11.0, 11.0)),
         if open { Icon::ChevronDown } else { Icon::ChevronRight },
         t.text,
     );
-    ui.painter().text(pos2(r.min.x + 30.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(sec.label()), Tokens::semibold(13.0), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(r.min.x + 30.0, r.max.x - 30.0), r.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        crate::i18n::t(sec.label()),
+        Tokens::semibold(13.0),
+        t.text,
+    );
     cx.auto.add(&format!("essentialSound.section.{}", sec.label()), r, sec.label());
     if let (Some(on), Some(k)) = (enabled, sec.key()) {
-        let sw = Rect::from_center_size(pos2(r.max.x - 16.0, r.center().y), vec2(30.0, 15.0));
+        let sw = Rect::from_center_size(pos2(crate::rtl::pick(r.max.x - 16.0, r.min.x + 16.0), r.center().y), vec2(30.0, 15.0));
         if switch(ui, cx, sw, on, &format!("essentialSound.section.{}.toggle", sec.label()), sec.label()) {
             cx.set(k, json!(!on), true);
             return open;
@@ -483,11 +528,17 @@ fn switch(ui: &mut egui::Ui, cx: &mut Ctx, r: Rect, on: bool, id: &str, label: &
 fn switch_row(ui: &mut egui::Ui, cx: &mut Ctx, label: &str, key: &str, on: bool, active: bool) {
     let t = cx.t;
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
-    let sw = Rect::from_min_size(pos2(r.min.x, r.center().y - 7.5), vec2(30.0, 15.0));
+    let sw = Rect::from_min_size(pos2(crate::rtl::pick(r.min.x, r.max.x - 30.0), r.center().y - 7.5), vec2(30.0, 15.0));
     if switch(ui, cx, sw, on, &format!("essentialSound.{key}"), label) && active {
         cx.set(key, json!(!on), true);
     }
-    ui.painter().text(pos2(sw.max.x + 12.0, r.center().y), Align2::LEFT_CENTER, label, Tokens::ui(12.5), if active { t.text } else { t.text_faint });
+    ui.painter().text(
+        pos2(crate::rtl::pick(sw.max.x + 12.0, sw.min.x - 12.0), r.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        label,
+        Tokens::ui(12.5),
+        if active { t.text } else { t.text_faint },
+    );
 }
 
 /// Switch + label row and its 0…10 amount slider.
@@ -508,8 +559,20 @@ fn slider(ui: &mut egui::Ui, cx: &mut Ctx, label: &str, key: &str, v: f64, range
         ui.painter().text(pos2(vx, r.center().y), Align2::RIGHT_CENTER, format!("{v:.decimals$}{suffix}"), Tokens::ui(11.5), col);
         r.center().y
     } else {
-        ui.painter().text(pos2(r.min.x, r.min.y + 10.0), Align2::LEFT_CENTER, label, Tokens::ui(12.5), if active { t.text } else { t.text_faint });
-        ui.painter().text(pos2(r.max.x, r.min.y + 10.0), Align2::RIGHT_CENTER, format!("{v:.decimals$}{suffix}"), Tokens::ui(11.5), col);
+        ui.painter().text(
+            pos2(crate::rtl::pick(r.min.x, r.max.x), r.min.y + 10.0),
+            crate::rtl::anchor(Align2::LEFT_CENTER),
+            label,
+            Tokens::ui(12.5),
+            if active { t.text } else { t.text_faint },
+        );
+        ui.painter().text(
+            pos2(crate::rtl::pick(r.max.x, r.min.x), r.min.y + 10.0),
+            crate::rtl::anchor(Align2::RIGHT_CENTER),
+            format!("{v:.decimals$}{suffix}"),
+            Tokens::ui(11.5),
+            col,
+        );
         r.min.y + 32.0
     };
     let right = if label.is_empty() { r.max.x - 40.0 } else { r.max.x };

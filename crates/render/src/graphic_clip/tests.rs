@@ -2,6 +2,11 @@ use super::*;
 use filmcraft_project::graphic::{new_shape_layer, new_text_layer};
 use filmcraft_project::{ParamValue, find_effect};
 
+/// One frame at 25 fps: what a shutter angle is measured against in these tests.
+fn frame() -> Tick {
+    Tick(TICKS_PER_SECOND / 25)
+}
+
 fn set(e: &mut EffectInstance, k: &str, v: ParamValue) {
     e.params.get_mut(k).unwrap_or_else(|| panic!("{k}")).value = v;
 }
@@ -44,7 +49,7 @@ fn character_stroke_kind_colour_and_width_match_their_individual_references() {
         set(&mut e, &format!("{slot}_width"), ParamValue::Float(2.0));
         let render = |e| {
             let mut image = Image::new(400, 200);
-            render_graphic_layers(&[e], Tick::ZERO, (400, 200), &Affine::IDENTITY, &mut image);
+            render_graphic_layers(&[e], Tick::ZERO, frame(), (400, 200), &Affine::IDENTITY, &mut image);
             image
         };
         let outer = render(e.clone());
@@ -83,7 +88,7 @@ fn per_character_stroke_width_and_enablement_render_independently() {
             let style = serde_json::from_value(serde_json::json!({key: 40.0})).unwrap();
             e.layer = Some(Box::new(LayerExtra { runs: vec![StyleRun { start: 0, end: 1, style }], ..Default::default() }));
             let mut img = Image::new(400, 200);
-            render_graphic_layers(&[e], Tick::ZERO, (400, 200), &Affine::IDENTITY, &mut img);
+            render_graphic_layers(&[e], Tick::ZERO, frame(), (400, 200), &Affine::IDENTITY, &mut img);
             let (mut left, mut right, mut min_x) = (0, 0, 400);
             for y in 0..img.h {
                 for x in 0..img.w {
@@ -108,7 +113,7 @@ fn per_character_stroke_width_and_enablement_render_independently() {
             let style = serde_json::from_value(serde_json::json!({slot: !enabled})).unwrap();
             e.layer = Some(Box::new(LayerExtra { runs: vec![StyleRun { start: 0, end: 1, style }], ..Default::default() }));
             let mut img = Image::new(400, 200);
-            render_graphic_layers(&[e], Tick::ZERO, (400, 200), &Affine::IDENTITY, &mut img);
+            render_graphic_layers(&[e], Tick::ZERO, frame(), (400, 200), &Affine::IDENTITY, &mut img);
             let visible = |start, end| (start..end).any(|x| (0..img.h).any(|y| img.get(x, y)[3] > 0.5));
             assert_eq!(visible(0, 140), !enabled, "{slot}: selected character's switch");
             assert_eq!(visible(140, 400), enabled, "{slot}: unselected character's switch");
@@ -132,7 +137,7 @@ fn per_character_stroke_colours_render_independently() {
                 let style = serde_json::from_value(serde_json::json!({key: [1.0, 0.0, 0.0, 1.0]})).unwrap();
                 e.layer = Some(Box::new(LayerExtra { runs: vec![StyleRun { start: 2, end: 4, style }], ..Default::default() }));
                 let mut img = Image::new(300, 160);
-                render_graphic_layers(&[e.clone()], Tick::ZERO, (300, 160), &Affine::IDENTITY, &mut img);
+                render_graphic_layers(&[e.clone()], Tick::ZERO, frame(), (300, 160), &Affine::IDENTITY, &mut img);
                 let spec = eval_layer(&e, Tick::ZERO, (300, 160)).unwrap();
                 let LayerContent::Text(t) = &spec.content else { panic!() };
                 let split = 30.0 + text_layout(t).caret(2).0;
@@ -165,7 +170,7 @@ fn per_character_fill_and_size() {
     let red = CharStyle { fill: Some([1.0, 0.0, 0.0, 1.0]), ..Default::default() };
     e.layer = Some(Box::new(LayerExtra { runs: vec![StyleRun { start: 2, end: 4, style: red }], ..Default::default() }));
     let mut img = Image::new(400, 200);
-    render_graphic_layers(&[e.clone()], Tick::ZERO, (400, 200), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[e.clone()], Tick::ZERO, frame(), (400, 200), &Affine::IDENTITY, &mut img);
     let l = text_layout(match &eval_layer(&e, Tick::ZERO, (400, 200)).unwrap().content {
         LayerContent::Text(t) => t,
         _ => unreachable!(),
@@ -191,7 +196,7 @@ fn per_character_fill_and_size() {
     let big = CharStyle { size: Some(120.0), ..Default::default() };
     e.layer = Some(Box::new(LayerExtra { runs: vec![StyleRun { start: 3, end: 4, style: big }], ..Default::default() }));
     let mut img2 = Image::new(400, 200);
-    render_graphic_layers(&[e], Tick::ZERO, (400, 200), &Affine::IDENTITY, &mut img2);
+    render_graphic_layers(&[e], Tick::ZERO, frame(), (400, 200), &Affine::IDENTITY, &mut img2);
     let (b1, b2) = (ink_box(&img).unwrap(), ink_box(&img2).unwrap());
     assert!(b2[1] + 30 < b1[1], "the big letter rises higher: {b1:?} {b2:?}");
     assert!(b2[3].abs_diff(b1[3]) <= 1, "same baseline: {b1:?} {b2:?}");
@@ -237,10 +242,10 @@ fn roll_moves_the_whole_graphic() {
     // half way: offset (200 + (-200)) / 2 = 0 → back where it was laid out
     assert!((at(&item, 2.5)[1] - 100.0).abs() < 1e-6, "{:?}", at(&item, 2.5));
     let mut img = Image::new(400, 300);
-    render_graphic(&item, Tick::from_seconds_f64(2.5), (400, 300), &Affine::IDENTITY, &mut img);
+    render_graphic(&item, Tick::from_seconds_f64(2.5), frame(), (400, 300), &Affine::IDENTITY, &mut img);
     assert!(img.get(200, 150)[3] > 0.9, "centre at mid-roll");
     let mut img0 = Image::new(400, 300);
-    render_graphic(&item, Tick::ZERO, (400, 300), &Affine::IDENTITY, &mut img0);
+    render_graphic(&item, Tick::ZERO, frame(), (400, 300), &Affine::IDENTITY, &mut img0);
     assert!(ink_box(&img0).is_none(), "off screen at the start");
 }
 
@@ -248,7 +253,7 @@ fn roll_moves_the_whole_graphic() {
 fn text_layer_renders_white_text_at_position() {
     let e = new_text_layer("HELLO", Vec2::new(100.0, 150.0), 60.0);
     let mut img = Image::new(400, 200);
-    render_graphic_layers(&[e], Tick::ZERO, (400, 200), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[e], Tick::ZERO, frame(), (400, 200), &Affine::IDENTITY, &mut img);
     let ink: Vec<(usize, usize)> = (0..200).flat_map(|y| (0..400).map(move |x| (x, y))).filter(|&(x, y)| img.get(x, y)[3] > 0.5).collect();
     assert!(ink.len() > 500);
     let minx = ink.iter().map(|p| p.0).min().unwrap();
@@ -269,7 +274,7 @@ fn shape_appearance_layers() {
     set(&mut e, "shadow_distance", ParamValue::Float(20.0));
     set(&mut e, "shadow_blur", ParamValue::Float(0.0));
     let mut img = Image::new(200, 200);
-    render_graphic_layers(&[e], Tick::ZERO, (200, 200), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[e], Tick::ZERO, frame(), (200, 200), &Affine::IDENTITY, &mut img);
     let p = img.get(100, 100);
     assert!(p[2] > 0.9 && p[0] < 0.05, "blue fill {p:?}");
     let s = img.get(100, 78);
@@ -288,7 +293,7 @@ fn linear_gradient_runs_left_to_right_on_a_shape_and_on_text() {
     set(&mut shape, "gradient_end", ParamValue::Color([0.0, 0.0, 1.0, 1.0]));
     set(&mut shape, "gradient_angle", ParamValue::Float(0.0));
     let mut img = Image::new(200, 200);
-    render_graphic_layers(&[shape], Tick::ZERO, (200, 200), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[shape], Tick::ZERO, frame(), (200, 200), &Affine::IDENTITY, &mut img);
     let left = img.get(70, 100);
     let right = img.get(130, 100);
     assert!(left[3] > 0.9 && left[0] > left[2], "redder on the left {left:?}");
@@ -299,7 +304,7 @@ fn linear_gradient_runs_left_to_right_on_a_shape_and_on_text() {
     set(&mut text, "gradient_start", ParamValue::Color([1.0, 0.0, 0.0, 1.0]));
     set(&mut text, "gradient_end", ParamValue::Color([0.0, 0.0, 1.0, 1.0]));
     let mut img = Image::new(500, 180);
-    render_graphic_layers(&[text], Tick::ZERO, (500, 180), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[text], Tick::ZERO, frame(), (500, 180), &Affine::IDENTITY, &mut img);
     let ink: Vec<(usize, usize)> = (0..img.h).flat_map(|y| (0..img.w).map(move |x| (x, y))).filter(|&(x, y)| img.get(x, y)[3] > 0.8).collect();
     let minx = ink.iter().map(|p| p.0).min().unwrap();
     let maxx = ink.iter().map(|p| p.0).max().unwrap();
@@ -326,7 +331,7 @@ fn linear_gradient_blends_in_linear_light_and_turns_with_the_layer() {
     set(&mut shape, "gradient_start", ParamValue::Color([0.0, 0.0, 0.0, 1.0]));
     set(&mut shape, "gradient_end", ParamValue::Color([1.0, 1.0, 1.0, 1.0]));
     let mut img = Image::new(200, 200);
-    render_graphic_layers(&[shape.clone()], Tick::ZERO, (200, 200), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[shape.clone()], Tick::ZERO, frame(), (200, 200), &Affine::IDENTITY, &mut img);
     let mid = img.get(100, 100)[0];
     // Linear-light midpoint is ~0.5. An sRGB midpoint converted to linear is ~0.21.
     assert!(mid > 0.4 && mid < 0.6, "centre of black→white is linear 0.5, got {mid}");
@@ -336,7 +341,7 @@ fn linear_gradient_blends_in_linear_light_and_turns_with_the_layer() {
     set(&mut shape, "gradient_end", ParamValue::Color([0.0, 0.0, 1.0, 1.0]));
     set(&mut shape, "rotation", ParamValue::Float(90.0));
     let mut turned = Image::new(200, 200);
-    render_graphic_layers(&[shape], Tick::ZERO, (200, 200), &Affine::IDENTITY, &mut turned);
+    render_graphic_layers(&[shape], Tick::ZERO, frame(), (200, 200), &Affine::IDENTITY, &mut turned);
     let top = turned.get(100, 70);
     let bot = turned.get(100, 130);
     assert!(top[3] > 0.9 && bot[3] > 0.9, "the rotated ramp is inside the shape: {top:?} {bot:?}");
@@ -354,7 +359,7 @@ fn linear_gradient_keeps_a_per_character_fill_solid() {
     let red = CharStyle { fill: Some([1.0, 0.0, 0.0, 1.0]), ..Default::default() };
     e.layer = Some(Box::new(LayerExtra { runs: vec![StyleRun { start: 2, end: 4, style: red }], ..Default::default() }));
     let mut img = Image::new(400, 200);
-    render_graphic_layers(&[e.clone()], Tick::ZERO, (400, 200), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[e.clone()], Tick::ZERO, frame(), (400, 200), &Affine::IDENTITY, &mut img);
     let l = text_layout(match &eval_layer(&e, Tick::ZERO, (400, 200)).unwrap().content {
         LayerContent::Text(t) => t,
         _ => unreachable!(),
@@ -387,7 +392,7 @@ fn inner_and_centre_strokes() {
         set(&mut e, "stroke_type", ParamValue::Choice(kind));
         set(&mut e, "stroke_color", ParamValue::Color([0.0, 1.0, 0.0, 1.0]));
         let mut img = Image::new(200, 200);
-        render_graphic_layers(&[e], Tick::ZERO, (200, 200), &Affine::IDENTITY, &mut img);
+        render_graphic_layers(&[e], Tick::ZERO, frame(), (200, 200), &Affine::IDENTITY, &mut img);
         // diamond: top vertex at y = 40; probe straight below/above the right vertex (160, 100)
         let green = |x: usize| {
             let p = img.get(x, 100);
@@ -408,7 +413,7 @@ fn outer_stroke_without_fill_leaves_the_inside_empty() {
     set(&mut e, "stroke_type", ParamValue::Choice(0));
     set(&mut e, "stroke_color", ParamValue::Color([0.0, 1.0, 0.0, 1.0]));
     let mut img = Image::new(200, 200);
-    render_graphic_layers(&[e], Tick::ZERO, (200, 200), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[e], Tick::ZERO, frame(), (200, 200), &Affine::IDENTITY, &mut img);
     // rectangle spans 50..150: the ring is 150..156, everything left of the edge stays clear
     let p = img.get(153, 100);
     assert!(p[1] > 0.9 && p[0] < 0.1 && p[3] > 0.9, "ring is stroke-coloured: {p:?}");
@@ -423,12 +428,12 @@ fn rotation_scale_and_opacity() {
     set(&mut e, "rotation", ParamValue::Float(90.0));
     set(&mut e, "opacity", ParamValue::Float(50.0));
     let mut img = Image::new(200, 200);
-    render_graphic_layers(&[e.clone()], Tick::ZERO, (200, 200), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[e.clone()], Tick::ZERO, frame(), (200, 200), &Affine::IDENTITY, &mut img);
     assert!((img.get(100, 60)[3] - 0.5).abs() < 0.02, "vertical after 90°");
     assert_eq!(img.get(60, 100)[3], 0.0);
     // a 2× output transform (e.g. Motion scale) draws vectors crisply at the larger size
     let mut big = Image::new(400, 400);
-    render_graphic_layers(&[e], Tick::ZERO, (200, 200), &Affine::scale(2.0, 2.0), &mut big);
+    render_graphic_layers(&[e], Tick::ZERO, frame(), (200, 200), &Affine::scale(2.0, 2.0), &mut big);
     assert!((big.get(200, 110)[3] - 0.5).abs() < 0.02);
     let q = layer_quad(&eval_layer(&find_effect("graphic_shape").unwrap().instance(), Tick::ZERO, (200, 200)).unwrap());
     assert!((q[0].x - (100.0 - 200.0)).abs() < 1e-6 && (q[2].y - (100.0 + 100.0)).abs() < 1e-6);
@@ -441,8 +446,8 @@ fn tight_image_matches_full_render() {
     let fx = vec![b, a];
     let mut full = Image::new(220, 160);
     let item = graphic_item(fx);
-    render_graphic(&item, Tick::ZERO, (220, 160), &Affine::IDENTITY, &mut full);
-    let (tight, x, y) = render_graphic_tight(&item, Tick::ZERO, (220, 160), &Affine::IDENTITY, 220, 160).unwrap();
+    render_graphic(&item, Tick::ZERO, frame(), (220, 160), &Affine::IDENTITY, &mut full);
+    let (tight, x, y) = render_graphic_tight(&item, Tick::ZERO, frame(), (220, 160), &Affine::IDENTITY, 220, 160).unwrap();
     assert!(tight.w < 220 && tight.h < 160);
     for yy in 0..tight.h {
         for xx in 0..tight.w {
@@ -501,7 +506,196 @@ fn style_runs_that_own_no_glyph_cost_no_colour_group() {
     e.layer = Some(Box::new(LayerExtra { runs, ..Default::default() }));
     let mut img = Image::new(2000, 1000);
     let t = std::time::Instant::now();
-    render_graphic_layers(&[e], Tick::ZERO, (2000, 1000), &Affine::IDENTITY, &mut img);
+    render_graphic_layers(&[e], Tick::ZERO, frame(), (2000, 1000), &Affine::IDENTITY, &mut img);
     assert!(t.elapsed() < std::time::Duration::from_secs(15), "{:?}", t.elapsed());
     assert!(ink_box(&img).is_some(), "the letter is still drawn");
+}
+
+fn path_shape(points: Vec<[f32; 2]>, handles: Vec<[f32; 2]>) -> ShapeProps {
+    ShapeProps { shape: 3, size: (100.0, 100.0), points, handles, ..Default::default() }
+}
+
+#[test]
+fn path_without_handles_is_the_same_polygon_as_before() {
+    let pts = vec![[-20.0, -20.0], [20.0, -20.0], [0.0, 20.0]];
+    let plain = shape_path(&path_shape(pts.clone(), vec![]));
+    let one_edge_only = shape_path(&path_shape(pts.clone(), vec![[0.0, -60.0]]));
+    let expected = filmcraft_text::Path::polygon(&pts.iter().map(|p| (p[0], p[1])).collect::<Vec<_>>());
+    assert_eq!(plain.bounds(), expected.bounds());
+    // a single handle is not a pair, so the edge stays straight
+    assert_eq!(one_edge_only.bounds(), expected.bounds());
+}
+
+#[test]
+fn path_handles_bend_an_edge_outward() {
+    let pts = vec![[-20.0, -20.0], [20.0, -20.0], [0.0, 20.0]];
+    let straight = shape_path(&path_shape(pts.clone(), vec![])).bounds().unwrap();
+    let curved = shape_path(&path_shape(pts, vec![[-20.0, -70.0], [20.0, -70.0]])).bounds().unwrap();
+    assert!(curved.1 < straight.1 - 10.0, "top edge should bulge up: {curved:?} vs {straight:?}");
+    assert_eq!((curved.0, curved.2, curved.3), (straight.0, straight.2, straight.3));
+}
+
+#[test]
+fn a_shape_layer_masks_its_own_pixels() {
+    use filmcraft_project::{Mask, MaskPath};
+    let e = new_shape_layer(0, Vec2::new(200.0, 150.0), Vec2::new(200.0, 150.0), vec![]);
+    let mut item = graphic_item(vec![e]);
+    assert!(!item.has_graphic_masks(), "no masks yet");
+    let mut plain = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, frame(), (400, 300), &Affine::IDENTITY, &mut plain);
+    assert!(plain.get(120, 150)[3] > 0.9 && plain.get(280, 150)[3] > 0.9, "the whole shape is drawn");
+
+    let mut m = Mask::new("Mask 1", MaskPath::rect(60.0, 60.0, 200.0, 240.0));
+    m.feather.value = ParamValue::Float(0.0);
+    item.effects.iter_mut().find(|e| filmcraft_project::graphic::is_layer(e)).unwrap().masks.push(m);
+    assert!(item.has_graphic_masks(), "the layer carries a mask now");
+
+    let mut masked = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, frame(), (400, 300), &Affine::IDENTITY, &mut masked);
+    crate::mask::apply_graphic_masks(&mut masked, &item, Tick::ZERO, 1.0);
+    assert!(masked.get(120, 150)[3] > 0.9, "inside the mask the shape keeps its pixels");
+    assert!(masked.get(280, 150)[3] < 0.01, "outside the mask the layer is gone");
+    assert!(masked.get(280, 150)[0] < 0.01, "and it leaves no colour behind");
+}
+
+/// A hand-built raster: `f` fills each pixel, premultiplied, at device position (`x`, `y`).
+fn raster_at(x: i32, y: i32, w: usize, h: usize, f: impl Fn(usize, usize) -> [f32; 4]) -> LayerRaster {
+    let mut img = Image::new(w, h);
+    for yy in 0..h {
+        for xx in 0..w {
+            let v = f(xx, yy);
+            let i = (yy * w + xx) * 4;
+            img.px[i..i + 4].copy_from_slice(&v);
+        }
+    }
+    LayerRaster { x, y, img }
+}
+
+#[test]
+fn a_track_matte_cuts_a_layer_with_the_one_above_it() {
+    // the layer above: the left column opaque white, the right column transparent
+    let alpha_matte = raster_at(0, 0, 2, 1, |x, _| if x == 0 { [1.0, 1.0, 1.0, 1.0] } else { [0.0; 4] });
+    let own = || raster_at(0, 0, 2, 1, |_, _| [0.5, 0.0, 0.0, 1.0]);
+    let mut r = own();
+    super::apply_matte(&mut r, &alpha_matte, 1);
+    assert_eq!(r.img.get(0, 0)[3], 1.0, "alpha matte keeps what it covers");
+    assert_eq!(r.img.get(1, 0)[3], 0.0, "and cuts the rest");
+    let mut r = own();
+    super::apply_matte(&mut r, &alpha_matte, 2);
+    assert_eq!(r.img.get(0, 0)[3], 0.0, "inverted cuts what it covers");
+    assert_eq!(r.img.get(1, 0)[3], 1.0, "and keeps the rest");
+
+    // a luma matte reads the picture: white keeps, black cuts, both fully opaque
+    let luma_matte = raster_at(0, 0, 2, 1, |x, _| if x == 0 { [1.0, 1.0, 1.0, 1.0] } else { [0.0, 0.0, 0.0, 1.0] });
+    let mut r = own();
+    super::apply_matte(&mut r, &luma_matte, 3);
+    assert_eq!(r.img.get(0, 0)[3], 1.0, "white luma keeps");
+    assert_eq!(r.img.get(1, 0)[3], 0.0, "black luma cuts");
+    let mut r = own();
+    super::apply_matte(&mut r, &luma_matte, 4);
+    assert_eq!(r.img.get(0, 0)[3], 0.0, "inverted luma cuts the white");
+    assert_eq!(r.img.get(1, 0)[3], 1.0, "and keeps the black");
+
+    // a matte raster that does not reach this pixel counts as empty there
+    let shifted = raster_at(1, 0, 1, 1, |_, _| [1.0, 1.0, 1.0, 1.0]);
+    let mut r = own();
+    super::apply_matte(&mut r, &shifted, 1);
+    assert_eq!(r.img.get(0, 0)[3], 0.0, "no matte pixel there: cut");
+    assert_eq!(r.img.get(1, 0)[3], 1.0, "the matte pixel covers the second column");
+    let mut r = own();
+    super::apply_matte(&mut r, &shifted, 2);
+    assert_eq!(r.img.get(0, 0)[3], 1.0, "inverted: no matte pixel keeps");
+    assert_eq!(r.img.get(1, 0)[3], 0.0, "inverted: the covered pixel is cut");
+}
+
+#[test]
+fn the_matte_choice_reaches_the_layer_spec() {
+    let mut back = new_shape_layer(0, Vec2::new(200.0, 150.0), Vec2::new(240.0, 170.0), vec![]);
+    let front = new_shape_layer(1, Vec2::new(200.0, 150.0), Vec2::new(100.0, 80.0), vec![]);
+    let mut item = graphic_item(vec![back.clone(), front]);
+    let i = item.effects.iter().position(filmcraft_project::graphic::is_layer).unwrap();
+    assert_eq!(eval_layer(&item.effects[i], Tick::ZERO, (400, 300)).unwrap().matte, 0);
+    set(&mut back, "matte", ParamValue::Choice(1));
+    item.effects[i] = back;
+    assert_eq!(eval_layer(&item.effects[i], Tick::ZERO, (400, 300)).unwrap().matte, 1);
+    // and the render composes the two layers without panicking on a matte
+    let mut img = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, frame(), (400, 300), &Affine::IDENTITY, &mut img);
+    assert!(img.get(200, 150)[3] > 0.9);
+}
+
+#[test]
+fn a_group_moves_the_layers_inside_it() {
+    use filmcraft_project::graphic_design::LayerExtra;
+    let mut group = new_shape_layer(filmcraft_project::graphic::GROUP_SHAPE, Vec2::new(0.0, 0.0), Vec2::new(0.0, 0.0), vec![]);
+    group.layer = Some(Box::new(LayerExtra { uid: 7, ..Default::default() }));
+    let mut child = new_shape_layer(0, Vec2::new(200.0, 150.0), Vec2::new(60.0, 60.0), vec![]);
+    child.layer = Some(Box::new(LayerExtra { uid: 8, parent: Some(7), ..Default::default() }));
+    let mut item = graphic_item(vec![group, child]);
+    let at = |item: &TrackItem| {
+        let mut img = Image::new(400, 300);
+        render_graphic(item, Tick::ZERO, frame(), (400, 300), &Affine::IDENTITY, &mut img);
+        img
+    };
+    let img = at(&item);
+    assert!(img.get(200, 150)[3] > 0.9, "the child draws at its own position");
+    assert!(img.get(150, 150)[3] < 0.01, "and nowhere else");
+    // the group draws nothing itself: only the child's pixels are in the frame
+    let ink = ink_box(&img).unwrap();
+    assert!(ink[2] - ink[0] < 70 && ink[3] - ink[1] < 70, "only the child's square: {ink:?}");
+
+    // move the group: the child moves with it
+    let layers: Vec<usize> = item.effects.iter().enumerate().filter(|(_, e)| filmcraft_project::graphic::is_layer(e)).map(|(i, _)| i).collect();
+    set(&mut item.effects[layers[0]], "position", ParamValue::Vec2(Vec2::new(100.0, 0.0)));
+    let img = at(&item);
+    assert!(img.get(300, 150)[3] > 0.9, "the child followed the group");
+    assert!(img.get(200, 150)[3] < 0.01, "and left its old place");
+}
+
+#[test]
+fn a_repeater_draws_the_layer_again_and_again() {
+    let e = new_shape_layer(0, Vec2::new(100.0, 150.0), Vec2::new(40.0, 40.0), vec![]);
+    let mut item = graphic_item(vec![e]);
+    let ink = |img: &Image, x: usize| img.get(x, 150)[3] > 0.5;
+    let mut img = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, frame(), (400, 300), &Affine::IDENTITY, &mut img);
+    assert!(ink(&img, 100), "one copy, where the layer is");
+    assert!(!ink(&img, 200), "and nothing else");
+
+    let i = item.effects.iter().position(filmcraft_project::graphic::is_layer).unwrap();
+    set(&mut item.effects[i], "repeater_copies", ParamValue::Float(3.0));
+    set(&mut item.effects[i], "repeater_offset", ParamValue::Vec2(Vec2::new(100.0, 0.0)));
+    let mut img = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, frame(), (400, 300), &Affine::IDENTITY, &mut img);
+    for x in [100, 200, 300] {
+        assert!(ink(&img, x), "a copy at {x}");
+    }
+    assert!(!ink(&img, 50), "nothing before the first copy");
+    // turning the step turns the copies around the layer's anchor
+    set(&mut item.effects[i], "repeater_offset", ParamValue::Vec2(Vec2::new(0.0, 0.0)));
+    set(&mut item.effects[i], "repeater_scale", ParamValue::Float(50.0));
+    let mut img = Image::new(400, 300);
+    render_graphic(&item, Tick::ZERO, frame(), (400, 300), &Affine::IDENTITY, &mut img);
+    assert!(ink(&img, 100), "the first copy keeps its size");
+    assert!(img.get(100, 150)[3] > 0.5);
+}
+
+#[test]
+fn offset_paths_grows_and_shrinks_the_outline_along_its_normals() {
+    let e = new_shape_layer(0, Vec2::new(200.0, 150.0), Vec2::new(100.0, 100.0), vec![]);
+    let mut item = graphic_item(vec![e]);
+    let box_of = |item: &TrackItem| {
+        let mut img = Image::new(400, 300);
+        render_graphic(item, Tick::ZERO, frame(), (400, 300), &Affine::IDENTITY, &mut img);
+        ink_box(&img).unwrap()
+    };
+    let plain = box_of(&item);
+    let i = item.effects.iter().position(filmcraft_project::graphic::is_layer).unwrap();
+    set(&mut item.effects[i], "offset_paths", ParamValue::Float(20.0));
+    let grown = box_of(&item);
+    assert!(grown[0] < plain[0] && grown[1] < plain[1] && grown[2] > plain[2] && grown[3] > plain[3], "out on every side: {plain:?} → {grown:?}");
+    assert!((plain[0] as f32 - grown[0] as f32 - 20.0).abs() <= 2.0, "by the distance: {plain:?} → {grown:?}");
+    set(&mut item.effects[i], "offset_paths", ParamValue::Float(-20.0));
+    let shrunk = box_of(&item);
+    assert!(shrunk[0] > plain[0] && shrunk[2] < plain[2], "in on every side: {plain:?} → {shrunk:?}");
 }

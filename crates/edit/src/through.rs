@@ -187,6 +187,7 @@ mod tests {
             enabled: true,
             link: None,
             group: None,
+            parent: None,
             effects: vec![],
             markers: vec![],
             gain_db: 0.0,
@@ -201,6 +202,7 @@ mod tests {
             source_channels: Vec::new(),
             audio_stream: 0,
             graphic: None,
+            mogrt: None,
         }
     }
 

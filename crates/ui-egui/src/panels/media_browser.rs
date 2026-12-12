@@ -190,7 +190,12 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // second row: Ingest (Project ▸ Ingest Settings) and Import as Image Sequence
     let row2 = Rect::from_min_size(pos2(bar.min.x, bar.max.y + 4.0), vec2(bar.width(), 20.0));
     let mut ingest = app.session.project.settings.ingest.enabled;
-    let mut c = ui.new_child(egui::UiBuilder::new().max_rect(row2).id_salt("mb-row2").layout(egui::Layout::left_to_right(egui::Align::Center)));
+    let mut c = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(row2)
+            .id_salt("mb-row2")
+            .layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center))),
+    );
     let r = c.checkbox(&mut ingest, tl!("Ingest"));
     app.auto.add("mediaBrowser.ingest", r.rect, "Ingest");
     if r.changed() {
@@ -211,13 +216,22 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // ---- tree | list
     let body = Rect::from_min_max(pos2(rect.min.x, row2.max.y + 4.0), pos2(rect.max.x, rect.max.y - 24.0));
     let tw = if app.ui.media_browser.tree_width <= 0.0 { (rect.width() * 0.32).clamp(140.0, 260.0) } else { app.ui.media_browser.tree_width };
-    let tree_r = Rect::from_min_max(body.min, pos2(body.min.x + tw, body.max.y));
-    let list_r = Rect::from_min_max(pos2(tree_r.max.x + 4.0, body.min.y), body.max);
+    // The folder tree keeps the reading edge: left in English, right in an Arabic panel.
+    let tree_r =
+        Rect::from_min_max(pos2(crate::rtl::pick(body.min.x, body.max.x - tw), body.min.y), pos2(crate::rtl::pick(body.min.x + tw, body.max.x), body.max.y));
+    let list_r = Rect::from_min_max(
+        pos2(crate::rtl::pick(tree_r.max.x + 4.0, body.min.x), body.min.y),
+        pos2(crate::rtl::pick(body.max.x, tree_r.min.x - 4.0), body.max.y),
+    );
     // splitter
-    let split = Rect::from_min_max(pos2(tree_r.max.x, body.min.y), pos2(tree_r.max.x + 4.0, body.max.y));
+    let split = Rect::from_min_max(
+        pos2(crate::rtl::pick(tree_r.max.x, tree_r.min.x - 4.0), body.min.y),
+        pos2(crate::rtl::pick(tree_r.max.x + 4.0, tree_r.min.x), body.max.y),
+    );
     let sresp = ui.interact(split, egui::Id::unique("mb-split"), Sense::drag()).on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
     if sresp.dragged() {
-        app.ui.media_browser.tree_width = (tw + sresp.drag_delta().x).clamp(100.0, (rect.width() * 0.7).max(100.0));
+        let grow = crate::rtl::pick(sresp.drag_delta().x, -sresp.drag_delta().x);
+        app.ui.media_browser.tree_width = (tw + grow).clamp(100.0, (rect.width() * 0.7).max(100.0));
     }
     ui.painter().line_segment([split.center_top(), split.center_bottom()], Stroke::new(1.0, t.separator));
     tree(app, ui, tree_r, &dir);
@@ -232,8 +246,15 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let n = entries.iter().filter(|e| !e.is_dir).count();
             let sel = app.session.browser.selection.len();
             let status = if sel > 0 { tlf!("{sel} of {total} items selected", sel, total = n) } else { tlf!("{total} items", total = n) };
-            ui.painter().text(pos2(list_r.min.x + 6.0, rect.max.y - 12.0), Align2::LEFT_CENTER, &status, Tokens::ui(11.0), t.text_dim);
-            app.auto.add("mediaBrowser.count", Rect::from_min_size(pos2(list_r.min.x, rect.max.y - 22.0), vec2(160.0, 20.0)), &status);
+            ui.painter().text(
+                pos2(crate::rtl::pick(list_r.min.x + 6.0, list_r.max.x - 6.0), rect.max.y - 12.0),
+                crate::rtl::anchor(Align2::LEFT_CENTER),
+                &status,
+                Tokens::ui(11.0),
+                t.text_dim,
+            );
+            let count_x = crate::rtl::pick(list_r.min.x, list_r.max.x - 160.0);
+            app.auto.add("mediaBrowser.count", Rect::from_min_size(pos2(count_x, rect.max.y - 22.0), vec2(160.0, 20.0)), &status);
         }
         Err(e) => {
             ui.painter().text(list_r.center(), Align2::CENTER_CENTER, tlf!("Cannot open {dir}: {e}", dir, e), Tokens::ui(11.5), t.text_dim);
@@ -331,22 +352,24 @@ fn node(
     } else if resp.hovered() {
         ui.painter().rect_filled(r, 2.0, t.hover);
     }
-    let x = r.min.x + 2.0 + depth as f32 * 12.0;
-    let tri = Rect::from_center_size(pos2(x + 5.0, r.center().y), vec2(12.0, 12.0));
+    // The indent grows from the row's reading edge, so a deep folder steps inward in both directions.
+    let step = crate::rtl::pick(1.0f32, -1.0);
+    let x = crate::rtl::pick(r.min.x + 2.0, r.max.x - 2.0) + step * depth as f32 * 12.0;
+    let tri = Rect::from_center_size(pos2(x + step * 5.0, r.center().y), vec2(12.0, 12.0));
     if expandable {
         icons::paint(ui.painter(), tri.shrink(2.0), if open { Icon::ChevronDown } else { Icon::ChevronRight }, t.text_dim);
     }
     icons::paint(
         ui.painter(),
-        Rect::from_center_size(pos2(x + 19.0, r.center().y), vec2(13.0, 13.0)),
+        Rect::from_center_size(pos2(x + step * 19.0, r.center().y), vec2(13.0, 13.0)),
         icon,
         if icon == Icon::Folder { Color32::from_rgb(237, 150, 58) } else { t.icon },
     );
-    ui.painter().with_clip_rect(r).text(pos2(x + 30.0, r.center().y), Align2::LEFT_CENTER, name, Tokens::ui(11.5), t.text);
+    ui.painter().with_clip_rect(r).text(pos2(x + step * 30.0, r.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), name, Tokens::ui(11.5), t.text);
     let id = if depth == 0 { format!("mediaBrowser.tree.{section}.{name}") } else { format!("mediaBrowser.tree.dir.{path}") };
     app.auto.add(&id, r, name);
     if resp.clicked() {
-        let on_tri = expandable && resp.interact_pointer_pos().is_some_and(|p| p.x < x + 11.0);
+        let on_tri = expandable && resp.interact_pointer_pos().is_some_and(|p| crate::rtl::pick(p.x < x + 11.0, p.x > x - 11.0));
         if on_tri {
             toggle(app, path, open);
         } else {
@@ -560,9 +583,11 @@ fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Entry], c
             } else {
                 None
             };
-            let mut x = rr.min.x + 4.0;
+            let step = crate::rtl::pick(1.0f32, -1.0);
+            let mut x = crate::rtl::pick(rr.min.x + 4.0, rr.max.x - 4.0);
             for (c, w) in columns.iter().zip(&widths) {
-                let cr = Rect::from_min_size(pos2(x, rr.min.y), vec2(*w, ROW_H));
+                let cx = if step > 0.0 { x } else { x - *w };
+                let cr = Rect::from_min_size(pos2(cx, rr.min.y), vec2(*w, ROW_H));
                 let p = ui.painter().with_clip_rect(cr.shrink2(vec2(2.0, 0.0)).intersect(ui.clip_rect()));
                 if c == "Name" {
                     let icon = match e.kind {
@@ -574,12 +599,18 @@ fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Entry], c
                         _ => Icon::Sequence,
                     };
                     let col = if e.is_dir { Color32::from_rgb(237, 150, 58) } else { t.icon };
-                    icons::paint(&p, Rect::from_center_size(pos2(cr.min.x + 9.0, cr.center().y), vec2(14.0, 14.0)), icon, col);
-                    p.text(pos2(cr.min.x + 22.0, cr.center().y), Align2::LEFT_CENTER, &e.name, Tokens::ui(12.0), t.text);
+                    icons::paint(&p, Rect::from_center_size(pos2(cr.min.x + step * 9.0, cr.center().y), vec2(14.0, 14.0)), icon, col);
+                    p.text(pos2(cr.min.x + step * 22.0, cr.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), &e.name, Tokens::ui(12.0), t.text);
                 } else {
-                    p.text(pos2(cr.min.x + 4.0, cr.center().y), Align2::LEFT_CENTER, mb::column_text(e, c, info.as_ref()), Tokens::ui(11.5), t.text_dim);
+                    p.text(
+                        pos2(cr.min.x + step * 4.0, cr.center().y),
+                        crate::rtl::anchor(Align2::LEFT_CENTER),
+                        mb::column_text(e, c, info.as_ref()),
+                        Tokens::ui(11.5),
+                        t.text_dim,
+                    );
                 }
-                x += w;
+                x += step * *w;
             }
             app.auto.add(&format!("mediaBrowser.entry.{}", e.name), rr.intersect(ui.clip_rect()), &e.name);
             entry_interactions(app, ui, &resp, e, entries);
@@ -593,10 +624,12 @@ fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Entry], c
     let hp = ui.painter().with_clip_rect(header.intersect(ui.clip_rect()));
     hp.rect_filled(header, 0.0, t.panel_bg);
     hp.line_segment([header.left_bottom(), header.right_bottom()], Stroke::new(1.0, t.separator));
-    let mut x = header.min.x + 4.0 - out.state.clamped_offset().x;
+    let step = crate::rtl::pick(1.0f32, -1.0);
+    let mut x = crate::rtl::pick(header.min.x + 4.0, header.max.x - 4.0) + step * out.state.clamped_offset().x;
     for (c, w) in columns.iter().zip(&widths) {
-        let cr = Rect::from_min_size(pos2(x, header.min.y), vec2(*w, 20.0));
-        hp.text(pos2(cr.min.x + 4.0, cr.center().y), Align2::LEFT_CENTER, crate::i18n::t(c), Tokens::ui(11.0), t.text_dim);
+        let cx = if step > 0.0 { x } else { x - *w };
+        let cr = Rect::from_min_size(pos2(cx, header.min.y), vec2(*w, 20.0));
+        hp.text(pos2(cr.min.x + step * 4.0, cr.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), crate::i18n::t(c), Tokens::ui(11.0), t.text_dim);
         if cr.intersects(header) {
             let resp = ui.interact(cr.intersect(header), egui::Id::unique(("mb-col", c)), Sense::click());
             app.auto.add(&format!("mediaBrowser.header.{c}"), cr.intersect(header), c);
@@ -608,7 +641,7 @@ fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Entry], c
             });
         }
         // resize handle on the column's right edge, as in the Project panel's List view
-        let hr = Rect::from_center_size(pos2(cr.max.x, header.center().y), vec2(8.0, 20.0));
+        let hr = Rect::from_center_size(pos2(cr.min.x + step * cr.width(), header.center().y), vec2(8.0, 20.0));
         let visible = hr.intersects(header);
         // a handle dragged past the header's end stays registered, or its release would be missed
         let dragging = app.ui.media_browser.column_drag.as_ref().is_some_and(|(d, _)| d == c);
@@ -623,14 +656,15 @@ fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Entry], c
             // the width lives in UI state while dragging: had the drag changed the preferences
             // already, the command would see nothing new and not write preferences.json
             if resp.dragged() {
-                app.ui.media_browser.column_drag = Some((c.clone(), (w + resp.drag_delta().x).clamp(30.0, 800.0)));
+                let grow = crate::rtl::pick(resp.drag_delta().x, -resp.drag_delta().x);
+                app.ui.media_browser.column_drag = Some((c.clone(), (w + grow).clamp(30.0, 800.0)));
             }
             if resp.drag_stopped() {
                 let w = app.ui.media_browser.column_drag.take().filter(|(d, _)| d == c).map_or(*w, |(_, w)| w);
                 exec(app, &ctx, "mediaBrowser.settings", json!({"columnWidths": {c: w}}));
             }
         }
-        x += w;
+        x += step * *w;
     }
 }
 
@@ -698,7 +732,8 @@ fn thumbnails(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Ent
         for chunk in entries.chunks(per_row) {
             let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), cell.y), Sense::hover());
             for (k, e) in chunk.iter().enumerate() {
-                let tr = Rect::from_min_size(pos2(row.min.x + 8.0 + k as f32 * cell.x, row.min.y + 6.0), vec2(size, th_h));
+                let tx = crate::rtl::pick(row.min.x + 8.0 + k as f32 * cell.x, row.max.x - 8.0 - k as f32 * cell.x - size);
+                let tr = Rect::from_min_size(pos2(tx, row.min.y + 6.0), vec2(size, th_h));
                 let resp = ui.interact(tr.expand(2.0), egui::Id::unique(("mb-thumb", &e.path)), Sense::click_and_drag());
                 let sel = app.session.browser.selection.contains(&e.path);
                 ui.painter().rect_filled(tr, 3.0, Color32::from_gray(14));
@@ -714,11 +749,11 @@ fn thumbnails(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Ent
                     );
                 } else {
                     let visible = ui.is_rect_visible(tr);
-                    if visible && matches!(e.kind, "video" | "image") && mb::probe_background(&mut app.session, &e.path).is_none() {
+                    if visible && matches!(e.kind, "video" | "image" | "template") && mb::probe_background(&mut app.session, &e.path).is_none() {
                         ctx.request_repaint_after(PROBE_POLL);
                     }
                     let frac = if hover_scrub && resp.hovered() {
-                        ctx.pointer_hover_pos().map(|p| ((p.x - tr.min.x) / tr.width()).clamp(0.0, 1.0)).unwrap_or(0.3)
+                        ctx.pointer_hover_pos().map(|p| (crate::rtl::pick(p.x - tr.min.x, tr.max.x - p.x) / tr.width()).clamp(0.0, 1.0)).unwrap_or(0.3)
                     } else {
                         0.3
                     };
@@ -737,13 +772,13 @@ fn thumbnails(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, entries: &[Ent
                         icons::paint(ui.painter(), Rect::from_center_size(tr.center(), vec2(26.0, 26.0)), icon, t.text_faint);
                     }
                     if hover_scrub && resp.hovered() {
-                        let x = tr.min.x + tr.width() * frac;
+                        let x = crate::rtl::pick(tr.min.x + tr.width() * frac, tr.max.x - tr.width() * frac);
                         ui.painter().line_segment([pos2(x, tr.min.y), pos2(x, tr.max.y)], Stroke::new(1.0, Color32::from_rgb(0x5a, 0x9b, 0xf0)));
                     }
                 }
                 ui.painter().with_clip_rect(Rect::from_min_max(pos2(tr.min.x, tr.max.y), pos2(tr.max.x, tr.max.y + 22.0))).text(
-                    pos2(tr.min.x, tr.max.y + 11.0),
-                    Align2::LEFT_CENTER,
+                    pos2(crate::rtl::pick(tr.min.x, tr.max.x), tr.max.y + 11.0),
+                    crate::rtl::anchor(Align2::LEFT_CENTER),
                     &e.name,
                     Tokens::ui(11.5),
                     t.text,
@@ -864,7 +899,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .show(ctx, |ui| {
             let mut mv: Option<(usize, isize)> = None;
             for c in mb::ALL_COLUMNS {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let mut on = cols.iter().any(|x| x == c);
                     let r = ui.add_enabled(c != "Name", egui::Checkbox::new(&mut on, crate::i18n::t(c)));
                     app.auto.add(&format!("mediaBrowser.columns.{c}"), r.rect, c);
@@ -889,7 +924,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 cols.swap(i, (i as isize + d) as usize);
             }
             ui.separator();
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Cancel"));
                 app.auto.add("mediaBrowser.columns.cancel", r.rect, "Cancel");
                 close |= r.clicked();

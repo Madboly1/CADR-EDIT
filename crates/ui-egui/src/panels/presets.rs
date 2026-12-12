@@ -54,9 +54,15 @@ fn action_row(app: &mut FilmcraftApp, ui: &mut egui::Ui, id: &str, icon: Icon, l
     if resp.hovered() {
         ui.painter().rect_filled(r, 0.0, t.hover);
     }
-    let x = r.min.x + crate::panels::effects::tree_x(1) + 18.0;
+    let x = crate::rtl::pick(r.min.x + crate::panels::effects::tree_x(1) + 18.0, r.max.x - crate::panels::effects::tree_x(1) - 18.0);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(x, r.center().y), vec2(13.0, 13.0)), icon, t.text_dim);
-    ui.painter().text(pos2(x + 12.0, r.center().y), Align2::LEFT_CENTER, label, Tokens::ui(12.0), t.text_dim);
+    ui.painter().text(
+        pos2(crate::rtl::pick(x + 12.0, x - 12.0), r.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+        label,
+        Tokens::ui(12.0),
+        t.text_dim,
+    );
     app.auto.add(id, r, label);
     resp.clicked()
 }
@@ -76,15 +82,21 @@ fn preset_folder_row(
     if resp.hovered() {
         ui.painter().rect_filled(r, 0.0, t.hover);
     }
-    let x = r.min.x + crate::panels::effects::tree_x(depth + 1);
+    let x = crate::rtl::pick(r.min.x + crate::panels::effects::tree_x(depth + 1), r.max.x - crate::panels::effects::tree_x(depth + 1));
     icons::paint(
         ui.painter(),
-        Rect::from_center_size(pos2(x + 4.0, r.center().y), vec2(10.0, 10.0)),
-        if open { Icon::ChevronDown } else { Icon::ChevronRight },
+        Rect::from_center_size(pos2(crate::rtl::pick(x + 4.0, x - 4.0), r.center().y), vec2(10.0, 10.0)),
+        if open { Icon::ChevronDown } else { crate::rtl::pick(Icon::ChevronRight, Icon::ChevronLeft) },
         t.text_dim,
     );
-    icons::paint(ui.painter(), Rect::from_center_size(pos2(x + 18.0, r.center().y), vec2(13.0, 13.0)), Icon::Folder, t.text_dim);
-    ui.painter().text(pos2(x + 30.0, r.center().y), Align2::LEFT_CENTER, label, Tokens::ui(12.0), t.text);
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(crate::rtl::pick(x + 18.0, x - 18.0), r.center().y), vec2(13.0, 13.0)), Icon::Folder, t.text_dim);
+    ui.painter().text(
+        pos2(crate::rtl::pick(x + 30.0, x - 30.0), r.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+        label,
+        Tokens::ui(12.0),
+        t.text,
+    );
     app.auto.add(&format!("effects.presetFolder.{key}"), r, label);
 
     resp.context_menu(|ui| {
@@ -119,9 +131,15 @@ fn preset_row(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: &EffectPreset, depth
         ui.painter().rect_filled(r, 0.0, t.hover);
     }
     // inside the Presets folder (or sub-folder): icon and label one level deeper than it (#2329)
-    let x = r.min.x + crate::panels::effects::tree_x(depth + 1) + 18.0;
+    let x = crate::rtl::pick(r.min.x + crate::panels::effects::tree_x(depth + 1) + 18.0, r.max.x - crate::panels::effects::tree_x(depth + 1) - 18.0);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(x, r.center().y), vec2(13.0, 13.0)), Icon::Sparkle, if p.builtin { t.text_dim } else { t.accent });
-    ui.painter().text(pos2(x + 12.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(&p.name), Tokens::ui(12.0), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(x + 12.0, x - 12.0), r.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+        crate::i18n::t(&p.name),
+        Tokens::ui(12.0),
+        t.text,
+    );
     app.auto.add(&format!("effects.preset.{}", p.name), r, &p.name);
     let tip = crate::i18n::t(if p.description.is_empty() { &p.name } else { &p.description }).to_string();
     let resp = resp.on_hover_text(tip);
@@ -308,7 +326,7 @@ pub fn save_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
     egui::Window::new(tl!("Save Preset")).id(egui::Id::unique("Save Preset")).open(&mut open).collapsible(false).resizable(false).default_width(340.0).show(
         ctx,
         |ui| {
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.label(tl!("Name:"));
                 let r = crate::widgets::accessible_name(ui.text_edit_singleline(&mut d.name), tl!("Name"));
                 app.auto.add("savePreset.name", r.rect, "Name");
@@ -332,7 +350,7 @@ pub fn save_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             let r = crate::widgets::accessible_name(ui.text_edit_multiline(&mut d.description), tl!("Description"));
             app.auto.add("savePreset.description", r.rect, "Description");
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let c = ui.button(tl!("Cancel"));
                 app.auto.add("savePreset.cancel", c.rect, "Cancel");
                 let o = ui.add_enabled(!d.name.trim().is_empty(), egui::Button::new(tl!("OK")));

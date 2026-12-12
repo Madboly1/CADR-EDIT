@@ -203,9 +203,17 @@ pub(super) fn is_export_busy(app: &FilmcraftApp) -> bool {
 
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
-    let left = Rect::from_min_size(rect.min, vec2(300.0, rect.height()));
-    let right = Rect::from_min_max(pos2(rect.max.x - (rect.width() * 0.4).clamp(360.0, 640.0), rect.min.y), rect.max);
-    let mid = Rect::from_min_max(pos2(left.max.x + 4.0, rect.min.y), pos2(right.min.x - 4.0, rect.max.y));
+    // the queue sits on the reading edge: right in Arabic, left in English
+    let wide = (rect.width() * 0.4).clamp(360.0, 640.0);
+    let left = Rect::from_min_size(pos2(crate::rtl::pick(rect.min.x, rect.max.x - 300.0), rect.min.y), vec2(300.0, rect.height()));
+    let right = Rect::from_min_max(
+        pos2(crate::rtl::pick(rect.max.x - wide, rect.min.x), rect.min.y),
+        pos2(crate::rtl::pick(rect.max.x, rect.min.x + wide), rect.max.y),
+    );
+    let mid = Rect::from_min_max(
+        pos2(crate::rtl::pick(left.max.x + 4.0, right.max.x + 4.0), rect.min.y),
+        pos2(crate::rtl::pick(right.min.x - 4.0, left.min.x - 4.0), rect.max.y),
+    );
     for r in [left, mid, right] {
         ui.painter().rect_filled(r, t.radius, t.panel_bg);
     }

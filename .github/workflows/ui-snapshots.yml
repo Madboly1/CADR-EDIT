@@ -1,0 +1,82 @@
+name: UI snapshots
+
+# Renders the states a user has to be able to tell apart (which panel tab is chosen, which chip is
+# chosen) to PNGs and uploads them, so a change to the selection styling can be looked at instead of
+# argued about. Diagnostic only: it never replaces the gate and runs no assertions of its own.
+on:
+  workflow_dispatch:
+  push:
+    branches: [cadr/development]
+    paths:
+      - "crates/ui-egui/**"
+      - ".github/workflows/ui-snapshots.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-snapshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render selection states
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcb1-dev libxcursor-dev libxrandr-dev libxi-dev libfontconfig1-dev \
+            libfreetype-dev mesa-vulkan-drivers libasound2-dev
+
+      - name: Render
+        env:
+          FILMCRAFT_UI_SNAPSHOT_DIR: ${{ github.workspace }}/ui-snapshots
+        run: cargo test --locked -p filmcraft-ui-egui --test it selection_visuals -- --nocapture
+
+      - name: Render the map panel
+        env:
+          FILMCRAFT_UI_SNAPSHOT_DIR: ${{ github.workspace }}/ui-snapshots
+        run: cargo test --locked -p filmcraft-ui-egui --test it map_panel -- --nocapture
+      - name: Render the Home screen
+        env:
+          FILMCRAFT_UI_SNAPSHOT_DIR: ${{ github.workspace }}/ui-snapshots
+        run: cargo test --locked -p filmcraft-ui-egui --test it home_ui -- --nocapture
+
+      - name: Render the monitor's auto playback resolution
+        env:
+          FILMCRAFT_UI_SNAPSHOT_DIR: ${{ github.workspace }}/ui-snapshots
+        run: cargo test --locked -p filmcraft-ui-egui --test it monitor_auto_res -- --nocapture
+
+      - name: Render the Playback preferences page
+        env:
+          FILMCRAFT_UI_SHOTS: ${{ github.workspace }}/ui-snapshots
+        run: cargo test --locked -p filmcraft-ui-egui --test it settings_ui::the_playback_page_carries_the_background_preview_row -- --nocapture
+
+      - name: Print the images so they can be read from the log
+        if: always()
+        run: |
+          for f in ui-snapshots/*.png; do
+            [ -e "$f" ] || continue
+            echo "IMAGE-BEGIN $(basename "$f")"
+            base64 -w 3000 "$f"
+            echo "IMAGE-END $(basename "$f")"
+          done
+
+      - name: Upload the images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-snapshots
+          path: ui-snapshots/*.png
+          if-no-files-found: warn
+          retention-days: 14

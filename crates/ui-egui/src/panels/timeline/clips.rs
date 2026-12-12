@@ -262,14 +262,18 @@ pub(super) fn draw_clip(
         let cam = app.session.project.sequence(it.item).and_then(|q| q.cameras().cameras.get(m.angle as usize).map(|c| c.name.clone()));
         label = if names { format!("[MC{}] {}", m.angle + 1, cam.unwrap_or(label)) } else { format!("[MC{}]", m.angle + 1) };
     }
-    if (it.speed - 1.0).abs() > 1e-6 || it.reverse {
+    if let Some((lo, hi)) = it.speed_ramp_range() {
+        // a ramped clip says how far its speed travels, not one number
+        let speed = format!("[{lo:.0}%-{hi:.0}%]");
+        label = if label.is_empty() { speed } else { format!("{label} {speed}") };
+    } else if (it.speed - 1.0).abs() > 1e-6 || it.reverse {
         let speed = format!("[{}%]", ((if it.reverse { -1.0 } else { 1.0 }) * it.speed * 100.0).round());
         label = if label.is_empty() { speed } else { format!("{label} {speed}") };
     }
     if w > 24.0 && !label.is_empty() {
         clip_p.text(
-            pos2(body.min.x + 6.0, body.min.y + 8.5),
-            Align2::LEFT_CENTER,
+            pos2(crate::rtl::pick(body.min.x + 6.0, body.max.x - 6.0), body.min.y + 8.5),
+            crate::rtl::anchor(Align2::LEFT_CENTER),
             label,
             Tokens::ui(11.5),
             if it.custom_label_color.is_some() && u32::from(fill.r()) * 299 + u32::from(fill.g()) * 587 + u32::from(fill.b()) * 114 > 140_000 {
@@ -285,8 +289,8 @@ pub(super) fn draw_clip(
     if (it.has_standard_effects() || it.has_modified_intrinsics()) && w > 40.0 {
         let col = if it.has_standard_effects() { Color32::from_rgb(0xe8, 0xc5, 0x4a) } else { Color32::from_rgb(0x91, 0xa2, 0xac) };
         clip_p.text(
-            pos2(body.max.x - 6.0, body.min.y + 8.5),
-            Align2::RIGHT_CENTER,
+            pos2(crate::rtl::pick(body.max.x - 6.0, body.min.x + 6.0), body.min.y + 8.5),
+            crate::rtl::anchor(Align2::RIGHT_CENTER),
             "fx",
             egui::FontId::new(11.0, egui::FontFamily::Name("semibold".into())),
             col,
@@ -354,8 +358,15 @@ pub(super) fn draw_transition(p: &egui::Painter, r: Rect, trn: &filmcraft_projec
     }
     if r.width() > 34.0 && !audio {
         let name = trn.effect.def().map(|d| d.name).unwrap_or(&trn.effect.effect);
-        let tr = Rect::from_min_size(r.min + vec2(2.0, 2.0), vec2((r.width() - 4.0).min(80.0), 13.0));
+        let lw = (r.width() - 4.0).min(80.0);
+        let tr = Rect::from_min_size(pos2(crate::rtl::pick(r.min.x + 2.0, r.max.x - 2.0 - lw), r.min.y + 2.0), vec2(lw, 13.0));
         cp.rect_filled(tr, 0.0, Color32::from_black_alpha(170));
-        cp.text(pos2(tr.min.x + 3.0, tr.center().y), Align2::LEFT_CENTER, name, Tokens::ui(10.5), Color32::from_rgb(0xd9, 0xd9, 0xd9));
+        cp.text(
+            pos2(crate::rtl::pick(tr.min.x + 3.0, tr.max.x - 3.0), tr.center().y),
+            crate::rtl::anchor(Align2::LEFT_CENTER),
+            name,
+            Tokens::ui(10.5),
+            Color32::from_rgb(0xd9, 0xd9, 0xd9),
+        );
     }
 }

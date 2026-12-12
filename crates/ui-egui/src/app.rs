@@ -29,6 +29,8 @@ impl FilmcraftApp {
         let workspaces =
             session.prefs_path.as_ref().and_then(|p| p.parent()).map(|d| dock::WorkspacePrefs::load(&d.join(dock::WORKSPACES_FILE))).unwrap_or_default();
         let language = i18n::Language::parse(&session.prefs.general.interface_language).unwrap_or_default();
+        // His own Arabic, saved beside preferences.json, layered over the shipped catalog.
+        crate::i18n_editor::load(session.prefs_path.as_deref());
         let ime_document_epoch = session.document_epoch;
         let ime_active_sequence = session.state.active_sequence;
         Self {
@@ -48,6 +50,9 @@ impl FilmcraftApp {
             dialog: recovery.then_some(Dialog::Recovery),
             updates_rt: Default::default(),
             file_dialogs: Default::default(),
+            proxy_offer: None,
+            proxy_offered: Default::default(),
+            proxy_checked_rev: u64::MAX,
             native_dialog: None,
             overwrite_prompt: None,
             auto: Default::default(),
@@ -266,6 +271,52 @@ impl FilmcraftApp {
     fn logic_background(&mut self, ctx: &egui::Context, now: f64) {
         self.frames.set_context(ctx);
         self.frames.pump(std::time::Duration::from_millis(if self.playback.playing { 24 } else { 40 }));
+        // Settings Playback Render previews in the background: prepare the segment under the
+        // playhead while the app is idle. Any pointer use counts as busy (scrubbing, dragging),
+        // and an edit cancels it inside the engine.
+        if self.session.prefs.playback.auto_render_previews {
+            let busy = self.playback.playing || ctx.input(|i| i.pointer.any_down());
+            self.session.auto_previews(busy);
+            if let Some(wait) = self.session.auto_previews_wake_in() {
+                // One frame when the quiet period ends, never a poll: with nothing left to
+                // prepare the app goes idle, and the frame workers wake it when a preview lands.
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
+            }
+        }
+        // Settings Media Create proxies automatically = ask: one prompt per sequence, in plain
+        // words, with the size of the job in it. Never a modal per clip, and never while playing.
+        // The look costs one per project revision, and the prompt itself only comes back when an
+        // item that needs a proxy appears that this sequence was not already offered.
+        if self.session.prefs.media.auto_proxies == "ask" && self.dialog.is_none() && !self.playback.playing && self.proxy_checked_rev != self.session.revision
+        {
+            self.proxy_checked_rev = self.session.revision;
+            let active = self.session.state.active_sequence;
+            let offer = active.and_then(|seq| {
+                let o = self.session.execute("media.proxyOffer", serde_json::json!({})).ok()?;
+                o["needed"].as_bool().unwrap_or(false).then_some((seq, o))
+            });
+            if let Some((seq, offer)) = offer {
+                let ids: Vec<u64> = offer["itemIds"].as_array().map_or_else(Vec::new, |a| a.iter().filter_map(|v| v.as_u64()).collect());
+                let seen = self.proxy_offered.entry(seq.0).or_default();
+                let fresh = ids.iter().any(|i| !seen.contains(i));
+                if fresh {
+                    seen.extend(ids.iter().copied());
+                    let items = offer["items"].as_i64().unwrap_or(0);
+                    let seconds = offer["seconds"].as_i64().unwrap_or(0);
+                    self.proxy_offer = Some((seq.0, items, seconds));
+                    self.dialog = Some(crate::Dialog::ProxyOffer);
+                }
+            }
+        }
+        // Settings Media Create proxies automatically = auto: the same quiet-app rule as the
+        // preview render, because a proxy build on a weak machine is long and must not compete
+        // with him working. A pointer down, playback, an export or any other job stops it.
+        if self.session.prefs.media.auto_proxies == "auto" {
+            let busy = self.playback.playing || ctx.input(|i| i.pointer.any_down());
+            self.session.auto_proxies(busy);
+            // One frame when the quiet period ends, never a poll.
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(filmcraft_engine::previews::AUTO_DELAY_SECS));
+        }
         self.session.poll_persistence();
         panels::trim_monitor::advance_at(self, now);
         if self.session.trim_play.active() {
@@ -405,6 +456,12 @@ impl FilmcraftApp {
             // a broken notice must not take the session down: drop it
             self.graphics_notice = None;
         }
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::image_to_svg_ui::show(self, ui.ctx()))).is_err() {
+            self.ui.image_svg = Default::default();
+        }
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::i18n_editor::show(self, ui.ctx()))).is_err() {
+            self.ui.i18n_editor.open = false;
+        }
         self.last_ui_time = self.now();
         if !self.synthetic.is_empty() || self.synthetic_pending_step.is_some() {
             ctx.request_repaint();
@@ -505,6 +562,10 @@ impl eframe::App for FilmcraftApp {
     /// state, shut the session down so its recovery journal is flushed or removed, and start an
     /// update that waits for the exit.
     fn on_exit(&mut self) {
+        // Arabic typed into the panel-language window and not yet written: keep it.
+        if self.ui.i18n_editor.dirty {
+            let _ = crate::i18n_editor::save(self);
+        }
         // Late screenshot callbacks now find a dropped slot and write nothing; clients get one error.
         capture::cancel_all(self);
         for viewport in self.ime_viewports.drain(..) {
@@ -530,6 +591,57 @@ impl eframe::App for FilmcraftApp {
         }
         self.ui_inner(ui, frame);
         self.finish_ime_reset_ui(&ctx);
+    }
+}
+
+impl FilmcraftApp {
+    /// Apply launch files/flags and Settings ▸ General ▸ At Startup to a fresh session, returning
+    /// the initial UI mode (`Mode::Import` = Home, `Mode::Edit` = editor).
+    pub fn apply_startup(session: &mut Session, project: Option<&str>, media: &[String], demo: bool, startup_flag: bool, recover: Option<bool>) -> state::Mode {
+        use state::Mode;
+        let mut mode = Mode::Edit;
+        if let Some(p) = project {
+            if let Err(e) = session.execute("file.open", json!({"path": p})) {
+                log::error!("{e}");
+            }
+        } else if !startup_flag && session.prefs.general.at_startup == "openMostRecent" {
+            // Settings ▸ General ▸ At Startup ▸ Open Most Recent
+            let recent = session.prefs.general.recent_projects.iter().find(|p| std::path::Path::new(p).exists()).cloned();
+            match recent {
+                Some(p) => {
+                    if let Err(e) = session.execute("file.open", json!({"path": p})) {
+                        log::error!("{e}");
+                    }
+                }
+                None => {
+                    // No recent project exists on disk: show Home so the user can choose or create one.
+                    mode = Mode::Import;
+                }
+            }
+        } else if !startup_flag && session.prefs.general.at_startup == "emptyProject" {
+        } else if !startup_flag && session.prefs.general.at_startup == "showHome" {
+            // Settings ▸ General ▸ At Startup ▸ Show Home (default): land on Home unless media files
+            // were passed on the command line to open directly in the editor.
+            if media.is_empty() {
+                mode = Mode::Import;
+            }
+        } else if demo {
+            let _ = session.execute("file.openDemoProject", json!({}));
+        }
+        if !media.is_empty() {
+            let _ = session.execute("file.import", json!({"paths": media}));
+        }
+        if recover == Some(true) && !session.recovery_candidates().is_empty() {
+            let id = session.recovery_candidates()[0].id.clone();
+            match session.execute("file.recover", json!({"id": id})) {
+                Ok(r) => {
+                    log::info!("recovered {r}");
+                    mode = Mode::Edit;
+                }
+                Err(e) => log::error!("recovery failed: {e}"),
+            }
+        }
+        mode
     }
 }
 
@@ -607,5 +719,62 @@ mod lifecycle_synthetic_tests {
         eframe::App::raw_input_hook(&mut app, &ctx, &mut preserved);
         assert_eq!(texts(&preserved.events), 1, "the preserved raw input must keep exactly one copy");
         assert_eq!(app.synthetic_pending_step.as_ref().map(Vec::len), Some(2), "the queue did not advance");
+    }
+
+    /// Default launch (`at_startup == "showHome"`, no CLI flags/files) starts on Home with a clean
+    /// session instead of dropping the user into the demo project; `--demo`, `--empty`, explicit
+    /// project files and `openMostRecent` launch directly into Edit.
+    #[test]
+    fn startup_respects_show_home_and_cli_overrides() {
+        use crate::state::Mode;
+        use serde_json::json;
+
+        // Default launch: Show Home
+        let mut s = Session::default();
+        assert_eq!(s.prefs.general.at_startup, "showHome");
+        assert_eq!(FilmcraftApp::apply_startup(&mut s, None, &[], true, false, None), Mode::Import);
+        assert!(s.project.items.is_empty() && !s.is_dirty(), "clean session ready to choose a project");
+
+        // Explicit `--demo` opens the demo project in Edit
+        let mut s = Session::default();
+        assert_eq!(FilmcraftApp::apply_startup(&mut s, None, &[], true, true, None), Mode::Edit);
+        assert!(!s.project.items.is_empty());
+
+        // Explicit `--empty` starts an empty project in Edit
+        let mut s = Session::default();
+        assert_eq!(FilmcraftApp::apply_startup(&mut s, None, &[], false, true, None), Mode::Edit);
+        assert!(s.project.items.is_empty());
+
+        // Settings ▸ General ▸ At Startup ▸ Start with an Empty Project
+        let mut s = Session::default();
+        s.prefs.general.at_startup = "emptyProject".into();
+        assert_eq!(FilmcraftApp::apply_startup(&mut s, None, &[], true, false, None), Mode::Edit);
+        assert!(s.project.items.is_empty());
+
+        // Settings ▸ General ▸ At Startup ▸ Open Most Recent (missing file falls back to Home)
+        let mut s = Session::default();
+        s.prefs.general.at_startup = "openMostRecent".into();
+        assert_eq!(FilmcraftApp::apply_startup(&mut s, None, &[], true, false, None), Mode::Import);
+
+        // Existing project file: CLI argument or `openMostRecent` opens it in Edit
+        let dir = std::env::temp_dir().join(format!("fc-startup-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let proj = dir.join("work.fcproj").to_string_lossy().into_owned();
+        let mut seed = Session::default();
+        seed.execute("file.newProject", json!({"name": "Work"})).unwrap();
+        seed.execute("file.saveAs", json!({"path": proj})).unwrap();
+
+        let mut s = Session::default();
+        assert_eq!(FilmcraftApp::apply_startup(&mut s, Some(&proj), &[], true, false, None), Mode::Edit);
+        assert_eq!(s.path.as_deref(), Some(proj.as_str()));
+
+        let mut s = Session::default();
+        s.prefs.general.at_startup = "openMostRecent".into();
+        s.prefs.general.recent_projects = vec![proj.clone()];
+        assert_eq!(FilmcraftApp::apply_startup(&mut s, None, &[], true, false, None), Mode::Edit);
+        assert_eq!(s.path.as_deref(), Some(proj.as_str()));
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

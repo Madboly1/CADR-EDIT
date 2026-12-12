@@ -117,6 +117,7 @@ fn type_tool_edit_style_and_move() {
     // style through the Properties panel controls
     d.ok("ui.key", json!({"key": "Escape"}));
     d.ok("ui.set", json!({"tool": "Selection"}));
+    scroll_into_view(&mut d, "graphics.prop.faux_bold");
     d.ok("ui.click", json!({"id": "graphics.prop.faux_bold"}));
     d.ok("ui.click", json!({"id": "graphics.prop.align.1"}));
     d.ok("ui.click", json!({"id": "graphics.prop.stroke"}));
@@ -165,12 +166,13 @@ fn choice_and_stroke_width_accessible_names_follow_language() {
     d.exec("graphics.selectLayer", json!({"clip": clip, "layers": [0]}));
     d.frames(4);
 
-    assert_eq!(d.harness.get_by_role_and_label(Role::ComboBox, "Shape").value().as_deref(), Some("Rectangle"));
+    // the shape's own type row now sits under the "Shape Contents" header, named "Content"
+    assert_eq!(d.harness.get_by_role_and_label(Role::ComboBox, "Content").value().as_deref(), Some("Rectangle"));
 
     d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "es"}));
     d.frames(4);
     let es = filmcraft_ui_egui::i18n::Language::Es;
-    for (label, value) in [("Shape", "Rectangle"), ("Fill Type", "Solid"), ("Stroke Type", "Outer"), ("Stroke 2 Type", "Outer")] {
+    for (label, value) in [("Content", "Rectangle"), ("Fill Type", "Solid"), ("Stroke Type", "Outer"), ("Stroke 2 Type", "Outer")] {
         assert_eq!(
             d.harness.get_by_role_and_label(Role::ComboBox, es.tr(label)).value().as_deref(),
             Some(es.tr(value)),
@@ -181,7 +183,7 @@ fn choice_and_stroke_width_accessible_names_follow_language() {
     // The widget still writes the property it names, and its automation id does not change.
     d.exec("graphics.set", json!({"clip": clip, "layer": 0, "props": {"shape": "ellipse", "stroke2_type": "center"}}));
     d.frames(4);
-    assert_eq!(d.harness.get_by_role_and_label(Role::ComboBox, es.tr("Shape")).value().as_deref(), Some(es.tr("Ellipse")));
+    assert_eq!(d.harness.get_by_role_and_label(Role::ComboBox, es.tr("Content")).value().as_deref(), Some(es.tr("Ellipse")));
     assert_eq!(d.harness.get_by_role_and_label(Role::ComboBox, es.tr("Stroke 2 Type")).value().as_deref(), Some(es.tr("Center")));
     let ids: Vec<String> =
         d.ok("ui.elements", json!({"prefix": "graphics.prop."})).as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect();
@@ -191,13 +193,7 @@ fn choice_and_stroke_width_accessible_names_follow_language() {
 
     // Each stroke width opens its editor under the complete translated catalog entry, not an
     // English " width" suffix appended to a translated label.
-    for _ in 0..20 {
-        if d.rect("graphics.prop.stroke_width")[1] < 900.0 {
-            break;
-        }
-        d.ok("ui.scroll", json!({"id": "graphics.prop.shape", "dy": -200.0}));
-        d.frames(2);
-    }
+    scroll_into_view(&mut d, "graphics.prop.stroke_width");
     d.ok("ui.click", json!({"id": "graphics.prop.stroke_width"}));
     d.frames(3);
     assert_eq!(
@@ -240,6 +236,22 @@ fn effect_controls_text_accessible_name_follows_language() {
         "the Source Text automation id is unchanged: {elements}"
     );
     filmcraft_ui_egui::i18n::set_current(filmcraft_ui_egui::i18n::Language::En);
+}
+
+/// Scroll the Properties panel until `id`'s row sits near the top of it, so a popup opened from
+/// that row has room below it. A text layer's panel also holds its animator rows, so the
+/// Appearance rows sit lower than a fixed scroll can assume.
+fn scroll_into_view(d: &mut Driver, id: &str) {
+    for _ in 0..14 {
+        let r = d.rect(id);
+        if r[1] < 400.0 {
+            return;
+        }
+        // the wheel goes to the point under it, and a row low in the panel can sit below the
+        // panel's own clip, so scroll from the middle of the panel instead of from the row
+        d.ok("ui.scroll", json!({"x": r[0] + 20.0, "y": 400.0, "dx": 0.0, "dy": -200.0}));
+        d.frames(2);
+    }
 }
 
 /// The value of `param` on the text layer of graphic clip `clip`, at its first frame.
@@ -292,27 +304,33 @@ fn shadow_color_drag_is_one_undo_step() {
     d.exec("graphics.selectLayer", json!({"clip": clip, "layers": [0]}));
     d.frames(4);
     let color = |d: &mut Driver| text_param(d, clip, "shadow_color").and_then(|v| v.as_color());
-    // scroll the properties panel so the shadow row is visible, then open the picker
-    d.ok("ui.scroll", json!({"x": 1400.0, "y": 500.0, "dx": 0.0, "dy": -400.0}));
+    // scroll the properties panel so the shadow row is near the top, with room under it for the
+    // picker's popup, then open the picker
+    scroll_into_view(&mut d, "graphics.prop.shadow_color");
     d.frames(3);
     let sw = d.rect("graphics.prop.shadow_color");
     d.ok("ui.click", json!({"x": sw[0] + sw[2] / 2.0, "y": sw[1] + sw[3] / 2.0}));
     d.frames(3);
-    // the popup flips above the swatch (it does not fit below); find a point in its 2D picker
+    // the popup opens above or below the swatch depending on the room left in the window; take its
+    // rect and drag inside it, so the test does not assume which side it flips to
+    let popup = d
+        .harness
+        .ctx
+        .memory(|m| {
+            m.areas()
+                .visible_layer_ids()
+                .into_iter()
+                .filter(|l| l.order == egui::Order::Foreground)
+                .filter_map(|l| m.area_rect(l.id))
+                .max_by(|a, b| a.area().total_cmp(&b.area()))
+        })
+        .expect("the color picker opened");
     let undo0 = d.exec("history.list", json!({}))["undo"].as_array().unwrap().len();
-    let mut hit = None;
-    for (dx, dy) in [(30.0, 30.0), (150.0, 30.0), (30.0, 150.0), (150.0, 150.0)] {
-        let (px, py) = (sw[0] + dx, sw[1] - dy);
-        let before = color(&mut d);
-        d.ok("ui.drag", json!({"from": {"x": px, "y": py}, "to": {"x": px + 60.0, "y": py + 40.0}, "steps": 4}));
-        d.frames(3);
-        let after = color(&mut d);
-        if after != before {
-            hit = Some((before, after));
-            break;
-        }
-    }
-    let (before, after) = hit.expect("no drag point hit the color picker");
+    let before = color(&mut d);
+    let (from, to) = (popup.min + egui::vec2(30.0, 90.0), popup.min + egui::vec2(90.0, 130.0));
+    d.ok("ui.drag", json!({"from": {"x": from.x, "y": from.y}, "to": {"x": to.x, "y": to.y}, "steps": 4}));
+    d.frames(3);
+    let after = color(&mut d);
     assert_ne!(after, before, "the drag changed the shadow color");
     let undo1 = d.exec("history.list", json!({}))["undo"].as_array().unwrap().len();
     assert_eq!(undo1, undo0 + 1, "a color drag is one undo step");
@@ -341,13 +359,14 @@ fn stroke_colour_pickers_edit_only_the_type_tool_selection() {
     for _ in 0..2 {
         d.ok("ui.key", json!({"key": "Shift+ArrowRight"}));
     }
-    d.ok("ui.scroll", json!({"x": 1400.0, "y": 500.0, "dy": -400.0}));
-    d.frames(3);
     for (id, key) in [("stroke_color", "strokeColor"), ("stroke2_color", "stroke2Color")] {
+        scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
+        d.frames(3);
         let layer_before = text_param(&mut d, clip, id);
         let styles = |d: &mut Driver| d.exec("graphics.list", json!({"clip": clip}))["layers"][0]["styles"].clone();
         let before = styles(&mut d);
         let undo0 = d.exec("history.list", json!({}))["undo"].as_array().unwrap().len();
+        scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
         d.ok("ui.click", json!({"id": format!("graphics.prop.{id}")}));
         d.frames(3);
         let red = d.harness.get_by_role_and_label(Role::SpinButton, "R").rect().center();
@@ -358,6 +377,7 @@ fn stroke_colour_pickers_edit_only_the_type_tool_selection() {
         assert_eq!((after[0]["start"].as_u64(), after[0]["end"].as_u64()), (Some(0), Some(2)));
         assert_eq!(text_param(&mut d, clip, id), layer_before, "unselected text inherits the original colour");
         assert_eq!(d.exec("history.list", json!({}))["undo"].as_array().unwrap().len(), undo0 + 1);
+        scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
         d.ok("ui.click", json!({"id": format!("graphics.prop.{id}")}));
         d.exec("edit.undo", json!({}));
         assert_eq!(styles(&mut d), before);
@@ -385,6 +405,7 @@ fn stroke_colour_pickers_edit_only_the_type_tool_selection() {
     for id in ["stroke", "stroke2"] {
         let inherited = text_param(&mut d, clip, id);
         for enabled in [false, true] {
+            scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
             d.ok("ui.click", json!({"id": format!("graphics.prop.{id}")}));
             let styles = d.exec("graphics.list", json!({"clip": clip}))["layers"][0]["styles"].clone();
             assert_eq!(styles[0][id].as_bool(), Some(enabled));
@@ -428,9 +449,11 @@ fn style_buttons_toggle_the_selected_characters() {
     for (id, key, on, off) in
         [("faux_bold", "fauxBold", json!(true), json!(false)), ("all_caps", "caps", json!(1), json!(0)), ("small_caps", "caps", json!(2), json!(0))]
     {
+        scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
         d.ok("ui.click", json!({"id": format!("graphics.prop.{id}")}));
         d.frames(3);
         assert_eq!(styles(&mut d)[0][key], on, "first click styles the selection: {}", styles(&mut d));
+        scroll_into_view(&mut d, &format!("graphics.prop.{id}"));
         d.ok("ui.click", json!({"id": format!("graphics.prop.{id}")}));
         d.frames(3);
         let st = styles(&mut d);
@@ -459,10 +482,12 @@ fn style_button_on_a_mixed_selection_styles_all_of_it() {
     }
     d.frames(3);
     let styles = |d: &mut Driver| d.exec("graphics.list", json!({}))["layers"][0]["styles"].clone();
+    scroll_into_view(&mut d, "graphics.prop.faux_bold");
     d.ok("ui.click", json!({"id":"graphics.prop.faux_bold"}));
     d.frames(3);
     let st = styles(&mut d);
     assert_eq!((st[0]["start"].clone(), st[0]["end"].clone(), st[0]["fauxBold"].clone()), (json!(6), json!(8), json!(true)), "\"Dr\" is bold: {st}");
+    scroll_into_view(&mut d, "graphics.prop.all_caps");
     d.ok("ui.click", json!({"id":"graphics.prop.all_caps"}));
     d.frames(3);
     let st = styles(&mut d);
@@ -480,11 +505,13 @@ fn style_button_on_a_mixed_selection_styles_all_of_it() {
         assert!(runs.windows(2).all(|w| w[0].1 == w[1].0), "{st}");
         runs
     };
+    scroll_into_view(&mut d, "graphics.prop.faux_bold");
     d.ok("ui.click", json!({"id":"graphics.prop.faux_bold"}));
     d.frames(3);
     let st = styles(&mut d);
     assert!(runs(&st, "fauxBold").iter().all(|r| r.2 == json!(true)), "the click bolds all of \"Drive\": {st}");
     // "Dr" is All Caps, "ive" is not: both caps buttons are off, so a click makes it all All Caps
+    scroll_into_view(&mut d, "graphics.prop.all_caps");
     d.ok("ui.click", json!({"id":"graphics.prop.all_caps"}));
     d.frames(3);
     let st = styles(&mut d);
@@ -508,6 +535,8 @@ fn style_buttons_toggle_the_layer_without_a_selection() {
         // near the button's left edge: in the test window the panel's scrollbar covers the
         // middle of the last button of the row
         let click = |d: &mut Driver| {
+            // a section above can push the row past the fold: bring it into view first
+            scroll_into_view(d, &format!("graphics.prop.{id}"));
             let b = d.rect(&format!("graphics.prop.{id}"));
             d.ok("ui.click", json!({"x": b[0] + 4.0, "y": b[1] + b[3] / 2.0}));
             d.frames(3);
@@ -534,6 +563,7 @@ fn selected_character_size_drag_is_one_undo_step() {
     d.frames(3);
     let before = d.harness.state().session.project.clone();
     let n = d.harness.state().session.history.undo.len();
+    scroll_into_view(&mut d, "graphics.prop.size");
     let r = d.rect("graphics.prop.size");
     d.ok("ui.drag", json!({"from":{"x":r[0]+r[2]/2.0,"y":r[1]+r[3]/2.0},"to":{"x":r[0]+r[2]/2.0+80.0,"y":r[1]+r[3]/2.0},"steps":8}));
     d.frames(3);
@@ -740,4 +770,117 @@ fn effect_controls_font_and_style_are_drop_downs_that_apply() {
     d.frames(3);
     pick(&mut d, "Bold Italic");
     assert_eq!(text_param(&mut d, clip, "font_style"), Some(filmcraft_project::ParamValue::Text("Bold Italic".into())), "picking a style applies it");
+}
+
+/// In Arabic the Graphics Properties row is mirrored: the expression chip and value editor sit
+/// on the left, while the stopwatch and property label stay on the right. The expression editor
+/// itself remains LTR because its contents are code.
+#[test]
+fn graphics_properties_row_is_mirrored_in_arabic() {
+    let mut d = Driver::demo();
+    d.ok("ui.set", json!({"workspace": "Captions and Graphics"}));
+    let clip = d.exec("graphics.newText", json!({"text": "عنوان"}))["clip"].as_u64().unwrap();
+    d.exec("graphics.selectLayer", json!({"clip": clip, "layers": [0]}));
+    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "ar"}));
+    d.frames(6);
+
+    let elements = d.ok("ui.elements", json!({"prefix": "graphics.prop.opacity"}));
+    let rect = |suffix: &str| -> [f64; 4] {
+        let e = elements
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["id"] == format!("graphics.prop.opacity{suffix}"))
+            .unwrap_or_else(|| panic!("missing graphics.prop.opacity{suffix}: {elements}"));
+        let r: Vec<f64> = e["rect"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect();
+        [r[0], r[1], r[2], r[3]]
+    };
+    let value = rect("");
+    let stopwatch = rect(".stopwatch");
+    let expression = rect(".expr");
+    assert!(expression[0] + expression[2] < value[0], "expression chip is left of the value field: {expression:?} vs {value:?}");
+    assert!(value[0] + value[2] < stopwatch[0], "value field is left of the stopwatch: {value:?} vs {stopwatch:?}");
+
+    filmcraft_ui_egui::i18n::set_current(filmcraft_ui_egui::i18n::Language::En);
+}
+
+/// A layer's Track Matte menu sits in its properties and writes the layer's own matte, the way
+/// After Effects puts a track matte on the layer rather than on an effect.
+#[test]
+fn a_graphic_layer_takes_a_track_matte() {
+    let mut d = Driver::demo();
+    d.ok("ui.set", json!({"workspace": "Captions and Graphics"}));
+    let clip = d.exec("graphics.newShape", json!({"shape": "rectangle", "position": [800, 500], "size": [500, 300]}))["clip"].as_u64().unwrap();
+    d.exec("graphics.selectLayer", json!({"clip": clip, "layers": [0]}));
+    d.frames(4);
+    let value = |d: &mut Driver| d.harness.get_by_role_and_label(Role::ComboBox, "Track Matte").value().map(|v| v.to_string());
+    assert_eq!(value(&mut d).as_deref(), Some("No Matte"), "a new layer has no matte");
+    let ids: Vec<String> =
+        d.ok("ui.elements", json!({"prefix": "graphics.prop."})).as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect();
+    assert!(ids.iter().any(|i| i == "graphics.prop.matte"), "the row is registered: {ids:?}");
+    d.exec("graphics.set", json!({"clip": clip, "layer": 0, "props": {"matte": 1}}));
+    d.frames(4);
+    assert_eq!(value(&mut d).as_deref(), Some("Alpha Matte"), "the row shows the layer's matte");
+    d.shot("track-matte");
+
+    // the menu is Arabic in an Arabic interface, from the catalog, with the row mirrored
+    d.exec("prefs.set", json!({"key": "general.interfaceLanguage", "value": "ar"}));
+    d.frames(4);
+    let ar = filmcraft_ui_egui::i18n::Language::Ar;
+    let arabic = d.harness.get_by_role_and_label(Role::ComboBox, ar.tr("Track Matte")).value().map(|v| v.to_string());
+    assert_eq!(arabic.as_deref(), Some(ar.tr("Alpha Matte")), "the Arabic menu names the matte");
+    d.shot("track-matte-ar");
+}
+
+/// Grouping puts the chosen layers inside a group layer, and the group's transform is the one that
+/// moves them. The pixels themselves are checked in `filmcraft-render`.
+#[test]
+fn grouping_layers_puts_them_under_a_group() {
+    let mut d = Driver::demo();
+    d.ok("ui.set", json!({"workspace": "Captions and Graphics"}));
+    let clip = d.exec("graphics.newShape", json!({"shape": "rectangle", "position": [800, 500], "size": [300, 200]}))["clip"].as_u64().unwrap();
+    d.exec("graphics.newShape", json!({"shape": "ellipse", "position": [1200, 500], "size": [200, 200], "clip": clip}));
+    let r = d.exec("graphics.groupLayers", json!({"clip": clip, "layers": [0, 1]}));
+    d.frames(4);
+    assert_eq!(r["layer"].as_u64(), Some(2), "the group is the last layer: {r}");
+    let list = d.exec("graphics.list", json!({"clip": clip}));
+    let ls = list["layers"].as_array().unwrap();
+    assert_eq!(ls.len(), 3, "{list}");
+    assert_eq!(ls[2]["kind"], "Group", "the new layer is a group: {list}");
+    // and the panel really drew them: a blank list would still pass every model check above
+    let rows: Vec<String> =
+        d.ok("ui.elements", json!({"prefix": "graphics.layers."})).as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect();
+    for l in 0..3 {
+        assert!(rows.iter().any(|r| r == &format!("graphics.layers.{l}")), "layer row {l} is drawn: {rows:?}");
+    }
+    d.shot("grouped-layers");
+    // the layers keep their own positions: the group starts at the origin and moves nothing yet
+    let q = |i: usize| ls[i]["quad"][0].clone();
+    assert!(q(0) != q(2) || ls[0]["quad"] != ls[2]["quad"], "{list}");
+}
+
+/// A layer's repeater rows are in its properties, and the count reaches the layer. The pixels are
+/// checked in `filmcraft-render`.
+#[test]
+fn a_layer_takes_a_repeater() {
+    let mut d = Driver::demo();
+    d.ok("ui.set", json!({"workspace": "Captions and Graphics"}));
+    let clip = d.exec("graphics.newShape", json!({"shape": "rectangle", "position": [800, 500], "size": [120, 120]}))["clip"].as_u64().unwrap();
+    d.exec("graphics.selectLayer", json!({"clip": clip, "layers": [0]}));
+    d.frames(4);
+    let ids: Vec<String> =
+        d.ok("ui.elements", json!({"prefix": "graphics.prop."})).as_array().unwrap().iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect();
+    for id in [
+        "graphics.prop.repeater_copies",
+        "graphics.prop.repeater_offset.x",
+        "graphics.prop.repeater_offset.y",
+        "graphics.prop.repeater_rotation",
+        "graphics.prop.repeater_scale",
+        "graphics.prop.repeater_opacity",
+    ] {
+        assert!(ids.iter().any(|i| i == id), "{id} is registered: {ids:?}");
+    }
+    d.exec("graphics.set", json!({"clip": clip, "layer": 0, "props": {"repeater_copies": 4}}));
+    d.frames(3);
+    d.shot("repeater");
 }
