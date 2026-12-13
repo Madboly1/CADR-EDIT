@@ -1855,6 +1855,13 @@ fn build() -> Vec<CommandSpec> {
                                 Ok(r) => reports.push(r),
                                 Err(e) => errors.push(format!("{path}: {e}")),
                             }
+                        } else if crate::interchange::is_prproj(&path, &b) {
+                            // Premiere projects are read for their structure: the report says what
+                            // the file holds, and the project is left as it was.
+                            match crate::interchange::read_prproj(&path, &b) {
+                                Ok(r) => reports.push(r),
+                                Err(e) => errors.push(format!("{path}: {e}")),
+                            }
                         } else if let Some(fmt) = crate::interchange::detect(&path, &b) {
                             match crate::interchange::import(s, &path, &b, fmt, bin) {
                                 Ok(r) => {
@@ -1971,6 +1978,11 @@ fn build() -> Vec<CommandSpec> {
         ),
         cmd!("file.importAaf", "Import AAF…", [], None, r#"{"path":str,"bin":binId?}"#, always, |s, p| {
             crate::aaf_omf::import_document(s, p, "file.importAaf")
+        }),
+        cmd!("file.importPrproj", "Import Premiere Project…", ["File"], None, r#"{"path":str}"#, always, |s, p| {
+            let path = str_p(p, "path").ok_or_else(|| bad("file.importPrproj", "need `path`"))?.to_string();
+            let bytes = s.services.read_file(&path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+            crate::interchange::read_prproj(&path, &bytes)
         }),
         cmd!("file.save", "Save", ["File"], Some("Cmd+S"), r#"{"path":str?}"#, always, |s, p| {
             let path = str_p(p, "path").map(str::to_string).or_else(|| s.path.clone()).ok_or_else(|| bad("file.save", "no path (use Save As)"))?;
