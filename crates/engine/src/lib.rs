@@ -1454,8 +1454,6 @@ mod interchange_auto_points_tests;
 #[cfg(test)]
 mod interchange_bin_tests;
 #[cfg(test)]
-mod prproj_tests;
-#[cfg(test)]
 mod keyboard_tests;
 #[cfg(test)]
 mod linked_speed_tests;
@@ -1505,6 +1503,8 @@ mod project_manager_tests;
 mod project_panel_tests;
 #[cfg(test)]
 mod proxies_tests;
+#[cfg(test)]
+mod prproj_tests;
 #[cfg(test)]
 mod relink_tests;
 #[cfg(test)]
