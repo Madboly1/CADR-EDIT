@@ -11,6 +11,48 @@ use crate::{EngineError, Result, Session};
 /// Browser lists the same set.
 pub const EXTENSIONS: [&str; 7] = ["edl", "xml", "fcpxml", "otio", "aaf", "omf", "omfi"];
 
+/// Extension of a Premiere Pro project (lower case).
+pub const PRPROJ_EXTENSION: &str = "prproj";
+
+/// Whether this file is a Premiere project this build can read: the `.prproj` extension over a
+/// gzip container or a `<PremiereData>` document.
+pub fn is_prproj(path: &str, bytes: &[u8]) -> bool {
+    let ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+    ext.as_deref() == Some(PRPROJ_EXTENSION) && filmcraft_interchange::prproj::looks_like(bytes)
+}
+
+/// Read a Premiere project and report what it holds.
+///
+/// The reader maps the document's structure, not its timeline: the project model has no Premiere
+/// import yet, so nothing is added to the project and the report is what the import shows. Counts
+/// are what the file says, not what a conversion would produce.
+pub fn read_prproj(path: &str, bytes: &[u8]) -> Result<Value> {
+    let doc = filmcraft_interchange::prproj::read(bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let sequences: Vec<Value> = doc
+        .sequences
+        .iter()
+        .map(|q| {
+            json!({
+                "name": q.name,
+                "videoTracks": q.video_tracks,
+                "audioTracks": q.audio_tracks,
+                "clipItems": q.clip_items,
+                "unsupported": q.unsupported,
+            })
+        })
+        .collect();
+    Ok(json!({
+        "format": "prproj",
+        "path": path,
+        "name": doc.name,
+        "version": doc.version,
+        "clipItems": doc.clip_items,
+        "masterClips": doc.master_clips,
+        "sequences": sequences,
+        "unsupported": doc.unsupported,
+    }))
+}
+
 /// The interchange format of a file, if it is one (by content, with the extension as a hint).
 pub fn detect(path: &str, bytes: &[u8]) -> Option<Format> {
     let ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
