@@ -1273,74 +1273,73 @@ pub fn menu_bar(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let mut clicked: Option<String> = None;
     // The bar's titles and their menus share one size and colour, as in a native menu bar.
+    // egui's menu bar always lays its buttons out left to right. A right-to-left interface places
+    // them from the right edge instead, so File sits where an RTL reader looks for it and the
+    // overflow arrow ends up on the left, holding the menus that did not fit.
+    let rtl = crate::rtl::panel_is_rtl();
+    let bar_layout = if rtl { egui::Layout::right_to_left(egui::Align::Center) } else { egui::Layout::left_to_right(egui::Align::Center) };
     egui::MenuBar::new().style(crate::theme::menu_style).config(egui::containers::menu::MenuConfig::new().style(crate::theme::menu_style)).ui(ui, |ui| {
-        let mut titles = Vec::with_capacity(MENUS.len());
-        // egui's menu bar always lays its buttons out left to right, so a right-to-left interface
-        // draws the titles in reverse: File ends up on the right, where an RTL reader looks for it,
-        // and the overflow arrow sits on the left with the menus that did not fit.
-        let rtl = crate::rtl::panel_is_rtl();
-        let order: Vec<usize> = if rtl { (0..MENUS.len()).rev().collect() } else { (0..MENUS.len()).collect() };
-        // Fit the titles the bar has room for and move the rest into an overflow menu. Without
-        // this the labels draw over each other once the window narrows to its 900px floor.
-        let text: Vec<String> = MENUS.iter().map(|top| app.ui.language.tr(top).to_string()).collect();
-        let font = egui::TextStyle::Button.resolve(ui.style());
-        let pad = ui.spacing().button_padding.x * 2.0;
-        let gap = ui.spacing().item_spacing.x;
-        let avail = ui.available_width();
-        let widths: Vec<f32> = order.iter().map(|&i| ui.painter().layout_no_wrap(text[i].clone(), font.clone(), egui::Color32::WHITE).size().x + pad).collect();
-        let overflow_width = ui.painter().layout_no_wrap("»".to_string(), font.clone(), egui::Color32::WHITE).size().x + pad;
-        let mut shown = MENUS.len();
-        let full: f32 = widths.iter().sum::<f32>() + gap * MENUS.len().saturating_sub(1) as f32;
-        if full > avail {
-            let mut acc = 0.0;
-            shown = 0;
-            for (i, w) in widths.iter().enumerate() {
-                let next = acc + w + if i == 0 { 0.0 } else { gap };
-                if next + gap + overflow_width > avail {
-                    break;
+        ui.with_layout(bar_layout, |ui| {
+            let mut titles = Vec::with_capacity(MENUS.len());
+            let order: Vec<usize> = (0..MENUS.len()).collect();
+            // Fit the titles the bar has room for and move the rest into an overflow menu. Without
+            // this the labels draw over each other once the window narrows to its 900px floor.
+            let text: Vec<String> = MENUS.iter().map(|top| app.ui.language.tr(top).to_string()).collect();
+            let font = egui::TextStyle::Button.resolve(ui.style());
+            let pad = ui.spacing().button_padding.x * 2.0;
+            let gap = ui.spacing().item_spacing.x;
+            let avail = ui.available_width();
+            let widths: Vec<f32> =
+                order.iter().map(|&i| ui.painter().layout_no_wrap(text[i].clone(), font.clone(), egui::Color32::WHITE).size().x + pad).collect();
+            let overflow_width = ui.painter().layout_no_wrap("»".to_string(), font.clone(), egui::Color32::WHITE).size().x + pad;
+            let mut shown = MENUS.len();
+            let full: f32 = widths.iter().sum::<f32>() + gap * MENUS.len().saturating_sub(1) as f32;
+            if full > avail {
+                let mut acc = 0.0;
+                shown = 0;
+                for (i, w) in widths.iter().enumerate() {
+                    let next = acc + w + if i == 0 { 0.0 } else { gap };
+                    if next + gap + overflow_width > avail {
+                        break;
+                    }
+                    acc = next;
+                    shown = i + 1;
                 }
-                acc = next;
-                shown = i + 1;
+                shown = shown.max(1);
             }
-            shown = shown.max(1);
-        }
-        let (overflow, visible): (&[usize], &[usize]) = if rtl {
-            order.split_at(order.len() - shown)
-        } else {
-            let (fits, rest) = order.split_at(shown);
-            (rest, fits)
-        };
-        for &i in visible {
-            let top = MENUS[i];
-            let label = &text[i];
-            let mine: Vec<&MenuItem> = items.iter().filter(|m| m.path.first().map(String::as_str) == Some(top)).collect();
-            let r = ui.menu_button(label, |ui| {
-                ui.set_min_width(260.0);
-                if mine.is_empty() {
-                    ui.add_enabled(false, egui::Button::new(tl!("(empty)")));
-                }
-                menu_level(ui, &mine, 1, &mut clicked, &mut app.auto, &labels);
-            });
-            app.auto.add(&format!("menu.{top}"), r.response.rect, top);
-            titles.push(r.response);
-        }
-        if !overflow.is_empty() {
-            // The menus that did not fit stay reachable, one level in, rather than being drawn
-            // on top of their neighbours.
-            let r = ui.menu_button("»", |ui| {
-                for &i in overflow {
-                    let top = MENUS[i];
-                    let mine: Vec<&MenuItem> = items.iter().filter(|m| m.path.first().map(String::as_str) == Some(top)).collect();
-                    ui.menu_button(app.ui.language.tr(top), |ui| {
-                        ui.set_min_width(220.0);
-                        menu_level(ui, &mine, 1, &mut clicked, &mut app.auto, &labels);
-                    });
-                }
-            });
-            app.auto.add("menu.overflow", r.response.rect, "More menus");
-            titles.push(r.response);
-        }
-        switch_on_hover(ui.ctx(), &titles);
+            let (visible, overflow): (&[usize], &[usize]) = order.split_at(shown);
+            for &i in visible {
+                let top = MENUS[i];
+                let label = &text[i];
+                let mine: Vec<&MenuItem> = items.iter().filter(|m| m.path.first().map(String::as_str) == Some(top)).collect();
+                let r = ui.menu_button(label, |ui| {
+                    ui.set_min_width(260.0);
+                    if mine.is_empty() {
+                        ui.add_enabled(false, egui::Button::new(tl!("(empty)")));
+                    }
+                    menu_level(ui, &mine, 1, &mut clicked, &mut app.auto, &labels);
+                });
+                app.auto.add(&format!("menu.{top}"), r.response.rect, top);
+                titles.push(r.response);
+            }
+            if !overflow.is_empty() {
+                // The menus that did not fit stay reachable, one level in, rather than being drawn
+                // on top of their neighbours.
+                let r = ui.menu_button("»", |ui| {
+                    for &i in overflow {
+                        let top = MENUS[i];
+                        let mine: Vec<&MenuItem> = items.iter().filter(|m| m.path.first().map(String::as_str) == Some(top)).collect();
+                        ui.menu_button(app.ui.language.tr(top), |ui| {
+                            ui.set_min_width(220.0);
+                            menu_level(ui, &mine, 1, &mut clicked, &mut app.auto, &labels);
+                        });
+                    }
+                });
+                app.auto.add("menu.overflow", r.response.rect, "More menus");
+                titles.push(r.response);
+            }
+            switch_on_hover(ui.ctx(), &titles);
+        });
     });
     if let Some(id) = clicked {
         let _ = invoke(app, &ctx, &id, json!({}));
