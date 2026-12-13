@@ -41,8 +41,11 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
     }
     let mut x = rect.min.x + if app.integrated_titlebar { 104.0 } else { 14.0 };
-    // Home
-    let home = mr(Rect::from_center_size(pos2(x + 10.0, rect.center().y), vec2(26.0, 26.0)));
+    // Home. The cursor stays in flow coordinates (measured from the window's left edge) and every
+    // rect is mirrored once when it is placed, so in RTL the items after it keep marching left from
+    // the right edge instead of running off the window.
+    let home_flow = Rect::from_center_size(pos2(x + 10.0, rect.center().y), vec2(26.0, 26.0));
+    let home = mr(home_flow);
     let hresp = ui.interact(home, egui::Id::unique("hdr-home"), Sense::click()).on_hover_text(tl!("Home"));
     app.auto.add("header.home", home, "Home");
     if hresp.hovered() {
@@ -52,7 +55,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     if hresp.clicked() {
         app.ui.mode = Mode::Import;
     }
-    x = home.max.x + 16.0;
+    x = home_flow.max.x + 16.0;
     // Mode tabs (14 pt; active = primary text with a 2 pt underline under the label)
     for (m, label, shown) in [(Mode::Import, "Import", tl!("Import")), (Mode::Edit, "Edit", tl!("Edit")), (Mode::Export, "Export", tl!("Export"))] {
         let active = app.ui.mode == m;
@@ -251,9 +254,12 @@ mod tests {
         assert_eq!(prefs["general"]["interfaceLanguage"], code);
     }
 
+    /// Width the header tests draw into.
+    const TEST_WIDTH: f32 = 1400.0;
+
     fn draw_header(app: &mut crate::FilmcraftApp, ctx: &egui::Context) {
         app.auto.elements.clear();
-        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, HEIGHT));
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(TEST_WIDTH, HEIGHT));
         ctx.set_language(Some(app.ui.language.bcp47().to_owned()));
         let input = egui::RawInput { screen_rect: Some(rect), ..Default::default() };
         ctx.run_ui(input, |ui| show(app, ui, rect)).textures_delta.clear();
@@ -282,6 +288,15 @@ mod tests {
             } else {
                 assert!(pair[0].1.min.x < pair[1].1.min.x, "visible titles must run LTR: {} then {}", pair[0].0, pair[1].0);
             }
+        }
+        // A bar that walks off the window edge is as unusable as one drawn over its neighbours: in
+        // RTL the controls have to stay between x=0 and the right edge, not march into negative x.
+        for (id, rect) in &titles {
+            assert!(rect.min.x >= 0.0 && rect.max.x <= TEST_WIDTH, "{id} is outside the header: {rect:?}");
+        }
+        for element in app.auto.elements.iter().filter(|e| e.id.starts_with("header.") || e.id.starts_with("menu.")) {
+            let [x, _, w, _] = element.rect;
+            assert!(x >= 0.0 && x + w <= TEST_WIDTH, "{} is outside the header: x={x} w={w}", element.id);
         }
         titles.into_iter().map(|(id, _)| id).collect()
     }
