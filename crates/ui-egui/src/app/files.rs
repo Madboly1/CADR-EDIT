@@ -16,7 +16,7 @@ impl FilmcraftApp {
                     .chain(filmcraft_media::AUDIO_EXTENSIONS)
                     .chain(filmcraft_media::STILL_EXTENSIONS)
                     .chain(filmcraft_media::TEMPLATE_EXTENSIONS)
-                    .chain(&["srt", "vtt", "scc", "edl", "xml", "fcpxml", "otio", "aaf", "omf", "prfpset"])
+                    .chain(&["srt", "vtt", "scc", "edl", "xml", "fcpxml", "otio", "aaf", "omf", "prfpset", "prproj"])
                     .copied()
                     .collect();
                 let bin = params.get("bin").cloned();
@@ -86,6 +86,16 @@ impl FilmcraftApp {
                     app.session.execute("graphics.newFromFile", json!({"path": path})).map_err(|e| e.to_string())
                 })
             }
+            // File ▸ Import Premiere Project…: the reader maps the document's structure, so the
+            // import reports what the file holds in the status bar and leaves the project alone.
+            "file.importPrproj" => self.pick(FileDialog::open_files(&["prproj"]), |app, paths| {
+                let Some(path) = paths.into_iter().next() else { return Ok(Value::Null) };
+                let r = app.session.execute("file.importPrproj", json!({"path": path})).map_err(|e| e.to_string());
+                if let Ok(v) = &r {
+                    app.ui.status = prproj_summary(v);
+                }
+                r
+            }),
             "captions.import" => self.pick(FileDialog::open_files(&["srt", "vtt", "scc", "mcc", "stl", "ttml", "dfxp", "xml"]), |app, paths| {
                 let Some(path) = paths.into_iter().next() else { return Ok(Value::Null) };
                 app.session.execute("captions.import", json!({"path": path})).map_err(|e| e.to_string())
@@ -126,4 +136,14 @@ impl FilmcraftApp {
             r
         })
     }
+}
+
+/// One line for the status bar describing a Premiere project the reader mapped: its name, its
+/// sequences and the clips they hold. The reader maps structure only, so the line says plainly that
+/// nothing was imported into the project yet.
+fn prproj_summary(v: &Value) -> String {
+    let sequences = v.get("sequences").and_then(Value::as_array).map(Vec::len).unwrap_or(0);
+    let clips = v.get("clipItems").and_then(Value::as_u64).unwrap_or(0);
+    let name = v.get("name").and_then(Value::as_str).unwrap_or("Premiere project");
+    tlf!("Premiere project {name}: {sequences} sequence(s), {clips} clip(s) read, nothing imported yet", name, sequences, clips)
 }
