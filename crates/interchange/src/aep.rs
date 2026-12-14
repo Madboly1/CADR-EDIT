@@ -910,3 +910,5 @@ mod tests {
         assert!(layers > 0, "the corpus produced no shape layers");
     }
 }
+
+// The After Effects reader ends here.
