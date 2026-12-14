@@ -47,16 +47,19 @@ pub fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let path = str_p(p, "path").ok_or_else(|| bad(CMD, "need `path`"))?.to_string();
     let bytes = s.services.read_file(&path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let (project, report) = aep::read(&bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let frame = s.sequence_size();
+    let mut fit = 1.0f64;
     let mut clips = 0usize;
     let mut layers = 0usize;
     let mut skipped: Vec<String> = report.entries.iter().map(|e| e.message.clone()).collect();
     for comp in &project.comps {
+        fit = fit_scale(comp, frame);
         for layer in &comp.layers {
             if clips >= MAX_CLIPS {
                 skipped.push(format!("stopped after {MAX_CLIPS} layers"));
                 break;
             }
-            let built = build_layers(layer);
+            let built = build_layers(layer, fit);
             if built.is_empty() {
                 continue;
             }
@@ -82,7 +85,7 @@ pub fn import(s: &mut Session, p: &Value) -> Result<Value> {
     }
     skipped.sort();
     skipped.dedup();
-    Ok(json!({"clips": clips, "layers": layers, "skipped": skipped}))
+    Ok(json!({"clips": clips, "layers": layers, "skipped": skipped, "fit": fit, "frame": [frame.0, frame.1]}))
 }
 
 fn duration_ticks(rate: FrameRate, seconds: f64) -> Tick {
@@ -101,12 +104,24 @@ fn shape_index(name: &str) -> u32 {
     SHAPE_OPTS.iter().position(|n| *n == name).unwrap_or(0) as u32
 }
 
+/// One uniform scale for a whole composition. After Effects draws in composition pixels; Kadr draws
+/// the graphic into the sequence frame, so a composition smaller than the frame would arrive as a
+/// stamp in the middle. The smaller of the two ratios fits the composition inside the frame without
+/// distorting it, so a rectangle that fills the composition fills the frame.
+fn fit_scale(comp: &aep::Comp, frame: (u32, u32)) -> f64 {
+    let cw = comp.width.max(1) as f64;
+    let ch = comp.height.max(1) as f64;
+    let fw = frame.0.max(1) as f64;
+    let fh = frame.1.max(1) as f64;
+    (fw / cw).min(fh / ch)
+}
+
 /// Every shape layer an AE layer becomes, in paint order.
-fn build_layers(layer: &aep::Layer) -> Vec<EffectInstance> {
+fn build_layers(layer: &aep::Layer, fit: f64) -> Vec<EffectInstance> {
     let mut out = Vec::new();
     let mut next_uid = 1u64;
     for group in &layer.groups {
-        push_group(group, &layer.transform, &mut out, None, &mut next_uid);
+        push_group(group, &layer.transform, &mut out, None, &mut next_uid, fit);
     }
     out
 }
@@ -114,12 +129,12 @@ fn build_layers(layer: &aep::Layer) -> Vec<EffectInstance> {
 /// One vector group. A group with children becomes a Kadr group layer carrying the group's
 /// transform, and everything inside it is parented to that layer, so a nested group keeps its
 /// offset, scale and rotation instead of being flattened into its parent.
-fn push_group(group: &Group, layer_transform: &aep::Transform, out: &mut Vec<EffectInstance>, parent: Option<u64>, next_uid: &mut u64) {
+fn push_group(group: &Group, layer_transform: &aep::Transform, out: &mut Vec<EffectInstance>, parent: Option<u64>, next_uid: &mut u64, fit: f64) {
     let mut child_parent = parent;
     if !group.children.is_empty() {
         let mut g = new_shape_layer(GROUP_SHAPE, Vec2::new(0.0, 0.0), Vec2::new(0.0, 0.0), Vec::new());
         set(&mut g, "name", ParamValue::Text(if group.name.is_empty() { "Group".into() } else { group.name.clone() }));
-        apply_transform(&mut g, &group.transform, layer_transform);
+        apply_transform(&mut g, &group.transform, layer_transform, fit);
         let uid = *next_uid;
         *next_uid += 1;
         g.layer = Some(Box::new(LayerExtra { uid, parent, ..LayerExtra::default() }));
@@ -127,7 +142,7 @@ fn push_group(group: &Group, layer_transform: &aep::Transform, out: &mut Vec<Eff
         child_parent = Some(uid);
     }
     for shape in &group.shapes {
-        let mut e = layer_for(shape, group, layer_transform);
+        let mut e = layer_for(shape, group, layer_transform, fit);
         set(&mut e, "name", ParamValue::Text(if group.name.is_empty() { "Shape".into() } else { group.name.clone() }));
         if let Some(p) = child_parent {
             e.layer = Some(Box::new(LayerExtra { uid: *next_uid, parent: Some(p), ..LayerExtra::default() }));
@@ -136,15 +151,15 @@ fn push_group(group: &Group, layer_transform: &aep::Transform, out: &mut Vec<Eff
         out.push(e);
     }
     for child in &group.children {
-        push_group(child, layer_transform, out, child_parent, next_uid);
+        push_group(child, layer_transform, out, child_parent, next_uid, fit);
     }
 }
 
 /// The group transform on a layer: percentages compose by multiplying, rotation adds, opacity
 /// multiplies.
-fn apply_transform(e: &mut EffectInstance, group: &aep::Transform, layer: &aep::Transform) {
-    set(e, "anchor", ParamValue::Vec2(Vec2::new(group.anchor[0] as f64, group.anchor[1] as f64)));
-    let pos = Vec2::new((layer.position[0] + group.position[0]) as f64, (layer.position[1] + group.position[1]) as f64);
+fn apply_transform(e: &mut EffectInstance, group: &aep::Transform, layer: &aep::Transform, fit: f64) {
+    set(e, "anchor", ParamValue::Vec2(Vec2::new(group.anchor[0] as f64 * fit, group.anchor[1] as f64 * fit)));
+    let pos = Vec2::new((layer.position[0] + group.position[0]) as f64 * fit, (layer.position[1] + group.position[1]) as f64 * fit);
     set(e, "position", ParamValue::Vec2(pos));
     let sx = layer.scale[0] as f64 * group.scale[0] as f64 / 100.0;
     let sy = layer.scale[1] as f64 * group.scale[1] as f64 / 100.0;
@@ -153,7 +168,7 @@ fn apply_transform(e: &mut EffectInstance, group: &aep::Transform, layer: &aep::
     set(e, "opacity", ParamValue::Float(layer.opacity as f64 * group.opacity as f64 / 100.0));
 }
 
-fn layer_for(shape: &Shape, group: &Group, layer_transform: &aep::Transform) -> EffectInstance {
+fn layer_for(shape: &Shape, group: &Group, layer_transform: &aep::Transform, fit: f64) -> EffectInstance {
     let (index, size, position, points) = match shape {
         Shape::Rect { size, position, .. } => (shape_index("Rectangle"), *size, *position, Vec::new()),
         Shape::Ellipse { size, position } => (shape_index("Ellipse"), *size, *position, Vec::new()),
@@ -164,26 +179,28 @@ fn layer_for(shape: &Shape, group: &Group, layer_transform: &aep::Transform) -> 
         }
     };
     let pos = Vec2::new(
-        (layer_transform.position[0] + group.transform.position[0] + position[0]) as f64,
-        (layer_transform.position[1] + group.transform.position[1] + position[1]) as f64,
+        (layer_transform.position[0] + group.transform.position[0] + position[0]) as f64 * fit,
+        (layer_transform.position[1] + group.transform.position[1] + position[1]) as f64 * fit,
     );
-    let mut e = new_shape_layer(index, pos, Vec2::new(size[0] as f64, size[1] as f64), points);
-    set(&mut e, "shape_pos", ParamValue::Vec2(Vec2::new(position[0] as f64, position[1] as f64)));
-    apply_transform(&mut e, &group.transform, layer_transform);
+    let mut e = new_shape_layer(index, pos, Vec2::new(size[0] as f64 * fit, size[1] as f64 * fit), points);
+    set(&mut e, "shape_pos", ParamValue::Vec2(Vec2::new(position[0] as f64 * fit, position[1] as f64 * fit)));
+    apply_transform(&mut e, &group.transform, layer_transform, fit);
     match shape {
         Shape::Rect { roundness, .. } => set(&mut e, "corner_radius", ParamValue::Float(*roundness as f64)),
         Shape::Star { points, inner, outer, rotation, .. } => {
             set(&mut e, "star_points", ParamValue::Float((*points).clamp(3, 64) as f64));
-            set(&mut e, "star_inner", ParamValue::Float(*inner as f64));
-            set(&mut e, "star_outer", ParamValue::Float(*outer as f64));
+            set(&mut e, "star_inner", ParamValue::Float(*inner as f64 * fit));
+            set(&mut e, "star_outer", ParamValue::Float(*outer as f64 * fit));
             set(&mut e, "star_rotation", ParamValue::Float(*rotation as f64));
         }
         Shape::Path { vertices, .. } => {
             let mut handles: Vec<[f32; 2]> = Vec::new();
             let n = vertices.len();
             for i in 0..n {
-                handles.push(vertices[i].out_tangent);
-                handles.push(vertices[(i + 1) % n].in_tangent);
+                let o = vertices[i].out_tangent;
+                let it = vertices[(i + 1) % n].in_tangent;
+                handles.push([o[0] * fit as f32, o[1] * fit as f32]);
+                handles.push([it[0] * fit as f32, it[1] * fit as f32]);
             }
             set(&mut e, "curve_handles", ParamValue::Curve(handles));
         }
@@ -197,12 +214,12 @@ fn layer_for(shape: &Shape, group: &Group, layer_transform: &aep::Transform) -> 
     if let Some(st) = group.stroke {
         set(&mut e, "stroke", ParamValue::Bool(st.width > 0.0));
         set(&mut e, "stroke_color", colour(st.color));
-        set(&mut e, "stroke_width", ParamValue::Float(st.width as f64));
+        set(&mut e, "stroke_width", ParamValue::Float(st.width as f64 * fit));
         set(&mut e, "stroke_cap", ParamValue::Choice(st.cap as u32));
         set(&mut e, "stroke_join", ParamValue::Choice(st.join as u32));
         if let Some((len, gap)) = st.dash {
-            set(&mut e, "dash_len", ParamValue::Float(len as f64));
-            set(&mut e, "dash_gap", ParamValue::Float(gap as f64));
+            set(&mut e, "dash_len", ParamValue::Float(len as f64 * fit));
+            set(&mut e, "dash_gap", ParamValue::Float(gap as f64 * fit));
         }
     }
     e
@@ -234,7 +251,7 @@ mod tests {
 
     #[test]
     fn a_rectangle_becomes_a_shape_layer_at_the_layer_position() {
-        let layers = build_layers(&layer_with(vec![rect([200.0, 100.0])]));
+        let layers = build_layers(&layer_with(vec![rect([200.0, 100.0])]), 1.0);
         assert_eq!(layers.len(), 1);
         let e = &layers[0];
         assert_eq!(e.params["shape"].value, ParamValue::Choice(shape_index("Rectangle")));
@@ -257,7 +274,7 @@ mod tests {
         };
         let mut outer = rect([100.0, 100.0]);
         outer.children.push(child);
-        let layers = build_layers(&layer_with(vec![outer]));
+        let layers = build_layers(&layer_with(vec![outer]), 1.0);
         // the group layer, its own shape, then the child's shape
         assert_eq!(layers.len(), 3);
         let group = &layers[0];
@@ -282,7 +299,7 @@ mod tests {
             stroke: None,
             children: Vec::new(),
         };
-        let layers = build_layers(&layer_with(vec![path]));
+        let layers = build_layers(&layer_with(vec![path]), 1.0);
         assert_eq!(layers[0].params["shape"].value, ParamValue::Choice(shape_index("Path")));
         assert_eq!(layers[0].params["points"].value, ParamValue::Curve(vec![[0.0, 0.0], [10.0, 0.0]]));
         // edge 0 -> 1 is out_tangent[0] then in_tangent[1]; the closing edge is out_tangent[1] then
