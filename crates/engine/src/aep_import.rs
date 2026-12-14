@@ -28,7 +28,7 @@ use serde_json::{Value, json};
 
 use filmcraft_geom::Vec2;
 use filmcraft_interchange::aep::{self, Group, Shape};
-use filmcraft_project::graphic::{GROUP_SHAPE, new_shape_layer, SHAPE_OPTS};
+use filmcraft_project::graphic::{GROUP_SHAPE, SHAPE_OPTS, new_shape_layer};
 use filmcraft_project::graphic_design::LayerExtra;
 use filmcraft_project::{EffectInstance, Param, ParamValue};
 use filmcraft_time::{FrameRate, Tick};
