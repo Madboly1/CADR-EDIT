@@ -49,11 +49,13 @@ pub fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let (project, report) = aep::read(&bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let frame = s.sequence_size();
     let mut fit = 1.0f64;
+    let mut fits: Vec<Value> = Vec::new();
     let mut clips = 0usize;
     let mut layers = 0usize;
     let mut skipped: Vec<String> = report.entries.iter().map(|e| e.message.clone()).collect();
     for comp in &project.comps {
         fit = fit_scale(comp, frame);
+        fits.push(json!({"name": comp.name, "width": comp.width, "height": comp.height, "fit": fit}));
         for layer in &comp.layers {
             if clips >= MAX_CLIPS {
                 skipped.push(format!("stopped after {MAX_CLIPS} layers"));
@@ -85,7 +87,7 @@ pub fn import(s: &mut Session, p: &Value) -> Result<Value> {
     }
     skipped.sort();
     skipped.dedup();
-    Ok(json!({"clips": clips, "layers": layers, "skipped": skipped, "fit": fit, "frame": [frame.0, frame.1]}))
+    Ok(json!({"clips": clips, "layers": layers, "skipped": skipped, "fit": fit, "fits": fits, "frame": [frame.0, frame.1]}))
 }
 
 fn duration_ticks(rate: FrameRate, seconds: f64) -> Tick {
