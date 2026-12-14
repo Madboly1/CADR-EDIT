@@ -4,6 +4,9 @@
 //! Diagnostic only. It renders nothing unless `FILMCRAFT_UI_SNAPSHOT_DIR` is set, and the projects
 //! it opens come from `AEP_SNAPSHOT_DIR`, so the gate never needs the network or a sample project.
 //! The workflow step that runs it downloads the samples first.
+//!
+//! It prints what the reader read and what the import chose (the fit, the comp size, the frame size,
+//! the paint) so the picture can be read next to the numbers instead of guessed at.
 
 use std::path::{Path, PathBuf};
 
