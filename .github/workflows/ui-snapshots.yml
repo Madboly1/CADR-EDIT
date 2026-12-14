@@ -69,10 +69,9 @@ jobs:
         run: |
           mkdir -p aep-samples
           for f in \
-            samples/models/property/shape_misc.aep \
+            samples/models/property/shape_feather.aep \
             samples/models/property/shape_basic.aep \
-            samples/models/property/mask_rotobezier_shapes.aep \
-            samples/models/layer/shape_source_rect.aep; do
+            samples/models/property/shape_misc.aep; do
             curl -sSfL "https://media.githubusercontent.com/media/forticheprod/py-aep/main/$f" -o "aep-samples/$(basename "$f")"
           done
           ls -l aep-samples
