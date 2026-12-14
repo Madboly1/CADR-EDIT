@@ -95,24 +95,23 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
             assert!(h <= frame_h + 0.5, "the scaled composition {name} is taller than the frame");
         }
     }
-    if let Ok(bytes) = std::fs::read(&path) {
-        if let Ok((project, _)) = filmcraft_interchange::aep::read(&bytes) {
-            for comp in &project.comps {
-                for layer in &comp.layers {
+    let bytes = std::fs::read(&path).unwrap_or_default();
+    if let Ok((project, _)) = filmcraft_interchange::aep::read(&bytes) {
+        for comp in &project.comps {
+            for layer in &comp.layers {
+                eprintln!(
+                    "layer {:?} {:.2}s..{:.2}s pos {:?} anchor {:?} scale {:?}",
+                    layer.name, layer.in_point, layer.out_point, layer.transform.position, layer.transform.anchor, layer.transform.scale
+                );
+                for group in &layer.groups {
                     eprintln!(
-                        "layer {:?} {:.2}s..{:.2}s pos {:?} anchor {:?} scale {:?}",
-                        layer.name, layer.in_point, layer.out_point, layer.transform.position, layer.transform.anchor, layer.transform.scale
+                        "  group {:?} pos {:?} scale {:?} opacity {}",
+                        group.name, group.transform.position, group.transform.scale, group.transform.opacity
                     );
-                    for group in &layer.groups {
-                        eprintln!(
-                            "  group {:?} pos {:?} scale {:?} opacity {}",
-                            group.name, group.transform.position, group.transform.scale, group.transform.opacity
-                        );
-                        for shape in &group.shapes {
-                            eprintln!("    shape {shape:?}");
-                        }
-                        eprintln!("    fill {:?} stroke {:?}", group.fill, group.stroke);
+                    for shape in &group.shapes {
+                        eprintln!("    shape {shape:?}");
                     }
+                    eprintln!("    fill {:?} stroke {:?}", group.fill, group.stroke);
                 }
             }
         }
