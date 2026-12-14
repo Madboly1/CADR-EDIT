@@ -909,4 +909,4 @@ mod tests {
         eprintln!("corpus: {files} files, {layers} shape layers, {shapes} shapes");
         assert!(layers > 0, "the corpus produced no shape layers");
     }
-  }
+}
