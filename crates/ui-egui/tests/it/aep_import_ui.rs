@@ -34,8 +34,8 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
         return;
     };
 
-    // The sample that yields the most shape layers is the one worth a picture; the others are tried
-    // too so a sample with no shape layer does not leave the run without a render.
+    // The simplest sample that imports at all is the one worth a picture: a stress fixture with
+    // seventy-five layers proves the import runs, but nobody can read the result at a glance.
     let mut best: Option<(u64, u64, PathBuf, Session, serde_json::Value)> = None;
     for path in samples(&samples_dir) {
         let mut session = Session::default();
@@ -46,7 +46,7 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
                 let layers = out["layers"].as_u64().unwrap_or(0);
                 eprintln!("{}: {clips} clips, {layers} layers, fit {}", path.display(), out["fit"]);
                 let better = match &best {
-                    Some((best_clips, _, _, _, _)) => clips > *best_clips,
+                    Some((best_clips, _, _, _, _)) => clips < *best_clips,
                     None => clips > 0,
                 };
                 if better {
