@@ -371,7 +371,12 @@ fn read_layer(layr: &Node<'_>, report: &mut Report) -> Option<Layer> {
     // Only shape layers are read. A layer with footage, text or a camera has no root vectors group.
     let Some(vectors) = vectors else {
         if source == 0 && flags & 0x80 != 0 {
-            report.push(Level::Warning, format!("layer {:?} is not a shape layer and was skipped", layer.name));
+            report.push_coded(
+                Level::Warning,
+                "aep.layer.not_shape",
+                layer.name.clone(),
+                format!("layer {:?} is not a shape layer and was skipped", layer.name),
+            );
         }
         return None;
     };
@@ -510,7 +515,7 @@ fn vector(node: &Node<'_>, dims: usize) -> Option<Vec<f64>> {
 fn read_vector_group(node: &Node<'_>, name: &str, report: &mut Report, depth: usize) -> Group {
     let mut group = Group { name: display_name(node).unwrap_or_else(|| name.to_string()), ..Group::default() };
     if depth > MAX_DEPTH {
-        report.push(Level::Warning, "vector groups nested too deeply were skipped".to_string());
+        report.push_coded(Level::Warning, "aep.groups.too_deep", "", "vector groups nested too deeply were skipped".to_string());
         return group;
     }
     if let Some(tf) = after(node, "ADBE Vector Transform Group").filter(|n| n.is_list(b"tdgp")) {
@@ -536,12 +541,17 @@ fn read_vector_group(node: &Node<'_>, name: &str, report: &mut Report, depth: us
             "ADBE Group End" => {}
             other => {
                 let label = display_name(child).unwrap_or_else(|| other.to_string());
-                report.push(Level::Warning, format!("{label} was not imported"));
+                report.push_coded(Level::Warning, "aep.feature.not_imported", label.clone(), format!("{label} was not imported"));
             }
         }
     }
     if !group.shapes.is_empty() && group.fill.is_none() && group.stroke.is_none() {
-        report.push(Level::Warning, format!("{:?} has no fill or stroke in the source; it was drawn in the default colour", group.name));
+        report.push_coded(
+            Level::Warning,
+            "aep.group.no_paint",
+            group.name.clone(),
+            format!("{:?} has no fill or stroke in the source; it was drawn in the default colour", group.name),
+        );
     }
     group
 }
