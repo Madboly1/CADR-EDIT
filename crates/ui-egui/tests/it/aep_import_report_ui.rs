@@ -2,6 +2,7 @@
 //! full so nothing arrives quietly wrong.
 
 use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 use filmcraft_engine::Session;
 use filmcraft_ui_egui::{Dialog, FilmcraftApp};
 
