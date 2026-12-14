@@ -23,6 +23,14 @@ fn samples(dir: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// Whether any group in the file carries a fill or a stroke. A project whose shapes have no paint
+/// imports, but draws nothing, so it cannot be the proof shot.
+fn has_paint(path: &Path) -> bool {
+    let Ok(bytes) = std::fs::read(path) else { return false };
+    let Ok((project, _)) = filmcraft_interchange::aep::read(&bytes) else { return false };
+    project.comps.iter().flat_map(|c| c.layers.iter()).flat_map(|l| l.groups.iter()).any(|g| g.fill.is_some() || g.stroke.is_some())
+}
+
 #[test]
 fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
     let Some(shots) = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from) else {
@@ -40,6 +48,10 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
     for path in samples(&samples_dir) {
         let mut session = Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
+        if !has_paint(&path) {
+            eprintln!("{}: no fill or stroke anywhere, so it would draw nothing", path.display());
+            continue;
+        }
         match session.execute("file.importAep", json!({ "path": path.to_string_lossy() })) {
             Ok(out) => {
                 let clips = out["clips"].as_u64().unwrap_or(0);
@@ -95,6 +107,10 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
             }
         }
     }
+
+    // Half a second in, which is inside every clip these samples carry (the shortest is one second
+    // long), so the frame shows the imported shapes rather than an empty stretch.
+    session.execute("playhead.set", json!({ "seconds": 0.5 })).unwrap();
 
     // What the import actually draws, not just what the window shows: one frame of the sequence at
     // the playhead, straight from the engine's CPU renderer. The demo project's own media is not on
