@@ -224,6 +224,50 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context, d: Dialog) -> Option<bo
         Dialog::Recovery => Some(show_recovery(app, ctx)),
         Dialog::RevertConfirm => Some(show_revert(app, ctx)),
         Dialog::ProxyOffer => Some(show_proxy_offer(app, ctx)),
+        Dialog::AepImport => Some(show_aep_import(app, ctx)),
         _ => None,
     }
+}
+
+/// The After Effects import report: what arrived, and every line the reader reported as not carried
+/// across. A shape that arrives without its paint, an operator that cannot be mapped, a keyframed
+/// parameter: all of it is listed here rather than left for the user to notice on the timeline.
+pub fn show_aep_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
+    let t = app.tokens;
+    let (clips, layers, skipped) = app.aep_import.clone().unwrap_or((0, 0, Vec::new()));
+    let mut open = true;
+    let r = egui::Modal::new(egui::Id::unique("aep-import-modal")).frame(modal_frame(&t)).show(ctx, |ui| {
+        ui.set_width(560.0);
+        Frame::new().inner_margin(Margin { left: 28, right: 28, top: 24, bottom: 20 }).show(ui, |ui| {
+            ui.label(RichText::new(tl!("After Effects Import")).size(18.0).strong().color(t.text));
+            ui.add_space(6.0);
+            ui.separator();
+            ui.add_space(6.0);
+            ui.label(RichText::new(tlf!("{clips} clip(s) and {layers} shape layer(s) were placed on the timeline.", clips, layers)).size(13.5).color(t.text));
+            ui.add_space(10.0);
+            if skipped.is_empty() {
+                ui.label(RichText::new(tl!("Everything in the project came across.")).size(13.5).color(t.text));
+            } else {
+                ui.label(RichText::new(tlf!("These did not come across ({n}):", n = skipped.len())).size(13.5).strong().color(t.text));
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+                    for line in &skipped {
+                        ui.label(RichText::new(line).size(13.0).color(t.text));
+                    }
+                });
+            }
+            ui.add_space(18.0);
+            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+                if button(app, ui, "aepImport.close", tl!("Close"), true) {
+                    app.aep_import = None;
+                    open = false;
+                }
+            });
+        });
+    });
+    if open && r.should_close() {
+        app.aep_import = None;
+        return false;
+    }
+    open
 }
