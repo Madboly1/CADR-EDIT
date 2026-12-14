@@ -68,7 +68,7 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
             Err(e) => eprintln!("{}: {e}", path.display()),
         }
     }
-    let Some((clips, layers, path, session, out)) = best else {
+    let Some((clips, layers, path, mut session, out)) = best else {
         panic!("no project under {} imported a shape layer", samples_dir.display());
     };
     let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "sample".to_string());
