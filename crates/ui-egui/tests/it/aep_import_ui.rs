@@ -96,8 +96,34 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
         }
     }
 
+    // What the import actually draws, not just what the window shows: one frame of the sequence at
+    // the playhead, straight from the engine's CPU renderer. The demo project's own media is not on
+    // the runner, so its video layers draw nothing; the imported graphic layer is the subject here.
+    let frame = session.render_program(1.0);
     let mut app = FilmcraftApp::new(session);
     let builder = Harness::builder().with_size(egui::vec2(1920.0, 1080.0)).with_max_steps(10_000).wgpu();
+    if let Some(img) = frame {
+        let (w, h) = (img.w, img.h);
+        let px = img.to_rgba8();
+        let buf = image::RgbaImage::from_raw(w as u32, h as u32, px).expect("the frame buffer matches its size");
+        std::fs::create_dir_all(&shots).unwrap();
+        let fname = format!("aep-import-{stem}-frame.png");
+        buf.save(shots.join(&fname)).unwrap();
+        let base = img.get(0, 0);
+        let mut flat = true;
+        for y in (0..h).step_by(17) {
+            for x in (0..w).step_by(17) {
+                if img.get(x, y) != base {
+                    flat = false;
+                }
+            }
+        }
+        eprintln!("wrote {fname} {w}x{h}, corner {base:?}, centre {:?}, flat {flat}", img.get(w / 2, h / 2));
+        assert!(!flat, "the rendered frame is one flat colour, so the import drew nothing");
+    } else {
+        panic!("the sequence rendered no frame at the playhead");
+    }
+
     let mut h = builder.build_eframe(move |_cc| app);
     for _ in 0..20 {
         h.step();
