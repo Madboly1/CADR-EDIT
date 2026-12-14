@@ -253,9 +253,13 @@ pub struct Stroke {
 // After Effects writes a parameter only when it differs from the default, so these stand in for
 // every parameter a file leaves out. They are the values AE 2026 shows for a newly added shape.
 const DEFAULT_SIZE: f32 = 100.0;
-const DEFAULT_FILL: [f32; 4] = [0.0, 0.0, 0.0, 255.0];
+/// The colour a shape is drawn in when the file carries no fill colour. After Effects leaves the
+/// chunk out of some projects, and a black default would arrive invisible on a black canvas, so the
+/// default is white: the shape is visible, and the import report says the colour was not in the file.
+const DEFAULT_FILL: [f32; 4] = [255.0, 255.0, 255.0, 255.0];
 const DEFAULT_FILL_OPACITY: f32 = 100.0;
-const DEFAULT_STROKE: [f32; 4] = [0.0, 0.0, 0.0, 255.0];
+/// Same reasoning as [`DEFAULT_FILL`]: an unpainted stroke has to be visible to be useful.
+const DEFAULT_STROKE: [f32; 4] = [255.0, 255.0, 255.0, 255.0];
 const DEFAULT_STROKE_WIDTH: f32 = 2.0;
 const DEFAULT_STROKE_OPACITY: f32 = 100.0;
 const DEFAULT_STROKE_MITER: f32 = 4.0;
