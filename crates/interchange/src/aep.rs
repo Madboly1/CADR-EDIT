@@ -537,10 +537,7 @@ fn read_vector_group(node: &Node<'_>, name: &str, report: &mut Report, depth: us
         }
     }
     if !group.shapes.is_empty() && group.fill.is_none() && group.stroke.is_none() {
-        report.push(
-            Level::Warning,
-            format!("{:?} has no fill or stroke in the source; it was drawn in the default colour", group.name),
-        );
+        report.push(Level::Warning, format!("{:?} has no fill or stroke in the source; it was drawn in the default colour", group.name));
     }
     group
 }
