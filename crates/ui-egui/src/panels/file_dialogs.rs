@@ -8,6 +8,7 @@
 use egui::{Color32, CornerRadius, Frame, Margin, RichText, Stroke, Ui, vec2};
 use serde_json::json;
 
+use crate::i18n;
 use crate::theme::Tokens;
 use crate::{Dialog, FilmcraftApp};
 
@@ -234,7 +235,8 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context, d: Dialog) -> Option<bo
 /// parameter: all of it is listed here rather than left for the user to notice on the timeline.
 pub fn show_aep_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
     let t = app.tokens;
-    let (clips, layers, skipped) = app.aep_import.clone().unwrap_or((0, 0, Vec::new()));
+    let report = app.aep_import.clone().unwrap_or_default();
+    let (clips, layers, skipped) = (report.clips, report.layers, report.lines);
     let mut open = true;
     let r = egui::Modal::new(egui::Id::unique("aep-import-modal")).frame(modal_frame(&t)).show(ctx, |ui| {
         ui.set_width(560.0);
@@ -252,7 +254,7 @@ pub fn show_aep_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                 ui.add_space(4.0);
                 egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
                     for line in &skipped {
-                        ui.label(RichText::new(line).size(13.0).color(t.text));
+                        ui.label(RichText::new(aep_line(line)).size(13.0).color(t.text));
                     }
                 });
             }
@@ -270,4 +272,20 @@ pub fn show_aep_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
         return false;
     }
     open
+}
+
+/// One report line in the interface language. The reader's codes say what happened; the English text
+/// it wrote is the fallback, so a code this build does not know yet still shows a readable line
+/// instead of an empty row or the code itself. After Effects keeps its own feature names in Latin
+/// inside the sentence, so what is read here still matches what the project shows.
+fn aep_line(line: &crate::AepImportLine) -> String {
+    let subject = line.subject.as_str();
+    match line.code.as_str() {
+        "aep.layer.not_shape" => i18n::fmt(tl!("layer {name} is not a shape layer and was skipped"), &[("name", subject)]),
+        "aep.groups.too_deep" => tl!("vector groups nested too deeply were skipped").to_string(),
+        "aep.feature.not_imported" => i18n::fmt(tl!("{feature} was not imported"), &[("feature", subject)]),
+        "aep.group.no_paint" => i18n::fmt(tl!("{group} has no fill or stroke in the source; it was drawn in the default colour"), &[("group", subject)]),
+        "aep.layers.truncated" => i18n::fmt(tl!("stopped after {n} layers"), &[("n", subject)]),
+        _ => line.text.clone(),
+    }
 }
