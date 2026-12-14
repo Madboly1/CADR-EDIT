@@ -123,6 +123,9 @@ pub enum Dialog {
     /// "This sequence cannot play in real time here: make proxies for it?" — the one prompt the
     /// `ask` setting shows, once per sequence (`prefs.media.auto_proxies`).
     ProxyOffer,
+    /// After File ▸ Import After Effects Shapes…: what the project held and, in full, what did not
+    /// come across, so nothing arrives quietly wrong.
+    AepImport,
     /// "Are you sure you want to discard your changes?" (File ▸ Revert).
     RevertConfirm,
     /// Clip ▸ Audio Gain… (G).
@@ -226,6 +229,9 @@ pub struct FilmcraftApp {
     /// The proxy offer waiting for an answer: (sequence, clips, rough seconds). The `ask` setting
     /// shows one prompt per sequence, and this holds the numbers the words are built from.
     pub proxy_offer: Option<(u64, i64, i64)>,
+    /// The last After Effects import: clips and layers it made, and every line the reader reported
+    /// as not carried across. `None` until an import runs.
+    pub aep_import: Option<(u64, u64, Vec<String>)>,
     /// Per sequence, the items a proxy offer already covered: the prompt comes back only when an
     /// item that needs a proxy appears that this sequence was not offered.
     pub proxy_offered: std::collections::HashMap<u64, std::collections::HashSet<u64>>,
