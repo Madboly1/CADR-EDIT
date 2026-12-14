@@ -126,7 +126,7 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
     // the playhead, straight from the engine's CPU renderer. The demo project's own media is not on
     // the runner, so its video layers draw nothing; the imported graphic layer is the subject here.
     let frame = session.render_program(1.0);
-    let mut app = FilmcraftApp::new(session);
+    let app = FilmcraftApp::new(session);
     let builder = Harness::builder().with_size(egui::vec2(1920.0, 1080.0)).with_max_steps(10_000).wgpu();
     if let Some(img) = frame {
         let (w, h) = (img.w, img.h);
