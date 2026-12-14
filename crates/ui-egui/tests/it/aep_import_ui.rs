@@ -33,7 +33,7 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
 
     // The sample that yields the most shape layers is the one worth a picture; the others are tried
     // too so a sample with no shape layer does not leave the run without a render.
-    let mut best: Option<(u64, u64, PathBuf, Session)> = None;
+    let mut best: Option<(u64, u64, PathBuf, Session, serde_json::Value)> = None;
     for path in samples(&samples_dir) {
         let mut session = Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
@@ -41,30 +41,38 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
             Ok(out) => {
                 let clips = out["clips"].as_u64().unwrap_or(0);
                 let layers = out["layers"].as_u64().unwrap_or(0);
-                eprintln!("{}: {clips} clips, {layers} layers", path.display());
+                eprintln!("{}: {clips} clips, {layers} layers, fit {}", path.display(), out["fit"]);
                 let better = match &best {
-                    Some((best_clips, _, _, _)) => clips > *best_clips,
+                    Some((best_clips, _, _, _, _)) => clips > *best_clips,
                     None => clips > 0,
                 };
                 if better {
-                    best = Some((clips, layers, path.clone(), session));
+                    best = Some((clips, layers, path.clone(), session, out));
                 }
             }
             Err(e) => eprintln!("{}: {e}", path.display()),
         }
     }
-    let Some((clips, layers, path, session)) = best else {
+    let Some((clips, layers, path, session, out)) = best else {
         panic!("no project under {} imported a shape layer", samples_dir.display());
     };
     let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "sample".to_string());
     eprintln!("rendering {stem}: {clips} clips, {layers} layers");
 
-    // What the reader got out of the file, next to what the app ends up showing: the numbers make a
-    // wrong mapping visible instead of guessed at.
+    // The scale the import chose, next to the two sizes it chose it from: a composition fitted inside
+    // the frame must still fit, so a shape that filled the composition fills what it can of the frame.
+    let fit = out["fit"].as_f64().unwrap_or(0.0);
+    let frame_w = out["frame"][0].as_f64().unwrap_or(0.0);
+    let frame_h = out["frame"][1].as_f64().unwrap_or(0.0);
+    eprintln!("fit {fit} into frame {frame_w}x{frame_h}");
     if let Ok(bytes) = std::fs::read(&path) {
         if let Ok((project, _)) = filmcraft_interchange::aep::read(&bytes) {
             for comp in &project.comps {
-                eprintln!("comp {:?} {}x{} at {} fps", comp.name, comp.width, comp.height, comp.fps);
+                let w = comp.width as f64 * fit;
+                let h = comp.height as f64 * fit;
+                eprintln!("comp {:?} {}x{} scaled by {fit} is {w}x{h}, frame {frame_w}x{frame_h}", comp.name, comp.width, comp.height);
+                assert!(w <= frame_w + 0.5, "the scaled composition is wider than the frame");
+                assert!(h <= frame_h + 0.5, "the scaled composition is taller than the frame");
                 for layer in &comp.layers {
                     eprintln!(
                         "layer {:?} {:.2}s..{:.2}s pos {:?} anchor {:?} scale {:?}",
