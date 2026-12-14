@@ -4132,3 +4132,8 @@
 	Audio from the clip(s) you select goes to Google (Gemini) with your own key, together with the prompt text and the link. The video itself is never uploaded.	صوت الكليب أو الكليبات اللي بتحددها بيتبعت لجوجل (Gemini) باستخدام مفتاحك، مع نص الطلب والرابط. الفيديو نفسه مش بيتبعت.
 	Import Premiere Project…	استيراد مشروع بريمير…
 	Premiere project {name}: {sequences} sequence(s), {clips} clip(s) read, nothing imported yet	مشروع بريمير {name}: اتقرأ {sequences} سيكوينس و{clips} كليب، ومفيش حاجة اتضافت للمشروع لسه
+	After Effects Import	استيراد من أفتر إفكتس
+	{clips} clip(s) and {layers} shape layer(s) were placed on the timeline.	{clips} كليب و{layers} طبقة أشكال اتحطوا على التايم لاين.
+	Everything in the project came across.	كل حاجة في المشروع وصلت.
+	These did not come across ({n}):	دي اللي موصلتش ({n}):
+	Imported {clips} clip(s)	تم استيراد {clips} كليب
