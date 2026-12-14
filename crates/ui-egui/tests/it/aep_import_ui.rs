@@ -76,18 +76,28 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
 
     // The scale the import chose, next to the two sizes it chose it from: a composition fitted inside
     // the frame must still fit, so a shape that filled the composition fills what it can of the frame.
-    let fit = out["fit"].as_f64().unwrap_or(0.0);
     let frame_w = out["frame"][0].as_f64().unwrap_or(0.0);
     let frame_h = out["frame"][1].as_f64().unwrap_or(0.0);
-    eprintln!("fit {fit} into frame {frame_w}x{frame_h}");
+    eprintln!("frame {frame_w}x{frame_h}");
+    // Every composition in the file is fitted on its own, so each one is checked against its own
+    // scale: a project may hold comps of several sizes and the last one's fit says nothing about the
+    // first.
+    if let Some(fits) = out["fits"].as_array() {
+        for f in fits {
+            let name = f["name"].as_str().unwrap_or("?");
+            let cw = f["width"].as_f64().unwrap_or(0.0);
+            let ch = f["height"].as_f64().unwrap_or(0.0);
+            let fit = f["fit"].as_f64().unwrap_or(0.0);
+            let w = cw * fit;
+            let h = ch * fit;
+            eprintln!("comp {name:?} {cw}x{ch} scaled by {fit} is {w}x{h}, frame {frame_w}x{frame_h}");
+            assert!(w <= frame_w + 0.5, "the scaled composition {name} is wider than the frame");
+            assert!(h <= frame_h + 0.5, "the scaled composition {name} is taller than the frame");
+        }
+    }
     if let Ok(bytes) = std::fs::read(&path) {
         if let Ok((project, _)) = filmcraft_interchange::aep::read(&bytes) {
             for comp in &project.comps {
-                let w = comp.width as f64 * fit;
-                let h = comp.height as f64 * fit;
-                eprintln!("comp {:?} {}x{} scaled by {fit} is {w}x{h}, frame {frame_w}x{frame_h}", comp.name, comp.width, comp.height);
-                assert!(w <= frame_w + 0.5, "the scaled composition is wider than the frame");
-                assert!(h <= frame_h + 0.5, "the scaled composition is taller than the frame");
                 for layer in &comp.layers {
                     eprintln!(
                         "layer {:?} {:.2}s..{:.2}s pos {:?} anchor {:?} scale {:?}",
