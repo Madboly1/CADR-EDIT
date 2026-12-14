@@ -1304,6 +1304,11 @@ impl Session {
         self.active_sequence().map(|s| s.settings.frame_rate).unwrap_or_default()
     }
 
+    /// The frame size of the active sequence, which is what an imported composition is fitted into.
+    pub fn sequence_size(&self) -> (u32, u32) {
+        self.active_sequence().map(|s| (s.settings.width, s.settings.height)).unwrap_or((1920, 1080))
+    }
+
     pub fn targeting(&self) -> Targeting {
         let Some(sid) = self.state.active_sequence else { return Targeting::default() };
         if let Some(t) = self.state.targeting.get(&sid) {
