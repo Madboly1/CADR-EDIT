@@ -96,6 +96,25 @@ impl FilmcraftApp {
                 }
                 r
             }),
+            // File ▸ Import After Effects Shapes…: the reader maps shape layers onto graphic clips,
+            // and the dialog that follows lists everything it could not carry across.
+            "file.importAep" => self.pick(FileDialog::open_files(&["aep"]), |app, paths| {
+                let Some(path) = paths.into_iter().next() else { return Ok(Value::Null) };
+                let r = app.session.execute("file.importAep", json!({"path": path})).map_err(|e| e.to_string());
+                match &r {
+                    Ok(v) => {
+                        let clips = v["clips"].as_u64().unwrap_or(0);
+                        let layers = v["layers"].as_u64().unwrap_or(0);
+                        let skipped: Vec<String> =
+                            v["skipped"].as_array().map(|a| a.iter().filter_map(|s| s.as_str().map(str::to_string)).collect()).unwrap_or_default();
+                        app.ui.status = tlf!("Imported {clips} clip(s)", clips);
+                        app.aep_import = Some((clips, layers, skipped));
+                        app.dialog = Some(crate::Dialog::AepImport);
+                    }
+                    Err(e) => app.ui.status = e.clone(),
+                }
+                r
+            }),
             "captions.import" => self.pick(FileDialog::open_files(&["srt", "vtt", "scc", "mcc", "stl", "ttml", "dfxp", "xml"]), |app, paths| {
                 let Some(path) = paths.into_iter().next() else { return Ok(Value::Null) };
                 app.session.execute("captions.import", json!({"path": path})).map_err(|e| e.to_string())
