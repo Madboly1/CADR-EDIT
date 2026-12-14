@@ -440,7 +440,22 @@ fn after<'a, 'b>(tdgp: &'b Node<'a>, name: &str) -> Option<&'b Node<'a>> {
 }
 
 fn display_name(node: &Node<'_>) -> Option<String> {
-    node.kids.iter().find(|k| k.is(b"tdsn")).map(|k| text(k.body)).filter(|s| !s.is_empty() && s != "-_0_/-")
+    node.kids.iter().find(|k| k.is(b"tdsn")).map(|k| string_text(k.body)).filter(|s| !s.is_empty() && s != "-_0_/-")
+}
+
+/// The text of an AE string chunk. A `tdsn` holds a four-byte type marker (`Utf8`) and a byte
+/// count before the text itself, so reading the first C string of the body would return the marker
+/// instead of the name.
+fn string_text(bytes: &[u8]) -> String {
+    let marked = bytes.len() >= 8 && (&bytes[..4] == b"Utf8" || &bytes[..4] == b"bstr");
+    if marked {
+        let len = u32::from_be_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]) as usize;
+        let body = &bytes[8..];
+        let end = len.min(body.len());
+        String::from_utf8_lossy(&body[..end]).trim_end_matches('\0').trim_end().to_string()
+    } else {
+        text(bytes)
+    }
 }
 
 /// Every (match name, value chunk) pair of a property group, in file order.
@@ -520,6 +535,12 @@ fn read_vector_group(node: &Node<'_>, name: &str, report: &mut Report, depth: us
                 report.push(Level::Warning, format!("{label} was not imported"));
             }
         }
+    }
+    if !group.shapes.is_empty() && group.fill.is_none() && group.stroke.is_none() {
+        report.push(
+            Level::Warning,
+            format!("{:?} has no fill or stroke in the source; it was drawn in the default colour", group.name),
+        );
     }
     group
 }
