@@ -1,3 +1,4 @@
+mod aep_import_report_ui;
 mod aep_import_ui;
 mod audio51_ui;
 mod audio_fx_editor_ui;
