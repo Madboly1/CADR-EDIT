@@ -105,10 +105,28 @@ impl FilmcraftApp {
                     Ok(v) => {
                         let clips = v["clips"].as_u64().unwrap_or(0);
                         let layers = v["layers"].as_u64().unwrap_or(0);
-                        let skipped: Vec<String> =
-                            v["skipped"].as_array().map(|a| a.iter().filter_map(|s| s.as_str().map(str::to_string)).collect()).unwrap_or_default();
+                        // `skipped_detail` carries the same lines as `skipped` with the code and
+                        // subject the dialog translates; an engine that predates it answers with
+                        // `skipped` alone, which the dialog shows as the reader wrote it.
+                        let detail = v["skipped_detail"].as_array();
+                        let lines: Vec<crate::AepImportLine> = match detail {
+                            Some(rows) => rows
+                                .iter()
+                                .map(|row| crate::AepImportLine {
+                                    text: row["text"].as_str().unwrap_or_default().to_string(),
+                                    code: row["code"].as_str().unwrap_or_default().to_string(),
+                                    subject: row["subject"].as_str().unwrap_or_default().to_string(),
+                                })
+                                .collect(),
+                            None => v["skipped"]
+                                .as_array()
+                                .map(|a| {
+                                    a.iter().filter_map(|s| s.as_str()).map(|s| crate::AepImportLine { text: s.to_string(), ..Default::default() }).collect()
+                                })
+                                .unwrap_or_default(),
+                        };
                         app.ui.status = tlf!("Imported {clips} clip(s)", clips);
-                        app.aep_import = Some((clips, layers, skipped));
+                        app.aep_import = Some(crate::AepImportReport { clips, layers, lines });
                         app.dialog = Some(crate::Dialog::AepImport);
                     }
                     Err(e) => app.ui.status = e.clone(),
