@@ -205,6 +205,25 @@ pub enum ControlNotice {
     Token,
 }
 
+/// One line of the After Effects import report: the English text the reader wrote, and the code and
+/// subject the dialog uses to say the same thing in the interface language.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AepImportLine {
+    pub text: String,
+    /// Empty when the reader had no code for the line; the dialog then shows `text` as it is.
+    pub code: String,
+    /// The name the code is about (a layer, a group, a feature), empty when the code needs none.
+    pub subject: String,
+}
+
+/// What the last After Effects import placed, and every line it could not carry across.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AepImportReport {
+    pub clips: u64,
+    pub layers: u64,
+    pub lines: Vec<AepImportLine>,
+}
+
 pub struct FilmcraftApp {
     pub session: Session,
     pub ui: UiState,
@@ -231,7 +250,7 @@ pub struct FilmcraftApp {
     pub proxy_offer: Option<(u64, i64, i64)>,
     /// The last After Effects import: clips and layers it made, and every line the reader reported
     /// as not carried across. `None` until an import runs.
-    pub aep_import: Option<(u64, u64, Vec<String>)>,
+    pub aep_import: Option<AepImportReport>,
     /// Per sequence, the items a proxy offer already covered: the prompt comes back only when an
     /// item that needs a proxy appears that this sequence was not offered.
     pub proxy_offered: std::collections::HashMap<u64, std::collections::HashSet<u64>>,
