@@ -52,13 +52,15 @@ pub fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let mut fits: Vec<Value> = Vec::new();
     let mut clips = 0usize;
     let mut layers = 0usize;
-    let mut skipped: Vec<String> = report.entries.iter().map(|e| e.message.clone()).collect();
+    // Every line the reader reported, with the code and subject an interface needs to say it in
+    // another language. The English text stays alongside so anything that reads it keeps working.
+    let mut skipped: Vec<(String, String, String)> = report.entries.iter().map(|e| (e.message.clone(), e.code.clone(), e.subject.clone())).collect();
     for comp in &project.comps {
         fit = fit_scale(comp, frame);
         fits.push(json!({"name": comp.name, "width": comp.width, "height": comp.height, "fit": fit}));
         for layer in &comp.layers {
             if clips >= MAX_CLIPS {
-                skipped.push(format!("stopped after {MAX_CLIPS} layers"));
+                skipped.push((format!("stopped after {MAX_CLIPS} layers"), "aep.layers.truncated".to_string(), MAX_CLIPS.to_string()));
                 break;
             }
             let built = build_layers(layer, fit);
@@ -87,7 +89,9 @@ pub fn import(s: &mut Session, p: &Value) -> Result<Value> {
     }
     skipped.sort();
     skipped.dedup();
-    Ok(json!({"clips": clips, "layers": layers, "skipped": skipped, "fit": fit, "fits": fits, "frame": [frame.0, frame.1]}))
+    let skipped_detail: Vec<Value> = skipped.iter().map(|(text, code, subject)| json!({"text": text, "code": code, "subject": subject})).collect();
+    let skipped: Vec<String> = skipped.into_iter().map(|(text, ..)| text).collect();
+    Ok(json!({"clips": clips, "layers": layers, "skipped": skipped, "skipped_detail": skipped_detail, "fit": fit, "fits": fits, "frame": [frame.0, frame.1]}))
 }
 
 fn duration_ticks(rate: FrameRate, seconds: f64) -> Tick {
