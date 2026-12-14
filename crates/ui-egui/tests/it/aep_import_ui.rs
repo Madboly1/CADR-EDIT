@@ -1,0 +1,85 @@
+//! A real After Effects project imported with `file.importAep`: the shapes on the timeline and the
+//! composition in the viewer, so the import can be looked at instead of argued about.
+//!
+//! Diagnostic only. It renders nothing unless `FILMCRAFT_UI_SNAPSHOT_DIR` is set, and the projects
+//! it opens come from `AEP_SNAPSHOT_DIR`, so the gate never needs the network or a sample project.
+//! The workflow step that runs it downloads the samples first.
+
+use std::path::{Path, PathBuf};
+
+use egui_kittest::Harness;
+use filmcraft_engine::Session;
+use filmcraft_ui_egui::FilmcraftApp;
+use serde_json::json;
+
+fn samples(dir: &Path) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .filter_map(|e| e.ok())
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x == "aep"))
+                .collect()
+        })
+        .unwrap_or_default();
+    out.sort();
+    out
+}
+
+#[test]
+fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
+    let Some(shots) = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from) else {
+        eprintln!("FILMCRAFT_UI_SNAPSHOT_DIR is not set: nothing to render");
+        return;
+    };
+    let Some(samples_dir) = std::env::var_os("AEP_SNAPSHOT_DIR").map(PathBuf::from) else {
+        eprintln!("AEP_SNAPSHOT_DIR is not set: nothing to render");
+        return;
+    };
+
+    // The sample that yields the most shape layers is the one worth a picture; the others are tried
+    // too so a sample with no shape layer does not leave the run without a render.
+    let mut best: Option<(u64, u64, PathBuf, Session)> = None;
+    for path in samples(&samples_dir) {
+        let mut session = Session::default();
+        session.execute("file.openDemoProject", json!({})).unwrap();
+        match session.execute("file.importAep", json!({ "path": path.to_string_lossy() })) {
+            Ok(out) => {
+                let clips = out["clips"].as_u64().unwrap_or(0);
+                let layers = out["layers"].as_u64().unwrap_or(0);
+                eprintln!("{}: {clips} clips, {layers} layers", path.display());
+                let better = match &best {
+                    Some((best_clips, _, _, _)) => clips > *best_clips,
+                    None => clips > 0,
+                };
+                if better {
+                    best = Some((clips, layers, path.clone(), session));
+                }
+            }
+            Err(e) => eprintln!("{}: {e}", path.display()),
+        }
+    }
+    let Some((clips, layers, path, session)) = best else {
+        panic!("no project under {} imported a shape layer", samples_dir.display());
+    };
+    let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "sample".to_string());
+    eprintln!("rendering {stem}: {clips} clips, {layers} layers");
+
+    let mut app = FilmcraftApp::new(session);
+    let builder = Harness::builder().with_size(egui::vec2(1920.0, 1080.0)).with_max_steps(10_000).wgpu();
+    let mut h = builder.build_eframe(move |_cc| app);
+    for _ in 0..20 {
+        h.step();
+    }
+    std::fs::create_dir_all(&shots).unwrap();
+    let name = format!("aep-import-{stem}.png");
+    match h.render() {
+        Ok(img) => {
+            img.save(shots.join(&name)).unwrap();
+            eprintln!("wrote {name}");
+        }
+        Err(e) => eprintln!("snapshot {name} skipped: {e}"),
+    }
+}
+
+// The After Effects import render ends here.
