@@ -65,6 +65,29 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
     let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "sample".to_string());
     eprintln!("rendering {stem}: {clips} clips, {layers} layers");
 
+    // What the reader got out of the file, next to what the app ends up showing: the numbers make a
+    // wrong mapping visible instead of guessed at.
+    if let Ok(bytes) = std::fs::read(&path) {
+        if let Ok((project, _)) = filmcraft_interchange::aep::read(&bytes) {
+            for comp in &project.comps {
+                eprintln!("comp {:?} {}x{} at {} fps", comp.name, comp.width, comp.height, comp.fps);
+                for layer in &comp.layers {
+                    eprintln!(
+                        "layer {:?} {:.2}s..{:.2}s pos {:?} anchor {:?} scale {:?}",
+                        layer.name, layer.in_point, layer.out_point, layer.transform.position, layer.transform.anchor, layer.transform.scale
+                    );
+                    for group in &layer.groups {
+                        eprintln!("  group {:?} pos {:?} scale {:?} opacity {}", group.name, group.transform.position, group.transform.scale, group.transform.opacity);
+                        for shape in &group.shapes {
+                            eprintln!("    shape {shape:?}");
+                        }
+                        eprintln!("    fill {:?} stroke {:?}", group.fill, group.stroke);
+                    }
+                }
+            }
+        }
+    }
+
     let mut app = FilmcraftApp::new(session);
     let builder = Harness::builder().with_size(egui::vec2(1920.0, 1080.0)).with_max_steps(10_000).wgpu();
     let mut h = builder.build_eframe(move |_cc| app);
