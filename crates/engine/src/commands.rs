@@ -1979,6 +1979,9 @@ fn build() -> Vec<CommandSpec> {
         cmd!("file.importAaf", "Import AAF…", [], None, r#"{"path":str,"bin":binId?}"#, always, |s, p| {
             crate::aaf_omf::import_document(s, p, "file.importAaf")
         }),
+        cmd!("file.importAep", "Import After Effects Shapes…", ["File"], None, r#"{"path":str,"track":index?,"time":ticks?}"#, always, |s, p| {
+            crate::aep_import::import(s, p)
+        }),
         cmd!("file.importPrproj", "Import Premiere Project…", ["File"], None, r#"{"path":str}"#, always, |s, p| {
             let path = str_p(p, "path").ok_or_else(|| bad("file.importPrproj", "need `path`"))?.to_string();
             let bytes = s.services.read_file(&path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
