@@ -14,13 +14,7 @@ use serde_json::json;
 
 fn samples(dir: &Path) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map(|entries| {
-            entries
-                .filter_map(|e| e.ok())
-                .map(|e| e.path())
-                .filter(|p| p.extension().is_some_and(|x| x == "aep"))
-                .collect()
-        })
+        .map(|entries| entries.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "aep")).collect())
         .unwrap_or_default();
     out.sort();
     out
@@ -77,7 +71,10 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
                         layer.name, layer.in_point, layer.out_point, layer.transform.position, layer.transform.anchor, layer.transform.scale
                     );
                     for group in &layer.groups {
-                        eprintln!("  group {:?} pos {:?} scale {:?} opacity {}", group.name, group.transform.position, group.transform.scale, group.transform.opacity);
+                        eprintln!(
+                            "  group {:?} pos {:?} scale {:?} opacity {}",
+                            group.name, group.transform.position, group.transform.scale, group.transform.opacity
+                        );
                         for shape in &group.shapes {
                             eprintln!("    shape {shape:?}");
                         }
