@@ -27,8 +27,13 @@ fn report() -> AepImportReport {
 }
 
 fn draw(language: Language) -> Harness<'static, FilmcraftApp> {
+    // The interface language is a preference the app applies as it starts, so the session carries it
+    // before the app exists; `set_current` covers the strings drawn outside a panel.
+    let mut session = Session::default();
+    session.execute("prefs.set", serde_json::json!({"key": "general.interfaceLanguage", "value": language.code()})).unwrap();
     i18n::set_current(language);
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = FilmcraftApp::new(session);
+    assert_eq!(app.ui.language, language, "the interface is drawn in {language:?}");
     app.aep_import = Some(report());
     app.dialog = Some(Dialog::AepImport);
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_max_steps(10_000).build_eframe(move |_cc| app);
