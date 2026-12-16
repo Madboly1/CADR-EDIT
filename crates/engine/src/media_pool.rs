@@ -1100,4 +1100,6 @@ mod tests {
         assert_eq!(st.reason, OfflineReason::Unreadable);
         assert!(st.error.contains("H.264") && st.error.contains("chroma_format_idc 3"), "{}", st.error);
     }
-            }
+}
+
+// The media pool module ends here.
