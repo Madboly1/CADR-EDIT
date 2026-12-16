@@ -184,11 +184,7 @@ fn the_file_menu_and_the_arabic_report() {
         clips: 3,
         layers: 4,
         lines: vec![
-            AepImportLine {
-                text: "Trim Paths was not imported".to_string(),
-                code: "aep.feature.not_imported".to_string(),
-                subject: "Trim Paths".to_string(),
-            },
+            AepImportLine { text: "Trim Paths was not imported".to_string(), code: "aep.feature.not_imported".to_string(), subject: "Trim Paths".to_string() },
             AepImportLine {
                 text: "Group 1 has no fill or stroke in the source; it was drawn in the default colour".to_string(),
                 code: "aep.group.no_paint".to_string(),
