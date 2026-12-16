@@ -11,6 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 use filmcraft_engine::Session;
 use filmcraft_ui_egui::FilmcraftApp;
 use serde_json::json;
@@ -165,3 +166,75 @@ fn a_real_after_effects_project_lands_on_the_timeline_and_in_the_viewer() {
 }
 
 // The After Effects import render ends here.
+
+/// The two pictures of the After Effects import work: the File menu with the import entry, and the
+/// report dialog in Arabic. Rendered by the app itself; only when the snapshots workflow asks for
+/// them, so the gate never writes files and never needs them.
+#[test]
+fn the_file_menu_and_the_arabic_report() {
+    use filmcraft_ui_egui::i18n::{self, Language};
+    use filmcraft_ui_egui::{AepImportLine, AepImportReport, Dialog};
+
+    let Some(dir) = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from) else {
+        return;
+    };
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let report = AepImportReport {
+        clips: 3,
+        layers: 4,
+        lines: vec![
+            AepImportLine {
+                text: "Trim Paths was not imported".to_string(),
+                code: "aep.feature.not_imported".to_string(),
+                subject: "Trim Paths".to_string(),
+            },
+            AepImportLine {
+                text: "Group 1 has no fill or stroke in the source; it was drawn in the default colour".to_string(),
+                code: "aep.group.no_paint".to_string(),
+                subject: "Group 1".to_string(),
+            },
+        ],
+    };
+
+    let mut session = Session::default();
+    session.execute("prefs.set", json!({"key": "general.interfaceLanguage", "value": "ar"})).unwrap();
+    i18n::set_current(Language::Ar);
+    let mut app = FilmcraftApp::new(session);
+    app.aep_import = Some(report);
+    app.dialog = Some(Dialog::AepImport);
+    let mut dialog = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_max_steps(10_000).build_eframe(move |_cc| app);
+    for _ in 0..14 {
+        dialog.step();
+    }
+    match dialog.render() {
+        Ok(img) => {
+            img.save(dir.join("aep-import-report-ar.png")).unwrap();
+            eprintln!("wrote aep-import-report-ar.png");
+        }
+        Err(e) => eprintln!("snapshot aep-import-report-ar.png skipped: {e}"),
+    }
+
+    let mut session = Session::default();
+    session.execute("prefs.set", json!({"key": "general.interfaceLanguage", "value": "ar"})).unwrap();
+    i18n::set_current(Language::Ar);
+    let app = FilmcraftApp::new(session);
+    let mut menu = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_max_steps(10_000).build_eframe(move |_cc| app);
+    for _ in 0..14 {
+        menu.step();
+    }
+    menu.get_by_label(Language::Ar.tr("File")).click();
+    for _ in 0..6 {
+        menu.step();
+    }
+    match menu.render() {
+        Ok(img) => {
+            img.save(dir.join("aep-import-file-menu-ar.png")).unwrap();
+            eprintln!("wrote aep-import-file-menu-ar.png");
+        }
+        Err(e) => eprintln!("snapshot aep-import-file-menu-ar.png skipped: {e}"),
+    }
+    i18n::set_current(Language::En);
+}
+
+// The After Effects import menu and report pictures end here.
