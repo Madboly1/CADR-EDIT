@@ -2,7 +2,7 @@ name: CADR Studio MSI test build (branch only, no release)
 
 # Builds the Windows installer from the pushed commit and keeps it as a CI artifact only.
 # No release, tag, upload to a release, signing secrets or write permission is used.
-# Runs only when this file changes on cadr/development (edit this comment to rebuild: After Effects import dialog with Arabic report test build for Mohamed, 2026-12-14).
+# Runs only when this file changes on cadr/development (edit this comment to rebuild: Arabic File menu entry + plainer report wording, test build for Mohamed, 2026-12-16).
 on:
   push:
     branches: ["cadr/development"]
