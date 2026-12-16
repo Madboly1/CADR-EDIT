@@ -187,6 +187,45 @@ impl PlaybackRes {
     }
 }
 
+/// Read a level back from its [`PlaybackRes::label`], for the level remembered between sessions.
+pub fn parse_playback_res(text: &str) -> Option<PlaybackRes> {
+    PlaybackRes::ALL.into_iter().find(|r| r.label() == text.trim())
+}
+
+/// Where the level this machine last settled on is remembered, next to the app's settings.
+#[cfg(not(target_arch = "wasm32"))]
+fn preview_level_path() -> Option<std::path::PathBuf> {
+    Some(filmcraft_engine::autosave::default_data_dir()?.join("preview-level.txt"))
+}
+
+/// The level this machine last settled on, if one was written. A missing or unreadable file just
+/// means starting from the machine's own defaults.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn cached_preview_level() -> Option<PlaybackRes> {
+    let text = std::fs::read_to_string(preview_level_path()?).ok()?;
+    parse_playback_res(&text)
+}
+
+/// The browser has no data directory of its own: the machine's defaults stand.
+#[cfg(target_arch = "wasm32")]
+pub fn cached_preview_level() -> Option<PlaybackRes> {
+    None
+}
+
+/// Remember the level the automatic stepper settled on, so the next session starts there instead of
+/// re-learning from the default. A failure to write is not worth a word to the user.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn remember_preview_level(res: PlaybackRes) {
+    let Some(path) = preview_level_path() else { return };
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let _ = std::fs::write(path, res.label());
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn remember_preview_level(_res: PlaybackRes) {}
+
 /// The preview resolution a machine like this should start at.
 ///
 /// Conservative on purpose: a machine with little memory, or one whose GPU compositor is
@@ -1280,7 +1319,7 @@ impl UiState {
 
 #[cfg(test)]
 mod machine_start_tests {
-    use super::{PlaybackRes, starting_playback_res};
+    use super::{PlaybackRes, parse_playback_res, starting_playback_res};
 
     /// A small machine starts a level coarser; a machine with room to spare keeps the default, so
     /// nothing here can cap a strong one.
@@ -1298,6 +1337,16 @@ mod machine_start_tests {
     fn a_machine_without_a_gpu_compositor_starts_coarser() {
         const GB: u64 = 1 << 30;
         assert_eq!(starting_playback_res(Some(64 * GB), true), PlaybackRes::Quarter, "software rasterizer steps down");
+    }
+
+    /// A remembered level reads back from the same label the monitor shows.
+    #[test]
+    fn a_remembered_level_reads_back_from_its_label() {
+        for level in PlaybackRes::ALL {
+            assert_eq!(parse_playback_res(level.label()), Some(level), "{level:?} round trips");
+        }
+        assert_eq!(parse_playback_res(" 1/4 "), Some(PlaybackRes::Quarter), "surrounding space is tolerated");
+        assert_eq!(parse_playback_res("nonsense"), None, "anything else is no level at all");
     }
 
     /// Rank orders the levels the way the stepper does, so "coarser" is a comparison and not a list.
