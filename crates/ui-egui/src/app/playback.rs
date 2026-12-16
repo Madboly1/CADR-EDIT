@@ -264,6 +264,17 @@ impl FilmcraftApp {
         {
             audio.recover();
         }
+        // Automatic playback resolution: this machine's own frame interval decides, not a table
+        // timed on someone else's. The line is the sequence's own frame duration: a level that
+        // measures over it is not playing in real time, however far under the red line it sits.
+        let frame_ms = rate.frame_duration().seconds() * 1000.0;
+        let dt_ms = ctx.input(|i| i.stable_dt) as f64 * 1000.0;
+        panels::monitor_view::step_auto_resolution(self, dt_ms, frame_ms);
+        // What this machine actually manages is what a proxy decision has to be made against: the
+        // cost table was timed somewhere else.
+        if let Some(ms) = panels::monitor_view::measured_frame_ms(self) {
+            self.session.measured_frame_ms = Some(ms);
+        }
         let reading = if self.playback.audio_clock { self.audio.as_ref().and_then(|a| a.played_frames().map(|f| (f, a.sample_rate()))) } else { None };
         if self.playback.audio_clock && reading.is_none() {
             // A device error relinquishes its clock immediately. Resume from the displayed

@@ -1,0 +1,8 @@
+asset:        Almarai-Regular.ttf
+title:        Almarai Regular — Arabic sans
+author:       The Almarai Project Authors
+source:       https://github.com/google/fonts/tree/main/ofl/almarai
+license:      OFL-1.1
+license-file: assets/fonts/OFL-Almarai.txt
+added:        2026-12-06 by Instinct (agent) for Mohamed Madboly
+notes:        Unmodified font file, bundled via include_bytes! in the text engine (crates/text/src/fonts.rs) so Arabic titles shape without relying on installed system fonts.

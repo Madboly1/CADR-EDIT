@@ -36,6 +36,10 @@ impl GraphicsNotice {
 
 /// Draw the notice (bottom right, above the status bar) until it is closed.
 pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
+    // The host installs the notice before the first frame when the adapter cannot composite, so
+    // this is where the machine's own limits are known: choose the starting preview level once.
+    let gpu_compositor_missing = app.graphics_notice.as_ref().is_some_and(|n| !n.closed);
+    app.apply_machine_defaults(gpu_compositor_missing);
     let Some(mut notice) = app.graphics_notice.take() else { return };
     if notice.closed {
         app.graphics_notice = Some(notice);
@@ -48,7 +52,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .title_bar(false)
         .collapsible(false)
         .resizable(false)
-        .anchor(egui::Align2::RIGHT_BOTTOM, [-12.0, -32.0])
+        .anchor(crate::rtl::anchor(egui::Align2::RIGHT_BOTTOM), [-12.0, -32.0])
         .show(ctx, |ui| {
             ui.set_max_width(360.0);
             ui.label(egui::RichText::new(&title).strong());
@@ -59,7 +63,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 ui.label(tl!("An earlier start failed with the default graphics. Updating the graphics driver usually fixes this."));
             }
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 if !notice.reset_done {
                     let label = tl!("Use Default Graphics");
                     let r = ui.button(label);

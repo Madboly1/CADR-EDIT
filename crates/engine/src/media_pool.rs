@@ -62,6 +62,8 @@ pub struct MediaPool {
     /// Media and proxy paths that came from a document, with that document's path (see
     /// [`Self::follow`]).
     stored: RwLock<HashMap<String, Option<PathBuf>>>,
+    /// Auxiliary path-keyed media sources (e.g. baked After Effects `.mogrt` video caches).
+    path_cache: RwLock<HashMap<String, SharedSource>>,
 }
 
 impl Default for MediaPool {
@@ -75,6 +77,7 @@ impl Default for MediaPool {
             failures: Arc::default(),
             openers: RwLock::new(filmcraft_codecs::openers()),
             stored: RwLock::default(),
+            path_cache: RwLock::new(HashMap::new()),
         }
     }
 }
@@ -236,6 +239,18 @@ impl MediaPool {
         self.sources.write().unwrap_or_else(PoisonError::into_inner).clear();
         self.proxies.write().unwrap_or_else(PoisonError::into_inner).clear();
         self.offline.write().unwrap_or_else(PoisonError::into_inner).clear();
+        self.path_cache.write().unwrap_or_else(PoisonError::into_inner).clear();
+    }
+
+    /// Resolve and cache a media source by file path (used for baked After Effects `.mogrt` caches).
+    pub fn source_for_path(&self, path: &str, services: &dyn Services) -> Option<SharedSource> {
+        if let Some(s) = self.path_cache.read().unwrap_or_else(PoisonError::into_inner).get(path) {
+            return Some(s.clone());
+        }
+        let file = self.follow_media(path).ok()?;
+        let src = self.open_file(&file, services).ok()?;
+        self.path_cache.write().unwrap_or_else(PoisonError::into_inner).insert(path.to_string(), src.clone());
+        Some(src)
     }
 
     pub fn cached(&self, item: ItemId) -> Option<SharedSource> {
@@ -304,6 +319,11 @@ impl MediaPool {
     /// Resolve (and cache) the source for a project item, using proxies when they are enabled.
     pub fn source_for(&self, p: &Project, item: ItemId, services: &dyn Services) -> Option<SharedSource> {
         self.resolve(p, item, services, self.use_proxies())
+    }
+
+    /// Resolve an item's source, choosing explicitly whether an attached proxy may stand in.
+    pub(crate) fn source_with(&self, p: &Project, item: ItemId, services: &dyn Services, proxies: bool) -> Option<SharedSource> {
+        self.resolve(p, item, services, proxies)
     }
 
     /// Resolve the full-resolution source for an item (never a proxy).
@@ -422,12 +442,19 @@ impl MediaPool {
 
     /// A render-side provider bound to a project snapshot (proxies when enabled).
     pub fn provider(self: &Arc<Self>, project: Arc<Project>, services: Arc<dyn Services>) -> PoolProvider {
-        PoolProvider { pool: self.clone(), project, services, full_res: false, used: None, own: None }
+        PoolProvider { pool: self.clone(), project, services, full_res: false, proxies: None, used: None, own: None }
     }
 
     /// A provider that always reads full-resolution media (export).
     pub fn full_res_provider(self: &Arc<Self>, project: Arc<Project>, services: Arc<dyn Services>) -> PoolProvider {
-        PoolProvider { pool: self.clone(), project, services, full_res: true, used: None, own: None }
+        PoolProvider { pool: self.clone(), project, services, full_res: true, proxies: None, used: None, own: None }
+    }
+
+    /// A provider that reads an attached proxy wherever the project has one, whatever the monitors
+    /// are set to (export with "Export from proxies" on). A clip without a proxy reads full
+    /// resolution, so turning it on can only speed a project up.
+    pub fn proxy_provider(self: &Arc<Self>, project: Arc<Project>, services: Arc<dyn Services>) -> PoolProvider {
+        PoolProvider { pool: self.clone(), project, services, full_res: false, proxies: Some(true), used: None, own: None }
     }
 }
 
@@ -436,8 +463,11 @@ pub struct PoolProvider {
     pub pool: Arc<MediaPool>,
     pub project: Arc<Project>,
     pub services: Arc<dyn Services>,
-    /// Ignore proxies (export always renders full resolution).
+    /// Ignore proxies (export renders full resolution unless it asked for them).
     pub full_res: bool,
+    /// Read proxies regardless of the monitors' setting (`Some(true)` for an export that wants
+    /// them); `None` follows the pool.
+    pub proxies: Option<bool>,
     /// Items asked for so far, when recording ([`PoolProvider::recording`]).
     used: Option<Mutex<BTreeSet<ItemId>>>,
     /// Per media item, its own copy or None to share the pool's source ([`PoolProvider::own_sources`]).
@@ -507,7 +537,14 @@ impl filmcraft_render::SourceProvider for PoolProvider {
                 return Some(src);
             }
         }
-        if self.full_res { self.pool.full_res_source(&self.project, item, &*self.services) } else { self.pool.source_for(&self.project, item, &*self.services) }
+        match self.proxies {
+            Some(use_proxies) => self.pool.source_with(&self.project, item, &*self.services, use_proxies),
+            None if self.full_res => self.pool.full_res_source(&self.project, item, &*self.services),
+            None => self.pool.source_for(&self.project, item, &*self.services),
+        }
+    }
+    fn source_by_path(&self, path: &str) -> Option<SharedSource> {
+        self.pool.source_for_path(path, &*self.services)
     }
 }
 
@@ -599,6 +636,9 @@ impl MediaSource for UnsupportedAsSlate {
     fn audio_stream(&self, stream: usize, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<AudioBuffer> {
         self.inner.audio_stream(stream, start, frames, sample_rate)
     }
+    fn mogrt_definition(&self) -> Option<&filmcraft_media::mogrt::MogrtDefinition> {
+        self.inner.mogrt_definition()
+    }
 }
 
 /// Consecutive failed video frames after which a monitor treats a source as damaged. A single
@@ -658,6 +698,9 @@ impl MediaSource for DamagedAsSlate {
     }
     fn audio_stream(&self, stream: usize, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<AudioBuffer> {
         self.inner.audio_stream(stream, start, frames, sample_rate)
+    }
+    fn mogrt_definition(&self) -> Option<&filmcraft_media::mogrt::MogrtDefinition> {
+        self.inner.mogrt_definition()
     }
 }
 
@@ -1058,3 +1101,5 @@ mod tests {
         assert!(st.error.contains("H.264") && st.error.contains("chroma_format_idc 3"), "{}", st.error);
     }
 }
+
+// The media pool module ends here.

@@ -1,21 +1,14 @@
 # filmcraft-speech
 
-Speech-to-text for FilmCraft's Text panel ▸ Transcript (L2). User-facing behaviour, commands and
-model handling: [docs/transcripts.md](../../docs/transcripts.md).
+The verified model downloader the neural-voices (Kokoro) text-to-speech path uses. Speech-to-text
+is not part of FilmCraft: transcripts come from outside the app, so this crate carries no
+recogniser.
 
-- `Transcriber` trait (mono 16 kHz in, word-timed `filmcraft_project::Transcript` out) and
-  `FixedTranscriber` for tests and agents.
-- `models`: Whisper model catalogue (pinned revisions, SHA-256, sizes, licences) and, with feature
-  `download`, the verified downloader (ureq + rustls + RustCrypto). Weights are never bundled.
-- `whisper` (feature `whisper`): Whisper inference on candle (CPU, pure Rust).
-- `mel`, `vad`, `diarize`: log-mel front end, word-bound tightening, MFCC-clustering speaker labels.
+- `models::ModelFile`: one pinned model file (name, URL, SHA-256, size).
+- `models::download_files` (feature `download`): streams each missing file into `<name>.part`,
+  checks its SHA-256 and size, then renames it into place. Pure-Rust TLS (ureq + rustls +
+  RustCrypto) with the operating system's certificate verifier.
+- `downmix`: mixes a multi-channel buffer down to mono.
 
-Both features are off by default and are never enabled for wasm (`cargo xtask wasm` checks the
-crate without them).
-
-## References
-
-Implemented from the published description of the model: A. Radford et al., "Robust Speech
-Recognition via Large-Scale Weak Supervision" (OpenAI, 2022), the model cards and configuration
-files published with the weights (`config.json`, `generation_config.json`, `tokenizer.json`), and
-the candle tensor library's public API. Weights: OpenAI Whisper, MIT licence.
+Weights are never bundled with FilmCraft or committed to the repository. The feature is off by
+default and is never enabled for wasm (`cargo xtask wasm` checks the crate without it).

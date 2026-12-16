@@ -946,3 +946,35 @@ fn applied_effects_render_the_same_before_or_after_the_intrinsic_ones() {
     }
     check(s, clip, "video clip");
 }
+
+#[test]
+fn an_expression_is_set_on_a_row_that_has_a_stopwatch_and_cleared_again() {
+    let mut s = demo();
+    let clip = ClipId(s.execute("graphics.newText", json!({"text": "Expr", "seconds": 2})).unwrap()["clip"].as_u64().unwrap());
+    let expr = |s: &Session, param: &str| {
+        let q = s.active_sequence().unwrap();
+        let (_, it) = q.find_item(clip).unwrap();
+        it.effects.iter().filter_map(|e| e.params.get(param)).find(|p| p.expr.is_some()).and_then(|p| p.expr.clone())
+    };
+    s.execute("graphics.setExpr", json!({"clip": clip.0, "layer": 0, "param": "position", "expr": "value + [0, time*100]"})).unwrap();
+    assert_eq!(expr(&s, "position").as_deref(), Some("value + [0, time*100]"));
+    let t = Tick::from_seconds_f64(1.0);
+    {
+        let q = s.active_sequence().unwrap();
+        let (_, it) = q.find_item(clip).unwrap();
+        let p = it.effects.iter().filter_map(|e| e.params.get("position")).find(|p| p.expr.is_some()).unwrap();
+        let (with, keyed) = (p.value_at(t).as_vec2().unwrap(), p.keyed_value_at(t).as_vec2().unwrap());
+        assert!((with.y - keyed.y - 100.0).abs() < 1.0, "the formula moves the row: {with:?} from {keyed:?}");
+        assert!((with.x - keyed.x).abs() < 1.0, "and leaves the other component alone");
+    }
+    s.execute("edit.undo", json!({})).unwrap();
+    assert_eq!(expr(&s, "position"), None, "undo removes the formula");
+    s.execute("graphics.setExpr", json!({"clip": clip.0, "layer": 0, "param": "fill_kind", "expr": "1"})).unwrap_err();
+    s.execute("graphics.setExpr", json!({"clip": clip.0, "layer": 0, "param": "text", "expr": "1"})).unwrap_err();
+    s.execute("graphics.setExpr", json!({"clip": clip.0, "layer": 0, "param": "scale", "expr": "time*10 +"})).unwrap();
+    let q = s.active_sequence().unwrap();
+    let (_, it) = q.find_item(clip).unwrap();
+    let p = it.effects.iter().filter_map(|e| e.params.get("scale")).find(|p| p.expr.is_some()).unwrap();
+    assert_eq!(p.value_at(t), p.keyed_value_at(t));
+    assert_eq!(p.expr_error(t).as_deref(), Some("expected a value after '+'"));
+}

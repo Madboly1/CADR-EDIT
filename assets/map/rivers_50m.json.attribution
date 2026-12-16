@@ -1,0 +1,8 @@
+asset:        rivers_50m.json
+title:        Natural Earth 1:50m rivers and lake centerlines, for the Map panel's inland water
+author:       Natural Earth (naturalearthdata.com), a collaboration of NACIS and many volunteers
+source:       https://naciscdn.org/naturalearth/50m/physical/ne_50m_rivers_lake_centerlines.zip (dataset ne_50m_rivers_lake_centerlines, version 5.0.0)
+license:      LicenseRef-Public-Domain
+license-file: https://www.naturalearthdata.com/about/terms-of-use/
+added:        2026-12-04 by Madboly1
+notes:        Public domain, no attribution required, commercial use and modification allowed. Simplified with Douglas-Peucker at 0.03 degrees by assets/map/build_map_data.py; keeps Natural Earth's own Arabic name (name_ar) and SCALERANK.

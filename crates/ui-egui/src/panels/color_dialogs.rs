@@ -47,7 +47,7 @@ fn radio(app: &mut FilmcraftApp, ui: &mut egui::Ui, id: &str, selected: bool, la
 fn buttons(app: &mut FilmcraftApp, ui: &mut egui::Ui) -> (bool, bool) {
     let mut out = (false, false);
     ui.add_space(6.0);
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         let c = ui.button(tl!("Cancel"));
         app.auto.add("colorDialog.cancel", c.rect, "Cancel");
         let o = ui.button(tl!("OK"));

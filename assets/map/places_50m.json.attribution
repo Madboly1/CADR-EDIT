@@ -1,0 +1,8 @@
+asset:        places_50m.json
+title:        Natural Earth populated places (1:50m, plus Egypt from 1:10m), for the Map panel's place search
+author:       Natural Earth (naturalearthdata.com), a collaboration of NACIS and many volunteers
+source:       https://naciscdn.org/naturalearth/50m/cultural/ne_50m_populated_places.zip (version 5.1.2) and https://naciscdn.org/naturalearth/10m/cultural/ne_10m_populated_places.zip (version 5.1.2, Egyptian cities only)
+license:      LicenseRef-Public-Domain
+license-file: https://www.naturalearthdata.com/about/terms-of-use/
+added:        2026-12-04 by Madboly1
+notes:        Public domain, no attribution required, commercial use and modification allowed. 1286 places; fields reduced to name (NAME_EN), ascii, nameAr (NAME_AR with corrections for known errors), country, lon, lat, population (POP_MAX), rank (SCALERANK) and capital (ADM0CAP) by assets/map/build_map_data.py. One row, Sharm El Sheikh, is hand-added and marked "manual": true.

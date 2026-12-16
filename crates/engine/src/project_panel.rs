@@ -525,6 +525,10 @@ pub fn parse_pos(v: &str) -> Option<(f32, f32, Option<f32>)> {
     let x = it.next()??;
     let y = it.next()??;
     let s = it.next().flatten();
+    // Corrupt or legacy metadata must never feed NaN/∞ into the Freeform canvas geometry.
+    if !x.is_finite() || !y.is_finite() || s.is_some_and(|size| !size.is_finite() || size <= 0.0) {
+        return None;
+    }
     Some((x, y, s))
 }
 

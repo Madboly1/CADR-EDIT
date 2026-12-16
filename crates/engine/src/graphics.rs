@@ -322,6 +322,34 @@ pub(crate) fn set_props_keyed(
     Ok(counts)
 }
 
+/// Put an expression on one parameter of a graphic layer, or take it away (`expr` null or empty).
+/// A row that cannot carry one is refused, so the UI's `=` chip and automation agree on which rows
+/// take a formula. A formula that does not run is still stored: the row keeps its keyframed value
+/// and shows the message, and fixing the text is one more edit rather than a rejected command.
+fn set_expr(s: &mut Session, p: &Value) -> Result<Value> {
+    const ID: &str = "graphics.setExpr";
+    let clip = target_clip(s, p).ok_or_else(|| bad(ID, "no graphic clip"))?;
+    let (_, ei) = layer_effect_index(s, clip, p)?;
+    let param = str_p(p, "param").ok_or_else(|| bad(ID, "need `param`"))?.to_string();
+    let expr = str_p(p, "expr").map(str::to_string).filter(|e| !e.trim().is_empty());
+    let merge = bool_p(p, "merge").unwrap_or(false).then(|| format!("graphics.setExpr:{}:{ei}:{param}", clip.0));
+    let stored = expr.clone();
+    s.edit_sequence_as("Change Expression", merge.as_deref(), |q, _, _| {
+        let (_, it) = q.find_item_mut(clip).ok_or(filmcraft_edit::EditError::NoItem(clip))?;
+        let e = it.effects.get_mut(ei).ok_or_else(|| bad(ID, "no such layer"))?;
+        if !e.def().and_then(|d| d.param(&param)).is_some_and(|d| d.animatable) {
+            return Err(bad(ID, format!("`{param}` has no stopwatch, so it takes no expression")));
+        }
+        let prm = e.params.get_mut(&param).ok_or_else(|| bad(ID, format!("no property `{param}`")))?;
+        if stored.is_some() && !matches!(prm.value, ParamValue::Float(_) | ParamValue::Vec2(_) | ParamValue::Color(_)) {
+            return Err(bad(ID, format!("`{param}` cannot carry an expression yet")));
+        }
+        prm.expr = stored.clone();
+        Ok(())
+    })?;
+    Ok(json!({"clip": clip.0, "param": param, "expr": expr}))
+}
+
 /// Turn a text layer into point text (no box; the lines the box wrapped become real lines) or
 /// paragraph text (a box fitted to the text). The text stays where it is: the layer's origin
 /// moves between the first baseline and the box's top-left corner, and the anchor point is
@@ -1052,11 +1080,52 @@ pub fn commands() -> Vec<CommandSpec> {
             },
         ),
         spec(
+            "graphics.groupLayers",
+            "Group Layers",
+            &[],
+            None,
+            r#"{"clip":id?,"layers":[n,…]? (the layers to put in a group; default the selected ones)}"#,
+            has_graphic,
+            |s, p| {
+                let clip = target_clip(s, p).ok_or_else(|| bad("graphics.groupLayers", "no graphic clip"))?;
+                let layers = layers_p(s, clip, p)?;
+                if layers.is_empty() {
+                    return Err(bad("graphics.groupLayers", "no layers to group"));
+                }
+                let l = s.edit_sequence("Group Graphic Layers", |q, _, st| {
+                    let (_, it) = q.find_item_mut(clip).ok_or(filmcraft_edit::EditError::NoItem(clip))?;
+                    let idx = layer_indices(&it.effects);
+                    let mut group = new_shape_layer(filmcraft_project::graphic::GROUP_SHAPE, Vec2::new(0.0, 0.0), Vec2::new(0.0, 0.0), vec![]);
+                    if let Some(p) = group.params.get_mut("name") {
+                        p.value = filmcraft_project::ParamValue::Text("Group".into());
+                    }
+                    it.effects.push(group);
+                    ensure_layer_uids(&mut it.effects);
+                    let gi = it.effects.len() - 1;
+                    let guid = it.effects[gi].layer.as_ref().map_or(0, |x| x.uid);
+                    // a group at uid 0 could hold nothing: the layers above get a real id first
+                    if guid == 0 {
+                        return Err(bad("graphics.groupLayers", "could not give the group an id"));
+                    }
+                    for l in &layers {
+                        if let Some(&ei) = idx.get(*l) {
+                            let extra = it.effects[ei].layer.get_or_insert_with(Default::default);
+                            extra.parent = Some(guid);
+                        }
+                    }
+                    st.selection = vec![clip];
+                    st.graphic_layers = vec![layer_indices(&it.effects).len() - 1];
+                    Ok(layer_indices(&it.effects).len() - 1)
+                })?;
+                Ok(json!({"clip": clip.0, "layer": l}))
+            },
+        ),
+        spec(
             "graphics.newShape",
             "Shape",
             &[],
             None,
-            r#"{"shape":"rectangle|ellipse|polygon|path","position":[x,y]? (the shape's centre),"size":[w,h]=[400,200],"points":[[x,y],…]?,"clip":id? (add the shape to this graphic),"seconds":f64=5,"track":index?,"time":ticks?}"#,
+            r#"{"shape":"rectangle|ellipse|polygon|path|star","position":[x,y]? (the shape's centre),"size":[w,h]=[400,200],"points":[[x,y],…]?,"clip":id? (add the shape to this graphic),"seconds":f64=5,"track":index?,"time":ticks?}"#,
             has_seq,
             |s, p| {
                 let shape = str_p(p, "shape").unwrap_or("rectangle").to_ascii_lowercase();
@@ -1133,6 +1202,15 @@ pub fn commands() -> Vec<CommandSpec> {
                     Ok(Value::Null)
                 }
             },
+        ),
+        spec(
+            "graphics.setExpr",
+            "Set Graphic Expression",
+            &[],
+            None,
+            r#"{"clip":id?,"layer":n|name?,"param":"position","expr":str|null (null or an empty string removes it),"merge":bool? (typing the same row is one undo step)}"#,
+            has_graphic,
+            set_expr,
         ),
         spec(
             "graphics.setTextType",

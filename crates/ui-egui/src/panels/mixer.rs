@@ -193,8 +193,10 @@ fn slot_box(ui: &mut egui::Ui, r: Rect, text: &str, filled: bool, dim: bool, t: 
     let col = if !filled || dim { t.text_faint } else { t.text };
     let galley = ui.painter().layout_no_wrap(text.to_string(), Tokens::ui(10.0), col);
     let clip = ui.painter().with_clip_rect(r.shrink(1.0).intersect(ui.clip_rect()));
-    clip.galley(pos2(r.min.x + 4.0, r.center().y - galley.size().y / 2.0), galley, col);
-    icons::paint(ui.painter(), Rect::from_center_size(pos2(r.max.x - 7.0, r.center().y), vec2(7.0, 7.0)), Icon::ChevronDown, t.text_dim);
+    let text_x = crate::rtl::pick(r.min.x + 4.0, r.max.x - 4.0 - galley.size().x);
+    clip.galley(pos2(text_x, r.center().y - galley.size().y / 2.0), galley, col);
+    let chevron = crate::rtl::pick(r.max.x - 7.0, r.min.x + 7.0);
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(chevron, r.center().y), vec2(7.0, 7.0)), Icon::ChevronDown, t.text_dim);
     resp
 }
 
@@ -259,16 +261,17 @@ pub fn track_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut cx = Ctx { t, seq, now: app.session.playhead(), recording: app.session.mixrec.active(), acts: Vec::new() };
     let footer = Rect::from_min_max(pos2(rect.min.x, rect.max.y - 34.0), rect.max);
     let body = Rect::from_min_max(pos2(rect.min.x, rect.min.y + 2.0), pos2(rect.max.x, footer.min.y));
-    // effects / sends disclosure at the left edge
-    let arrow = Rect::from_min_size(pos2(body.min.x + 2.0, body.min.y + 4.0), vec2(14.0, 18.0));
+    // effects / sends disclosure at the reading edge
+    let arrow = Rect::from_min_size(pos2(crate::rtl::pick(body.min.x + 2.0, body.max.x - 16.0), body.min.y + 4.0), vec2(14.0, 18.0));
     let aresp = ui.interact(arrow, egui::Id::unique("mixer-fx-toggle"), Sense::click()).on_hover_text(tl!("Show/Hide Effects and Sends"));
-    icons::paint(ui.painter(), arrow.shrink(2.0), if app.ui.mixer_fx_open { Icon::ChevronDown } else { Icon::ChevronRight }, t.icon);
+    let disclosure = if app.ui.mixer_fx_open { Icon::ChevronDown } else { crate::rtl::pick(Icon::ChevronRight, Icon::ChevronLeft) };
+    icons::paint(ui.painter(), arrow.shrink(2.0), disclosure, t.icon);
     app.auto.add("mixer.showEffects", arrow, "Show/Hide Effects and Sends");
     if aresp.clicked() {
         app.ui.mixer_fx_open = !app.ui.mixer_fx_open;
     }
     // panel menu: Show/Hide Tracks, Meter Input(s) Only
-    let menu_r = Rect::from_min_size(pos2(body.min.x + 2.0, body.min.y + 26.0), vec2(14.0, 18.0));
+    let menu_r = Rect::from_min_size(pos2(crate::rtl::pick(body.min.x + 2.0, body.max.x - 16.0), body.min.y + 26.0), vec2(14.0, 18.0));
     let mresp = ui.interact(menu_r, egui::Id::unique("mixer-menu"), Sense::click()).on_hover_text(tl!("Audio Track Mixer menu"));
     icons::paint(ui.painter(), menu_r.shrink(2.0), Icon::Hamburger, if mresp.hovered() { t.tab_text_active } else { t.icon });
     app.auto.add("mixer.menu", menu_r, "Audio Track Mixer menu");
@@ -308,7 +311,7 @@ pub fn track_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                         }
                     }
                 }
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = ui.button(tl!("Show All"));
                     app.auto.add("mixer.showHide.all", r.rect, "Show All");
                     if r.clicked() {
@@ -326,13 +329,13 @@ pub fn track_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     }
     ui.data_mut(|d| d.insert_temp(show_hide_id, show_hide));
     let strips: Vec<TrackId> = seq.strip_ids().into_iter().filter(|id| !app.ui.mixer_hidden.contains(&id.0)).collect();
-    let x0 = body.min.x + 18.0;
+    let x0 = crate::rtl::pick(body.min.x + 18.0, body.max.x - 18.0);
     let total = strips.len() as f32 * (STRIP_W + 2.0);
-    let avail = body.max.x - x0 - 2.0;
+    let avail = (body.max.x - x0 - 2.0).abs();
     let (off, sb_h) = strip_scroll(app, ui, body, x0, total, avail, "mixer");
     // strips never get shorter than their controls plus a usable fader: scroll vertically instead
     let need = 4.0 + if app.ui.mixer_fx_open { 10.0 * SLOT_H + 10.0 } else { 0.0 } + 112.0 + 26.0 + 24.0 + 6.0 + 170.0 + 42.0;
-    let clip = Rect::from_min_max(pos2(x0, body.min.y), pos2(body.max.x - 8.0, body.max.y - sb_h));
+    let clip = Rect::from_min_max(pos2(crate::rtl::pick(x0, body.min.x + 8.0), body.min.y), pos2(crate::rtl::pick(body.max.x - 8.0, x0), body.max.y - sb_h));
     let voff_id = egui::Id::unique("mixer-vscroll");
     let max_voff = (need - (clip.height() - 4.0)).max(0.0);
     let mut voff: f32 = ui.data(|d| d.get_temp(voff_id)).unwrap_or(0.0);
@@ -341,7 +344,10 @@ pub fn track_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     }
     voff = voff.clamp(0.0, max_voff);
     if max_voff > 0.0 {
-        let bar = Rect::from_min_max(pos2(body.max.x - 7.0, clip.min.y + 2.0), pos2(body.max.x - 2.0, clip.max.y - 2.0));
+        let bar = Rect::from_min_max(
+            pos2(crate::rtl::pick(body.max.x - 7.0, body.min.x + 2.0), clip.min.y + 2.0),
+            pos2(crate::rtl::pick(body.max.x - 2.0, body.min.x + 7.0), clip.max.y - 2.0),
+        );
         ui.painter().rect_filled(bar, 3.0, t.field_bg);
         let kh = (bar.height() * clip.height() / (need + 4.0)).max(20.0);
         let ky = bar.min.y + (bar.height() - kh) * voff / max_voff;
@@ -357,7 +363,7 @@ pub fn track_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(clip));
     cui.set_clip_rect(clip.intersect(ui.clip_rect()));
     for (i, id) in strips.iter().enumerate() {
-        let sx = x0 + i as f32 * (STRIP_W + 2.0) - off;
+        let sx = x0 + crate::rtl::pick(1.0f32, -1.0) * (i as f32 * (STRIP_W + 2.0) - off);
         if sx + STRIP_W < clip.min.x || sx > clip.max.x {
             continue;
         }
@@ -390,15 +396,16 @@ fn strip_scroll(app: &mut FilmcraftApp, ui: &egui::Ui, body: Rect, x0: f32, tota
     }
     off = off.clamp(0.0, max_off);
     if max_off > 0.0 {
-        let bar = Rect::from_min_max(pos2(x0, body.max.y - 10.0), pos2(body.max.x - 4.0, body.max.y - 2.0));
+        let bar =
+            Rect::from_min_max(pos2(crate::rtl::pick(x0, body.min.x + 4.0), body.max.y - 10.0), pos2(crate::rtl::pick(body.max.x - 4.0, x0), body.max.y - 2.0));
         ui.painter().rect_filled(bar, 4.0, t.field_bg);
         let kw = (bar.width() * avail / total).max(20.0);
-        let kx = bar.min.x + (bar.width() - kw) * off / max_off;
+        let kx = crate::rtl::pick(bar.min.x + (bar.width() - kw) * off / max_off, bar.max.x - kw - (bar.width() - kw) * off / max_off);
         let knob = Rect::from_min_size(pos2(kx, bar.min.y), vec2(kw, bar.height()));
         let kr = ui.interact(knob, egui::Id::unique(format!("{key}-hscroll-knob")), Sense::drag());
         ui.painter().rect_filled(knob, 4.0, if kr.dragged() { t.accent } else { t.fader_knob });
         if kr.dragged() {
-            off = (off + kr.drag_delta().x * total / bar.width()).clamp(0.0, max_off);
+            off = (off + crate::rtl::pick(1.0f32, -1.0) * kr.drag_delta().x * total / bar.width()).clamp(0.0, max_off);
         }
         app.auto.add(&format!("{key}.scroll"), knob, "Scroll strips");
     }
@@ -605,9 +612,12 @@ fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId, s
     let is_master = id == MASTER_STRIP;
     let sid = json!(id.0);
     ui.painter().rect_filled(sr, 3.0, t.control_surface);
-    ui.painter().line_segment([pos2(sr.max.x + 1.0, sr.min.y), pos2(sr.max.x + 1.0, sr.max.y)], Stroke::new(1.0, t.separator));
+    let edge = crate::rtl::pick(sr.max.x + 1.0, sr.min.x - 1.0);
+    ui.painter().line_segment([pos2(edge, sr.min.y), pos2(edge, sr.max.y)], Stroke::new(1.0, t.separator));
     let x = sr.min.x;
     let w = sr.width();
+    // strip offsets are written from the left; in a right-to-left panel they read from the right
+    let mx = |a: f32| crate::rtl::pick(a, sr.min.x + sr.max.x - a);
     let mut y = sr.min.y + 4.0;
 
     y = mixer_slots(app, ui, cx, id, x, w, y);
@@ -683,7 +693,7 @@ fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId, s
         let muted = shown(app, &tr, LANE_MUTE, cx.now) >= 0.5;
         let bw = 18.0;
         let bx = sr.center().x - bw * 1.5 - 6.0;
-        let b = |i: f32| Rect::from_min_size(pos2(bx + i * (bw + 6.0), y), vec2(bw, 16.0));
+        let b = |i: f32| Rect::from_min_size(pos2(mx(bx + i * (bw + 6.0) + bw) - bw, y), vec2(bw, 16.0));
         let m_r = crate::widgets::letter_toggle(ui, b(0.0), "M", muted, MUTE_ON, &t, egui::Id::unique((&ap, "M")));
         app.auto.add(&format!("{ap}.mute"), b(0.0), "Mute Track");
         if m_r.clicked() {
@@ -724,16 +734,19 @@ fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId, s
     let value_h = 18.0;
     let area = Rect::from_min_max(pos2(x, y + 6.0), pos2(sr.max.x, sr.max.y - name_h - value_h - 4.0));
     if area.height() > 40.0 {
-        let track = Rect::from_min_max(pos2(x + 33.0, area.min.y + 8.0), pos2(x + 37.0, area.max.y - 8.0));
+        let track = Rect::from_min_max(
+            pos2(crate::rtl::pick(x + 33.0, sr.max.x - 37.0), area.min.y + 8.0),
+            pos2(crate::rtl::pick(x + 37.0, sr.max.x - 33.0), area.max.y - 8.0),
+        );
         let ypos = |db: f64| track.max.y - db_to_pos(db) * track.height();
         let tall = track.height() > 150.0;
         // scale
-        small_text(ui, pos2(x + 26.0, area.min.y - 2.0), Align2::RIGHT_CENTER, "dB", 9.0, t.text_dim);
+        small_text(ui, pos2(mx(x + 26.0), area.min.y - 2.0), crate::rtl::anchor(Align2::RIGHT_CENTER), "dB", 9.0, t.text_dim);
         for d in SCALE.iter().copied().filter(|d| tall || [15.0, 0.0, -12.0, -30.0, -96.0].contains(d)) {
             let yy = ypos(d);
             let s = if d <= FADER_MIN_DB { "-∞".to_string() } else { format!("{}", d as i32) };
-            small_text(ui, pos2(x + 26.0, yy), Align2::RIGHT_CENTER, &s, 9.0, t.text_dim);
-            ui.painter().line_segment([pos2(x + 28.0, yy), pos2(x + 31.0, yy)], Stroke::new(1.0, t.text_faint));
+            small_text(ui, pos2(mx(x + 26.0), yy), crate::rtl::anchor(Align2::RIGHT_CENTER), &s, 9.0, t.text_dim);
+            ui.painter().line_segment([pos2(mx(x + 28.0), yy), pos2(mx(x + 31.0), yy)], Stroke::new(1.0, t.text_faint));
         }
         ui.painter().rect_filled(track, 2.0, t.control_well);
         ui.painter().rect_stroke(track, 2.0, Stroke::new(1.0, t.control_border), StrokeKind::Inside);
@@ -766,7 +779,8 @@ fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId, s
         }
         // meters with their own scale (0 … −54 dB)
         let nch = filmcraft_render::mixer::width_of(tr.channels);
-        let mrect = Rect::from_min_max(pos2(x + 46.0, area.min.y), pos2(x + 70.0, area.max.y));
+        let mrect =
+            Rect::from_min_max(pos2(crate::rtl::pick(x + 46.0, sr.max.x - 70.0), area.min.y), pos2(crate::rtl::pick(x + 70.0, sr.max.x - 46.0), area.max.y));
         let nshow = if meter.is_empty() { nch } else { meter.len() };
         draw_meters(ui, mrect, meter, nshow, &t);
         app.auto.add(&format!("{ap}.meter"), mrect, &format!("Meter {} dB", meter_text(meter, nshow)));
@@ -776,13 +790,13 @@ fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId, s
         let step = if tall { 6 } else { 18 };
         while d >= -54 {
             let yy = bar_top + bar_h * (-d as f32 / 60.0);
-            small_text(ui, pos2(x + 91.0, yy), Align2::RIGHT_CENTER, &format!("{d}"), 8.5, t.text_dim);
-            ui.painter().line_segment([pos2(x + 71.0, yy), pos2(x + 74.0, yy)], Stroke::new(1.0, t.text_faint));
+            small_text(ui, pos2(mx(x + 91.0), yy), crate::rtl::anchor(Align2::RIGHT_CENTER), &format!("{d}"), 8.5, t.text_dim);
+            ui.painter().line_segment([pos2(mx(x + 71.0), yy), pos2(mx(x + 74.0), yy)], Stroke::new(1.0, t.text_faint));
             d -= step;
         }
-        small_text(ui, pos2(x + 91.0, mrect.max.y + 6.0), Align2::RIGHT_CENTER, "dB", 8.5, t.text_dim);
+        small_text(ui, pos2(mx(x + 91.0), mrect.max.y + 6.0), crate::rtl::anchor(Align2::RIGHT_CENTER), "dB", 8.5, t.text_dim);
         // fader value (hot text)
-        let vr = Rect::from_min_size(pos2(x + 4.0, sr.max.y - name_h - value_h), vec2(56.0, value_h));
+        let vr = Rect::from_min_size(pos2(crate::rtl::pick(x + 4.0, sr.max.x - 60.0), sr.max.y - name_h - value_h), vec2(56.0, value_h));
         let mut vui = ui.new_child(egui::UiBuilder::new().max_rect(vr));
         let (vresp, nv) = crate::widgets::hot_number(
             &mut vui,
@@ -802,9 +816,17 @@ fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId, s
     if is_master {
         small_text(ui, nr.center(), Align2::CENTER_CENTER, tl!("Mix"), 12.0, t.text);
     } else {
-        small_text(ui, pos2(nr.min.x + 6.0, nr.center().y), Align2::LEFT_CENTER, &label, 12.0, t.text);
-        let name = ui.painter().with_clip_rect(Rect::from_min_max(pos2(nr.min.x + 26.0, nr.min.y), nr.max).intersect(ui.clip_rect()));
-        name.text(pos2(nr.min.x + 30.0, nr.center().y), Align2::LEFT_CENTER, &tr.name, Tokens::ui(12.0), t.text);
+        small_text(ui, pos2(crate::rtl::pick(nr.min.x + 6.0, nr.max.x - 6.0), nr.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), &label, 12.0, t.text);
+        let name_rect =
+            Rect::from_min_max(pos2(crate::rtl::pick(nr.min.x + 26.0, nr.min.x), nr.min.y), pos2(crate::rtl::pick(nr.max.x, nr.max.x - 26.0), nr.max.y));
+        let name = ui.painter().with_clip_rect(name_rect.intersect(ui.clip_rect()));
+        name.text(
+            pos2(crate::rtl::pick(nr.min.x + 30.0, nr.max.x - 30.0), nr.center().y),
+            crate::rtl::anchor(Align2::LEFT_CENTER),
+            &tr.name,
+            Tokens::ui(12.0),
+            t.text,
+        );
     }
     app.auto.add(&format!("{ap}.name"), nr, &tr.name);
 }
@@ -827,12 +849,13 @@ fn pan_knob(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId
     ui.painter().circle_stroke(kc, 16.0, Stroke::new(2.0, ring));
     let ang = (pan / 100.0) as f32 * 135f32.to_radians();
     ui.painter().line_segment([kc, kc + vec2(ang.sin(), -ang.cos()) * 14.0], Stroke::new(2.0, ring));
-    small_text(ui, pos2(kc.x - 22.0, kc.y + 17.0), Align2::CENTER_CENTER, "L", 11.0, t.hot_text);
-    small_text(ui, pos2(kc.x + 22.0, kc.y + 17.0), Align2::CENTER_CENTER, "R", 11.0, t.hot_text);
+    small_text(ui, pos2(kc.x + crate::rtl::pick(-22.0, 22.0), kc.y + 17.0), Align2::CENTER_CENTER, "L", 11.0, t.hot_text);
+    small_text(ui, pos2(kc.x + crate::rtl::pick(22.0, -22.0), kc.y + 17.0), Align2::CENTER_CENTER, "R", 11.0, t.hot_text);
     app.auto.add(&format!("{ap}.pan"), kr, "Pan");
     if kresp.dragged() {
         let d = kresp.drag_delta();
-        let np = (pan + (d.x - d.y) as f64).clamp(-100.0, 100.0);
+        let dx = crate::rtl::pick(d.x, -d.x);
+        let np = (pan + (dx - d.y) as f64).clamp(-100.0, 100.0);
         if np != pan {
             cx.cmd("mixer.touch", json!({"strip": sid, "lane": LANE_PAN, "value": np, "time": cx.now.0}));
         }
@@ -860,7 +883,7 @@ fn pan51_panner(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, tr: &Tr
     let t = cx.t;
     let px = shown(app, tr, LANE_PAN51_X, cx.now);
     let py = shown(app, tr, LANE_PAN51_Y, cx.now);
-    let sq = Rect::from_min_size(pos2(r.min.x, r.min.y), vec2(46.0, 46.0));
+    let sq = Rect::from_min_size(pos2(crate::rtl::pick(r.min.x, r.max.x - 46.0), r.min.y), vec2(46.0, 46.0));
     let resp =
         ui.interact(sq, egui::Id::unique((ap, "pan51")), Sense::click_and_drag()).on_hover_text(tl!("5.1 panner (drag the puck; double-click: front centre)"));
     let p = ui.painter();
@@ -898,9 +921,11 @@ fn pan51_panner(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, tr: &Tr
     // Center % and LFE (hot numbers)
     let center = shown(app, tr, LANE_PAN51_CENTER, cx.now);
     let lfe = shown(app, tr, LANE_PAN51_LFE, cx.now);
-    let col_x = sq.max.x + 4.0;
-    small_text(ui, pos2(col_x, r.min.y + 6.0), Align2::LEFT_CENTER, tl!("Center"), 9.0, t.text_dim);
-    let cr = Rect::from_min_size(pos2(col_x, r.min.y + 12.0), vec2(r.max.x - col_x, 14.0));
+    let col_x = crate::rtl::pick(sq.max.x + 4.0, r.min.x);
+    let col_w = crate::rtl::pick(r.max.x - col_x, sq.min.x - 4.0 - col_x);
+    let col_text = crate::rtl::pick(col_x, col_x + col_w);
+    small_text(ui, pos2(col_text, r.min.y + 6.0), crate::rtl::anchor(Align2::LEFT_CENTER), tl!("Center"), 9.0, t.text_dim);
+    let cr = Rect::from_min_size(pos2(col_x, r.min.y + 12.0), vec2(col_w, 14.0));
     let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(cr));
     let (cresp, nc) = crate::widgets::hot_number(
         &mut cui,
@@ -913,8 +938,8 @@ fn pan51_panner(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, tr: &Tr
     if let Some(v) = nc {
         cx.cmd("mixer.setValue", json!({"strip": sid, "lane": LANE_PAN51_CENTER, "value": v}));
     }
-    small_text(ui, pos2(col_x, r.min.y + 32.0), Align2::LEFT_CENTER, "LFE", 9.0, t.text_dim);
-    let lr = Rect::from_min_size(pos2(col_x, r.min.y + 38.0), vec2(r.max.x - col_x, 14.0));
+    small_text(ui, pos2(col_text, r.min.y + 32.0), crate::rtl::anchor(Align2::LEFT_CENTER), "LFE", 9.0, t.text_dim);
+    let lr = Rect::from_min_size(pos2(col_x, r.min.y + 38.0), vec2(col_w, 14.0));
     let mut lui = ui.new_child(egui::UiBuilder::new().max_rect(lr));
     let (lresp, nl) = crate::widgets::hot_number(
         &mut lui,
@@ -934,11 +959,23 @@ fn transport(app: &mut FilmcraftApp, ui: &mut egui::Ui, row: Rect, cx: &mut Ctx)
     let seq = cx.seq;
     ui.painter().line_segment([pos2(row.min.x, row.min.y + 0.5), pos2(row.max.x, row.min.y + 0.5)], Stroke::new(1.0, t.separator));
     let tc = format_time(cx.now, seq.settings.frame_rate, seq.settings.drop_frame, TimeDisplay::Timecode, seq.settings.sample_rate as i64);
-    ui.painter().text(pos2(row.min.x + 12.0, row.center().y), Align2::LEFT_CENTER, tc, Tokens::mono(13.0), t.timecode);
+    ui.painter().text(
+        pos2(crate::rtl::pick(row.min.x + 12.0, row.max.x - 12.0), row.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        tc,
+        Tokens::mono(13.0),
+        t.timecode,
+    );
     let dur = format_time(seq.duration(), seq.settings.frame_rate, seq.settings.drop_frame, TimeDisplay::Timecode, seq.settings.sample_rate as i64);
-    ui.painter().text(pos2(row.max.x - 12.0, row.center().y), Align2::RIGHT_CENTER, dur, Tokens::mono(12.0), t.text_dim);
+    ui.painter().text(
+        pos2(crate::rtl::pick(row.max.x - 12.0, row.min.x + 12.0), row.center().y),
+        crate::rtl::anchor(Align2::RIGHT_CENTER),
+        dur,
+        Tokens::mono(12.0),
+        t.text_dim,
+    );
     let playing = app.playback.playing;
-    let buttons: [(Icon, &str, &str); 6] = [
+    let mut buttons: [(Icon, &str, &str); 6] = [
         (Icon::GoToIn, "markers.goToIn", tl!("Go to In Point")),
         (Icon::GoToOut, "markers.goToOut", tl!("Go to Out Point")),
         (if playing { Icon::Pause } else { Icon::Play }, "playback.toggle", tl!("Play-Stop Toggle (Space)")),
@@ -947,6 +984,9 @@ fn transport(app: &mut FilmcraftApp, ui: &mut egui::Ui, row: Rect, cx: &mut Ctx)
         (Icon::Mic, "voiceover.recordToggle", tl!("Record (voice-over on the record-enabled track)")),
     ];
     let bw = 30.0;
+    if crate::rtl::panel_is_rtl() {
+        buttons.reverse();
+    }
     let mut x = row.center().x - bw * buttons.len() as f32 / 2.0;
     for (icon, cmd, tip) in buttons {
         let r = Rect::from_min_size(pos2(x, row.min.y + 4.0), vec2(bw - 2.0, 26.0));
@@ -1003,17 +1043,17 @@ pub fn clip_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut write_kf: HashMap<u64, bool> = ui.data(|d| d.get_temp(kf_id)).unwrap_or_default();
     // Like Premiere, the strips narrow so that every track fits the panel; below the narrowest
     // usable strip the row scrolls instead, so no track is out of reach (#1922).
-    let x0 = rect.min.x + 6.0;
-    let avail = rect.max.x - x0 - 2.0;
+    let x0 = crate::rtl::pick(rect.min.x + 6.0, rect.max.x - 6.0);
+    let avail = (rect.max.x - x0 - 2.0).abs();
     let n = seq.audio_tracks.len();
     let sw = (avail / n.max(1) as f32 - 2.0).clamp(CLIP_STRIP_MIN_W, STRIP_W);
     let (off, sb_h) = strip_scroll(app, ui, rect, x0, n as f32 * (sw + 2.0), avail, "clipMixer");
-    let view = Rect::from_min_max(pos2(x0, rect.min.y), pos2(rect.max.x - 2.0, rect.max.y - sb_h));
+    let view = Rect::from_min_max(pos2(crate::rtl::pick(x0, rect.min.x + 2.0), rect.min.y), pos2(crate::rtl::pick(rect.max.x - 2.0, x0), rect.max.y - sb_h));
     let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(view));
     cui.set_clip_rect(view.intersect(ui.clip_rect()));
     let ui = &mut cui;
     for (i, tr) in seq.audio_tracks.iter().enumerate() {
-        let x = x0 + i as f32 * (sw + 2.0) - off;
+        let x = x0 + crate::rtl::pick(1.0f32, -1.0) * (i as f32 * (sw + 2.0) - off);
         if x + sw < view.min.x || x > view.max.x {
             continue;
         }
@@ -1053,13 +1093,14 @@ pub fn clip_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         ui.painter().circle_stroke(kc, 14.0, Stroke::new(2.0, dimc(t.control_handle_dim)));
         let ang = (pan / 100.0) as f32 * 135f32.to_radians();
         ui.painter().line_segment([kc, kc + vec2(ang.sin(), -ang.cos()) * 12.0], Stroke::new(2.0, dimc(t.control_handle_dim)));
-        small_text(ui, pos2(kc.x - 18.0, kc.y + 16.0), Align2::CENTER_CENTER, "L", 11.0, dimc(t.hot_text));
-        small_text(ui, pos2(kc.x + 18.0, kc.y + 16.0), Align2::CENTER_CENTER, "R", 11.0, dimc(t.hot_text));
+        small_text(ui, pos2(kc.x + crate::rtl::pick(-18.0, 18.0), kc.y + 16.0), Align2::CENTER_CENTER, "L", 11.0, dimc(t.hot_text));
+        small_text(ui, pos2(kc.x + crate::rtl::pick(18.0, -18.0), kc.y + 16.0), Align2::CENTER_CENTER, "R", 11.0, dimc(t.hot_text));
         small_text(ui, pos2(kc.x, kc.y + 26.0), Align2::CENTER_CENTER, &format!("{pan:.1}"), 11.5, dimc(t.hot_text));
         app.auto.add(&format!("{ap}.pan"), kr, "Clip pan");
         if kresp.dragged() && active {
             let d = kresp.drag_delta();
-            set(&mut acts, "panner", "balance", (pan + (d.x - d.y) as f64).clamp(-100.0, 100.0), kresp.drag_started());
+            let dx = crate::rtl::pick(d.x, -d.x);
+            set(&mut acts, "panner", "balance", (pan + (dx - d.y) as f64).clamp(-100.0, 100.0), kresp.drag_started());
         }
         if kresp.drag_stopped() {
             release(&mut acts, "panner");
@@ -1084,7 +1125,10 @@ pub fn clip_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         // M S ◇
         let y = sr.min.y + 72.0;
         let step = ((sr.width() - 6.0 - 18.0) / 2.0).min(24.0);
-        let b = |k: f32| Rect::from_min_size(pos2(sr.center().x - step - 9.0 + k * step, y), vec2(18.0, 16.0));
+        let b = |k: f32| {
+            let l = sr.center().x - step - 9.0 + k * step;
+            Rect::from_min_size(pos2(crate::rtl::pick(l, sr.min.x + sr.max.x - l - 18.0), y), vec2(18.0, 16.0))
+        };
         let mr = crate::widgets::letter_toggle(ui, b(0.0), "M", tr.muted, MUTE_ON, &t, egui::Id::unique((&ap, "M")));
         app.auto.add(&format!("{ap}.mute"), b(0.0), "Mute Track");
         if mr.clicked() {
@@ -1104,11 +1148,21 @@ pub fn clip_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         // fader + meter
         let area = Rect::from_min_max(pos2(sr.min.x, y + 30.0), pos2(sr.max.x, sr.max.y - 46.0));
         if area.height() > 40.0 {
-            let track = Rect::from_min_max(pos2(sr.min.x + 33.0, area.min.y + 8.0), pos2(sr.min.x + 37.0, area.max.y - 8.0));
+            let track = Rect::from_min_max(
+                pos2(crate::rtl::pick(sr.min.x + 33.0, sr.max.x - 37.0), area.min.y + 8.0),
+                pos2(crate::rtl::pick(sr.min.x + 37.0, sr.max.x - 33.0), area.max.y - 8.0),
+            );
             let ypos = |db: f64| track.max.y - db_to_pos(db) * track.height();
             for d in SCALE {
                 let s = if d <= FADER_MIN_DB { "-∞".to_string() } else { format!("{}", d as i32) };
-                small_text(ui, pos2(sr.min.x + 26.0, ypos(d)), Align2::RIGHT_CENTER, &s, 9.0, t.text_dim);
+                small_text(
+                    ui,
+                    pos2(crate::rtl::pick(sr.min.x + 26.0, sr.max.x - 26.0), ypos(d)),
+                    crate::rtl::anchor(Align2::RIGHT_CENTER),
+                    &s,
+                    9.0,
+                    t.text_dim,
+                );
             }
             ui.painter().rect_filled(track, 2.0, t.control_well);
             let cy = ypos(vol);
@@ -1127,12 +1181,15 @@ pub fn clip_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             if fresp.double_clicked() {
                 set(&mut acts, "volume", "level", 0.0, true);
             }
-            let mrect = Rect::from_min_max(pos2(sr.min.x + 46.0, area.min.y), pos2(sr.max.x - 6.0, area.max.y));
+            let mrect = Rect::from_min_max(
+                pos2(crate::rtl::pick(sr.min.x + 46.0, sr.min.x + 6.0), area.min.y),
+                pos2(crate::rtl::pick(sr.max.x - 6.0, sr.max.x - 46.0), area.max.y),
+            );
             let m = meters.get(&tr.id.0).cloned().unwrap_or_default();
             draw_meters(ui, mrect, &m, if m.is_empty() { filmcraft_render::mixer::width_of(tr.channels) } else { m.len() }, &t);
         }
         // dB readout: drag to scrub, click to type a value (clamped to the fader range), like the track mixer
-        let vr = Rect::from_min_size(pos2(sr.min.x + 4.0, sr.max.y - 42.0), vec2(50.0, 16.0));
+        let vr = Rect::from_min_size(pos2(crate::rtl::pick(sr.min.x + 4.0, sr.max.x - 54.0), sr.max.y - 42.0), vec2(50.0, 16.0));
         let mut vui = ui.new_child(egui::UiBuilder::new().max_rect(vr));
         if !active {
             vui.set_opacity(0.4);
@@ -1155,8 +1212,9 @@ pub fn clip_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             release(&mut acts, "volume");
         }
         let name = ui.painter().with_clip_rect(sr.intersect(ui.clip_rect()));
-        name.text(pos2(sr.min.x + 6.0, sr.max.y - 10.0), Align2::LEFT_CENTER, &label, Tokens::ui(12.0), t.text);
-        name.text(pos2(sr.min.x + 30.0, sr.max.y - 10.0), Align2::LEFT_CENTER, &tr.name, Tokens::ui(12.0), t.text);
+        let name_anchor = crate::rtl::anchor(Align2::LEFT_CENTER);
+        name.text(pos2(crate::rtl::pick(sr.min.x + 6.0, sr.max.x - 6.0), sr.max.y - 10.0), name_anchor, &label, Tokens::ui(12.0), t.text);
+        name.text(pos2(crate::rtl::pick(sr.min.x + 30.0, sr.max.x - 30.0), sr.max.y - 10.0), name_anchor, &tr.name, Tokens::ui(12.0), t.text);
     }
     ui.data_mut(|d| d.insert_temp(kf_id, write_kf));
     run_actions(app, &ui.ctx().clone(), acts);

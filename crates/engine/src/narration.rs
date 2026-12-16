@@ -109,12 +109,17 @@ fn render(n: &Narration, models_dir: Option<&std::path::Path>) -> std::result::R
     voice.synthesize(&n.text, &tts::Params { semitones: n.pitch.semitones(), pace: n.pace })
 }
 
+/// The app data `models` directory the voice package is installed into.
+pub fn models_dir() -> Option<std::path::PathBuf> {
+    crate::autosave::default_data_dir().map(|d| d.join("models"))
+}
+
 fn synthesize(s: &Session, cmd: &str, n: &Narration) -> Result<Arc<tts::Audio>> {
     let key = cache_key(n);
     if let Some(a) = s.tts_cache.lock().unwrap_or_else(PoisonError::into_inner).iter().find(|(k, _)| *k == key).map(|(_, a)| a.clone()) {
         return Ok(a);
     }
-    let a = Arc::new(render(n, crate::transcript::models_dir().as_deref()).map_err(|e| tts_err(cmd, e))?);
+    let a = Arc::new(render(n, models_dir().as_deref()).map_err(|e| tts_err(cmd, e))?);
     cache_put(&s.tts_cache, key, a.clone());
     Ok(a)
 }
@@ -134,7 +139,7 @@ pub fn natural_voices_available() -> bool {
 }
 
 fn package_json() -> Value {
-    let dir = crate::transcript::models_dir();
+    let dir = models_dir();
     json!({
         "id": tts::catalog::PACKAGE_ID,
         "name": tts::catalog::PACKAGE_NAME,
@@ -148,11 +153,11 @@ fn package_json() -> Value {
 }
 
 fn voices(_s: &mut Session, _p: &Value) -> Result<Value> {
-    let dir = crate::transcript::models_dir();
+    let voice_dir = models_dir();
     Ok(json!({
         "package": package_json(),
         "languages": tts::LANGUAGES.iter().map(|(id, name)| json!({"id": id, "name": name})).collect::<Vec<_>>(),
-        "voices": tts::voices_in(dir.as_deref()),
+        "voices": tts::voices_in(voice_dir.as_deref()),
         "defaultVoice": tts::default_voice_id(),
         "pitches": VocalPitch::ALL.iter().map(|p| json!({"id": p.id(), "label": p.label(), "semitones": p.semitones()})).collect::<Vec<_>>(),
         "pace": {"min": tts::MIN_PACE, "max": tts::MAX_PACE, "default": 1.0},
@@ -446,7 +451,7 @@ fn render_job(s: &mut Session, p: &Value) -> Result<Value> {
     let id = spawn(s, job, wait, "filmcraft-tts", move || {
         let t0 = web_time::Instant::now();
         *prog.status.lock().unwrap_or_else(PoisonError::into_inner) = "Synthesizing…".into();
-        let r = match render(&n, crate::transcript::models_dir().as_deref()) {
+        let r = match render(&n, models_dir().as_deref()) {
             Ok(a) => {
                 let secs = a.seconds();
                 cache_put(&cache, key, Arc::new(a));
@@ -463,7 +468,7 @@ fn render_job(s: &mut Session, p: &Value) -> Result<Value> {
 /// Download the natural voices (Kokoro-82M, its voices and CMUdict) in the background.
 fn download_voices(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "tts.downloadVoices";
-    let dir = crate::transcript::models_dir().ok_or_else(|| bad(cmd, "no data directory for voice models"))?;
+    let dir = models_dir().ok_or_else(|| bad(cmd, "no data directory for voice models"))?;
     if tts::catalog::installed(&dir) {
         return Ok(json!({"job": null, "installed": true}));
     }

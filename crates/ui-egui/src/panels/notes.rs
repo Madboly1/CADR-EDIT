@@ -28,6 +28,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 egui::TextEdit::multiline(&mut text)
                     .id_salt("project-notes")
                     .hint_text(tl!("Notes for this project: to-dos, instructions, frame numbers… Saved with the project."))
+                    .align(crate::rtl::pick(egui::Align2::LEFT_TOP, egui::Align2::RIGHT_TOP))
                     .text_color(t.text)
                     .desired_width(f32::INFINITY)
                     .min_size(vec2(0.0, height)),

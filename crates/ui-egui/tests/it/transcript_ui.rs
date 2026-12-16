@@ -1,4 +1,4 @@
-//! Headless UI test of the Text panel's Transcript tab: the Transcribe button, the word view,
+//! Headless UI test of the Text panel's Transcript tab: the empty state, the word view,
 //! clicking words (In/Out from the selection) and extracting the selected text.
 //!
 //! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
@@ -125,7 +125,7 @@ fn transcript_tab_selects_and_extracts_words() {
     d.frames(2);
     d.ok("ui.click", json!({"id": "text.tab.Transcript"}));
     d.frames(3);
-    assert_eq!(d.ids("text.transcript.generate"), vec!["text.transcript.generate".to_string()], "empty state offers Transcribe");
+    assert!(d.ids("text.transcript.generate").is_empty(), "the empty state offers no Transcribe button: the build has no speech-to-text");
 
     // bring a transcript for the first A1 clip's media (as an agent without a speech model would)
     let mut probe = Session::default();
@@ -151,25 +151,4 @@ fn transcript_tab_selects_and_extracts_words() {
     let left: Vec<&str> = r["words"].as_array().unwrap().iter().filter_map(|w| w["text"].as_str()).collect();
     assert_eq!(left, ["Hello", "there", "friend."]);
     assert_eq!(d.ids("text.transcript.word.").len(), 3);
-}
-
-/// #2402: without speech-to-text (a build without `whisper`) the Transcribe button is disabled,
-/// with the reason as its tooltip, instead of looking ready and doing nothing visible.
-#[test]
-fn transcribe_is_disabled_without_speech_to_text() {
-    if filmcraft_engine::transcript::speech_available() {
-        return;
-    }
-    let mut d = Driver::demo();
-    d.ok("ui.set", json!({"workspace": "Captions and Graphics"}));
-    d.frames(2);
-    d.ok("ui.click", json!({"id": "text.tab.Transcript"}));
-    d.frames(3);
-    let els = d.ok("ui.elements", json!({"prefix": "text.transcript.generate"}));
-    let button = els.as_array().unwrap().iter().find(|e| e["id"] == "text.transcript.generate").expect("the Transcribe button").clone();
-    assert_eq!(button["enabled"], json!(false), "{button}");
-    let undo = d.harness.state().session.history.undo.len();
-    d.ok("ui.click", json!({"id": "text.transcript.generate"}));
-    d.frames(3);
-    assert_eq!(d.harness.state().session.history.undo.len(), undo, "nothing ran");
 }

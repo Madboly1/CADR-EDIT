@@ -6,6 +6,7 @@
 //! one `captions.*` command; every element registers an automation id (`timeline.caption.*`,
 //! `timeline.captionTrack.C1.*`).
 
+use crate::rtl::Column;
 use egui::{Align2, Color32, CursorIcon, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use filmcraft_project::{CaptionTrack, ClipId, Sequence};
 use filmcraft_time::Tick;
@@ -86,6 +87,8 @@ pub fn paint(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequence, area: Re
         return;
     }
     let hw = app.ui.timeline.header_w;
+    // The caption rows keep their headers on the panel's reading edge, like the track headers below.
+    let col = Column::new(area);
     let content = layout.content;
     let painter = ui.painter().with_clip_rect(area);
     let sel = app.session.state.caption_selection.clone();
@@ -97,10 +100,10 @@ pub fn paint(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequence, area: Re
         painter.line_segment([pos2(row.min.x, row.max.y - 0.5), pos2(row.max.x, row.max.y - 0.5)], Stroke::new(1.0, t.tl_bg));
         // header
         let label = format!("C{}", i + 1);
-        let hrect = Rect::from_min_max(row.min, pos2(row.min.x + hw, row.max.y));
+        let hrect = col.rect(0.0, hw, row.min.y, row.max.y);
         painter.rect_filled(hrect, 0.0, t.tl_header_bg);
         painter.line_segment([pos2(hrect.min.x, hrect.max.y - 0.5), pos2(hrect.max.x, hrect.max.y - 0.5)], Stroke::new(1.0, t.separator));
-        let badge = Rect::from_min_size(pos2(hrect.min.x + 13.0, row.min.y + 3.0), vec2(24.0, ROW_H - 6.0));
+        let badge = col.rect(13.0, 37.0, row.min.y + 3.0, row.max.y - 3.0);
         painter.rect_filled(badge, 3.0, if tr.enabled { FILL } else { t.field_bg });
         painter.text(badge.center(), Align2::CENTER_CENTER, &label, Tokens::semibold(10.5), Color32::WHITE);
         app.auto.add(&format!("timeline.captionTrack.{label}"), badge, &tr.name);
@@ -121,7 +124,7 @@ pub fn paint(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequence, area: Re
                 }
             }
         });
-        let lock_r = Rect::from_center_size(pos2(hrect.min.x + 49.0, row.center().y), vec2(18.0, 18.0));
+        let lock_r = Rect::from_center_size(pos2(col.x(49.0), row.center().y), vec2(18.0, 18.0));
         let lresp = crate::widgets::icon_toggle(
             ui,
             lock_r,
@@ -135,7 +138,7 @@ pub fn paint(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequence, area: Re
         if lresp.clicked() {
             actions.push(("captions.setTrack".into(), json!({"track": tr.id.0, "locked": !tr.locked})));
         }
-        let eye_r = Rect::from_center_size(pos2(hrect.min.x + 73.0, row.center().y), vec2(18.0, 18.0));
+        let eye_r = Rect::from_center_size(pos2(col.x(73.0), row.center().y), vec2(18.0, 18.0));
         let eresp = crate::widgets::icon_toggle(
             ui,
             eye_r,
@@ -150,9 +153,9 @@ pub fn paint(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequence, area: Re
             actions.push(("captions.setTrack".into(), json!({"track": tr.id.0, "enabled": !tr.enabled})));
         }
         let name = format!("{} · {}", tr.name, crate::i18n::t(tr.format.label()));
-        painter.with_clip_rect(Rect::from_min_max(pos2(hrect.min.x + 86.0, row.min.y), pos2(hrect.max.x - 4.0, row.max.y))).text(
-            pos2(hrect.min.x + 90.0, row.center().y),
-            Align2::LEFT_CENTER,
+        painter.with_clip_rect(col.rect(86.0, hw - 4.0, row.min.y, row.max.y)).text(
+            pos2(col.x(90.0), row.center().y),
+            crate::rtl::anchor(Align2::LEFT_CENTER),
             name,
             Tokens::ui(11.0),
             t.text_dim,
@@ -190,7 +193,7 @@ pub fn paint(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequence, area: Re
         }
     }
     // column separator
-    painter.line_segment([pos2(area.min.x + hw - 0.5, area.min.y), pos2(area.min.x + hw - 0.5, area.max.y)], Stroke::new(1.0, t.separator));
+    painter.line_segment([pos2(col.x(hw) - 0.5, area.min.y), pos2(col.x(hw) - 0.5, area.max.y)], Stroke::new(1.0, t.separator));
     run(app, ui, actions);
 }
 

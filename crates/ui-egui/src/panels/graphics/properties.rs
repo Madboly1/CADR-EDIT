@@ -7,6 +7,20 @@ use filmcraft_project::graphic_design::{CharStyle, char_style_at, range_styles};
 
 const ROW: f32 = 28.0;
 
+/// Which rows have their expression line open, by clip, layer and property.
+fn expr_open_id() -> egui::Id {
+    egui::Id::unique("gfx.expr.open")
+}
+
+fn expr_open(ui: &egui::Ui) -> std::collections::HashSet<(u64, usize, String)> {
+    ui.data(|d| d.get_temp::<std::collections::HashSet<(u64, usize, String)>>(expr_open_id())).unwrap_or_default()
+}
+
+/// The one row whose expression line is showing its taller editor.
+fn expr_wide_id() -> egui::Id {
+    egui::Id::unique("gfx.expr.wide")
+}
+
 fn pv(e: &EffectInstance, id: &str, mt: Tick) -> ParamValue {
     e.params.get(id).map(|p| p.value_at(mt)).or_else(|| e.def().and_then(|d| d.param(id)).map(|d| d.default.clone())).unwrap_or(ParamValue::Float(0.0))
 }
@@ -42,6 +56,8 @@ struct Ctx<'a> {
     autos: Vec<(String, Rect, String)>,
     /// Characters selected with the Type tool in this layer: character properties apply to them.
     range: Option<(usize, usize)>,
+    /// The clip being edited, so the navigator's arrows can move the playhead to a keyframe.
+    it: Option<&'a TrackItem>,
 }
 
 /// Character properties a Type-tool selection can carry, with their `graphics.setCharStyle` names.
@@ -158,12 +174,29 @@ impl Ctx<'_> {
         self.autos.push((format!("graphics.prop.{id}"), r, label.to_string()));
     }
     fn row(&self, ui: &mut egui::Ui, label: &str) -> (Rect, egui::Ui) {
+        self.row_inset(ui, label, 0.0)
+    }
+    /// A row whose value field stops short on the side the keyframe navigator sits on, so an
+    /// animated row's navigator never lands on its value.
+    fn row_inset(&self, ui: &mut egui::Ui, label: &str, inset: f32) -> (Rect, egui::Ui) {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
-        ui.painter().text(pos2(r.min.x + 18.0, r.center().y), Align2::LEFT_CENTER, label, Tokens::ui(12.0), self.t.text_dim);
+        let rtl = crate::rtl::panel_is_rtl();
+        ui.painter().text(
+            pos2(crate::rtl::pick(r.min.x + 18.0, r.max.x - 18.0), r.center().y),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+            label,
+            Tokens::ui(12.0),
+            self.t.text_dim,
+        );
+        let field = if rtl {
+            Rect::from_min_max(pos2(r.min.x + 26.0 + inset, r.min.y + 3.0), pos2((r.max.x - 130.0).max(r.min.x + 30.0 + inset), r.max.y - 3.0))
+        } else {
+            Rect::from_min_max(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.max.x - 6.0 - inset, r.max.y - 3.0))
+        };
         let v = ui.new_child(
             egui::UiBuilder::new()
-                .max_rect(Rect::from_min_max(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.max.x - 6.0, r.max.y - 3.0)))
-                .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                .max_rect(field)
+                .layout(crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center))),
         );
         (r, v)
     }
@@ -171,13 +204,104 @@ impl Ctx<'_> {
     /// off at the playhead, like the one in Effect Controls. While a property animates, changing
     /// it here adds or updates a keyframe at the playhead instead of changing it everywhere. A
     /// Type-tool selection edits the selected characters, which have no keyframes: no stopwatch.
-    fn stopwatch(&mut self, ui: &egui::Ui, row: Rect, id: &str) {
+    /// The keyframe navigator on a row that is animated: the arrows step between the row's
+    /// keyframes, the diamond adds or removes the one at the playhead, and right-clicking it sets
+    /// that keyframe's interpolation. It sits just left of the = chip, as Effect Controls' does.
+    /// How much of an animated row's value field the navigator takes: a single number is short
+    /// and sits at the field's end, a point carries two numbers and needs more of the row.
+    fn nav_inset(&self, id: &str, wide: bool) -> f32 {
+        if !self.e.params.get(id).is_some_and(|p| p.is_animated()) {
+            return 0.0;
+        }
+        if wide { 60.0 } else { 100.0 }
+    }
+
+    fn keyframe_nav(&mut self, ui: &mut egui::Ui, row: Rect, id: &str) {
+        let Some(p) = self.e.params.get(id).filter(|p| p.is_animated()) else { return };
+        let mt = self.mt;
+        let (prev, next, on_key, current) = (
+            p.prev_keyframe(mt),
+            p.next_keyframe(mt),
+            p.keyframes.iter().any(|k| k.time == mt),
+            p.keyframes.iter().find(|k| k.time == mt).map(|k| k.interp).unwrap_or_default(),
+        );
+        let x = crate::rtl::pick(row.max.x - 40.0, row.min.x + 40.0);
+        let dir = crate::rtl::pick(-1.0, 1.0);
+        for (side, target, name, tip) in [(-1.0, prev, "prevKeyframe", "Go to previous keyframe"), (1.0, next, "nextKeyframe", "Go to next keyframe")] {
+            let c = pos2(x + side * dir * 12.0, row.center().y);
+            let r = Rect::from_center_size(c, vec2(12.0, 20.0));
+            let resp = ui.interact(r, egui::Id::unique(("gfxn", self.clip.0, self.layer, id, name)), Sense::click()).on_hover_text(crate::i18n::t(tip));
+            let d = side * dir;
+            let pts = vec![c + vec2(-3.5 * d, -5.5), c + vec2(-3.5 * d, 5.5), c + vec2(3.5 * d, 0.0)];
+            ui.painter().add(egui::Shape::convex_polygon(pts, if target.is_some() { self.t.text } else { self.t.text_faint }, egui::Stroke::NONE));
+            self.autos.push((format!("graphics.prop.{id}.{name}"), r, crate::i18n::t(tip).to_string()));
+            if resp.clicked()
+                && let (Some(k), Some(it)) = (target, self.it)
+            {
+                self.actions.push(("playhead.set".into(), json!({"time": crate::panels::effect_controls::timeline_time_of(it, k).0})));
+            }
+        }
+        let r = Rect::from_center_size(pos2(x, row.center().y), vec2(13.0, 13.0));
+        let resp =
+            ui.interact(r.expand(1.5), egui::Id::unique(("gfxk", self.clip.0, self.layer, id)), Sense::click()).on_hover_text(tl!("Add/Remove Keyframe"));
+        let at = r.center();
+        let s = 4.7;
+        let diamond = vec![at + vec2(0.0, -s), at + vec2(s, 0.0), at + vec2(0.0, s), at + vec2(-s, 0.0)];
+        if on_key {
+            ui.painter().add(egui::Shape::convex_polygon(diamond, self.t.hot_text, egui::Stroke::NONE));
+        } else {
+            ui.painter().add(egui::Shape::closed_line(diamond, egui::Stroke::new(1.2, if resp.hovered() { self.t.text } else { self.t.text_dim })));
+        }
+        self.autos.push((format!("graphics.prop.{id}.keyframe"), r, tl!("Add/Remove Keyframe").to_string()));
+        if resp.clicked() {
+            self.actions.push(("effects.addKeyframe".into(), json!({"clip": self.clip.0, "effect": self.eidx, "param": id})));
+        }
+        resp.context_menu(|ui| self.keyframe_menu(ui, id, mt, current));
+    }
+
+    /// The interpolation menu on a graphic row's diamond, the same list Effect Controls shows.
+    fn keyframe_menu(&mut self, ui: &mut egui::Ui, id: &str, mt: Tick, current: filmcraft_project::Interpolation) {
+        use crate::panels::effect_controls::INTERPOLATION_MENU;
+        let target = crate::state::KeyframeRef { clip: self.clip.0, effect: self.eidx, param: id.to_string(), mask: None, time: mt };
+        let params = json!({"clip": self.clip.0, "effect": self.eidx, "param": id, "mediaTime": mt.0});
+        let clear = tl!("Clear");
+        let resp = crate::menus::checked_entry(ui, clear, true, None);
+        self.autos.push(("graphics.keyframeMenu.clear".into(), resp.rect, clear.to_string()));
+        if resp.clicked() {
+            self.actions.push(("effects.deleteKeyframe".into(), params.clone()));
+            ui.close();
+        }
+        for group in INTERPOLATION_MENU {
+            ui.separator();
+            for &(label, key, interpolation) in *group {
+                let label = crate::i18n::t(label);
+                let resp = crate::menus::checked_entry(ui, label, true, Some(current == interpolation));
+                self.autos.push((format!("graphics.keyframeMenu.{key}"), resp.rect, label.to_string()));
+                if resp.clicked() {
+                    let mut p = params.clone();
+                    p["interpolation"] = json!(key);
+                    self.actions.push(("effects.setInterpolation".into(), p));
+                    ui.close();
+                }
+            }
+        }
+        ui.separator();
+        let easy = tl!("Easy Ease");
+        let resp = crate::menus::checked_entry(ui, easy, true, None);
+        self.autos.push(("graphics.keyframeMenu.easyease".into(), resp.rect, easy.to_string()));
+        if resp.clicked() {
+            self.actions.push(("effects.setInterpolation".into(), json!({"keyframes": [target], "interpolation": "easyease"})));
+            ui.close();
+        }
+    }
+
+    fn stopwatch(&mut self, ui: &mut egui::Ui, row: Rect, id: &str) {
         let animatable = self.e.def().and_then(|d| d.param(id)).is_some_and(|d| d.animatable);
         if !animatable || (self.range.is_some() && char_style_key(id).is_some()) {
             return;
         }
         let animated = self.e.params.get(id).is_some_and(|p| p.is_animated());
-        let sw = Rect::from_center_size(pos2(row.min.x + 8.0, row.center().y), vec2(12.0, 12.0));
+        let sw = Rect::from_center_size(pos2(crate::rtl::pick(row.min.x + 8.0, row.max.x - 8.0), row.center().y), vec2(12.0, 12.0));
         let resp = ui.interact(sw.expand(2.0), egui::Id::unique(("gfxsw", self.clip.0, self.layer, id)), Sense::click()).on_hover_text(tl!("Toggle animation"));
         let tint = if animated {
             self.t.accent
@@ -191,13 +315,128 @@ impl Ctx<'_> {
         if resp.clicked() {
             self.actions.push(("effects.toggleAnimation".into(), json!({"clip": self.clip.0, "effect": self.eidx, "param": id})));
         }
+        self.expr_chip(ui, row, id);
+        self.keyframe_nav(ui, row, id);
+    }
+
+    /// The `=` chip at the end of a row that has a stopwatch: it opens the row's expression line,
+    /// where a formula such as `wiggle(2, 30)` turns the keyframed value into the value the row
+    /// has at the playhead. A row carrying one shows the chip filled, and a row whose formula does
+    /// not run shows the line in red with the message, keeping its keyframed value.
+    fn expr_chip(&mut self, ui: &mut egui::Ui, row: Rect, id: &str) {
+        let has = self.e.params.get(id).is_some_and(|p| p.expr.is_some());
+        let key = (self.clip.0, self.layer, id.to_string());
+        let open = expr_open(ui).contains(&key);
+        let rect = Rect::from_center_size(pos2(crate::rtl::pick(row.max.x - 11.0, row.min.x + 11.0), row.center().y), vec2(18.0, 16.0));
+        let resp = ui.interact(rect, egui::Id::unique(("gfxeq", self.clip.0, self.layer, id)), Sense::click()).on_hover_text(tl!("Expression"));
+        let tint = if has || open {
+            self.t.accent
+        } else if resp.hovered() {
+            self.t.text
+        } else {
+            self.t.text_faint
+        };
+        if has {
+            ui.painter().rect_filled(rect, 3.0, self.t.hover);
+        }
+        ui.painter().rect_stroke(rect, 3.0, egui::Stroke::new(1.0, tint), egui::StrokeKind::Inside);
+        ui.painter().text(rect.center(), Align2::CENTER_CENTER, "=", egui::FontId::monospace(12.0), tint);
+        self.autos.push((format!("graphics.prop.{id}.expr"), rect, tl!("Expression").to_string()));
+        if resp.clicked() {
+            let mut set = expr_open(ui);
+            if !set.remove(&key) {
+                set.insert(key.clone());
+            }
+            ui.data_mut(|d| d.insert_temp(expr_open_id(), set));
+        }
+        if has || open {
+            self.expr_line(ui, id);
+        }
+    }
+
+    /// The expression line under a row: monospace, left to right even in an Arabic panel (a formula
+    /// is code), with the error under it when the formula does not run. The arrow at its end opens
+    /// a taller editor for a longer formula. Typing is one undo step; leaving the field closes it.
+    fn expr_line(&mut self, ui: &mut egui::Ui, id: &str) {
+        let err = self.e.params.get(id).and_then(|p| p.expr_error(self.mt));
+        let wide_key = (self.clip.0, self.layer, id.to_string());
+        let wide = ui.data(|d| d.get_temp::<(u64, usize, String)>(expr_wide_id())) == Some(wide_key.clone());
+        let line = if wide { 58.0 } else { 24.0 };
+        let height = if err.is_some() { line + 15.0 } else { line };
+        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+        let field = Rect::from_min_max(pos2(r.min.x + 14.0, r.min.y + 1.0), pos2(r.max.x - 26.0, r.min.y + line - 2.0));
+        let draft_id = egui::Id::unique(("gfxexpr", self.clip.0, self.layer, id));
+        let focus_id = egui::Id::unique(("gfxexprfocus", self.clip.0, self.layer, id));
+        // the field mirrors the stored formula whenever it does not have the keyboard, so a change
+        // made anywhere else (an undo, the engine, another panel) shows up here at once
+        let stored = self.e.params.get(id).and_then(|p| p.expr.clone()).unwrap_or_default();
+        let was_focused = ui.data(|d| d.get_temp::<bool>(focus_id)).unwrap_or(false);
+        let mut text = if was_focused { ui.data(|d| d.get_temp::<String>(draft_id)).unwrap_or_else(|| stored.clone()) } else { stored };
+        let red = Color32::from_rgb(255, 128, 128);
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(field).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        let edit = egui::TextEdit::multiline(&mut text)
+            .font(egui::FontId::monospace(12.0))
+            .desired_width(f32::INFINITY)
+            .desired_rows(if wide { 3 } else { 1 })
+            .hint_text("time · value · wiggle(2, 30)")
+            .text_color(if err.is_some() { red } else { self.t.text });
+        let resp = child.add(edit);
+        self.autos.push((format!("graphics.prop.{id}.expr.field"), resp.rect, tl!("Expression").to_string()));
+        // read the focus before taking the memory lock: asking the context for it inside the
+        // closure would lock the same memory again
+        let focused = resp.has_focus();
+        ui.data_mut(|d| {
+            d.insert_temp(draft_id, text.clone());
+            d.insert_temp(focus_id, focused);
+        });
+        if err.is_some() {
+            ui.painter().rect_stroke(field, 2.0, egui::Stroke::new(1.0, red), egui::StrokeKind::Inside);
+        }
+        if let Some(msg) = &err {
+            ui.painter().text(
+                pos2(crate::rtl::pick(r.min.x + 18.0, r.max.x - 18.0), r.min.y + line - 1.0),
+                crate::rtl::pick(Align2::LEFT_TOP, Align2::RIGHT_TOP),
+                msg,
+                Tokens::ui(11.0),
+                red,
+            );
+        }
+        // the arrow: a taller editor for a longer formula
+        let arrow = Rect::from_center_size(pos2(r.max.x - 12.0, r.min.y + line * 0.5), vec2(16.0, 16.0));
+        let aresp = ui.interact(arrow, egui::Id::unique(("gfxexprwide", self.clip.0, self.layer, id)), Sense::click()).on_hover_text(tl!("Expression Editor"));
+        let p2 = ui.painter().clone();
+        p2.line_segment([pos2(arrow.min.x + 4.0, arrow.max.y - 4.0), pos2(arrow.max.x - 4.0, arrow.min.y + 4.0)], egui::Stroke::new(1.4, self.t.text_dim));
+        p2.line_segment([pos2(arrow.max.x - 8.0, arrow.min.y + 4.0), pos2(arrow.max.x - 4.0, arrow.min.y + 4.0)], egui::Stroke::new(1.4, self.t.text_dim));
+        p2.line_segment([pos2(arrow.max.x - 4.0, arrow.min.y + 8.0), pos2(arrow.max.x - 4.0, arrow.min.y + 4.0)], egui::Stroke::new(1.4, self.t.text_dim));
+        self.autos.push((format!("graphics.prop.{id}.expr.wide"), arrow, tl!("Expression Editor").to_string()));
+        if aresp.clicked() {
+            let now = if wide { None } else { Some(wide_key) };
+            ui.data_mut(|d| {
+                if let Some(k) = now {
+                    d.insert_temp(expr_wide_id(), k);
+                } else {
+                    d.remove_temp::<(u64, usize, String)>(expr_wide_id());
+                }
+            });
+        }
+        let value = if text.trim().is_empty() { Value::Null } else { Value::String(text.clone()) };
+        let send = |merge: bool, actions: &mut Vec<(String, Value)>| {
+            actions.push(("graphics.setExpr".into(), json!({"clip": self.clip.0, "layer": self.layer, "param": id, "expr": value, "merge": merge})));
+        };
+        if resp.changed() {
+            send(true, &mut self.actions);
+        }
+        // Enter closes the edit as its own undo step; leaving the field on its own changes nothing
+        if focused && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+            send(false, &mut self.actions);
+        }
     }
     /// Draw a labeled hot number for this clip/layer/`id`, register it for automation and emit the changed value through `Ctx::set`; `range` bounds typed and
     /// dragged input.
     fn number(&mut self, ui: &mut egui::Ui, label: &str, field: NumberField<'_>) {
         let NumberField { id, speed, range, decimals: dec, unit } = field;
         let v = self.value(id).as_f64().unwrap_or(0.0);
-        let (r, mut vui) = self.row(ui, label);
+        let (r, mut vui) = self.row_inset(ui, label, self.nav_inset(id, false));
         let (resp, nv) = crate::widgets::hot_number(
             &mut vui,
             label,
@@ -231,7 +470,7 @@ impl Ctx<'_> {
     /// Draw X and Y hot numbers for this clip/layer/`id` with independent ids and ±100,000 bounds, register both and emit both components when either changes.
     fn point(&mut self, ui: &mut egui::Ui, label: &str, id: &str) {
         let v = pv(self.e, id, self.mt).as_vec2().unwrap_or_default();
-        let (r, mut vui) = self.row(ui, label);
+        let (r, mut vui) = self.row_inset(ui, label, self.nav_inset(id, true));
         self.stopwatch(ui, r, id);
         let (rx, nx) = crate::widgets::hot_number(
             &mut vui,
@@ -257,6 +496,18 @@ impl Ctx<'_> {
     fn check(&mut self, vui: &mut egui::Ui, id: &str, label: &str) -> bool {
         let mut b = self.value(id).as_bool().unwrap_or(false);
         let r = vui.checkbox(&mut b, label);
+        // a box with no text beside it (Fill, Stroke, Background, Shadow: the row's label names it)
+        // is still named for a screen reader
+        let name = match (label, id) {
+            ("", "fill") => tl!("Fill"),
+            ("", "stroke") => tl!("Stroke"),
+            ("", "stroke2") => tl!("Stroke 2"),
+            ("", "background") => tl!("Background"),
+            ("", "shadow") => tl!("Shadow"),
+            ("", _) => id,
+            _ => label,
+        };
+        let r = crate::widgets::accessible_name(r, name);
         self.auto(id, r.rect, label);
         if r.changed() {
             self.set(id, json!(b));
@@ -299,6 +550,74 @@ impl Ctx<'_> {
     }
 }
 
+/// Track Matte: the layer above this one cuts it out, as After Effects' Track Matte menu does.
+fn track_matte_row(ui: &mut egui::Ui, app: &mut FilmcraftApp, cx: &mut Ctx<'_>) {
+    let t = cx.t;
+    if section(ui, app, "Track Matte", &t) {
+        let (_, mut vui) = cx.row(ui, tl!("Track Matte"));
+        cx.choice(&mut vui, "matte", tl!("Track Matte"), graphic::MATTE_OPTS, 170.0);
+    }
+}
+
+/// Motion Blur: the switch, and the two numbers that set what it costs. Off by default, and the
+/// sample count stays low on purpose: a blurred layer is the only one that pays for it.
+fn motion_blur_rows(ui: &mut egui::Ui, app: &mut FilmcraftApp, cx: &mut Ctx<'_>) {
+    let t = cx.t;
+    if section(ui, app, "Motion Blur", &t) {
+        let (_, mut vui) = cx.row(ui, tl!("Motion Blur"));
+        cx.check(&mut vui, "motion_blur", "");
+        cx.number(ui, tl!("Shutter Angle"), NumberField { id: "shutter_angle", speed: 1.0, range: (0.0, 720.0), decimals: 0, unit: "\u{b0}" });
+        cx.number(ui, tl!("Samples"), NumberField { id: "blur_samples", speed: 0.05, range: (2.0, 16.0), decimals: 0, unit: "" });
+    }
+}
+
+/// The two sections only a shape layer has: what the shape is, and where Trim Paths cuts it.
+fn shape_sections(cx: &mut Ctx<'_>, ui: &mut egui::Ui, app: &mut FilmcraftApp) {
+    if cx.e.effect != graphic::SHAPE_LAYER {
+        return;
+    }
+    let t = cx.t;
+    if section(ui, app, "Shape Contents", &t) {
+        shape_contents(cx, ui);
+    }
+    if section(ui, app, "Trim Paths", &t) {
+        trim_paths(cx, ui);
+    }
+}
+
+/// Shape Contents: what the shape is, its size and offset, and the star's own radii.
+fn shape_contents(cx: &mut Ctx<'_>, ui: &mut egui::Ui) {
+    let (_, mut vui) = cx.row(ui, tl!("Content"));
+    cx.choice(&mut vui, "shape", tl!("Content"), graphic::SHAPE_OPTS, 120.0);
+    cx.point(ui, tl!("Size"), "size");
+    cx.point(ui, tl!("Position"), "shape_pos");
+    cx.number(ui, tl!("Roundness"), NumberField { id: "corner_radius", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: "" });
+    // After Effects' Offset Paths: the outline moves along its own normals, in or out
+    cx.number(ui, tl!("Offset Paths"), NumberField { id: "offset_paths", speed: 1.0, range: (-1000.0, 1000.0), decimals: 0, unit: "px" });
+    // After Effects' Merge Paths: this shape combined with the one above it in the layer list
+    let (_, mut vui) = cx.row(ui, tl!("Merge Paths"));
+    cx.choice(&mut vui, "merge", tl!("Merge Paths"), graphic::MERGE_OPTS, 120.0);
+    let kind = cx.value("shape").as_f64().unwrap_or(0.0);
+    if kind == 2.0 {
+        cx.number(ui, tl!("Polygon Sides"), NumberField { id: "sides", speed: 0.05, range: (3.0, 64.0), decimals: 0, unit: "" });
+    }
+    if kind == 4.0 {
+        let (_, mut vui) = cx.row(ui, tl!("Star Type"));
+        cx.choice(&mut vui, "star_type", tl!("Star Type"), graphic::STAR_OPTS, 120.0);
+        cx.number(ui, tl!("Star Points"), NumberField { id: "star_points", speed: 0.05, range: (3.0, 64.0), decimals: 0, unit: "" });
+        cx.number(ui, tl!("Inner Radius"), NumberField { id: "star_inner", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: "" });
+        cx.number(ui, tl!("Outer Radius"), NumberField { id: "star_outer", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: "" });
+        cx.number(ui, tl!("Star Rotation"), NumberField { id: "star_rotation", speed: 0.5, range: (-3600.0, 3600.0), decimals: 1, unit: " \u{b0}" });
+    }
+}
+
+/// Trim Paths: the two ends and the offset, as percentages of the outline's length.
+fn trim_paths(cx: &mut Ctx<'_>, ui: &mut egui::Ui) {
+    cx.number(ui, tl!("Trim Start"), NumberField { id: "trim_start", speed: 0.5, range: (-100.0, 200.0), decimals: 1, unit: " %" });
+    cx.number(ui, tl!("Trim End"), NumberField { id: "trim_end", speed: 0.5, range: (-100.0, 200.0), decimals: 1, unit: " %" });
+    cx.number(ui, tl!("Trim Offset"), NumberField { id: "trim_offset", speed: 0.5, range: (-3600.0, 3600.0), decimals: 1, unit: " \u{b0}" });
+}
+
 fn section(ui: &mut egui::Ui, app: &mut FilmcraftApp, name: &str, t: &Tokens) -> bool {
     section_header(ui, app, name, t).0
 }
@@ -312,11 +631,17 @@ fn section_header(ui: &mut egui::Ui, app: &mut FilmcraftApp, name: &str, t: &Tok
     ui.painter().line_segment([r.left_top(), r.right_top()], Stroke::new(1.0, t.separator));
     icons::paint(
         ui.painter(),
-        Rect::from_center_size(pos2(r.min.x + 6.0, r.center().y), vec2(10.0, 10.0)),
-        if open { Icon::ChevronDown } else { Icon::ChevronRight },
+        Rect::from_center_size(pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0), r.center().y), vec2(10.0, 10.0)),
+        if open { Icon::ChevronDown } else { crate::rtl::pick(Icon::ChevronRight, Icon::ChevronLeft) },
         t.text_dim,
     );
-    ui.painter().text(pos2(r.min.x + 18.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(name), Tokens::semibold(13.0), t.text);
+    ui.painter().text(
+        pos2(crate::rtl::pick(r.min.x + 18.0, r.max.x - 18.0), r.center().y),
+        crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+        crate::i18n::t(name),
+        Tokens::semibold(13.0),
+        t.text,
+    );
     app.auto.add(&format!("graphics.section.{}", name.replace(' ', "")), r, name);
     if resp.clicked() {
         if open {
@@ -447,7 +772,7 @@ fn layers_section(
     let idx = layer_indices(&it.effects);
     // ---- layers (front first)
     if section(ui, app, "Layers", &t) {
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.add_space(14.0);
             for (label, key, tip, cmd, p) in [
                 ("T", "NewTextLayer", tl!("New Text Layer"), "graphics.newText", json!({"clip": clip.0, "text": tl!("New Text")})),
@@ -464,7 +789,23 @@ fn layers_section(
                     actions.push((cmd.into(), p));
                 }
             }
+            let tip = tl!("Image to editable shapes (AI)…");
+            let r = letter_button(ui, "AI", tip, false, &t, Tokens::semibold(11.0));
+            autos.push(("graphics.imageToSvg".into(), r.rect, tip.into()));
+            if r.clicked() {
+                crate::image_to_svg_ui::open(app, Some(clip.0));
+            }
             ui.add_space(8.0);
+            if sel.is_some() {
+                // group the selected layers: the group takes them in and its transform moves them
+                let tip = tl!("Group Layers");
+                let (gr, gresp) = ui.allocate_exact_size(vec2(24.0, 22.0), Sense::click());
+                icons::paint(ui.painter(), gr.shrink(4.0), Icon::Folder, if gresp.hovered() { t.text } else { t.text_dim });
+                autos.push(("graphics.groupLayers".into(), gr, tip.into()));
+                if gresp.on_hover_text(tip).clicked() {
+                    actions.push(("graphics.groupLayers".into(), json!({"clip": clip.0})));
+                }
+            }
             if let Some(l) = sel {
                 for (label, tip, to) in [("↑", tl!("Bring Forward"), "forward"), ("↓", tl!("Send Backward"), "backward")] {
                     let r = letter_button(ui, label, tip, false, &t, Tokens::ui(13.0));
@@ -490,11 +831,26 @@ fn layers_section(
             } else if resp.hovered() {
                 ui.painter().rect_filled(r, 2.0, t.hover);
             }
-            let kind = if e.effect == graphic::TEXT_LAYER { "T" } else { "◆" };
-            ui.painter().text(pos2(r.min.x + 22.0, r.center().y), Align2::CENTER_CENTER, kind, Tokens::semibold(12.0), t.text_dim);
-            ui.painter().text(pos2(r.min.x + 38.0, r.center().y), Align2::LEFT_CENTER, layer_display_name(e, li), Tokens::ui(12.0), t.text);
+            let nested = e.layer.as_ref().is_some_and(|x| x.parent.is_some());
+            let indent = if nested { 14.0 } else { 0.0 };
+            let glyph_at = pos2(crate::rtl::pick(r.min.x + 22.0 + indent, r.max.x - 22.0 - indent), r.center().y);
+            if graphic::is_group_layer(e) {
+                // a group shows a folder, drawn rather than typed: the bundled fonts have no
+                // box glyph for it
+                icons::paint(ui.painter(), Rect::from_center_size(glyph_at, vec2(13.0, 13.0)), Icon::Folder, t.text_dim);
+            } else {
+                let kind = if e.effect == graphic::TEXT_LAYER { "T" } else { "◆" };
+                ui.painter().text(glyph_at, Align2::CENTER_CENTER, kind, Tokens::semibold(12.0), t.text_dim);
+            }
+            ui.painter().text(
+                pos2(crate::rtl::pick(r.min.x + 38.0 + indent, r.max.x - 38.0 - indent), r.center().y),
+                crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+                layer_display_name(e, li),
+                Tokens::ui(12.0),
+                t.text,
+            );
             // visibility
-            let er = Rect::from_center_size(pos2(r.max.x - 14.0, r.center().y), vec2(16.0, 16.0));
+            let er = Rect::from_center_size(pos2(crate::rtl::pick(r.max.x - 14.0, r.min.x + 14.0), r.center().y), vec2(16.0, 16.0));
             let eresp = ui.interact(er, egui::Id::unique(("gfx-eye", clip.0, li)), Sense::click());
             icons::paint(ui.painter(), er.shrink(2.0), if e.enabled { Icon::Eye } else { Icon::EyeOff }, t.text_dim);
             autos.push((format!("graphics.layers.{li}.visible"), er, "Toggle visibility".into()));
@@ -523,7 +879,7 @@ fn text_section_header(
     let t = app.tokens;
     let (open, head) = section_header(ui, app, "Text", &t);
     // Text Properties: the layer type (point / paragraph) and text styling
-    let wr = Rect::from_center_size(pos2(head.max.x - 16.0, head.center().y), vec2(22.0, 22.0));
+    let wr = Rect::from_center_size(pos2(crate::rtl::pick(head.max.x - 16.0, head.min.x + 16.0), head.center().y), vec2(22.0, 22.0));
     let wresp = ui.interact(wr, egui::Id::unique(("gfx-text-props", clip.0, l)), Sense::click());
     icons::paint(ui.painter(), wr.shrink(4.0), Icon::Wrench, if wresp.hovered() { t.text } else { t.text_dim });
     autos.push(("graphics.textProperties".into(), wr, "Text Properties".into()));
@@ -568,8 +924,18 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         // header
         let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
         let lc = app.session.prefs.labels.rgb(it.label);
-        ui.painter().rect_filled(Rect::from_center_size(pos2(hr.min.x + 8.0, hr.center().y), vec2(12.0, 12.0)), 2.0, Color32::from_rgb(lc[0], lc[1], lc[2]));
-        ui.painter().text(pos2(hr.min.x + 22.0, hr.center().y), Align2::LEFT_CENTER, &it.name, Tokens::semibold(12.5), t.text);
+        ui.painter().rect_filled(
+            Rect::from_center_size(pos2(crate::rtl::pick(hr.min.x + 8.0, hr.max.x - 8.0), hr.center().y), vec2(12.0, 12.0)),
+            2.0,
+            Color32::from_rgb(lc[0], lc[1], lc[2]),
+        );
+        ui.painter().text(
+            pos2(crate::rtl::pick(hr.min.x + 22.0, hr.max.x - 22.0), hr.center().y),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+            &it.name,
+            Tokens::semibold(12.5),
+            t.text,
+        );
         // ---- layers (front first)
         layers_section(app, ui, clip, &it, sel, &mut autos, &mut actions);
         // ---- template properties (a graphic made from a graphics template)
@@ -594,13 +960,25 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let ch = |b: usize| text.get(..b.min(text.len())).map_or(0, |s| s.chars().count());
             Some((ch(ed.caret.min(ed.anchor)), ch(ed.caret.max(ed.anchor))))
         });
-        let mut cx = Ctx { clip, layer: l, eidx: idx[l], e, mt, t, actions: Vec::new(), autos: Vec::new(), range };
+        let mut cx = Ctx { clip, layer: l, eidx: idx[l], e, mt, t, actions: Vec::new(), autos: Vec::new(), range, it: Some(&it) };
+        // ---- track matte: the layer above this one cuts it out, as After Effects' Track Matte
+        track_matte_row(ui, app, &mut cx);
+        // ---- motion blur: opt-in per layer, and the sample count stays low on purpose
+        motion_blur_rows(ui, app, &mut cx);
+        // ---- repeater: the layer drawn again and again, each copy stepped further than the last
+        if section(ui, app, "Repeater", &t) {
+            cx.number(ui, tl!("Copies"), NumberField { id: "repeater_copies", speed: 1.0, range: (1.0, 200.0), decimals: 0, unit: "" });
+            cx.point(ui, tl!("Repeater Offset"), "repeater_offset");
+            cx.number(ui, tl!("Repeater Rotation"), NumberField { id: "repeater_rotation", speed: 1.0, range: (-3600.0, 3600.0), decimals: 1, unit: "°" });
+            cx.number(ui, tl!("Repeater Scale"), NumberField { id: "repeater_scale", speed: 1.0, range: (0.0, 1000.0), decimals: 0, unit: "%" });
+            cx.number(ui, tl!("Repeater Opacity"), NumberField { id: "repeater_opacity", speed: 1.0, range: (0.0, 100.0), decimals: 0, unit: "%" });
+        }
         if section(ui, app, "Responsive Design - Position", &t) {
             crate::panels::graphics_templates::responsive_position(app, ui, clip, &it, l, &mut cx.autos, &mut cx.actions);
         }
         // ---- align and transform
         if section(ui, app, "Align and Transform", &t) {
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.add_space(14.0);
                 for (how, tip) in [
                     ("left", tl!("Align Left")),
@@ -640,7 +1018,7 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 _ => String::new(),
             };
             let before = s.clone();
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.add_space(14.0);
                 let r = crate::widgets::accessible_name(
                     ui.add(egui::TextEdit::multiline(&mut s).desired_rows(2).desired_width(ui.available_width() - 8.0).font(Tokens::ui(12.0))),
@@ -744,13 +1122,20 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             cx.check(&mut vui, "kerning", tl!("Kerning"));
             cx.check(&mut vui, "ligatures", tl!("Ligatures"));
         }
-        if e.effect == graphic::SHAPE_LAYER && section(ui, app, "Shape", &t) {
-            let (_, mut vui) = cx.row(ui, tl!("Shape"));
-            cx.choice(&mut vui, "shape", tl!("Shape"), graphic::SHAPE_OPTS, 120.0);
-            cx.point(ui, tl!("Size"), "size");
-            cx.number(ui, tl!("Corner Radius"), NumberField { id: "corner_radius", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: "" });
-            cx.number(ui, tl!("Polygon Sides"), NumberField { id: "sides", speed: 0.05, range: (3.0, 64.0), decimals: 0, unit: "" });
+        // ---- text animator: one range over the characters, words or lines, and the look the
+        // units inside it take on (every row has a stopwatch, so the range can move)
+        if e.effect == graphic::TEXT_LAYER && section(ui, app, "Text Animator", &t) {
+            let (_, mut vui) = cx.row(ui, tl!("Animate"));
+            cx.choice(&mut vui, "anim_based", tl!("Animate"), graphic::ANIM_BASED_OPTS, 120.0);
+            cx.number(ui, tl!("Range Start"), NumberField { id: "anim_start", speed: 0.5, range: (-100.0, 200.0), decimals: 0, unit: " %" });
+            cx.number(ui, tl!("Range End"), NumberField { id: "anim_end", speed: 0.5, range: (-100.0, 200.0), decimals: 0, unit: " %" });
+            cx.number(ui, tl!("Range Offset"), NumberField { id: "anim_offset", speed: 0.5, range: (-1000.0, 1000.0), decimals: 0, unit: " %" });
+            cx.point(ui, tl!("Position"), "anim_position");
+            cx.number(ui, tl!("Scale"), NumberField { id: "anim_scale", speed: 0.5, range: (0.0, 10_000.0), decimals: 0, unit: " %" });
+            cx.number(ui, tl!("Rotation"), NumberField { id: "anim_rotation", speed: 0.5, range: (-36000.0, 36000.0), decimals: 1, unit: " °" });
+            cx.number(ui, tl!("Opacity"), NumberField { id: "anim_opacity", speed: 0.5, range: (0.0, 100.0), decimals: 0, unit: " %" });
         }
+        shape_sections(&mut cx, ui, app);
         // ---- appearance
         if section(ui, app, "Appearance", &t) {
             let (_, mut vui) = cx.row(ui, tl!("Fill"));
@@ -759,6 +1144,9 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             if fill_on {
                 vui.add_space(6.0);
                 cx.choice(&mut vui, "fill_kind", tl!("Fill Type"), graphic::FILL_KIND_OPTS, 130.0);
+            }
+            if e.effect == graphic::SHAPE_LAYER {
+                cx.number(ui, tl!("Fill Opacity"), NumberField { id: "fill_opacity", speed: 0.5, range: (0.0, 100.0), decimals: 0, unit: " %" });
             }
             let fill_kind = match pv(e, "fill_kind", mt) {
                 ParamValue::Choice(c) => c,
@@ -781,6 +1169,14 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 cx.number_in(&mut vui, width_label, NumberField { id: w, speed: 0.2, range: (0.0, 1000.0), decimals: 1, unit: "" });
                 vui.add_space(6.0);
                 cx.choice(&mut vui, kind, type_label, graphic::STROKE_OPTS, 70.0);
+            }
+            if e.effect == graphic::SHAPE_LAYER {
+                let (_, mut vui) = cx.row(ui, tl!("Line Cap"));
+                cx.choice(&mut vui, "stroke_cap", tl!("Line Cap"), graphic::CAP_OPTS, 100.0);
+                let (_, mut vui) = cx.row(ui, tl!("Line Join"));
+                cx.choice(&mut vui, "stroke_join", tl!("Line Join"), graphic::JOIN_OPTS, 100.0);
+                cx.number(ui, tl!("Dash Length"), NumberField { id: "dash_len", speed: 0.5, range: (0.0, 10_000.0), decimals: 1, unit: "" });
+                cx.number(ui, tl!("Dash Gap"), NumberField { id: "dash_gap", speed: 0.5, range: (0.0, 10_000.0), decimals: 1, unit: "" });
             }
             let (_, mut vui) = cx.row(ui, tl!("Background"));
             let bg = cx.check(&mut vui, "background", "");
@@ -856,7 +1252,7 @@ pub fn dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
         let r = ui.checkbox(&mut d.ligatures, tl!("Ligatures"));
         elems.push(("graphics.textProperties.ligatures".into(), r.rect, "Ligatures"));
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let r = ui.button(tl!("Cancel"));
             elems.push(("graphics.textProperties.cancel".into(), r.rect, "Cancel"));
             close |= r.clicked();
@@ -923,6 +1319,7 @@ mod tests {
             actions: Vec::new(),
             autos: Vec::new(),
             range,
+            it: None,
         };
         // "Drive" selected: its own colour, size and bold
         let sel = cx(Some((6, 11)));
@@ -957,6 +1354,7 @@ mod tests {
             actions: Vec::new(),
             autos: Vec::new(),
             range: Some((0, 2)),
+            it: None,
         };
         for (id, key, value) in [
             ("stroke_color", "strokeColor", json!("#ff0000")),
@@ -998,6 +1396,7 @@ mod tests {
                 actions: Vec::new(),
                 autos: Vec::new(),
                 range,
+                it: None,
             };
             for (id, colour) in [("stroke_color", [1.0, 0.0, 0.0, 1.0]), ("stroke2_color", [0.0, 1.0, 0.0, 1.0])] {
                 let expected = if range == Some((0, 2)) { Some(colour) } else { pv(&e, id, Tick(0)).as_color() };

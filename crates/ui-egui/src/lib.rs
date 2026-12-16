@@ -6,13 +6,14 @@
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
-/// FilmCraft as craft-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
+/// CADR Studio's update identity. Keep the existing "filmcraft" package stem so current
+/// installers and platform asset names remain compatible while releases move to this repository.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.filmcraft.png")),
-    accent: Some([0x8b, 0x5c, 0xf6]),
-    ..craft_update::suite::FILMCRAFT
+    accent: Some([0xff, 0x64, 0x2f]),
+    developer: "CADR",
+    ..craft_update::app::App::new("filmcraft", "CADR Studio", "Video editing, color and sound", "Madboly1/CADR-EDIT")
 };
 
 /// A literal UI string in the language the interface is drawn in (`i18n::t`). Only literals: the
@@ -56,7 +57,9 @@ pub mod frames;
 pub mod graphics_notice;
 pub mod header;
 pub mod i18n;
+pub mod i18n_editor;
 pub mod icons;
+pub mod image_to_svg_ui;
 mod ime_reset;
 pub mod links;
 pub mod menus;
@@ -73,6 +76,7 @@ pub mod state;
 pub mod theme;
 mod theme_favorites;
 pub mod updates_ui;
+pub mod visuals_ui;
 pub mod widgets;
 
 use std::collections::HashMap;
@@ -116,6 +120,12 @@ pub enum Dialog {
     Preferences,
     /// "Recover unsaved changes from `<time>`?" (shown at startup when a dead session left some).
     Recovery,
+    /// "This sequence cannot play in real time here: make proxies for it?" — the one prompt the
+    /// `ask` setting shows, once per sequence (`prefs.media.auto_proxies`).
+    ProxyOffer,
+    /// After File ▸ Import After Effects Shapes…: what the project held and, in full, what did not
+    /// come across, so nothing arrives quietly wrong.
+    AepImport,
     /// "Are you sure you want to discard your changes?" (File ▸ Revert).
     RevertConfirm,
     /// Clip ▸ Audio Gain… (G).
@@ -195,6 +205,25 @@ pub enum ControlNotice {
     Token,
 }
 
+/// One line of the After Effects import report: the English text the reader wrote, and the code and
+/// subject the dialog uses to say the same thing in the interface language.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AepImportLine {
+    pub text: String,
+    /// Empty when the reader had no code for the line; the dialog then shows `text` as it is.
+    pub code: String,
+    /// The name the code is about (a layer, a group, a feature), empty when the code needs none.
+    pub subject: String,
+}
+
+/// What the last After Effects import placed, and every line it could not carry across.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AepImportReport {
+    pub clips: u64,
+    pub layers: u64,
+    pub lines: Vec<AepImportLine>,
+}
+
 pub struct FilmcraftApp {
     pub session: Session,
     pub ui: UiState,
@@ -216,6 +245,17 @@ pub struct FilmcraftApp {
     pub dialog: Option<Dialog>,
     pub(crate) updates_rt: updates_ui::Runtime,
     pub file_dialogs: panels::file_dialogs::FileDialogState,
+    /// The proxy offer waiting for an answer: (sequence, clips, rough seconds). The `ask` setting
+    /// shows one prompt per sequence, and this holds the numbers the words are built from.
+    pub proxy_offer: Option<(u64, i64, i64)>,
+    /// The last After Effects import: clips and layers it made, and every line the reader reported
+    /// as not carried across. `None` until an import runs.
+    pub aep_import: Option<AepImportReport>,
+    /// Per sequence, the items a proxy offer already covered: the prompt comes back only when an
+    /// item that needs a proxy appears that this sequence was not offered.
+    pub proxy_offered: std::collections::HashMap<u64, std::collections::HashSet<u64>>,
+    /// The project revision the proxy offer last looked at, so it looks once per change.
+    pub proxy_checked_rev: u64,
     /// The native file dialog the host is showing ([`Self::pick`]).
     native_dialog: Option<native_dialogs::PendingDialog>,
     /// A save dialog's answer waiting for Replace or Cancel ([`native_dialogs`]).
@@ -392,6 +432,8 @@ pub struct FilmcraftApp {
     applied_prefs: Option<filmcraft_engine::autosave::Preferences>,
     /// Settings ▸ Appearance ▸ UI Scale last applied, with the system scale it was applied for.
     applied_ui_scale: Option<(Option<f32>, f32)>,
+    /// Whether the starting preview resolution was already chosen for this machine (once per run).
+    machine_defaults_applied: bool,
     workspace_restored: bool,
     /// Window ▸ Workspaces: saved layouts ([`dock::WORKSPACES_FILE`] in the data directory).
     pub workspaces: dock::WorkspacePrefs,

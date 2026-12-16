@@ -169,7 +169,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             legend(ui, &t);
             ui.add_space(6.0);
             let rest_h = (size.y - kb_h - 160.0).max(160.0);
-            ui.horizontal_top(|ui| {
+            crate::rtl::row(ui, |ui| {
                 ui.vertical(|ui| {
                     ui.set_width(size.x * 0.6);
                     command_list(app, ui, rest_h, &t);
@@ -222,7 +222,7 @@ fn header(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     let modified = presets["modified"].as_bool().unwrap_or(false);
     let builtin: Vec<String> = presets["builtin"].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect();
     let custom: Vec<String> = presets["custom"].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect();
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(RichText::new(tl!("Preset:")).size(13.0).color(t.text_dim));
         let shown = if modified { tlf!("{active} (modified)", active) } else { active.clone() };
         let r = craft_ui::ComboBox::from_id_salt("shortcuts-preset").width(280.0).selected_text(shown).show_ui(ui, |ui| {
@@ -266,12 +266,12 @@ fn header(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens) {
                 None => app.shortcut_editor.message = tl!("Import: no file chosen (agents: shortcuts.import {path})").into(),
             });
         }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
             ui.label(RichText::new(if cfg!(target_os = "macos") { tl!("Keyboard: US (macOS)") } else { tl!("Keyboard: US") }).size(12.0).color(t.text_dim));
         });
     });
     if let Some(mut name) = app.shortcut_editor.save_name.clone() {
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.label(RichText::new(tl!("Save preset as:")).size(13.0).color(t.text_dim));
             let r = crate::widgets::accessible_name(ui.add(egui::TextEdit::singleline(&mut name).desired_width(260.0)), "Preset name");
             app.auto.add("shortcuts.saveAs.name", r.rect, "Preset name");
@@ -291,7 +291,7 @@ fn header(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         });
     }
     ui.add_space(4.0);
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(RichText::new(tl!("Commands:")).size(13.0).color(t.text_dim));
         let cur = app.shortcut_editor.context.clone();
         let r = craft_ui::ComboBox::from_id_salt("shortcuts-context")
@@ -765,7 +765,7 @@ fn ellipsize(text: &str, max_w: f32, width: &mut impl FnMut(&str) -> f32) -> Str
 }
 
 fn legend(ui: &mut egui::Ui, t: &Tokens) {
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         for (c, text) in [
             (APP_KEY, tl!("Application shortcuts work whatever panel has focus")),
             (PANEL_KEY, tl!("Panel shortcuts override application shortcuts while that panel has focus")),
@@ -781,10 +781,15 @@ fn legend(ui: &mut egui::Ui, t: &Tokens) {
 
 fn command_list(app: &mut FilmcraftApp, ui: &mut egui::Ui, height: f32, t: &Tokens) {
     let plat = Platform::current();
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         let mut q = app.shortcut_editor.search.clone();
         let r = crate::widgets::accessible_name(
-            ui.add(egui::TextEdit::singleline(&mut q).hint_text(tl!("Search commands or keys")).desired_width(320.0)),
+            ui.add(
+                egui::TextEdit::singleline(&mut q)
+                    .hint_text(tl!("Search commands or keys"))
+                    .align(crate::rtl::pick(egui::Align2::LEFT_CENTER, egui::Align2::RIGHT_CENTER))
+                    .desired_width(320.0),
+            ),
             "Search commands or keys",
         );
         app.auto.add("shortcuts.search", r.rect, "Search");
@@ -900,7 +905,7 @@ fn matches_search(row: &serde_json::Value, query: &str) -> bool {
 fn key_detail(app: &mut FilmcraftApp, ui: &mut egui::Ui, height: f32, t: &Tokens) {
     let plat = Platform::current();
     let key = app.shortcut_editor.key.clone();
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.label(RichText::new(tl!("Key:")).size(13.0).strong().color(t.text));
         if let Some(k) = &key {
             ui.label(RichText::new(key_legend(k, plat.is_mac())).size(13.0).color(t.hot_text));
@@ -954,7 +959,7 @@ fn footer(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens) -> Option<bool>
     let plat = Platform::current();
     let conflicts = app.session.shortcuts.conflicts(plat);
     let mut close = None;
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ui.vertical(|ui| {
             ui.set_width(ui.available_width() - 420.0);
             for (ctx, keys, cmds) in conflicts.iter().take(2) {
@@ -975,7 +980,7 @@ fn footer(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens) -> Option<bool>
             let r = ui.label(RichText::new(msg.clone()).size(12.0).color(t.text_dim));
             app.auto.add("shortcuts.message", r.rect, &msg);
         });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
             let ok = ui.add(
                 egui::Button::new(RichText::new(tl!("OK")).size(13.0).color(Color32::WHITE)).fill(t.accent).min_size(vec2(72.0, 28.0)).corner_radius(14.0),
             );

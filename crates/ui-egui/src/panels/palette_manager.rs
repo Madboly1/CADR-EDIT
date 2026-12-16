@@ -39,7 +39,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             let r = ui.text_edit_singleline(&mut draft.name);
             app.auto.add_response("palette.name", &r, tl!("Name"));
             color_picker::show(ui, &mut app.auto, &mut app.hooks, "paletteColor", &mut draft.color);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.add_enabled(draft.color.value().is_some(), egui::Button::new(tl!("Save")));
                 app.auto.add_response("palette.save", &r, tl!("Save color"));
                 if r.clicked()
@@ -74,7 +74,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     ui.label(tl!("No saved colors"));
                 }
                 for color in colors.into_iter().take(64) {
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         let r = super::marker_properties::swatch(ui, color.0, false);
                         app.auto.add_response(&format!("palette.swatch.{}", color.hex()), &r, &color.hex());
                         ui.label(super::custom_colors::name(app, color));
@@ -98,7 +98,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 }
             });
             ui.small(tl!("Editing or removing a swatch leaves assigned colors unchanged."));
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button("+");
                 app.auto.add_response("palette.add", &r, tl!("Add custom color"));
                 if r.clicked() {

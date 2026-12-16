@@ -60,8 +60,14 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
     let g = ui.painter().layout_no_wrap(tlf!("Clip: {name}", name), Tokens::semibold(14.0), t.text);
     let gw = g.size().x;
-    ui.painter().galley(egui::pos2(hr.min.x, hr.center().y - g.size().y / 2.0), g, t.text);
-    ui.painter().line_segment([egui::pos2(hr.min.x + gw + 10.0, hr.center().y), egui::pos2(hr.max.x, hr.center().y)], egui::Stroke::new(2.0, t.separator));
+    let gx = crate::rtl::pick(hr.min.x, hr.max.x - gw);
+    ui.painter().galley(egui::pos2(gx, hr.center().y - g.size().y / 2.0), g, t.text);
+    let rule = if crate::rtl::panel_is_rtl() {
+        [egui::pos2(hr.min.x, hr.center().y), egui::pos2((gx - 10.0).max(hr.min.x), hr.center().y)]
+    } else {
+        [egui::pos2((gx + gw + 10.0).min(hr.max.x), hr.center().y), egui::pos2(hr.max.x, hr.center().y)]
+    };
+    ui.painter().line_segment(rule, egui::Stroke::new(2.0, t.separator));
     elems.push(("metadata.header".into(), hr, format!("Clip: {name}")));
     let label_w = 120.0;
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
@@ -73,7 +79,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 let r = ui.label(RichText::new(crate::i18n::t(section)).color(t.text_dim).strong());
                 elems.push((format!("metadata.section.{section}"), r.rect, section.to_string()));
             }
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.add_sized(vec2(label_w, 20.0), egui::Label::new(RichText::new(format!("{}:", crate::i18n::t(&f.name))).color(t.text_dim)).truncate());
                 if f.name == "Label" {
                     let cur = Label::from_name(&f.value).unwrap_or(Label::Violet);
@@ -84,7 +90,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                         .show_ui(ui, |ui| {
                             for l in Label::ALL {
                                 let c = l.rgb();
-                                let rr = ui.horizontal(|ui| {
+                                let rr = crate::rtl::row_centered(ui, |ui| {
                                     let (sw, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
                                     ui.painter().rect_filled(sw, 2.0, egui::Color32::from_rgb(c[0], c[1], c[2]));
                                     ui.selectable_value(&mut sel, l, crate::i18n::t(l.name()))

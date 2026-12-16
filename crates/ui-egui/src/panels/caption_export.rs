@@ -88,7 +88,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             }
         });
         ui.add_space(8.0);
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let c = ui.button(tl!("Cancel"));
             elems.push(("captionExport.cancel".into(), c.rect, "Cancel".into()));
             if c.clicked() {

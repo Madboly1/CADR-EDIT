@@ -4,6 +4,7 @@ use super::{
     Align2, Color32, CursorIcon, FilmcraftApp, Icon, MASTER_H, Rect, Sense, Sequence, Stroke, StrokeKind, TRACK_HEADER_TINT, Tokens, TrackKind, Value, json,
     label_color, pos2, vec2,
 };
+use crate::rtl::Column;
 
 /// A Premiere track-header button (patch / target): highlight-blue fill when on, full track height.
 struct PatchButton<'a> {
@@ -45,13 +46,15 @@ pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequ
     let mut header_menu: Option<(String, Value)> = None;
     // right-click on the empty part of the header column (above the top video track, below the last
     // audio track) offers the dialogs; each track's header, added after it, keeps its own menu
-    let column = Rect::from_min_max(pos2(rect.min.x, vclip.min.y), pos2(rect.min.x + hw, aclip.max.y));
+    // In an Arabic panel the whole column hangs from the panel's right edge.
+    let col = Column::new(rect);
+    let column = col.rect(0.0, hw, vclip.min.y, aclip.max.y);
     let column_resp = ui.interact(column, egui::Id::unique("hdr-column-menu"), Sense::click());
     column_resp.context_menu(|ui| track_column_menu(app, ui, &mut header_menu));
     for r in rows {
         let Some(tr) = seq.track(r.track) else { continue };
         let clip_rect = if r.kind == TrackKind::Video { vclip } else { aclip };
-        let hrect = Rect::from_min_max(pos2(rect.min.x, r.rect.min.y), pos2(rect.min.x + hw, r.rect.max.y));
+        let hrect = col.rect(0.0, hw, r.rect.min.y, r.rect.max.y);
         let visible = hrect.intersect(clip_rect);
         if visible.height() <= 0.0 {
             continue;
@@ -66,7 +69,7 @@ pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequ
         track_header_popup(app, ui, visible, &label, r.track, r.kind == TrackKind::Video, &mut header_menu);
         // 0. colour label (#1186): a tint over the header, and the strip at its left edge, which
         // opens the colour menu
-        let strip = Rect::from_min_max(hrect.min, pos2(hrect.min.x + 9.0, hrect.max.y));
+        let strip = col.rect(0.0, 9.0, hrect.min.y, hrect.max.y);
         if let Some(l) = tr.label {
             let c = label_color(app, l);
             p.rect_filled(hrect, 0.0, c.gamma_multiply(TRACK_HEADER_TINT));
@@ -98,7 +101,7 @@ pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequ
         if r.kind == TrackKind::Video && r.index + 1 == seq.video_tracks.len() {
             p.line_segment([pos2(hrect.min.x, hrect.min.y + 0.5), pos2(hrect.max.x, hrect.min.y + 0.5)], Stroke::new(1.0, t.separator));
         }
-        let btn_rect = |x0: f32| Rect::from_min_max(pos2(hrect.min.x + x0, hrect.min.y + 1.0), pos2(hrect.min.x + x0 + 24.0, hrect.max.y - 2.0));
+        let btn_rect = |x0: f32| col.rect(x0, x0 + 24.0, hrect.min.y + 1.0, hrect.max.y - 2.0);
         // 1. source patch (absent when unpatched)
         let patched = if r.kind == TrackKind::Video { tg.video_dest == Some(r.track) } else { tg.audio_dest == Some(r.track) };
         let pr = btn_rect(13.0);
@@ -120,7 +123,7 @@ pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequ
             actions.push(("timeline.setTargeting".into(), json!({"track": r.track.0, "sourcePatch": !patched})));
         }
         // 2. track lock
-        let small = |x: f32, y: f32| Rect::from_center_size(pos2(hrect.min.x + x, y), vec2(18.0, 18.0));
+        let small = |x: f32, y: f32| Rect::from_center_size(pos2(col.x(x), y), vec2(18.0, 18.0));
         let lock_r = small(49.0, hrect.center().y);
         let lresp = crate::widgets::icon_toggle(
             ui,
@@ -137,7 +140,7 @@ pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequ
         }
         if tr.locked {
             // diagonal hatch over locked lanes is drawn by the lane painter; here a subtle tint
-            p.rect_filled(Rect::from_min_max(pos2(hrect.max.x - 4.0, hrect.min.y), hrect.max), 0.0, t.pressed);
+            p.rect_filled(col.rect(hw - 4.0, hw, hrect.min.y, hrect.max.y), 0.0, t.pressed);
         }
         // 3. target
         let targeted = tg.targeted.contains(&r.track);
@@ -163,15 +166,15 @@ pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequ
         header_line_buttons(app, ui, seq, r, tr, visible, hrect, &label, t, &mut actions, &mut vo_action);
         // 5. name on the lower line (or inline when short)
         if hrect.height() >= 40.0 {
-            p.text(pos2(hrect.min.x + 94.0, hrect.min.y + 34.0), Align2::LEFT_CENTER, &tr.name, Tokens::ui(11.0), t.text_dim);
+            p.text(pos2(col.x(94.0), hrect.min.y + 34.0), crate::rtl::anchor(Align2::LEFT_CENTER), &tr.name, Tokens::ui(11.0), t.text_dim);
         }
         // resize track height by dragging the header's bottom edge, or the outer edge of the top video
         // track or the last audio track, which also reaches into the empty space past it
-        let header_column = Rect::from_min_max(pos2(hrect.min.x, clip_rect.min.y), pos2(hrect.max.x, clip_rect.max.y));
+        let header_column = col.rect(0.0, hw, clip_rect.min.y, clip_rect.max.y);
         let last_audio = r.kind == TrackKind::Audio && r.index + 1 == seq.audio_tracks.len();
-        let bottom = Rect::from_min_max(pos2(hrect.min.x, hrect.max.y - 3.0), pos2(hrect.max.x, hrect.max.y + 2.0));
+        let bottom = col.rect(0.0, hw, hrect.max.y - 3.0, hrect.max.y + 2.0);
         let top = (r.kind == TrackKind::Video && r.index + 1 == seq.video_tracks.len())
-            .then(|| ("resizeTop", Rect::from_min_max(pos2(hrect.min.x, hrect.min.y - 2.0), pos2(hrect.max.x, hrect.min.y + 3.0)).intersect(header_column)));
+            .then(|| ("resizeTop", col.rect(0.0, hw, hrect.min.y - 2.0, hrect.min.y + 3.0).intersect(header_column)));
         for (name, edge) in std::iter::once(("resize", bottom.intersect(if last_audio { header_column } else { visible }))).chain(top) {
             if edge.height() <= 0.0 {
                 continue;
@@ -187,18 +190,14 @@ pub(super) fn draw_headers(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq: &Sequ
                 *h = (*h + d).clamp(22.0, 220.0);
             }
         }
-        let resp = ui.interact(
-            Rect::from_min_max(pos2(hrect.min.x + 90.0, hrect.min.y + 26.0), hrect.max).intersect(visible),
-            egui::Id::unique(("hdr", r.track.0)),
-            Sense::click(),
-        );
+        let resp = ui.interact(col.rect(90.0, hw, hrect.min.y + 26.0, hrect.max.y).intersect(visible), egui::Id::unique(("hdr", r.track.0)), Sense::click());
         if resp.double_clicked() {
             let h = if r.kind == TrackKind::Video { &mut app.ui.timeline.video_track_h } else { &mut app.ui.timeline.audio_track_h };
             *h = if *h < 50.0 { 64.0 } else { 30.0 };
         }
     }
     // column separator
-    ui.painter().line_segment([pos2(rect.min.x + hw - 0.5, vclip.min.y), pos2(rect.min.x + hw - 0.5, aclip.max.y + MASTER_H)], Stroke::new(1.0, t.separator));
+    ui.painter().line_segment([pos2(col.x(hw) - 0.5, vclip.min.y), pos2(col.x(hw) - 0.5, aclip.max.y + MASTER_H)], Stroke::new(1.0, t.separator));
     for (cmd, params) in actions {
         if let Err(e) = app.session.execute(&cmd, params) {
             app.ui.status = e.to_string();
@@ -227,7 +226,8 @@ fn header_line_buttons(
     vo_action: &mut Option<crate::panels::voiceover::Action>,
 ) {
     let upper_y = hrect.min.y + (16.0f32).min(hrect.height() / 2.0);
-    let small = |x: f32, y: f32| Rect::from_center_size(pos2(hrect.min.x + x, y), vec2(18.0, 18.0));
+    let col = Column::at(hrect);
+    let small = |x: f32, y: f32| Rect::from_center_size(pos2(col.x(x), y), vec2(18.0, 18.0));
     let mut x = 102.0;
     let sr = small(x, upper_y);
     let sresp =
@@ -253,7 +253,7 @@ fn header_line_buttons(
             actions.push(("timeline.setTrack".into(), json!({"track": r.track.0, "enabled": !tr.enabled})));
         }
     } else {
-        let mr = Rect::from_center_size(pos2(hrect.min.x + x, upper_y), vec2(14.0, 14.0));
+        let mr = Rect::from_center_size(pos2(col.x(x), upper_y), vec2(14.0, 14.0));
         let mresp = crate::widgets::letter_toggle_clipped(
             ui,
             mr,
@@ -268,7 +268,7 @@ fn header_line_buttons(
         if mresp.clicked() {
             actions.push(("timeline.setTrack".into(), json!({"track": r.track.0, "muted": !tr.muted})));
         }
-        let s2 = Rect::from_center_size(pos2(hrect.min.x + x + 20.0, upper_y), vec2(14.0, 14.0));
+        let s2 = Rect::from_center_size(pos2(col.x(x + 20.0), upper_y), vec2(14.0, 14.0));
         let so =
             crate::widgets::letter_toggle_clipped(ui, s2, visible, "S", tr.solo, Color32::from_rgb(0xf0, 0xf0, 0x4f), t, egui::Id::unique(("solo", r.track.0)));
         app.auto.add(&format!("timeline.track.{label}.solo"), s2, "Solo Track");

@@ -196,6 +196,17 @@ fn type_tool_selection_styles_characters() {
     // a Type-tool selection of "World" (bytes 6..11)
     d.ok("ui.set", json!({"tool": "Type", "gfxEdit": {"clip": clip, "layer": 0, "caret": 11, "anchor": 6}}));
     d.frames(3);
+    // the layer panel is long: bring the row into view before clicking it
+    for _ in 0..14 {
+        let v = d.ok("ui.elements", json!({"prefix": "graphics.prop.faux_bold"}));
+        let Some(e) = v.as_array().and_then(|a| a.iter().find(|e| e["id"] == "graphics.prop.faux_bold")) else { break };
+        let r: Vec<f64> = e["rect"].as_array().map(|a| a.iter().map(|x| x.as_f64().unwrap_or(0.0)).collect()).unwrap_or_default();
+        if r.is_empty() || r[1] < 400.0 {
+            break;
+        }
+        d.ok("ui.scroll", json!({"x": r[0] + 20.0, "y": 400.0, "dx": 0.0, "dy": -200.0}));
+        d.frames(2);
+    }
     d.ok("ui.click", json!({"id": "graphics.prop.faux_bold"}));
     d.frames(2);
     let l = d.exec("graphics.list", json!({"clip": clip}));

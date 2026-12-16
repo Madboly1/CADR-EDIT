@@ -409,3 +409,78 @@ fn sequence_display_format_round_trips_and_old_files_load_as_timecode() {
     let old: SequenceSettings = serde_json::from_value(v).unwrap();
     assert_eq!(old.display, TimeDisplay::Timecode);
 }
+
+#[test]
+fn a_parameter_without_an_expression_is_what_the_keyframes_give() {
+    use crate::keyframe::{Param, ParamValue};
+    let p = Param::new(ParamValue::Float(10.0));
+    assert_eq!(p.value_at(Tick::ZERO), ParamValue::Float(10.0));
+    assert_eq!(p.keyed_value_at(Tick::ZERO), ParamValue::Float(10.0));
+    assert_eq!(p.expr_error(Tick::ZERO), None);
+}
+
+#[test]
+fn an_expression_sees_the_time_and_the_keyframed_value() {
+    use crate::keyframe::{Interpolation, Keyframe, Param, ParamValue};
+    let t = Tick::from_seconds_f64(2.0);
+    let mut p = Param::new(ParamValue::Float(100.0));
+    p.expr = Some("value + time * 10".into());
+    assert_eq!(p.value_at(t), ParamValue::Float(120.0));
+    // the keyframes stay the base: the expression works on top of them
+    p.keyframes = vec![
+        Keyframe { time: Tick::ZERO, value: ParamValue::Float(0.0), interp: Interpolation::Linear, ..Keyframe::new(Tick::ZERO, ParamValue::Float(0.0)) },
+        Keyframe {
+            time: Tick::from_seconds_f64(4.0),
+            value: ParamValue::Float(400.0),
+            interp: Interpolation::Linear,
+            ..Keyframe::new(Tick::ZERO, ParamValue::Float(0.0))
+        },
+    ];
+    assert_eq!(p.keyed_value_at(t), ParamValue::Float(200.0));
+    assert_eq!(p.value_at(t), ParamValue::Float(220.0));
+}
+
+#[test]
+fn a_broken_expression_keeps_the_keyframed_value_and_says_why() {
+    use crate::keyframe::{Param, ParamValue};
+    let t = Tick::from_seconds_f64(1.0);
+    let mut p = Param::new(ParamValue::Float(42.0));
+    p.expr = Some("time*10 +".into());
+    assert_eq!(p.value_at(t), ParamValue::Float(42.0), "a typo never changes the frame");
+    assert_eq!(p.expr_error(t).as_deref(), Some("expected a value after '+'"));
+}
+
+#[test]
+fn a_point_row_and_a_colour_row_take_expressions_too() {
+    use crate::keyframe::{Param, ParamValue};
+    let t = Tick::ZERO;
+    let mut point = Param::new(ParamValue::Vec2(Vec2::new(10.0, 20.0)));
+    point.expr = Some("value + [5, -5]".into());
+    assert_eq!(point.value_at(t), ParamValue::Vec2(Vec2::new(15.0, 15.0)));
+    let mut colour = Param::new(ParamValue::Color([0.5, 0.25, 0.0, 1.0]));
+    colour.expr = Some("value * 2".into());
+    assert_eq!(colour.value_at(t), ParamValue::Color([1.0, 0.5, 0.0, 1.0]), "a colour stays inside 0..1");
+    assert_eq!(colour.expr_error(t), None);
+}
+
+#[test]
+fn a_row_that_cannot_carry_an_expression_says_so_and_keeps_its_value() {
+    use crate::keyframe::{Param, ParamValue};
+    let t = Tick::ZERO;
+    let mut text = Param::new(ParamValue::Text("hello".into()));
+    text.expr = Some("1 + 1".into());
+    assert_eq!(text.value_at(t), ParamValue::Text("hello".into()));
+    assert_eq!(text.expr_error(t).as_deref(), Some("expressions do not work on this row yet"));
+}
+
+#[test]
+fn an_expression_is_saved_only_when_it_is_set() {
+    use crate::keyframe::{Param, ParamValue};
+    let plain = Param::new(ParamValue::Float(1.0));
+    let json = serde_json::to_string(&plain).unwrap();
+    assert!(!json.contains("expr"), "a row without an expression adds nothing to the file: {json}");
+    let mut with = Param::new(ParamValue::Float(1.0));
+    with.expr = Some("time".into());
+    let back: Param = serde_json::from_str(&serde_json::to_string(&with).unwrap()).unwrap();
+    assert_eq!(back, with);
+}

@@ -16,7 +16,7 @@ use crate::FilmcraftApp;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
 
-const TABS: [&str; 3] = ["Transcript", "Captions", "Graphics"];
+const TABS: [&str; 4] = ["Transcript", "Captions", "Graphics", "Silence"];
 
 /// The width a tab label needs: 7 px per character, which the strip was laid out with for Latin
 /// text, or the label as drawn if that is wider (Japanese glyphs are about twice as wide, and a
@@ -36,18 +36,20 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let shown = crate::i18n::t(tab);
         let text_w = tab_text_width(ui.painter(), shown);
         let w = text_w + 16.0;
-        let r = Rect::from_min_size(pos2(x, rect.min.y + 4.0), vec2(w, 24.0));
+        // In an Arabic panel the strip starts at the right edge, and each label reads from the right.
+        let r = crate::rtl::mirror(rect, Rect::from_min_size(pos2(x, rect.min.y + 4.0), vec2(w, 24.0)));
         let resp = ui.interact(r, egui::Id::unique(("text-tab", tab)), Sense::click());
         let active = app.ui.text_tab == tab;
+        let (text_x, underline) = if crate::rtl::panel_is_rtl() { (r.max.x, (r.max.x - text_w, r.max.x)) } else { (r.min.x, (r.min.x, r.min.x + text_w)) };
         ui.painter().text(
-            pos2(r.min.x, r.center().y),
-            Align2::LEFT_CENTER,
+            pos2(text_x, r.center().y),
+            crate::rtl::anchor(Align2::LEFT_CENTER),
             shown,
             if active { Tokens::semibold(12.5) } else { Tokens::ui(12.5) },
             if active { t.text } else { t.text_dim },
         );
         if active {
-            ui.painter().line_segment([pos2(r.min.x, r.max.y), pos2(r.min.x + text_w, r.max.y)], Stroke::new(2.0, t.text));
+            ui.painter().line_segment([pos2(underline.0, r.max.y), pos2(underline.1, r.max.y)], Stroke::new(2.0, t.text));
         }
         app.auto.add(&format!("text.tab.{tab}"), r, tab);
         if resp.clicked() {
@@ -59,6 +61,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     match app.ui.text_tab.as_str() {
         "Captions" => captions(app, ui, body),
         "Transcript" => transcript(app, ui, body),
+        "Silence" => super::text_ai::show_silence_tab(app, ui, body),
         _ => graphics(app, ui, body),
     }
 }
@@ -76,31 +79,42 @@ fn tool_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, icon: Icon, i
 
 fn captions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
+    // An Arabic panel lays its toolbar out from the right edge, the way the text reads.
+    let rtl = crate::rtl::panel_is_rtl();
     let project = app.session.project.clone();
     let Some(seq) = app.session.state.active_sequence.and_then(|id| project.sequence(id)) else {
         crate::dock::placeholder(ui, rect, &t, tl!("Open a sequence to work with captions"));
         return;
     };
+    if app.ui.text_ai.gemini_open {
+        super::text_ai::show_gemini_captions(app, ui, rect);
+        return;
+    }
     let mut actions: Vec<(String, Value)> = Vec::new();
     if seq.caption_tracks.is_empty() {
         let c = rect.center();
-        icons::paint(ui.painter(), Rect::from_center_size(c - vec2(0.0, 70.0), vec2(40.0, 40.0)), Icon::Captions, t.text_dim);
-        ui.painter().text(c - vec2(0.0, 30.0), Align2::CENTER_CENTER, tl!("Add captions"), Tokens::semibold(16.0), t.text);
-        ui.painter().text(c - vec2(0.0, 8.0), Align2::CENTER_CENTER, tl!("Create a caption track or import a caption file."), Tokens::ui(12.0), t.text_dim);
+        icons::paint(ui.painter(), Rect::from_center_size(c - vec2(0.0, 82.0), vec2(40.0, 40.0)), Icon::Captions, t.text_dim);
+        ui.painter().text(c - vec2(0.0, 42.0), Align2::CENTER_CENTER, tl!("Add captions"), Tokens::semibold(16.0), t.text);
+        ui.painter().text(c - vec2(0.0, 20.0), Align2::CENTER_CENTER, tl!("Create a caption track or import a caption file."), Tokens::ui(12.0), t.text_dim);
         for (i, (id, label, cmd)) in [
-            ("text.captions.newTrack", tl!("Create new caption track"), "captions.newTrack"),
-            ("text.captions.import", tl!("Import captions file…"), "captions.import"),
+            ("text.captions.newTrack", tl!("Create new caption track"), Some("captions.newTrack")),
+            ("text.captions.import", tl!("Import captions file…"), Some("captions.import")),
+            ("text.captions.gemini", tl!("Generate with Gemini (BYOK)…"), None),
         ]
         .into_iter()
         .enumerate()
         {
-            let r = Rect::from_center_size(c + vec2(0.0, 26.0 + i as f32 * 34.0), vec2(200.0, 26.0));
+            let r = Rect::from_center_size(c + vec2(0.0, 14.0 + i as f32 * 34.0), vec2(220.0, 26.0));
             let resp = ui.interact(r, egui::Id::unique(id), Sense::click());
             ui.painter().rect_filled(r, 13.0, if i == 0 { if resp.hovered() { t.accent_hover } else { t.accent } } else { t.field_bg });
             ui.painter().text(r.center(), Align2::CENTER_CENTER, label, Tokens::semibold(12.0), if i == 0 { Color32::WHITE } else { t.text });
             app.auto.add(id, r, label);
             if resp.clicked() {
-                actions.push((cmd.into(), json!({})));
+                if let Some(cmd) = cmd {
+                    actions.push((cmd.into(), json!({})));
+                } else {
+                    app.ui.text_ai.gemini_open = true;
+                }
             }
         }
         run(app, ui, actions);
@@ -117,11 +131,13 @@ fn captions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 
     // ---- toolbar: search, track picker, add / split / merge / delete
     let bar = Rect::from_min_size(rect.min + vec2(10.0, 2.0), vec2(rect.width() - 20.0, 26.0));
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(bar.min, vec2(170.0f32.min(bar.width() * 0.4), 24.0))));
-    let sresp = crate::widgets::search_field(&mut child, &mut app.ui.caption_search, tl!("Search"), 170.0f32.min(bar.width() * 0.4), &t);
+    let search_w = 170.0f32.min(bar.width() * 0.4);
+    let search = crate::rtl::mirror(rect, Rect::from_min_size(bar.min, vec2(search_w, 24.0)));
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(search));
+    let sresp = crate::widgets::search_field(&mut child, &mut app.ui.caption_search, tl!("Search"), search_w, &t);
     app.auto.add("text.captions.search", sresp.rect, "Search captions");
     let mut x = bar.min.x + 180.0f32.min(bar.width() * 0.4 + 10.0);
-    let picker = Rect::from_min_size(pos2(x, bar.min.y + 1.0), vec2(130.0, 22.0));
+    let picker = crate::rtl::mirror(rect, Rect::from_min_size(pos2(x, bar.min.y + 1.0), vec2(130.0, 22.0)));
     let label = format!("C{} · {}", track_idx + 1, track.name);
     let presp = crate::widgets::dropdown_text(ui, picker, &label, &t, egui::Id::unique("text-cap-track-picker"));
     app.auto.add("text.captions.track", picker, "Caption track");
@@ -138,7 +154,7 @@ fn captions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             }
         }
     });
-    x = picker.max.x + 8.0;
+    x = if rtl { picker.min.x - 32.0 } else { picker.max.x + 8.0 };
     let ph = app.session.playhead();
     let any_sel = !sel.is_empty();
     let under = track.caption_at(ph).filter(|c| c.start < ph).map(|c| c.id);
@@ -157,14 +173,26 @@ fn captions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         (Icon::Export, "text.captions.export", "Export captions…", !track.captions.is_empty(), "captions.export", json!({"track": track.id.0})),
     ];
     for (icon, id, label, enabled, cmd, params) in tools {
-        let r = Rect::from_min_size(pos2(x, bar.min.y), vec2(24.0, 24.0));
-        if r.max.x > rect.max.x {
+        let r = crate::rtl::mirror(rect, Rect::from_min_size(pos2(x, bar.min.y), vec2(24.0, 24.0)));
+        if (rtl && r.min.x < rect.min.x) || (!rtl && r.max.x > rect.max.x) {
             break;
         }
         if tool_button(app, ui, r, icon, id, label, enabled) {
             actions.push((cmd.into(), params));
         }
-        x += 28.0;
+        x += if rtl { -28.0 } else { 28.0 };
+    }
+    let gem_w = 72.0;
+    if (rtl && x - gem_w >= bar.min.x) || (!rtl && x + gem_w <= bar.max.x) {
+        let gx = if rtl { x - gem_w + 4.0 } else { x + 4.0 };
+        let r = crate::rtl::mirror(rect, Rect::from_min_size(pos2(gx, bar.min.y + 1.0), vec2(gem_w, 22.0)));
+        let resp = ui.interact(r, egui::Id::unique("text-captions-gemini"), Sense::click());
+        ui.painter().rect_filled(r, 4.0, if resp.hovered() { t.hover } else { t.field_bg });
+        ui.painter().text(r.center(), Align2::CENTER_CENTER, tl!("Gemini AI"), Tokens::semibold(11.5), t.text);
+        app.auto.add("text.captions.gemini", r, "Generate with Gemini (BYOK)");
+        if resp.clicked() {
+            app.ui.text_ai.gemini_open = true;
+        }
     }
 
     // ---- style strip: its controls wrap onto more rows in a narrow panel, so the strip is as tall
@@ -217,7 +245,7 @@ fn captions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             };
             let frame = egui::Frame::NONE.fill(fill).inner_margin(egui::Margin::symmetric(6, 4)).corner_radius(3.0);
             let fr = frame.show(ui, |ui| {
-                ui.horizontal_top(|ui| {
+                crate::rtl::row(ui, |ui| {
                     ui.vertical(|ui| {
                         ui.set_width(92.0);
                         let num = ui.add(egui::Button::new(egui::RichText::new(format!("{}", n + 1)).size(11.0).color(t.text_dim)).frame(false));
@@ -417,7 +445,7 @@ fn graphics(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             };
             let frame = egui::Frame::NONE.fill(fill).inner_margin(egui::Margin::symmetric(6, 4)).corner_radius(3.0);
             let fr = frame.show(ui, |ui| {
-                ui.horizontal_top(|ui| {
+                crate::rtl::row(ui, |ui| {
                     ui.vertical(|ui| {
                         ui.set_width(92.0);
                         let goto = ui.add(egui::Button::new(egui::RichText::new(tc(g.start)).font(Tokens::mono(11.0)).color(t.hot_text)).frame(false));
@@ -517,7 +545,7 @@ pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect)
     }
     bui.add_space(8.0);
     for (edge, label, val) in [("in", tl!("In"), c.start), ("out", tl!("Out"), c.end())] {
-        bui.horizontal(|ui| {
+        crate::rtl::row_centered(&mut bui, |ui| {
             ui.add_sized(vec2(70.0, 22.0), egui::Label::new(egui::RichText::new(label).size(12.0).color(t.text_dim)));
             let key = egui::Id::unique(("props-cap-tc", c.id.0, edge));
             let mut buf = ui.data(|d| d.get_temp::<String>(key)).unwrap_or_else(|| tc(val));
@@ -537,7 +565,7 @@ pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect)
             }
         });
     }
-    bui.horizontal(|ui| {
+    crate::rtl::row_centered(&mut bui, |ui| {
         ui.add_sized(vec2(70.0, 22.0), egui::Label::new(egui::RichText::new(tl!("Duration")).size(12.0).color(t.text_dim)));
         ui.label(egui::RichText::new(tc(c.duration)).font(Tokens::mono(11.5)).color(t.text));
     });
@@ -571,36 +599,8 @@ fn transcript(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let words = &content.words;
     if words.is_empty() {
         let c = rect.center();
-        icons::paint(ui.painter(), Rect::from_center_size(c - vec2(0.0, 70.0), vec2(40.0, 40.0)), Icon::Captions, t.text_dim);
-        ui.painter().text(c - vec2(0.0, 30.0), Align2::CENTER_CENTER, tl!("Transcribe sequence"), Tokens::semibold(16.0), t.text);
-        let available = filmcraft_speech_available(app);
-        let note = if available {
-            tl!("Speech-to-text turns the dialogue into editable text.")
-        } else {
-            tl!("This build has no speech-to-text; import a transcript with transcript.set.")
-        };
-        ui.painter().text(c - vec2(0.0, 8.0), Align2::CENTER_CENTER, note, Tokens::ui(12.0), t.text_dim);
-        let r = Rect::from_center_size(c + vec2(0.0, 26.0), vec2(200.0, 26.0));
-        // without speech-to-text the button is shown disabled: it looked ready and a click did
-        // nothing visible (the refusal only flashed in the status bar, #2402)
-        let resp = ui.interact(r, egui::Id::unique("text.transcript.generate"), if available { Sense::click() } else { Sense::hover() });
-        let fill = match (available, resp.hovered()) {
-            (false, _) => t.separator,
-            (true, true) => t.accent_hover,
-            (true, false) => t.accent,
-        };
-        ui.painter().rect_filled(r, 13.0, fill);
-        ui.painter().text(r.center(), Align2::CENTER_CENTER, tl!("Transcribe"), Tokens::semibold(12.0), if available { Color32::WHITE } else { t.text_dim });
-        app.auto.add("text.transcript.generate", r, "Transcribe");
-        if let Some(e) = app.auto.elements.last_mut() {
-            e.enabled = Some(available);
-        }
-        if available && resp.clicked() {
-            actions.push(("transcript.generate".into(), json!({})));
-        } else if !available {
-            resp.on_hover_text(note);
-        }
-        run(app, ui, actions);
+        icons::paint(ui.painter(), Rect::from_center_size(c - vec2(0.0, 46.0), vec2(40.0, 40.0)), Icon::Captions, t.text_dim);
+        ui.painter().text(c - vec2(0.0, 6.0), Align2::CENTER_CENTER, tl!("No transcript in this sequence."), Tokens::ui(12.0), t.text_dim);
         return;
     }
     let sel = app.ui.transcript_sel.filter(|(a, b)| *a < words.len() && *b < words.len());
@@ -651,7 +651,7 @@ fn transcript(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let head = format!("{}  {}", w0.speaker.as_deref().unwrap_or(tl!("Speaker")), format_time(w0.start, rate, df, TimeDisplay::Timecode, 48_000));
             let hr = ui.label(egui::RichText::new(head).size(11.0).color(t.text_dim).strong());
             app.auto.add(&format!("text.transcript.paragraph.{pi}"), hr.rect, "Paragraph");
-            ui.horizontal_wrapped(|ui| {
+            crate::rtl::row_wrapped(ui, |ui| {
                 ui.spacing_mut().item_spacing = vec2(4.0, 3.0);
                 for i in pr.clone() {
                     let w = &words[i];
@@ -680,10 +680,6 @@ fn transcript(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         }
     });
     run(app, ui, actions);
-}
-
-fn filmcraft_speech_available(app: &FilmcraftApp) -> bool {
-    app.session.transcriber.is_some() || filmcraft_engine::transcript::speech_available()
 }
 
 /// The track style controls in `r`, wrapping onto more rows when they don't fit; returns the

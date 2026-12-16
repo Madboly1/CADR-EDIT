@@ -522,6 +522,7 @@ impl Builder {
             enabled: true,
             link: None,
             group: None,
+            parent: None,
             effects: match kind {
                 TrackKind::Video => effect::intrinsic_video(),
                 TrackKind::Audio => effect::intrinsic_audio(),
@@ -539,6 +540,7 @@ impl Builder {
             source_channels: Vec::new(),
             audio_stream: 0,
             graphic: None,
+            mogrt: None,
         }
     }
 
@@ -602,6 +604,7 @@ pub(crate) fn empty_sequence(settings: SequenceSettings) -> Sequence {
         multicam: None,
         merged: None,
         split: Default::default(),
+        camera: Default::default(),
     }
 }
 

@@ -208,6 +208,18 @@ pub fn apply_opacity_masks(img: &mut Image, item: &filmcraft_project::TrackItem,
     }
 }
 
+/// Apply a graphic layer's own masks to its rasterised pixels, the way [`apply_opacity_masks`]
+/// applies the Opacity effect's: the layer keeps its colour and loses alpha outside the mask.
+pub fn apply_graphic_masks(img: &mut Image, item: &filmcraft_project::TrackItem, t: Tick, px_scale: f32) {
+    let Some(layer) = item.effects.iter().find(|e| filmcraft_project::graphic::is_layer(e)) else { return };
+    if !layer.enabled || layer.masks.is_empty() {
+        return;
+    }
+    if let Some(cov) = effect_coverage(&layer.masks, t, px_scale, img.w, img.h) {
+        scale_by(img, &cov);
+    }
+}
+
 /// Brute-force coverage of one pixel (every edge; the definition the row algorithm and the WGSL
 /// shader implement). For tests and documentation.
 pub fn coverage_at(masks: &[FlatMask], x: f32, y: f32) -> Option<f32> {

@@ -152,7 +152,7 @@ impl AppearancePrefs {
     }
 }
 
-pub const DEFAULT_HIGHLIGHT: &str = "#2f6bdf";
+pub const DEFAULT_HIGHLIGHT: &str = "#ff642f";
 
 /// Settings ▸ Audio Hardware (the cpal output on desktop).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -263,31 +263,15 @@ pub struct MediaAnalysisPrefs {
     /// "Cache analysis results for re-use": `mediaCache` | `project`.
     pub cache_results: String,
     pub analyze_imported_media: bool,
-    /// "Automatically transcribe clips".
-    pub auto_transcribe: bool,
-    /// `allImported` (transcribe on import) | `sequenceClips` (only clips edited into sequences).
-    pub auto_transcribe_scope: String,
-    /// "Speaker Labeling": `on` | `off`.
-    pub speaker_labeling: String,
-    pub language_auto_detect: bool,
-    /// "Default language" (ISO 639-1).
-    pub default_language: String,
-    /// Speech model (`transcript.models`).
-    pub whisper_model: String,
+    /// Selected Gemini model for BYOK captions and subtitle translation (`gemini.*`).
+    pub gemini_model: String,
+    /// Custom filler words appended to the built-in Arabic filler list for Gemini captions.
+    pub custom_fillers: Vec<String>,
 }
 
 impl Default for MediaAnalysisPrefs {
     fn default() -> Self {
-        Self {
-            cache_results: "mediaCache".into(),
-            analyze_imported_media: true,
-            auto_transcribe: false,
-            auto_transcribe_scope: "sequenceClips".into(),
-            speaker_labeling: "on".into(),
-            language_auto_detect: false,
-            default_language: "en".into(),
-            whisper_model: filmcraft_speech::models::DEFAULT_MODEL.into(),
-        }
+        Self { cache_results: "mediaCache".into(), analyze_imported_media: true, gemini_model: crate::gemini::DEFAULT_MODEL.into(), custom_fillers: Vec::new() }
     }
 }
 

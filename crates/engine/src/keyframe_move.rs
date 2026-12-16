@@ -3,7 +3,7 @@
 //! itself is a UI concern.
 use std::collections::{BTreeMap, HashSet};
 
-use filmcraft_project::{ClipId, Keyframe, Param, Sequence, TrackItem};
+use filmcraft_project::{ClipId, Interpolation, Keyframe, Param, Sequence, TrackItem};
 use filmcraft_time::Tick;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -109,6 +109,16 @@ pub(crate) fn move_many(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({"delta":delta,"keyframes":keys}))
 }
 
+/// The `interpolation` parameter, plus whether it asks for Easy Ease: a Bezier whose two handles
+/// sit back at the default 33% influence, Premiere's one-click ease. The linear counterpart is
+/// just `linear`. It defers to `crate::commands::interpolation_p` for every other name.
+fn interpolation_action(p: &Value) -> (Interpolation, bool) {
+    match p.get("interpolation").and_then(Value::as_str).unwrap_or("linear").to_ascii_lowercase().as_str() {
+        "easyease" => (Interpolation::Bezier, true),
+        _ => (crate::commands::interpolation_p(p), false),
+    }
+}
+
 /// `effects.setInterpolation` given a `keyframes` list: every listed key changes in one undo step,
 /// so a menu applies to the whole selection (#1916).
 pub(crate) fn interpolate_many(s: &mut Session, p: &Value) -> Result<Value> {
@@ -118,13 +128,18 @@ pub(crate) fn interpolate_many(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(SET, "keyframe count must be between 1 and 4096"));
     }
     let keys: Vec<Key> = serde_json::from_value(Value::Array(raw.clone())).map_err(|_| bad(SET, "invalid keyframe reference"))?;
-    let kind = crate::commands::interpolation_p(p);
-    s.edit_sequence("Keyframe Interpolation", |sequence, _, _| {
+    let (kind, easy) = interpolation_action(p);
+    let label = if easy { "Easy Ease" } else { "Keyframe Interpolation" };
+    s.edit_sequence(label, |sequence, _, _| {
         for key in &keys {
             let lane = (key.clip, key.effect, key.mask, key.param.clone());
             let param = param_mut(sequence, &lane, SET)?;
             let k = param.keyframes.iter_mut().find(|k| k.time == key.time).ok_or_else(|| bad(SET, "keyframe does not exist"))?;
             k.interp = kind;
+            if easy {
+                k.out_influence = filmcraft_project::keyframe::DEFAULT_INFLUENCE;
+                k.in_influence = filmcraft_project::keyframe::DEFAULT_INFLUENCE;
+            }
         }
         Ok(())
     })?;
@@ -226,9 +241,10 @@ mod tests {
         let (mut s, keys) = fixture();
         let project = s.project.clone();
         let undo = s.history.undo.len();
+        let unlisted = values(&s, &keys[0])[1].interp;
         s.execute(SET, json!({"keyframes":[keys[0],keys[2]],"interpolation":"hold"})).unwrap();
         let interps = |s: &Session, key: &Value| values(s, key).iter().map(|k| k.interp).collect::<Vec<_>>();
-        assert_eq!(interps(&s, &keys[0]), [Interpolation::Hold, Interpolation::Linear], "the unlisted Scale key stays linear");
+        assert_eq!(interps(&s, &keys[0]), [Interpolation::Hold, unlisted], "the unlisted Scale key is left alone");
         assert_eq!(interps(&s, &keys[2]), [Interpolation::Hold]);
         assert_eq!(s.history.undo.len(), undo + 1);
         s.undo();
@@ -248,6 +264,43 @@ mod tests {
             assert!(s.execute(SET, request).is_err());
             assert!(Arc::ptr_eq(&before, &s.project));
         }
+    }
+
+    /// Easy Ease on a selection: every listed key becomes a Bezier with both handles back at the
+    /// default 33% influence, in one undo step, and the unlisted key is left exactly as it was.
+    /// The linear counterpart is the same command with `linear`, which keeps the handles as they are.
+    #[test]
+    fn easy_ease_and_its_linear_counterpart_apply_to_every_selected_key() {
+        const SET: &str = "effects.setInterpolation";
+        let (mut s, keys) = fixture();
+        let project = s.project.clone();
+        s.edit_sequence("test handles", |q, _, _| {
+            let it = q.find_item_mut(ClipId(keys[0]["clip"].as_u64().unwrap())).unwrap().1;
+            let p = it.effects[keys[0]["effect"].as_u64().unwrap() as usize].params.get_mut("scale").unwrap();
+            p.keyframes[0].out_influence = 0.9;
+            p.keyframes[0].in_influence = 0.8;
+            Ok(())
+        })
+        .unwrap();
+        let undo = s.history.undo.len();
+        s.execute(SET, json!({"keyframes":[keys[0],keys[2]],"interpolation":"easyease"})).unwrap();
+        let scale = values(&s, &keys[0]);
+        assert_eq!(scale[0].interp, Interpolation::Bezier);
+        assert_eq!((scale[0].out_influence, scale[0].in_influence), (1.0 / 3.0, 1.0 / 3.0));
+        assert_eq!(scale[1].interp, Interpolation::AutoBezier, "the unlisted Scale key keeps the interpolation the button gave it");
+        assert_eq!(values(&s, &keys[2])[0].interp, Interpolation::Bezier);
+        assert_eq!(s.history.undo.len(), undo + 1, "Easy Ease on a selection is one undo step");
+
+        s.execute(SET, json!({"keyframes":[keys[0],keys[2]],"interpolation":"linear"})).unwrap();
+        let scale = values(&s, &keys[0]);
+        assert_eq!(scale[0].interp, Interpolation::Linear);
+        assert_eq!((scale[0].out_influence, scale[0].in_influence), (1.0 / 3.0, 1.0 / 3.0), "Linear leaves the handles alone");
+        assert_eq!(values(&s, &keys[2])[0].interp, Interpolation::Linear);
+
+        s.undo();
+        s.undo();
+        s.undo();
+        assert_eq!(serde_json::to_value(&s.project).unwrap(), serde_json::to_value(&project).unwrap());
     }
 
     #[test]
