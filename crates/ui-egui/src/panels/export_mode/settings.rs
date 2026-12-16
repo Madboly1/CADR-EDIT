@@ -877,4 +877,6 @@ fn effects_section(ui: &mut egui::Ui, reg: &mut Reg, s: &mut ExportSettings, t: 
         }
     }
     browse
-            }
+}
+
+// The export settings column ends here.
