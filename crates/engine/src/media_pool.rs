@@ -321,6 +321,11 @@ impl MediaPool {
         self.resolve(p, item, services, self.use_proxies())
     }
 
+    /// Resolve an item's source, choosing explicitly whether an attached proxy may stand in.
+    pub(crate) fn source_with(&self, p: &Project, item: ItemId, services: &dyn Services, proxies: bool) -> Option<SharedSource> {
+        self.resolve(p, item, services, proxies)
+    }
+
     /// Resolve the full-resolution source for an item (never a proxy).
     pub fn full_res_source(&self, p: &Project, item: ItemId, services: &dyn Services) -> Option<SharedSource> {
         self.resolve(p, item, services, false)
@@ -437,12 +442,19 @@ impl MediaPool {
 
     /// A render-side provider bound to a project snapshot (proxies when enabled).
     pub fn provider(self: &Arc<Self>, project: Arc<Project>, services: Arc<dyn Services>) -> PoolProvider {
-        PoolProvider { pool: self.clone(), project, services, full_res: false, used: None, own: None }
+        PoolProvider { pool: self.clone(), project, services, full_res: false, proxies: None, used: None, own: None }
     }
 
     /// A provider that always reads full-resolution media (export).
     pub fn full_res_provider(self: &Arc<Self>, project: Arc<Project>, services: Arc<dyn Services>) -> PoolProvider {
-        PoolProvider { pool: self.clone(), project, services, full_res: true, used: None, own: None }
+        PoolProvider { pool: self.clone(), project, services, full_res: true, proxies: None, used: None, own: None }
+    }
+
+    /// A provider that reads an attached proxy wherever the project has one, whatever the monitors
+    /// are set to (export with "Export from proxies" on). A clip without a proxy reads full
+    /// resolution, so turning it on can only speed a project up.
+    pub fn proxy_provider(self: &Arc<Self>, project: Arc<Project>, services: Arc<dyn Services>) -> PoolProvider {
+        PoolProvider { pool: self.clone(), project, services, full_res: false, proxies: Some(true), used: None, own: None }
     }
 }
 
@@ -451,8 +463,11 @@ pub struct PoolProvider {
     pub pool: Arc<MediaPool>,
     pub project: Arc<Project>,
     pub services: Arc<dyn Services>,
-    /// Ignore proxies (export always renders full resolution).
+    /// Ignore proxies (export renders full resolution unless it asked for them).
     pub full_res: bool,
+    /// Read proxies regardless of the monitors' setting (`Some(true)` for an export that wants
+    /// them); `None` follows the pool.
+    pub proxies: Option<bool>,
     /// Items asked for so far, when recording ([`PoolProvider::recording`]).
     used: Option<Mutex<BTreeSet<ItemId>>>,
     /// Per media item, its own copy or None to share the pool's source ([`PoolProvider::own_sources`]).
@@ -522,7 +537,11 @@ impl filmcraft_render::SourceProvider for PoolProvider {
                 return Some(src);
             }
         }
-        if self.full_res { self.pool.full_res_source(&self.project, item, &*self.services) } else { self.pool.source_for(&self.project, item, &*self.services) }
+        match self.proxies {
+            Some(use_proxies) => self.pool.source_with(&self.project, item, &*self.services, use_proxies),
+            None if self.full_res => self.pool.full_res_source(&self.project, item, &*self.services),
+            None => self.pool.source_for(&self.project, item, &*self.services),
+        }
     }
     fn source_by_path(&self, path: &str) -> Option<SharedSource> {
         self.pool.source_for_path(path, &*self.services)
@@ -1081,4 +1100,4 @@ mod tests {
         assert_eq!(st.reason, OfflineReason::Unreadable);
         assert!(st.error.contains("H.264") && st.error.contains("chroma_format_idc 3"), "{}", st.error);
     }
-}
+            }
