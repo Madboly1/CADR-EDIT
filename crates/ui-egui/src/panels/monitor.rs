@@ -1452,4 +1452,6 @@ mod tests {
         assert_eq!(sample_rgb(&Rgba { w: 0, h: 0, px: vec![] }, (0.5, 0.5)), None);
         assert_eq!(sample_rgb(&Rgba { w: 4, h: 4, px: vec![0; 10] }, (0.5, 0.5)), None);
     }
-                                            }
+}
+
+// The monitor panel ends here.
