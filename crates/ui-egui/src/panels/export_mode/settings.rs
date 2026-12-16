@@ -262,6 +262,8 @@ pub(super) fn settings_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: R
     let favs: Vec<String> = all_presets.iter().filter(|p| app.session.export_presets.is_favorite(&p.name)).map(|p| p.name.clone()).collect();
     let mut pick_folder = false;
     let mut pick_overlay = false;
+    // Read before the draft borrows the export state: the row below says which media an export reads.
+    let export_from_proxies = app.session.prefs.media.export_from_proxies;
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(vec2(14.0, 10.0))).id_salt("export-settings"));
     let ex = &mut app.ui.export;
     egui::ScrollArea::vertical().id_salt("export-settings-scroll").auto_shrink([false, false]).show(&mut child, |ui| {
@@ -284,6 +286,13 @@ pub(super) fn settings_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: R
                 }
             });
             // Preset: favourites, then every preset by category, then More presets…
+            if export_from_proxies {
+                // Settings ▸ Media ▸ Export from proxies is on: say so where the export is set up.
+                crate::rtl::row(ui, |ui| {
+                    ui.label(egui::RichText::new(tl!("Exporting from proxies - lower quality")).color(t.text_dim).size(11.0));
+                });
+                ui.add_space(4.0);
+            }
             row(ui, &t, tl!("Preset"), |ui| {
                 let r = craft_ui::ComboBox::from_id_salt("export.preset").selected_text(crate::i18n::t(&ex.preset)).width(ui.available_width() - 4.0).show_ui(
                     ui,
@@ -868,4 +877,4 @@ fn effects_section(ui: &mut egui::Ui, reg: &mut Reg, s: &mut ExportSettings, t: 
         }
     }
     browse
-}
+            }
