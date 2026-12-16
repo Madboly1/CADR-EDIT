@@ -181,6 +181,22 @@ impl PlaybackRes {
             PlaybackRes::Sixteenth => "1/16",
         }
     }
+    /// How coarse the level is: 0 for Full, one more for each step down. Coarser means cheaper.
+    pub fn rank(self) -> u8 {
+        PlaybackRes::ALL.iter().position(|r| *r == self).unwrap_or(1) as u8
+    }
+}
+
+/// The preview resolution a machine like this should start at.
+///
+/// Conservative on purpose: a machine with little memory, or one whose GPU compositor is
+/// unavailable (software rasterizer, old OpenGL, a VM), starts one level coarser so the first
+/// playback is not a stutter. Everything else keeps the default. Only the starting level is chosen
+/// here: the user's own choice, and the automatic stepper, win afterwards.
+pub fn starting_playback_res(ram_bytes: Option<u64>, gpu_compositor_missing: bool) -> PlaybackRes {
+    /// Below this, a full-resolution preview competes with the decoders for memory.
+    const SMALL_RAM: u64 = 8 << 30;
+    if gpu_compositor_missing || ram_bytes.is_some_and(|b| b <= SMALL_RAM) { PlaybackRes::Quarter } else { PlaybackRes::Half }
 }
 
 /// Header mode (Import / Edit / Export).
@@ -1259,5 +1275,35 @@ impl UiState {
                 self.panel_language.remove(&panel.id());
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod machine_start_tests {
+    use super::{PlaybackRes, starting_playback_res};
+
+    /// A small machine starts a level coarser; a machine with room to spare keeps the default, so
+    /// nothing here can cap a strong one.
+    #[test]
+    fn a_small_machine_starts_coarser_and_a_roomy_one_does_not() {
+        const GB: u64 = 1 << 30;
+        assert_eq!(starting_playback_res(Some(4 * GB), false), PlaybackRes::Quarter, "4 GB starts at a quarter");
+        assert_eq!(starting_playback_res(Some(8 * GB), false), PlaybackRes::Quarter, "8 GB is still small");
+        assert_eq!(starting_playback_res(Some(32 * GB), false), PlaybackRes::Half, "32 GB keeps the default");
+        assert_eq!(starting_playback_res(None, false), PlaybackRes::Half, "an unknown machine is not punished");
+    }
+
+    /// No usable GPU compositor means the CPU draws every frame, so the same step down applies.
+    #[test]
+    fn a_machine_without_a_gpu_compositor_starts_coarser() {
+        const GB: u64 = 1 << 30;
+        assert_eq!(starting_playback_res(Some(64 * GB), true), PlaybackRes::Quarter, "software rasterizer steps down");
+    }
+
+    /// Rank orders the levels the way the stepper does, so "coarser" is a comparison and not a list.
+    #[test]
+    fn rank_orders_the_levels_from_full_to_sixteenth() {
+        let ranks: Vec<u8> = PlaybackRes::ALL.iter().map(|r| r.rank()).collect();
+        assert_eq!(ranks, vec![0, 1, 2, 3, 4]);
     }
 }
