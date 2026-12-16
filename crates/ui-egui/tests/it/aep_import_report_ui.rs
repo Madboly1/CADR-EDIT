@@ -71,3 +71,49 @@ fn the_import_report_speaks_arabic_and_keeps_after_effects_feature_names() {
 }
 
 // The After Effects import report test ends here.
+
+/// The two pictures of this work: the File menu with the import entry, and the report dialog in
+/// Arabic. Rendered by the app itself, and only when the UI snapshots workflow asks for them
+/// (`FILMCRAFT_UI_SNAPSHOT_DIR`), so the gate never writes files.
+#[test]
+fn the_file_menu_and_the_report_are_photographed() {
+    let Some(dir) = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(std::path::PathBuf::from) else {
+        return;
+    };
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let mut dialog = draw(Language::Ar);
+    match dialog.render() {
+        Ok(img) => {
+            img.save(dir.join("aep-import-report-ar.png")).unwrap();
+            eprintln!("wrote aep-import-report-ar.png");
+        }
+        Err(e) => eprintln!("snapshot aep-import-report-ar.png skipped: {e}"),
+    }
+    i18n::set_current(Language::En);
+
+    // The File menu with the import entry, in an Arabic interface and nothing else open.
+    let mut session = Session::default();
+    session.execute("prefs.set", serde_json::json!({"key": "general.interfaceLanguage", "value": "ar"})).unwrap();
+    i18n::set_current(Language::Ar);
+    let app = FilmcraftApp::new(session);
+    let mut menu = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_max_steps(10_000).build_eframe(move |_cc| app);
+    for _ in 0..12 {
+        menu.step();
+    }
+    let file = Language::Ar.tr("File");
+    menu.get_by_label(file).click();
+    for _ in 0..6 {
+        menu.step();
+    }
+    match menu.render() {
+        Ok(img) => {
+            img.save(dir.join("aep-import-file-menu-ar.png")).unwrap();
+            eprintln!("wrote aep-import-file-menu-ar.png");
+        }
+        Err(e) => eprintln!("snapshot aep-import-file-menu-ar.png skipped: {e}"),
+    }
+    i18n::set_current(Language::En);
+}
+
+// The After Effects import snapshot ends here.
