@@ -4140,5 +4140,6 @@
 	layer {name} is not a shape layer and was skipped	طبقة «{name}» مش طبقة أشكال، فاتخطّت
 	vector groups nested too deeply were skipped	المجموعات اللي جوه بعضها أعمق من اللازم اتخطّت
 	{feature} was not imported	«{feature}» مستوردش
-	{group} has no fill or stroke in the source; it was drawn in the default colour	«{group}» ملهاش fill ولا stroke في الملف الأصلي، فرسمناها باللون الافتراضي
+	{group} has no fill or stroke in the source; it was drawn in the default colour	«{group}» ملهاش لون تعبئة ولا حد في الملف الأصلي، فرسمناها باللون الافتراضي
 	stopped after {n} layers	وقفنا بعد {n} طبقة
+	Import After Effects Shapes…	استيراد أشكال من أفتر إفكتس…
