@@ -866,11 +866,13 @@ pub fn step_auto_resolution(app: &mut FilmcraftApp, dt_ms: f64, frame_ms: f64) -
         -1 => {
             let next = v.res.down();
             v.res = next;
+            crate::state::remember_preview_level(next);
             Some(next)
         }
         1 => {
             let next = v.res.up();
             v.res = next;
+            crate::state::remember_preview_level(next);
             Some(next)
         }
         _ => None,
