@@ -4143,3 +4143,6 @@
 	{group} has no fill or stroke in the source; it was drawn in the default colour	«{group}» ملهاش لون تعبئة ولا حد في الملف الأصلي، فرسمناها باللون الافتراضي
 	stopped after {n} layers	وقفنا بعد {n} طبقة
 	Import After Effects Shapes…	استيراد أشكال من أفتر إفكتس…
+	Export from proxies (faster, lower quality)	صدّر من البروكسي (أسرع، جودة أقل)
+	Exports read the proxies where a clip has one, so they finish sooner and the picture is softer. Off: every export reads the original media.	التصدير بيقرا البروكسي لو الكليب عنده واحد، فبيخلص أسرع والصورة بتبقى أقل حدة. وهو مقفول: كل تصدير بيقرا الملف الأصلي.
+	Exporting from proxies - lower quality	بيتصدّر من البروكسي — جودة أقل
