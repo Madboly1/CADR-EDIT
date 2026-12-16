@@ -36,6 +36,10 @@ impl GraphicsNotice {
 
 /// Draw the notice (bottom right, above the status bar) until it is closed.
 pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
+    // The host installs the notice before the first frame when the adapter cannot composite, so
+    // this is where the machine's own limits are known: choose the starting preview level once.
+    let gpu_compositor_missing = app.graphics_notice.as_ref().is_some_and(|n| !n.closed);
+    app.apply_machine_defaults(gpu_compositor_missing);
     let Some(mut notice) = app.graphics_notice.take() else { return };
     if notice.closed {
         app.graphics_notice = Some(notice);
