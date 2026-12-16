@@ -540,11 +540,7 @@ fn controls_row(
         ui.checkbox(&mut mv.safe_margins, tl!("Safe Margins"));
         ui.checkbox(&mut mv.show_transport, tl!("Show Transport Controls"));
         if cpu_graphics {
-            ui.label(
-                egui::RichText::new(tl!("Graphics run on the processor here, so the preview is drawn without a GPU"))
-                    .color(t.text_dim)
-                    .size(11.0),
-            );
+            ui.label(egui::RichText::new(tl!("Graphics run on the processor here, so the preview is drawn without a GPU")).color(t.text_dim).size(11.0));
         }
         if which == Which::Source {
             let mut looping = app.source_playback.clock.looping;
