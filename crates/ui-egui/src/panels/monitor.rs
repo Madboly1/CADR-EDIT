@@ -534,9 +534,18 @@ fn controls_row(
     egui::Popup::menu(&wresp).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         ui.set_min_width(240.0);
         monitor_view::wrench_items(app, ui, which);
+        // Read before the view borrows the app: why the preview can be slow on this machine.
+        let cpu_graphics = app.graphics_notice.is_some();
         let mv = monitor_view::view_mut(app, which);
         ui.checkbox(&mut mv.safe_margins, tl!("Safe Margins"));
         ui.checkbox(&mut mv.show_transport, tl!("Show Transport Controls"));
+        if cpu_graphics {
+            ui.label(
+                egui::RichText::new(tl!("Graphics run on the processor here, so the preview is drawn without a GPU"))
+                    .color(t.text_dim)
+                    .size(11.0),
+            );
+        }
         if which == Which::Source {
             let mut looping = app.source_playback.clock.looping;
             let response = ui.checkbox(&mut looping, tl!("Loop marked range"));
@@ -1443,4 +1452,4 @@ mod tests {
         assert_eq!(sample_rgb(&Rgba { w: 0, h: 0, px: vec![] }, (0.5, 0.5)), None);
         assert_eq!(sample_rgb(&Rgba { w: 4, h: 4, px: vec![0; 10] }, (0.5, 0.5)), None);
     }
-}
+                                            }
