@@ -29,7 +29,11 @@ impl FilmcraftApp {
             return;
         }
         self.machine_defaults_applied = true;
-        let target = crate::state::starting_playback_res(crate::frames::machine_ram(), gpu_compositor_missing);
+        let machine = crate::state::starting_playback_res(crate::frames::machine_ram(), gpu_compositor_missing);
+        // The level this machine settled on last time is where it should start, when it is coarser
+        // than what the machine's own memory and graphics suggest. The stepper can still raise it.
+        let remembered = crate::state::cached_preview_level().filter(|r| r.rank() > machine.rank());
+        let target = remembered.unwrap_or(machine);
         let view = crate::panels::monitor_view::view_mut(self, crate::panels::monitor::Which::Program);
         if target.rank() > view.res.rank() {
             log::info!("starting the program monitor at {} on this machine", target.label());
