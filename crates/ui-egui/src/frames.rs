@@ -621,7 +621,7 @@ fn parse_cached_ram(text: &str) -> Option<u64> {
 /// never came), which the clamp treats as a conservative share of the ceiling.
 static MACHINE_RAM: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
 
-fn machine_ram() -> Option<u64> {
+pub(crate) fn machine_ram() -> Option<u64> {
     MACHINE_RAM.get().copied()
 }
 
@@ -1608,4 +1608,4 @@ mod cache_budget_tests {
         assert_eq!(parse_cached_ram("not a number"), None);
         assert_eq!(parse_cached_ram("1024"), None);
     }
-}
+    }
