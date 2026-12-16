@@ -1608,4 +1608,6 @@ mod cache_budget_tests {
         assert_eq!(parse_cached_ram("not a number"), None);
         assert_eq!(parse_cached_ram("1024"), None);
     }
-    }
+}
+
+// The frames module ends here.
