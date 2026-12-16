@@ -20,6 +20,23 @@ mod textures;
 mod window;
 
 impl FilmcraftApp {
+    /// Start the program monitor one level coarser on a machine that will struggle: little memory,
+    /// or no usable GPU compositor (software rasterizer, old OpenGL). Runs once per session, only
+    /// ever lowers the level, and leaves every preference alone - the automatic stepper and the
+    /// user can still raise it.
+    pub(crate) fn apply_machine_defaults(&mut self, gpu_compositor_missing: bool) {
+        if self.machine_defaults_applied {
+            return;
+        }
+        self.machine_defaults_applied = true;
+        let target = crate::state::starting_playback_res(crate::frames::machine_ram(), gpu_compositor_missing);
+        let view = crate::panels::monitor_view::view_mut(self, crate::panels::monitor::Which::Program);
+        if target.rank() > view.res.rank() {
+            log::info!("starting the program monitor at {} on this machine", target.label());
+            view.res = target;
+        }
+    }
+
     /// Build the app around one shared `FrameServer`, falling back to the default language on an unparsable preference, loading workspaces from the prefs
     /// directory and seeding IME epoch/sequence identity.
     pub fn new(mut session: Session) -> Self {
@@ -132,6 +149,7 @@ impl FilmcraftApp {
             job_text: None,
             steady_texts: Default::default(),
             applied_prefs: None,
+            machine_defaults_applied: false,
             applied_ui_scale: None,
             workspace_restored: false,
             workspaces,
