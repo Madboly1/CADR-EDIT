@@ -445,6 +445,8 @@ pub(super) static CATEGORIES: &[Category] = &[
             b("media.enableXmpLinking", "Enable clip and XMP metadata linking", false),
             b("media.includeCaptionsOnImport", "Include captions on import", false),
             b("media.enableProxies", "Enable proxies", true),
+            b("media.exportFromProxies", "Export from proxies (faster, lower quality)", true),
+            Row::Note("Exports read the proxies where a clip has one, so they finish sooner and the picture is softer. Off: every export reads the original media."),
             f("media.autoProxies", "Create proxies automatically", Kind::Choice(AUTO_PROXIES), true),
             b("media.allowDuplicateMedia", "Allow duplicate media during project import", false),
             b("media.createFolderForImportedProjects", "Create folder for imported projects", false),
