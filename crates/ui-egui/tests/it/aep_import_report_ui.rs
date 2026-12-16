@@ -63,7 +63,7 @@ fn the_import_report_speaks_arabic_and_keeps_after_effects_feature_names() {
     assert!(h.query_by_label("استيراد من أفتر إفكتس").is_some(), "the title is Arabic");
     assert!(h.query_by_label("«Trim Paths» مستوردش").is_some(), "the feature line is Arabic around the After Effects name");
     assert!(
-        h.query_by_label("«Group 1» ملهاش fill ولا stroke في الملف الأصلي، فرسمناها باللون الافتراضي").is_some(),
+        h.query_by_label("«Group 1» ملهاش لون تعبئة ولا حد في الملف الأصلي، فرسمناها باللون الافتراضي").is_some(),
         "the paint line is Arabic and keeps the layer's own name"
     );
     assert!(h.query_by_label("a line from a newer reader").is_some(), "an unknown code still shows a readable line");
