@@ -352,7 +352,7 @@ mod tests {
         // Wide enough that the edge softening (sigma 0.7) cannot reach the pixels we read: the
         // left half is the subject, the right half is background.
         let mut rgb = image::RgbImage::new(16, 16);
-        for (x, _y, px) in rgb.enumerate_pixels_mut() {
+        for (_x, _y, px) in rgb.enumerate_pixels_mut() {
             *px = image::Rgb([10, 20, 30]);
         }
         let mut mask = image::GrayImage::new(16, 16);
