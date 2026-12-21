@@ -9,6 +9,10 @@
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
+// The still-image codec the editor already ships, re-exported for crates that must decode a
+// picture without taking their own dependency on it.
+pub use image;
+
 pub mod animated;
 pub mod cache;
 pub mod cancel;
