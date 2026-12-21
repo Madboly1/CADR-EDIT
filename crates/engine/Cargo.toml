@@ -55,6 +55,8 @@ tract-onnx = { version = "=0.21.10", default-features = false }
 
 # Subject separation (matte.rs): the segmentation network runs on the user's CPU.
 
+# Subject separation (matte.rs): the segmentation network runs on the user's CPU.
+
 
 [dev-dependencies]
 filmcraft-testkit = { workspace = true }
