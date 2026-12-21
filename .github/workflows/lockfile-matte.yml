@@ -1,0 +1,46 @@
+name: Lockfile for the matte dependency
+
+# One-off, dispatch-only: adds the subject-separation dependency and commits the lockfile it
+# resolves, because the lockfile is too large for the file editor. Deleted again after it runs.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cadr/development
+          fetch-depth: 1
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Add the dependency and resolve the lockfile
+        run: |
+          set -euo pipefail
+          # Pinned exactly, so the lockfile matches the one built and reviewed locally.
+          cargo add tract-onnx@=0.21.10 -p filmcraft-engine --no-default-features
+          # Move it next to the other non-wasm dependencies, where it belongs.
+          python3 - <<'PY'
+          import re
+          p = 'crates/engine/Cargo.toml'
+          s = open(p).read()
+          line = 'tract-onnx = { version = "=0.21.10", default-features = false }\n'
+          assert line in s, 'cargo add did not write the line this job expects'
+          s = s.replace(line, '')
+          anchor = 'rustls-rustcrypto = { version = "0.0.2-alpha" }'
+          assert anchor in s
+          s = s.replace(anchor, anchor + "\n# Subject separation (matte.rs): the segmentation network runs on the user's CPU.\n" + line, 1)
+          open(p, 'w').write(s)
+          PY
+          cargo metadata --format-version 1 > /dev/null
+      - name: Commit the lockfile
+        run: |
+          set -euo pipefail
+          git config user.name "cadr-lockfile-bot"
+          git config user.email "noreply@example.invalid"
+          git add Cargo.lock crates/engine/Cargo.toml
+          git commit -m "Resolve the lockfile for the subject-separation dependency"
+          git push origin HEAD:cadr/development
