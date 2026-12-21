@@ -71,10 +71,11 @@ pub fn installed(quality: &str) -> bool {
     std::fs::metadata(model_path(quality)).is_ok_and(|m| m.len() == file.size)
 }
 
-/// Read one quality name from the call, defaulting to the fast model.
-fn quality_p(p: &Value, cmd: &str) -> Result<String> {
+/// Read one quality name from the call; a call that names none takes the model chosen in Settings,
+/// and Settings itself starts at the fast model.
+fn quality_p(p: &Value, cmd: &str, s: &Session) -> Result<String> {
     match str_p(p, "quality") {
-        None => Ok(FAST.to_string()),
+        None => Ok(if s.prefs.media_analysis.matte_quality == BEST { BEST.to_string() } else { FAST.to_string() }),
         Some(q) if q == FAST || q == BEST => Ok(q.to_string()),
         Some(q) => Err(bad(cmd, format!("unknown quality {q:?}"))),
     }
@@ -193,8 +194,8 @@ fn status_cmd(_s: &mut Session, _p: &Value) -> Result<Value> {
 }
 
 #[cfg(feature = "speech-download")]
-fn download_cmd(_s: &mut Session, p: &Value) -> Result<Value> {
-    let quality = quality_p(p, "matte.download")?;
+fn download_cmd(s: &mut Session, p: &Value) -> Result<Value> {
+    let quality = quality_p(p, "matte.download", s)?;
     let file = model_file(&quality);
     let dir = model_dir();
     filmcraft_speech::models::download_files(&dir, &[file], &mut |_done, _total, _name| true)
@@ -208,9 +209,9 @@ fn download_cmd(_s: &mut Session, _p: &Value) -> Result<Value> {
 }
 
 /// Compute the mask and report what it found, writing nothing into the project.
-fn preview_cmd(_s: &mut Session, p: &Value) -> Result<Value> {
+fn preview_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "matte.preview";
-    let quality = quality_p(p, cmd)?;
+    let quality = quality_p(p, cmd, s)?;
     let path = str_p(p, "path").filter(|x| !x.trim().is_empty()).ok_or_else(|| bad(cmd, "need `path`"))?;
     let rgb = read_rgb(Path::new(path))?;
     let started = std::time::Instant::now();
@@ -238,7 +239,7 @@ fn preview_cmd(_s: &mut Session, p: &Value) -> Result<Value> {
 /// changes the project, and it runs only when the user has seen the preview and said yes.
 fn split_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "matte.splitSubject";
-    let quality = quality_p(p, cmd)?;
+    let quality = quality_p(p, cmd, s)?;
     let path = str_p(p, "path").filter(|x| !x.trim().is_empty()).ok_or_else(|| bad(cmd, "need `path`"))?;
     let start = f64_p(p, "start").unwrap_or(0.0);
     let rgb = read_rgb(Path::new(path))?;
