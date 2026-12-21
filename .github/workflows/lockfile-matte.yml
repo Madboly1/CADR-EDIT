@@ -40,11 +40,23 @@ jobs:
           open(p, 'w').write(s)
           PY
           cargo metadata --format-version 1 > /dev/null
+      - name: Register the matte commands
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          p = 'crates/engine/src/commands.rs'
+          s = open(p).read()
+          anchor = '    v.extend(crate::image_to_svg::commands());'
+          if 'crate::matte::commands()' not in s:
+              assert anchor in s
+              s = s.replace(anchor, anchor + '\n    v.extend(crate::matte::commands());', 1)
+              open(p, 'w').write(s)
+          PY
       - name: Commit the lockfile
         run: |
           set -euo pipefail
           git config user.name "cadr-lockfile-bot"
           git config user.email "noreply@example.invalid"
-          git add Cargo.lock crates/engine/Cargo.toml
-          git commit -m "Resolve the lockfile for the subject-separation dependency"
+          git add Cargo.lock crates/engine/Cargo.toml crates/engine/src/commands.rs
+          git commit -m "Register the matte commands" || echo "nothing to commit"
           git push origin HEAD:cadr/development
