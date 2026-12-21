@@ -76,7 +76,7 @@ fn quality_p(p: &Value, cmd: &str) -> Result<String> {
     match str_p(p, "quality") {
         None => Ok(FAST.to_string()),
         Some(q) if q == FAST || q == BEST => Ok(q.to_string()),
-        Some(q) => Err(bad(cmd, &format!("unknown quality {q:?}"))),
+        Some(q) => Err(bad(cmd, format!("unknown quality {q:?}"))),
     }
 }
 
