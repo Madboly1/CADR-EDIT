@@ -13,6 +13,8 @@
 
 use std::path::{Path, PathBuf};
 
+use filmcraft_media::image;
+
 use serde_json::{Value, json};
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::wildcard_imports)]
