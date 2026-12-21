@@ -50,6 +50,8 @@ sha2 = "0.10"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
 rustls-rustcrypto = { version = "0.0.2-alpha" }
+# Subject separation (matte.rs): the segmentation network runs on the user's CPU.
+tract-onnx = { version = "0.21", default-features = false }
 
 [dev-dependencies]
 filmcraft-testkit = { workspace = true }
@@ -57,4 +59,4 @@ tempfile = "3"
 filmcraft-audio-dsp = { workspace = true, features = ["test-util"] }
 filmcraft-dng = { workspace = true, features = ["writer"] }
 filmcraft-isobmff = { workspace = true }
-image = { version = "0.25", default-features = false, features = ["png", "gif"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
