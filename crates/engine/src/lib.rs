@@ -36,6 +36,7 @@ pub mod map_layer;
 mod marker_edit;
 mod marker_export;
 pub mod masks;
+pub mod matte;
 pub mod media_browser;
 pub mod media_pool;
 #[cfg(not(target_arch = "wasm32"))]
