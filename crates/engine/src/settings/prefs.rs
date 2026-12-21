@@ -267,11 +267,21 @@ pub struct MediaAnalysisPrefs {
     pub gemini_model: String,
     /// Custom filler words appended to the built-in Arabic filler list for Gemini captions.
     pub custom_fillers: Vec<String>,
+    /// Subject/background separation model (`matte.*`): `u2netp` (4.6 MB, the default) or
+    /// `silueta` (44 MB, cleaner edges on hair). Only a default for the calls that name no model;
+    /// the weights are still downloaded on first use.
+    pub matte_quality: String,
 }
 
 impl Default for MediaAnalysisPrefs {
     fn default() -> Self {
-        Self { cache_results: "mediaCache".into(), analyze_imported_media: true, gemini_model: crate::gemini::DEFAULT_MODEL.into(), custom_fillers: Vec::new() }
+        Self {
+            cache_results: "mediaCache".into(),
+            analyze_imported_media: true,
+            gemini_model: crate::gemini::DEFAULT_MODEL.into(),
+            custom_fillers: Vec::new(),
+            matte_quality: "u2netp".into(),
+        }
     }
 }
 
