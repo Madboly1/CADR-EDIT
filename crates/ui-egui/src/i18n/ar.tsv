@@ -4147,3 +4147,7 @@
 	Exports read the proxies where a clip has one, so they finish sooner and the picture is softer. Off: every export reads the original media.	التصدير بيقرا البروكسي لو الكليب عنده واحد، فبيخلص أسرع والصورة بتبقى أقل حدة. وهو مقفول: كل تصدير بيقرا الملف الأصلي.
 	Exporting from proxies - lower quality	بيتصدّر من البروكسي — جودة أقل
 	Graphics run on the processor here, so the preview is drawn without a GPU	الرسومات هنا شغالة على المعالج، فالمعاينة بتترسم من غير كارت شاشة
+	Subject Separation	فصل الموضوع
+	Subject cut-out model	موديل فصل الموضوع
+	Fast (4.6 MB, about a second per photo)	سريع (4.6 ميجا، ثانية تقريبًا للصورة)
+	Better edges on hair (44 MB, slower)	حواف أنضف على الشعر (44 ميجا، أبطأ)
