@@ -184,6 +184,9 @@ const FRAME_COUNT: &[(&str, &str)] = &[("startAt0", "Start at 0"), ("startAt1", 
 const SCALING: &[(&str, &str)] = &[("none", "None"), ("scaleToFrameSize", "Scale to frame size"), ("setToFrameSize", "Set to frame size")];
 
 const ANALYSIS_CACHE: &[(&str, &str)] = &[("mediaCache", "In the Media Cache"), ("project", "In the project")];
+/// Subject/background separation models (`matte.*`): the small fast one is the default, the larger
+/// one is an opt-in that trades download size and speed for cleaner edges.
+const MATTE_MODELS: &[(&str, &str)] = &[("u2netp", "Fast (4.6 MB, about a second per photo)"), ("silueta", "Better edges on hair (44 MB, slower)")];
 
 const AUTO_SCROLL: &[(&str, &str)] = &[("noScroll", "No Scroll"), ("pageScroll", "Page Scroll"), ("smoothScroll", "Smooth Scroll")];
 
@@ -479,6 +482,7 @@ pub(super) static CATEGORIES: &[Category] = &[
                 "Gemini Captions (BYOK)",
                 &[Row::Custom("geminiApiKey"), f("mediaAnalysis.geminiModel", "Gemini model", Kind::Choice(crate::gemini::GEMINI_MODELS), true)],
             ),
+            Row::Group("Subject Separation", &[f("mediaAnalysis.matteQuality", "Subject cut-out model", Kind::Choice(MATTE_MODELS), true)]),
         ],
     },
     Category {
