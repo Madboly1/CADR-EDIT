@@ -1,8 +1,12 @@
 name: Lockfile for the matte dependency
 
-# One-off, dispatch-only: adds the subject-separation dependency and commits the lockfile it
-# resolves, because the lockfile is too large for the file editor. Deleted again after it runs.
+# One-off: adds the subject-separation dependency and commits the lockfile it resolves, because the
+# lockfile is too large for the file editor. Fires only when this file itself changes, so it runs
+# once and cannot loop. Deleted again after it runs.
 on:
+  push:
+    branches: [cadr/development]
+    paths: [.github/workflows/lockfile-matte.yml]
   workflow_dispatch:
 
 permissions:
