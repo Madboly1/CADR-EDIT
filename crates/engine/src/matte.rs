@@ -214,7 +214,7 @@ fn preview_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let quality = quality_p(p, cmd, s)?;
     let path = str_p(p, "path").filter(|x| !x.trim().is_empty()).ok_or_else(|| bad(cmd, "need `path`"))?;
     let rgb = read_rgb(Path::new(path))?;
-    let started = std::time::Instant::now();
+    let started = web_time::Instant::now();
     let mask = mask_of(&quality, &rgb)?;
     let ms = started.elapsed().as_millis() as u64;
     let cover = coverage(&mask.iter().map(|v| *v as f32 / 255.0).collect::<Vec<f32>>());
@@ -243,7 +243,7 @@ fn split_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let path = str_p(p, "path").filter(|x| !x.trim().is_empty()).ok_or_else(|| bad(cmd, "need `path`"))?;
     let start = f64_p(p, "start").unwrap_or(0.0);
     let rgb = read_rgb(Path::new(path))?;
-    let started = std::time::Instant::now();
+    let started = web_time::Instant::now();
     let mask = mask_of(&quality, &rgb)?;
     let cover = coverage(&mask.iter().map(|v| *v as f32 / 255.0).collect::<Vec<f32>>());
     if !usable(cover) {
@@ -349,16 +349,21 @@ mod tests {
 
     #[test]
     fn the_subject_keeps_the_frame_colours_and_takes_the_mask_as_alpha() {
-        let mut rgb = image::RgbImage::new(2, 1);
-        rgb.put_pixel(0, 0, image::Rgb([10, 20, 30]));
-        rgb.put_pixel(1, 0, image::Rgb([40, 50, 60]));
-        let mut mask = image::GrayImage::new(2, 1);
-        mask.put_pixel(0, 0, image::Luma([255]));
-        mask.put_pixel(1, 0, image::Luma([0]));
+        // Wide enough that the edge softening (sigma 0.7) cannot reach the pixels we read: the
+        // left half is the subject, the right half is background.
+        let mut rgb = image::RgbImage::new(16, 16);
+        for (x, _y, px) in rgb.enumerate_pixels_mut() {
+            *px = image::Rgb([10, 20, 30]);
+        }
+        let mut mask = image::GrayImage::new(16, 16);
+        for (x, _y, px) in mask.enumerate_pixels_mut() {
+            *px = image::Luma([if x < 8 { 255 } else { 0 }]);
+        }
         let out = subject_rgba(&rgb, &mask);
-        assert_eq!(out.get_pixel(0, 0).0[0..3], [10, 20, 30]);
-        assert!(out.get_pixel(0, 0).0[3] > 200);
-        assert!(out.get_pixel(1, 0).0[3] < 40);
+        assert_eq!(out.get_pixel(1, 1).0[0..3], [10, 20, 30]);
+        assert!(out.get_pixel(1, 1).0[3] > 200, "subject alpha {}", out.get_pixel(1, 1).0[3]);
+        assert!(out.get_pixel(14, 1).0[3] < 40, "background alpha {}", out.get_pixel(14, 1).0[3]);
+        assert_eq!(out.get_pixel(14, 1).0[0..3], [10, 20, 30]);
     }
 
     #[test]
