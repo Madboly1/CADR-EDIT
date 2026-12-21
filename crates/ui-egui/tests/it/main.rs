@@ -49,6 +49,7 @@ mod marked_playback_position;
 mod marker_edit_ui;
 mod mask_roundness_ui;
 mod masks_ui;
+mod matte_evidence_ui;
 mod media_ui;
 mod menus_ui;
 mod meters_ui;
