@@ -41,6 +41,8 @@ pub struct Warm {
     last_playhead: Option<i64>,
     still_since: Option<f64>,
     warmed: Option<(i64, u64)>,
+    /// Frames asked for since the app started (`perf.stats` reports it, and the UI test reads it).
+    pub asked: u64,
 }
 
 impl Warm {
@@ -63,6 +65,7 @@ impl Warm {
             return 0;
         }
         self.warmed = Some((playhead, revision));
+        self.asked += WARM_FRAMES as u64;
         WARM_FRAMES
     }
 }
