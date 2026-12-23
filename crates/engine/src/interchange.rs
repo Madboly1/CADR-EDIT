@@ -127,7 +127,10 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, bin: Op
         }
         _ => filmcraft_interchange::import_with(bytes, format, &opts).map_err(|e| EngineError::Other(format!("{path}: {e}")))?,
     };
-    finish_import(s, path, fragment, report, format.name(), format == Format::Edl, bin, opts.name)
+    finish_import(
+        s,
+        ImportedDocument { path, fragment, report, format_name: format.name(), rebase_source_timecode: format == Format::Edl, bin, name: opts.name },
+    )
 }
 
 /// Import a Premiere Pro project: its sequences, tracks and clips are placed in the project.
@@ -144,21 +147,31 @@ pub fn import_prproj(s: &mut Session, path: &str, bytes: &[u8], bin: Option<BinI
         ..Default::default()
     };
     let (fragment, report) = filmcraft_interchange::prproj::import(bytes, &opts).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
-    finish_import(s, path, fragment, report, "Premiere project", false, bin, opts.name)
+    finish_import(s, ImportedDocument { path, fragment, report, format_name: "Premiere project", rebase_source_timecode: false, bin, name: opts.name })
+}
+
+/// A document read into a fragment, ready to be merged into the project and linked.
+struct ImportedDocument<'a> {
+    /// The document's path, as the caller named it: media paths and errors are relative to it.
+    path: &'a str,
+    /// What the reader built, with ids local to the fragment.
+    fragment: filmcraft_interchange::Imported,
+    /// What the reader could not represent.
+    report: filmcraft_interchange::Report,
+    /// The format name the result reports back.
+    format_name: &'a str,
+    /// Whether the source timecode should be rebased onto the media (EDLs carry no file identity).
+    rebase_source_timecode: bool,
+    /// The bin the document's items go into; the root when it is `None`.
+    bin: Option<BinId>,
+    /// The document's name for the undo step, when it has one.
+    name: Option<String>,
 }
 
 /// The part every document import shares: validate the sequences, merge the fragment into the
 /// project as one undo step, then link the media files that exist on disk.
-fn finish_import(
-    s: &mut Session,
-    path: &str,
-    fragment: filmcraft_interchange::Imported,
-    report: filmcraft_interchange::Report,
-    format_name: &str,
-    rebase_edl: bool,
-    bin: Option<BinId>,
-    doc_name: Option<String>,
-) -> Result<Value> {
+fn finish_import(s: &mut Session, doc: ImportedDocument<'_>) -> Result<Value> {
+    let ImportedDocument { path, fragment, report, format_name, rebase_source_timecode: rebase_edl, bin, name: doc_name } = doc;
     for item in fragment.project.items.values() {
         if let ItemKind::Sequence(sequence) = &item.kind {
             sequence.settings.validate().map_err(|e| EngineError::Other(format!("{path}: invalid imported sequence settings: {e}")))?;
