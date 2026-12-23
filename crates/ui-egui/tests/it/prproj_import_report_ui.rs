@@ -91,3 +91,13 @@ fn the_premiere_report_says_what_came_across_and_what_did_not() {
     assert!(h.query_by_label("Close").is_some(), "the report can be closed");
     i18n::set_current(Language::En);
 }
+
+/// The same report in Arabic: the reader's codes carry into the interface language while Premiere's
+/// own names stay as they are on the timeline.
+#[test]
+fn the_premiere_report_speaks_arabic() {
+    let h = draw(Language::Ar);
+    assert!(h.query_by_label("استيراد من بريمير").is_some(), "the title is Arabic");
+    assert!(h.query_by_label("الحاجات دي مارتنقلتش بالظبط (4):").is_some(), "the skipped heading is Arabic");
+    i18n::set_current(Language::En);
+}
