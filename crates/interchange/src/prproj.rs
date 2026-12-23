@@ -449,6 +449,8 @@ struct PlacedItem {
     markers: Vec<Marker>,
     /// The sequence this clip stands for, when it is a nested sequence rather than media.
     nested: Option<String>,
+    /// The clip's effect chain, mapped onto the project's effects when it is placed.
+    components: Vec<Component>,
 }
 
 /// Read one track item into a [`PlacedItem`], or say why it cannot be placed.
@@ -486,6 +488,7 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
             label: label_of(sub),
             markers: read_markers(sub, index, b),
             nested: Some(nested),
+            components: read_components(item, index),
         });
     }
     let Some(media) = clip_media_path(clip, index) else {
@@ -508,6 +511,7 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
         label: label_of(sub),
         markers: read_markers(sub, index, b),
         nested: None,
+        components: read_components(item, index),
     })
 }
 
@@ -668,6 +672,102 @@ fn import_sequence<'a, 'i>(
     Some(id)
 }
 
+/// One component of a clip's effect chain, as the project stores it.
+struct Component {
+    /// The effect key: `adbe motion` reads as `motion`.
+    key: String,
+    /// The name to show when the effect has no equivalent here.
+    name: String,
+    /// Parameter values by lowercase parameter name.
+    params: HashMap<String, String>,
+}
+
+/// A clip's effect chain: `ClipTrackItem/ComponentOwner/Components`, each entry a component whose
+/// parameters are `*ComponentParam` objects with a `Name` and a `CurrentValue`.
+fn read_components(item: Node<'_, '_>, index: &Index<'_, '_>) -> Vec<Component> {
+    let Some(components) = first_desc(item, "ComponentOwner").and_then(|owner| first_desc(owner, "Components")) else { return Vec::new() };
+    let mut out = Vec::new();
+    for pair in components.children().filter(Node::is_element) {
+        let object = index.resolve(child(pair, "Second").and_then(|n| index.follow(n)).unwrap_or(pair));
+        let raw = first_desc(object, "MatchName").and_then(|n| n.text()).map(str::to_string).or_else(|| child_text(object, "Name")).unwrap_or_default();
+        let raw = raw.trim().to_ascii_lowercase();
+        let key = raw.strip_prefix("ae.").unwrap_or(&raw).strip_prefix("adbe ").unwrap_or(&raw).trim().to_string();
+        let name = child_text(object, "Name").unwrap_or_else(|| key.clone());
+        let mut params = HashMap::new();
+        for node in object.descendants().filter(Node::is_element) {
+            if !node.tag_name().name().ends_with("ComponentParam") {
+                continue;
+            }
+            let param = index.resolve(node);
+            let Some(param_name) = child_text(param, "Name") else { continue };
+            let Some(value) = child_text(param, "CurrentValue").or_else(|| child_text(param, "StartKeyframe")) else { continue };
+            params.insert(param_name.trim().to_ascii_lowercase(), value);
+        }
+        out.push(Component { key, name, params });
+    }
+    out
+}
+
+/// A point parameter's value, stored as `x:y`.
+fn point_value(text: &str) -> Option<filmcraft_geom::Vec2> {
+    let (x, y) = text.trim().split_once(':')?;
+    Some(filmcraft_geom::Vec2::new(x.trim().parse().ok()?, y.trim().parse().ok()?))
+}
+
+fn number_value(text: &str) -> Option<f64> {
+    text.trim().trim_end_matches('.').parse().ok()
+}
+
+/// Set one parameter of an intrinsic effect the clip already carries.
+fn set_param(clip: &mut filmcraft_project::TrackItem, effect: &str, id: &str, value: filmcraft_project::ParamValue) {
+    if let Some(instance) = clip.effects.iter_mut().find(|e| e.effect == effect) {
+        instance.params.insert(id.to_string(), filmcraft_project::Param::new(value));
+    }
+}
+
+/// Apply the clip's effect controls: Motion and Opacity map onto the intrinsics every clip has.
+/// A component with no equivalent is named in the report instead of being dropped silently.
+fn apply_components(clip: &mut filmcraft_project::TrackItem, components: &[Component], frame: (u32, u32), report: &mut Report) {
+    for component in components {
+        match component.key.as_str() {
+            "motion" => {
+                // Premiere's Position is in pixels from the frame's centre; the project stores it
+                // from the frame's top-left.
+                let (w, h) = (frame.0 as f64, frame.1 as f64);
+                if let Some(p) = component.params.get("position").and_then(|v| point_value(v)) {
+                    set_param(clip, "motion", "position", filmcraft_project::ParamValue::Vec2(filmcraft_geom::Vec2::new(w / 2.0 + p.x, h / 2.0 + p.y)));
+                }
+                if let Some(v) = component.params.get("scale").and_then(|v| number_value(v)) {
+                    set_param(clip, "motion", "scale", filmcraft_project::ParamValue::Float(v));
+                }
+                if let Some(v) = component.params.get("rotation").and_then(|v| number_value(v)) {
+                    set_param(clip, "motion", "rotation", filmcraft_project::ParamValue::Float(v));
+                }
+                if let Some(p) = component.params.get("anchor point").and_then(|v| point_value(v)) {
+                    set_param(clip, "motion", "anchor", filmcraft_project::ParamValue::Vec2(p));
+                }
+                if let Some(v) = component.params.get("uniform scale") {
+                    set_param(clip, "motion", "uniform_scale", filmcraft_project::ParamValue::Bool(matches!(v.trim(), "true" | "1")));
+                }
+                if let Some(v) = component.params.get("anti-flicker filter").and_then(|v| number_value(v)) {
+                    set_param(clip, "motion", "anti_flicker", filmcraft_project::ParamValue::Float(v));
+                }
+            }
+            "opacity" => {
+                if let Some(v) = component.params.get("opacity").and_then(|v| number_value(v)) {
+                    set_param(clip, "opacity", "opacity", filmcraft_project::ParamValue::Float(v));
+                }
+            }
+            _ => {
+                let name = component.name.trim();
+                if !name.is_empty() {
+                    report.warn(format!("effect \"{name}\" is not supported and was skipped"));
+                }
+            }
+        }
+    }
+}
+
 /// Place one clip on a track: its media item, its position, and what travels with it.
 #[allow(clippy::too_many_arguments)]
 fn place(
@@ -681,6 +781,7 @@ fn place(
     start: Tick,
     duration: Tick,
     source_in: Tick,
+    report: &mut Report,
 ) {
     let key = format!("file:{}", p.media);
     let path = crate::common::resolve_path(&p.media, opts.base_dir.as_deref());
@@ -693,6 +794,7 @@ fn place(
         clip.label = label;
     }
     clip.markers = p.markers.clone();
+    apply_components(&mut clip, &p.components, (settings.width, settings.height), report);
     if let Some(key) = &p.link {
         let next = links.len() as u64 + 1;
         clip.link = Some(*links.entry(key.clone()).or_insert(next));
@@ -748,7 +850,7 @@ fn flatten<'a, 'i>(
     }
     let target = &mut seq.tracks_mut(kind)[track];
     for c in items.iter().filter(|c| c.nested.is_none()) {
-        place(b, kind, target, settings, opts, links, c, c.start, c.duration, c.source_in);
+        place(b, kind, target, settings, opts, links, c, c.start, c.duration, c.source_in, report);
     }
 }
 
@@ -796,7 +898,7 @@ fn import_tracks<'a, 'i>(
         }
         let track = &mut seq.tracks_mut(kind)[number - 1];
         for p in placed.iter().filter(|p| p.nested.is_none()) {
-            place(b, kind, track, settings, opts, links, p, p.start, p.duration, p.source_in);
+            place(b, kind, track, settings, opts, links, p, p.start, p.duration, p.source_in, report);
         }
     }
 }
@@ -1133,6 +1235,68 @@ mod tests {
         assert_eq!(clip.markers.len(), 1, "the clip marker");
         assert_eq!(clip.markers[0].name, "beat");
         assert_eq!(clip.markers[0].duration, filmcraft_time::Tick(254_016_000_000));
+    }
+
+    /// A clip carrying Motion and Opacity components, and one the project has no equivalent for.
+    #[test]
+    fn imports_motion_and_opacity_from_the_component_chain() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8" ?>
+<PremiereData Version="3">
+  <Project ObjectID="1"><Name>P</Name></Project>
+  <Sequence ObjectUID="seq-1"><Name>Main</Name>
+    <TrackGroups><TrackGroup Index="1"><Second ObjectRef="175"/></TrackGroup></TrackGroups>
+  </Sequence>
+  <VideoTrackGroup ObjectID="175">
+    <TrackGroup><FrameRate>10160640000</FrameRate><FrameRect>0,0,1920,1080</FrameRect>
+      <Tracks><Track Index="0" ObjectURef="v0"/></Tracks></TrackGroup>
+  </VideoTrackGroup>
+  <VideoClipTrack ObjectUID="v0">
+    <ClipTrack><ClipItems><TrackItems><TrackItem Index="0" ObjectRef="13"/></TrackItems></ClipItems></ClipTrack>
+  </VideoClipTrack>
+  <VideoClipTrackItem ObjectID="13">
+    <ClipTrackItem>
+      <TrackItem><Start>0</Start><End>254016000000</End><SubClip ObjectRef="50"/></TrackItem>
+      <ComponentOwner><Components>
+        <Component Index="0"><Second ObjectRef="80"/></Component>
+        <Component Index="1"><Second ObjectRef="90"/></Component>
+        <Component Index="2"><Second ObjectRef="95"/></Component>
+      </Components></ComponentOwner>
+    </ClipTrackItem>
+  </VideoClipTrackItem>
+  <VideoComponent ObjectID="80">
+    <Name>Motion</Name><MatchName>ADBE Motion</MatchName>
+    <Params>
+      <VideoComponentParam ObjectID="81"><Name>Position</Name><CurrentValue>100:50</CurrentValue></VideoComponentParam>
+      <VideoComponentParam ObjectID="82"><Name>Scale</Name><CurrentValue>50.</CurrentValue></VideoComponentParam>
+      <VideoComponentParam ObjectID="83"><Name>Rotation</Name><CurrentValue>10.</CurrentValue></VideoComponentParam>
+    </Params>
+  </VideoComponent>
+  <VideoComponent ObjectID="90">
+    <Name>Opacity</Name><MatchName>ADBE Opacity</MatchName>
+    <Params><VideoComponentParam ObjectID="91"><Name>Opacity</Name><CurrentValue>40.</CurrentValue></VideoComponentParam></Params>
+  </VideoComponent>
+  <VideoComponent ObjectID="95">
+    <Name>Lumetri Color</Name><MatchName>ADBE Lumetri</MatchName>
+  </VideoComponent>
+  <SubClip ObjectID="50"><Name>beach.mp4</Name><Clip ObjectRef="51"/></SubClip>
+  <Clip ObjectID="51"><InPoint>0</InPoint><OutPoint>254016000000</OutPoint><Source ObjectRef="42"/></Clip>
+  <MediaSource ObjectID="42"><Media ObjectRef="43"/></MediaSource>
+  <Media ObjectID="43"><FilePath>/media/beach.mp4</FilePath></Media>
+</PremiereData>
+"#;
+        let (imported, report) = import(xml.as_bytes(), &ImportOptions::default()).expect("import");
+        let item = imported.project.item(imported.sequences[0]).expect("sequence");
+        let filmcraft_project::ItemKind::Sequence(seq) = &item.kind else { panic!("not a sequence") };
+        let clip = &seq.tracks(filmcraft_project::TrackKind::Video)[0].items[0];
+        let motion = clip.effects.iter().find(|e| e.effect == "motion").expect("motion");
+        let position = motion.params.get("position").expect("position").value.as_vec2().expect("a point");
+        assert_eq!((position.x, position.y), (1060.0, 590.0), "the frame centre plus Premiere's offset");
+        assert_eq!(motion.params.get("scale").expect("scale").value.as_f64(), Some(50.0));
+        assert_eq!(motion.params.get("rotation").expect("rotation").value.as_f64(), Some(10.0));
+        let opacity = clip.effects.iter().find(|e| e.effect == "opacity").expect("opacity");
+        assert_eq!(opacity.params.get("opacity").expect("opacity").value.as_f64(), Some(40.0));
+        let messages: Vec<&str> = report.entries.iter().map(|e| e.message.as_str()).collect();
+        assert!(messages.iter().any(|m| m.contains("Lumetri Color")), "{messages:?}");
     }
 
     #[test]
