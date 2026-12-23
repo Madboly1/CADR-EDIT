@@ -73,6 +73,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ctx, |ui| {
             ui.set_max_width(420.0);
+            app.auto.add("matte.dialog", ui.max_rect(), tl!("Separate the subject from the background"));
             ui.label(tl!("The model runs on this computer: nothing is uploaded, and nothing is added to the timeline until you press apply."));
             ui.add_space(6.0);
             crate::rtl::row_centered(ui, |ui| {
