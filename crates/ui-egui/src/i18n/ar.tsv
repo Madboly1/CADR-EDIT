@@ -4151,3 +4151,15 @@
 	Subject cut-out model	موديل فصل الموضوع
 	Fast (4.6 MB, about a second per photo)	سريع (4.6 ميجا، ثانية تقريبًا للصورة)
 	Better edges on hair (44 MB, slower)	حواف أنضف على الشعر (44 ميجا، أبطأ)
+	Choose photo…	اختار صورة…
+	Download the model (4.6 MB)	نزّل الموديل (4.6 ميجا)
+	No photo chosen	مفيش صورة مختارة
+	Photo	صورة
+	Preview the separation	معاينة الفصل
+	Put the two layers on the timeline	حط الطبقتين على التايم لاين
+	Separate the subject from the background	افصل الموضوع عن الخلفية
+	The model is downloaded once, on first use, and checked against its hash.	الموديل بيتنزّل مرة واحدة أول استخدام، وبيتأكد من البصمة بتاعته.
+	The model is ready.	الموديل جاهز.
+	The model runs on this computer: nothing is uploaded, and nothing is added to the timeline until you press apply.	الموديل بيشتغل على الجهاز ده: مفيش حاجة بتترفع، ومفيش حاجة بتتحط على التايم لاين غير لما تدوس تطبيق.
+	The photo and the subject layer are on the timeline, the subject above the photo.	الصورة وطبقة الموضوع على التايم لاين، والموضوع فوق الصورة.
+	The subject takes {p}% of the picture, and the mask took {ms} ms. Nothing is on the timeline yet.	الموضوع واخد {p}% من الصورة، والماسك خد {ms} مللي ثانية. لسه مفيش حاجة على التايم لاين.
