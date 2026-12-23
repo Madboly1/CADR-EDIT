@@ -283,55 +283,11 @@ pub fn show_aep_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
 pub fn show_prproj_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
     let t = app.tokens;
     let report = app.prproj_import.clone().unwrap_or_default();
-    let (sequences, linked, offline, lines) = (report.sequences, report.linked, report.offline, report.lines);
     let mut open = true;
     let r = egui::Modal::new(egui::Id::unique("prproj-import-modal")).frame(modal_frame(&t)).show(ctx, |ui| {
         ui.set_width(560.0);
         Frame::new().inner_margin(Margin { left: 28, right: 28, top: 24, bottom: 20 }).show(ui, |ui| {
-            ui.label(RichText::new(tl!("Premiere Import")).size(18.0).strong().color(t.text));
-            ui.add_space(6.0);
-            ui.separator();
-            ui.add_space(6.0);
-            ui.label(RichText::new(tlf!("{n} sequence(s) and {linked} media file(s) came across.", n = sequences.len(), linked)).size(13.5).color(t.text));
-            if !sequences.is_empty() {
-                ui.add_space(4.0);
-                ui.add(egui::Label::new(RichText::new(sequences.join(" · ")).size(12.5).color(t.text_dim)).selectable(false));
-            }
-            ui.add_space(10.0);
-            if !offline.is_empty() {
-                ui.label(RichText::new(tlf!("These media files were not found ({n}):", n = offline.len())).size(13.5).strong().color(t.text));
-                ui.add_space(4.0);
-                egui::ScrollArea::vertical().max_height(120.0).show(ui, |ui| {
-                    for path in &offline {
-                        ui.add(egui::Label::new(RichText::new(path).size(12.5).color(t.text)).selectable(false));
-                    }
-                });
-                ui.add_space(10.0);
-            }
-            if lines.is_empty() {
-                ui.label(RichText::new(tl!("Everything in the project came across.")).size(13.5).color(t.text));
-            } else {
-                ui.label(RichText::new(tlf!("These did not come across exactly ({n}):", n = lines.len())).size(13.5).strong().color(t.text));
-                ui.add_space(4.0);
-                // A reader note is information, not an error: one drawn mark for the list, then the
-                // lines as plain quiet text in a single block, so nothing shouts in the middle of a
-                // dialog the user did not ask for and no row can pick up a highlight of its own.
-                ui.horizontal(|ui| {
-                    let (mark, _) = ui.allocate_exact_size(vec2(13.0, 13.0), egui::Sense::hover());
-                    icons::paint(ui.painter(), mark, Icon::Info, t.text_dim);
-                    let text = lines.iter().map(prproj_line).collect::<Vec<_>>().join("\n");
-                    egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
-                        ui.add(egui::Label::new(RichText::new(text).size(13.0).color(t.text_dim)).selectable(false).wrap());
-                    });
-                });
-            }
-            ui.add_space(18.0);
-            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
-                if button(app, ui, "prprojImport.close", tl!("Close"), true) {
-                    app.prproj_import = None;
-                    open = false;
-                }
-            });
+            prproj_report_body(ui, &t, &report, &mut open, app);
         });
     });
     if open && r.should_close() {
@@ -339,6 +295,73 @@ pub fn show_prproj_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
         return false;
     }
     open
+}
+
+/// The dialog's contents: what came across, what stayed offline, and the reader's own lines.
+fn prproj_report_body(ui: &mut Ui, t: &Tokens, report: &crate::PrprojImportReport, open: &mut bool, app: &mut FilmcraftApp) {
+    ui.label(RichText::new(tl!("Premiere Import")).size(18.0).strong().color(t.text));
+    ui.add_space(6.0);
+    ui.separator();
+    ui.add_space(6.0);
+    ui.label(
+        RichText::new(tlf!("{n} sequence(s) and {linked} media file(s) came across.", n = report.sequences.len(), linked = report.linked))
+            .size(13.5)
+            .color(t.text),
+    );
+    if !report.sequences.is_empty() {
+        ui.add_space(4.0);
+        quiet_label(ui, report.sequences.join(" · "), 12.5, t.text_dim);
+    }
+    ui.add_space(10.0);
+    offline_block(ui, t, &report.offline);
+    notes_block(ui, t, &report.lines);
+    ui.add_space(18.0);
+    ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+        if button(app, ui, "prprojImport.close", tl!("Close"), true) {
+            app.prproj_import = None;
+            *open = false;
+        }
+    });
+}
+
+/// Media the project names but the disk does not have.
+fn offline_block(ui: &mut Ui, t: &Tokens, offline: &[String]) {
+    if offline.is_empty() {
+        return;
+    }
+    ui.label(RichText::new(tlf!("These media files were not found ({n}):", n = offline.len())).size(13.5).strong().color(t.text));
+    ui.add_space(4.0);
+    egui::ScrollArea::vertical().max_height(120.0).show(ui, |ui| {
+        for path in offline {
+            quiet_label(ui, path.clone(), 12.5, t.text);
+        }
+    });
+    ui.add_space(10.0);
+}
+
+/// The reader's notes. They are information, not errors: one drawn mark for the list, then the lines
+/// as plain quiet text in a single block, so nothing shouts and no row can pick up a highlight.
+fn notes_block(ui: &mut Ui, t: &Tokens, lines: &[crate::PrprojImportLine]) {
+    if lines.is_empty() {
+        ui.label(RichText::new(tl!("Everything in the project came across.")).size(13.5).color(t.text));
+        return;
+    }
+    ui.label(RichText::new(tlf!("These did not come across exactly ({n}):", n = lines.len())).size(13.5).strong().color(t.text));
+    ui.add_space(4.0);
+    let text = lines.iter().map(prproj_line).collect::<Vec<_>>().join("\n");
+    ui.horizontal(|ui| {
+        let (mark, _) = ui.allocate_exact_size(vec2(13.0, 13.0), egui::Sense::hover());
+        icons::paint(ui.painter(), mark, Icon::Info, t.text_dim);
+        egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
+            ui.add(egui::Label::new(RichText::new(text.clone()).size(13.0).color(t.text_dim)).selectable(false).wrap());
+        });
+    });
+}
+
+/// A line of the report that is not a widget of its own: plain text, never selectable, so the
+/// theme's selection colour cannot paint it.
+fn quiet_label(ui: &mut Ui, text: String, size: f32, colour: Color32) {
+    ui.add(egui::Label::new(RichText::new(text).size(size).color(colour)).selectable(false));
 }
 
 /// One Premiere report line in the interface language. The reader's codes say what happened; the
