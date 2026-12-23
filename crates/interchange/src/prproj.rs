@@ -453,6 +453,8 @@ struct PlacedItem {
     nested: Option<String>,
     /// The clip's effect chain, mapped onto the project's effects when it is placed.
     components: Vec<Component>,
+    /// The speed ramp's keyframes: time in ticks and speed as a percentage.
+    speed_keys: Vec<(i64, f64)>,
 }
 
 /// Read one track item into a [`PlacedItem`], or say why it cannot be placed.
@@ -463,9 +465,6 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
     let end = first_i64(track_item, "End").unwrap_or(start);
     if end <= start {
         return None;
-    }
-    if first_desc(track_item, "TimeRemapping").is_some() {
-        report.warn("a clip's time remapping (speed keyframes) is not supported; the clip was placed at its stored in and out points");
     }
     // Premiere writes the SubClip beside the TrackItem layer, not inside it.
     let sub = first_desc(item, "SubClip").map(|n| index.resolve(n));
@@ -492,6 +491,7 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
             markers: read_markers(clip, index, b),
             nested: Some(nested),
             components: read_components(item, index),
+            speed_keys: read_speed_keyframes(clip, index),
         });
     }
     let Some(media) = clip_media_path(clip, index) else {
@@ -515,7 +515,25 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
         markers: read_markers(clip, index, b),
         nested: None,
         components: read_components(item, index),
+        speed_keys: read_speed_keyframes(clip, index),
     })
+}
+
+/// A clip's speed ramp: `TimeRemapping` → a `Keyframes` component param whose entries are
+/// `time,value,…` — the time in ticks along the clip and the value a speed percentage.
+fn read_speed_keyframes(clip: Node<'_, '_>, index: &Index<'_, '_>) -> Vec<(i64, f64)> {
+    let Some(param) = first_desc(clip, "TimeRemapping").map(|n| index.resolve(n)).and_then(|t| first_desc(t, "Keyframes")).map(|n| index.resolve(n)) else {
+        return Vec::new();
+    };
+    let Some(text) = first_desc(param, "Keyframes").and_then(|n| n.text()) else { return Vec::new() };
+    let mut out = Vec::new();
+    for entry in text.split(';') {
+        let mut fields = entry.split(',');
+        let (Some(time), Some(value)) = (fields.next(), fields.next()) else { continue };
+        let (Ok(time), Ok(value)) = (time.trim().parse::<i64>(), value.trim().parse::<f64>()) else { continue };
+        out.push((time, value));
+    }
+    out
 }
 
 /// The media file behind a clip: `Clip/Source` → media source → `Media/FilePath`.
@@ -859,6 +877,16 @@ fn place(
     }
     clip.markers = p.markers.clone();
     apply_components(&mut clip, &p.components, (settings.width, settings.height), report);
+    if !p.speed_keys.is_empty() {
+        if let Some(instance) = clip.effects.iter_mut().find(|e| e.effect == "time_remap") {
+            let mut param = filmcraft_project::Param::new(filmcraft_project::ParamValue::Float(p.speed_keys[0].1));
+            for (time, value) in &p.speed_keys {
+                param.keyframes.push(filmcraft_project::Keyframe::new(Tick(*time), filmcraft_project::ParamValue::Float(*value)));
+            }
+            instance.params.insert("speed".to_string(), param);
+        }
+        report.warn("a speed ramp was imported as linear speed keyframes; Premiere's easing between them is not carried");
+    }
     if let Some(key) = &p.link {
         let next = links.len() as u64 + 1;
         clip.link = Some(*links.entry(key.clone()).or_insert(next));
@@ -1386,6 +1414,55 @@ mod tests {
         assert_eq!(opacity.params.get("opacity").expect("opacity").value.as_f64(), Some(40.0));
         let messages: Vec<&str> = report.entries.iter().map(|e| e.message.as_str()).collect();
         assert!(messages.iter().any(|m| m.contains("Lumetri Color")), "{messages:?}");
+    }
+
+    /// A speed ramp: the clip's TimeRemapping points at a Speed param with keyframes.
+    #[test]
+    fn imports_a_speed_ramp() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8" ?>
+<PremiereData Version="3">
+  <Project ObjectID="1"><Name>P</Name></Project>
+  <Sequence ObjectUID="seq-1"><Name>Main</Name>
+    <TrackGroups><TrackGroup Index="1"><Second ObjectRef="175"/></TrackGroup></TrackGroups>
+  </Sequence>
+  <VideoTrackGroup ObjectID="175">
+    <TrackGroup><FrameRate>10160640000</FrameRate><FrameRect>0,0,1920,1080</FrameRect>
+      <Tracks><Track Index="0" ObjectURef="v0"/></Tracks></TrackGroup>
+  </VideoTrackGroup>
+  <VideoClipTrack ObjectUID="v0">
+    <ClipTrack><ClipItems><TrackItems><TrackItem Index="0" ObjectRef="13"/></TrackItems></ClipItems></ClipTrack>
+  </VideoClipTrack>
+  <VideoClipTrackItem ObjectID="13">
+    <ClipTrackItem>
+      <TrackItem><Start>0</Start><End>254016000000</End><SubClip ObjectRef="50"/></TrackItem>
+    </ClipTrackItem>
+  </VideoClipTrackItem>
+  <TimeRemapping ObjectID="60"><Keyframes ObjectRef="61"/></TimeRemapping>
+  <TimeComponentParam ObjectID="61">
+    <IsTimeVarying>true</IsTimeVarying>
+    <ParameterControlType>21</ParameterControlType>
+    <Name>Speed</Name>
+    <StartKeyframe>-91445760000000000,0.0,0,0,0,0,0,0</StartKeyframe>
+    <Keyframes>0,0.0,6,0,0,0,0,0;3342850560000,13.16,7,0,0,0,0,0;38446691694421,105.4,6,0,0,0,0,0;</Keyframes>
+  </TimeComponentParam>
+  <SubClip ObjectID="50"><Name>ramp.mp4</Name><Clip ObjectRef="51"/></SubClip>
+  <Clip ObjectID="51"><Source ObjectRef="42"/><TimeRemapping ObjectRef="60"/><InPoint>0</InPoint><OutPoint>254016000000</OutPoint></Clip>
+  <MediaSource ObjectID="42"><Media ObjectRef="43"/></MediaSource>
+  <Media ObjectID="43"><FilePath>/media/ramp.mp4</FilePath></Media>
+</PremiereData>
+"#;
+        let (imported, report) = import(xml.as_bytes(), &ImportOptions::default()).expect("import");
+        let item = imported.project.item(imported.sequences[0]).expect("sequence");
+        let filmcraft_project::ItemKind::Sequence(seq) = &item.kind else { panic!("not a sequence") };
+        let clip = &seq.tracks(filmcraft_project::TrackKind::Video)[0].items[0];
+        let remap = clip.effects.iter().find(|e| e.effect == "time_remap").expect("a time remap effect");
+        let speed = remap.params.get("speed").expect("speed");
+        let times: Vec<i64> = speed.keyframes.iter().map(|k| k.time.0).collect();
+        assert_eq!(times, vec![0, 3_342_850_560_000, 38_446_691_694_421], "keyframe times in ticks");
+        let values: Vec<Option<f64>> = speed.keyframes.iter().map(|k| k.value.as_f64()).collect();
+        assert_eq!(values, vec![Some(0.0), Some(13.16), Some(105.4)], "speed as a percentage");
+        let messages: Vec<&str> = report.entries.iter().map(|e| e.message.as_str()).collect();
+        assert!(messages.iter().any(|m| m.contains("speed ramp")), "{messages:?}");
     }
 
     /// Two clips with a cross dissolve across their cut.
