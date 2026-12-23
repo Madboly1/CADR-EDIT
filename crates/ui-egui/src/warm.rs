@@ -58,7 +58,12 @@ impl Warm {
             self.warmed = None;
             return 0;
         }
-        if now - self.still_since.unwrap_or(now) < IDLE_S {
+        // a stopped transport clears the clock: start it again from this frame
+        let Some(since) = self.still_since else {
+            self.still_since = Some(now);
+            return 0;
+        };
+        if now - since < IDLE_S {
             return 0;
         }
         if self.warmed == Some((playhead, revision)) {
@@ -115,6 +120,17 @@ mod tests {
         assert_eq!(w.targets(1.0, 100, 1, behind), 0, "he is in another app");
         assert_eq!(w.targets(1.1, 100, 1, idle()), 0, "coming back starts the idle delay again");
         assert_eq!(w.targets(2.0, 100, 1, idle()), WARM_FRAMES);
+    }
+
+    #[test]
+    fn warming_resumes_after_the_transport_stops() {
+        let mut w = Warm::default();
+        assert_eq!(w.targets(0.0, 100, 1, idle()), 0);
+        assert_eq!(w.targets(1.0, 100, 1, idle()), WARM_FRAMES, "warm while he is parked");
+        // he plays from here: the clock is cleared, and the playhead ends up back on this frame
+        assert_eq!(w.targets(2.0, 100, 1, Transport { playing: true, ..idle() }), 0);
+        assert_eq!(w.targets(3.0, 100, 1, idle()), 0, "the clock starts again from here");
+        assert_eq!(w.targets(3.0 + IDLE_S, 100, 1, idle()), WARM_FRAMES, "and the frames are warm again after a play");
     }
 
     #[test]
