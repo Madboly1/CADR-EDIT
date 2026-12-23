@@ -19,6 +19,7 @@ pub fn stats(app: &FilmcraftApp) -> Value {
         "dropRate": if shown + dropped == 0 { 0.0 } else { dropped as f64 / (shown + dropped) as f64 },
         "resolution": app.ui.program.res.label(),
         "draftDecode": app.session.prefs.playback.draft_decode,
+        "warmedFrames": app.playback.warm.asked,
     });
     #[cfg(not(target_arch = "wasm32"))]
     {
