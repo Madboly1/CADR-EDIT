@@ -1293,6 +1293,7 @@ impl Default for UiState {
             map: Default::default(),
             motion_ai: Default::default(),
             image_svg: Default::default(),
+            matte: Default::default(),
             visuals: Default::default(),
             fullscreen_program: false,
             cinema_was_fullscreen: false,
