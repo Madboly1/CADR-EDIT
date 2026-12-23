@@ -57,6 +57,11 @@ jobs:
           FILMCRAFT_UI_SNAPSHOT_DIR: ${{ github.workspace }}/ui-snapshots
         run: cargo test --locked -p filmcraft-ui-egui --test it monitor_auto_res -- --nocapture
 
+      - name: Render the Premiere import report
+        env:
+          FILMCRAFT_UI_SNAPSHOT_DIR: ${{ github.workspace }}/ui-snapshots
+        run: cargo test --locked -p filmcraft-ui-egui --test it prproj_import_report_ui -- --nocapture
+
       - name: Render the Playback preferences page
         env:
           FILMCRAFT_UI_SHOTS: ${{ github.workspace }}/ui-snapshots
