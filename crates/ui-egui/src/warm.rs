@@ -49,7 +49,9 @@ impl Warm {
     /// How many frames after the playhead to ask for now: `0` means warm nothing.
     pub fn targets(&mut self, now: f64, playhead: i64, revision: u64, t: Transport) -> i64 {
         if t.busy() {
+            // the transport churns the cache: whatever was warm may be gone when it stops
             self.still_since = None;
+            self.warmed = None;
             return 0;
         }
         if self.last_playhead != Some(playhead) {
@@ -108,8 +110,8 @@ mod tests {
         let mut w = Warm::default();
         assert_eq!(w.targets(0.0, 100, 1, idle()), 0);
         assert_eq!(w.targets(1.0, 100, 1, idle()), WARM_FRAMES);
-        assert_eq!(w.targets(1.1, 100, 2, idle()), 0, "a new revision waits for the idle delay");
-        assert_eq!(w.targets(2.0, 100, 2, idle()), WARM_FRAMES, "the frames under the new revision are warm too");
+        assert_eq!(w.targets(1.1, 100, 2, idle()), WARM_FRAMES, "an edit changes the frames ahead, so they are asked for again");
+        assert_eq!(w.targets(1.2, 100, 2, idle()), 0, "and only once per revision");
     }
 
     #[test]
@@ -130,7 +132,7 @@ mod tests {
         // he plays from here: the clock is cleared, and the playhead ends up back on this frame
         assert_eq!(w.targets(2.0, 100, 1, Transport { playing: true, ..idle() }), 0);
         assert_eq!(w.targets(3.0, 100, 1, idle()), 0, "the clock starts again from here");
-        assert_eq!(w.targets(3.0 + IDLE_S, 100, 1, idle()), WARM_FRAMES, "and the frames are warm again after a play");
+        assert_eq!(w.targets(3.0 + IDLE_S, 100, 1, idle()), WARM_FRAMES, "and the frames are warm again after a play, which churned the cache");
     }
 
     #[test]
