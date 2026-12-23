@@ -37,7 +37,7 @@ use std::io::Read as _;
 
 use roxmltree::{Document, Node};
 
-use filmcraft_project::{ItemId, TrackKind};
+use filmcraft_project::{ItemId, Label, Marker, MarkerId, MarkerKind, TrackKind};
 use filmcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
 
 use crate::common::{Builder, MediaSpec, empty_sequence, settings_for};
@@ -434,10 +434,14 @@ struct PlacedItem {
     speed: f64,
     reversed: bool,
     link: Option<String>,
+    /// The label colour the project gives the clip, when it has one.
+    label: Option<Label>,
+    /// The markers on the clip.
+    markers: Vec<Marker>,
 }
 
 /// Read one track item into a [`PlacedItem`], or say why it cannot be placed.
-fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, report: &mut Report) -> Option<PlacedItem> {
+fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report: &mut Report) -> Option<PlacedItem> {
     let item = index.resolve(node);
     let track_item = first_desc(item, "TrackItem").unwrap_or(item);
     let start = first_i64(track_item, "Start").unwrap_or(0);
@@ -479,6 +483,8 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, report: &mut Report) -> 
         speed,
         reversed: first_bool(clip, "PlayBackwards"),
         link,
+        label: label_of(sub),
+        markers: read_markers(sub, index, b),
     })
 }
 
@@ -500,6 +506,74 @@ fn clip_media_path(clip: Node<'_, '_>, index: &Index<'_, '_>) -> Option<String> 
 /// Whether a clip's source is another sequence of the project.
 fn is_nested_sequence(clip: Node<'_, '_>, index: &Index<'_, '_>) -> bool {
     child(clip, "Source").map(|n| index.resolve(n)).and_then(|source| first_desc(source, "SequenceSource")).is_some()
+}
+
+/// Markers on a sequence or a clip item: `MarkerOwner` → `Markers` → `Marker` pairs, where each
+/// pair's `Second` names a `Marker` object holding a `DVAMarker` JSON blob.
+fn read_markers(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder) -> Vec<Marker> {
+    let Some(list) = first_desc(node, "MarkerOwner").and_then(|owner| first_desc(owner, "Markers")) else { return Vec::new() };
+    let mut out = Vec::new();
+    for pair in list.children().filter(Node::is_element) {
+        if pair.tag_name().name() != "Marker" {
+            continue;
+        }
+        let Some(object) = child(pair, "Second").and_then(|n| index.follow(n)) else { continue };
+        let Some(blob) = first_desc(object, "DVAMarker").and_then(|n| n.text()).and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok()) else {
+            continue;
+        };
+        let Some(marker) = blob.get("DVAMarker") else { continue };
+        let ticks = |key: &str| marker.get(key).and_then(|v| v.get("ticks")).and_then(serde_json::Value::as_i64);
+        let start = ticks("mStartTime").unwrap_or(0);
+        out.push(Marker {
+            url: String::new(),
+            author: String::new(),
+            custom_color: None,
+            id: MarkerId(b.alloc()),
+            start: Tick(start),
+            duration: Tick(ticks("mDuration").unwrap_or(0).max(0)),
+            name: marker.get("mName").and_then(serde_json::Value::as_str).unwrap_or("").to_string(),
+            comment: marker.get("mComment").and_then(serde_json::Value::as_str).unwrap_or("").to_string(),
+            kind: marker_kind(marker.get("mType").and_then(serde_json::Value::as_str)),
+            color: marker_color(marker).unwrap_or(Label::Green),
+        });
+    }
+    out.sort_by_key(|m| m.start);
+    out
+}
+
+/// A marker's kind from the name Premiere stores for it.
+fn marker_kind(name: Option<&str>) -> MarkerKind {
+    match name {
+        Some("Chapter") => MarkerKind::Chapter,
+        Some("Segmentation") => MarkerKind::Segmentation,
+        Some("WebLink") => MarkerKind::WebLink,
+        Some("FlashCue") => MarkerKind::FlashCue,
+        _ => MarkerKind::Comment,
+    }
+}
+
+/// A marker's colour: Premiere keeps it on a colour cue's `mValue` JSON, not on the marker itself.
+fn marker_color(marker: &serde_json::Value) -> Option<Label> {
+    fn find(value: &serde_json::Value) -> Option<i64> {
+        match value {
+            serde_json::Value::Object(map) => {
+                if let Some(index) = map.get("color").and_then(serde_json::Value::as_i64) {
+                    return Some(index);
+                }
+                map.values().find_map(find)
+            }
+            serde_json::Value::Array(items) => items.iter().find_map(find),
+            serde_json::Value::String(text) => serde_json::from_str::<serde_json::Value>(text).ok().and_then(|v| find(&v)),
+            _ => None,
+        }
+    }
+    find(marker).and_then(|index| usize::try_from(index).ok()).and_then(|index| Label::ALL.get(index).copied())
+}
+
+/// A clip's label colour: Premiere stores the index in the item's node properties.
+fn label_of(node: Node<'_, '_>) -> Option<Label> {
+    let index = first_desc(node, "Column.PropertyText.Label")?.text()?.trim().parse::<i64>().ok()?;
+    usize::try_from(index).ok().and_then(|index| Label::ALL.get(index).copied())
 }
 
 /// Read one sequence: its tracks and the clips on them.
@@ -530,6 +604,7 @@ fn import_sequence(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, o
             import_tracks(target, kind, &mut seq, &settings, b, index, opts, report, &mut links);
         }
     }
+    seq.markers = read_markers(node, index, b);
     b.put_sequence(id, seq);
     Some(id)
 }
@@ -557,7 +632,7 @@ fn import_tracks(
         let mut placed = Vec::new();
         if let Some(clip_items) = child(object, "ClipTrack").and_then(|c| child(c, "ClipItems")).and_then(|c| child(c, "TrackItems")) {
             for item in clip_items.children().filter(Node::is_element).filter(|n| n.tag_name().name() == "TrackItem") {
-                if let Some(p) = read_item(item, index, report) {
+                if let Some(p) = read_item(item, index, b, report) {
                     placed.push(p);
                 }
             }
@@ -582,6 +657,10 @@ fn import_tracks(
             let mut clip = b.clip(item, kind, &p.name, p.start, p.duration, p.source_in);
             clip.speed = p.speed;
             clip.reverse = p.reversed;
+            if let Some(label) = p.label {
+                clip.label = label;
+            }
+            clip.markers = p.markers;
             if let Some(key) = &p.link {
                 let next = links.len() as u64 + 1;
                 clip.link = Some(*links.entry(key.clone()).or_insert(next));
@@ -859,6 +938,54 @@ mod tests {
         assert!(seq.tracks(filmcraft_project::TrackKind::Video)[0].items.is_empty(), "neither clip is placed");
         assert_eq!(seq.settings.width, 1280);
         assert_eq!(seq.settings.frame_rate, filmcraft_time::FrameRate::new(25, 1));
+    }
+
+    /// A project with a sequence marker and a clip marker, and a clip whose label is set.
+    #[test]
+    fn imports_markers_and_the_clip_label() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8" ?>
+<PremiereData Version="3">
+  <Project ObjectID="1"><Name>P</Name></Project>
+  <Sequence ObjectUID="seq-1"><Name>Main</Name>
+    <MarkerOwner><Markers><Marker Index="0"><Second ObjectRef="900"/></Marker></Markers></MarkerOwner>
+    <TrackGroups><TrackGroup Index="1"><Second ObjectRef="175"/></TrackGroup></TrackGroups>
+  </Sequence>
+  <Marker ObjectID="900"><DVAMarker>{"DVAMarker":{"mName":"First cut","mStartTime":{"ticks":254016000000},"mComment":"check the colour","mType":"Chapter"}}</DVAMarker></Marker>
+  <VideoTrackGroup ObjectID="175">
+    <TrackGroup><FrameRate>10160640000</FrameRate><FrameRect>0,0,1920,1080</FrameRect>
+      <Tracks><Track Index="0" ObjectURef="v0"/></Tracks></TrackGroup>
+  </VideoTrackGroup>
+  <VideoClipTrack ObjectUID="v0">
+    <ClipTrack><ClipItems><TrackItems><TrackItem Index="0" ObjectRef="13"/></TrackItems></ClipItems></ClipTrack>
+  </VideoClipTrack>
+  <VideoClipTrackItem ObjectID="13">
+    <ClipTrackItem><TrackItem><Start>0</Start><End>254016000000</End><SubClip ObjectRef="50"/></TrackItem></ClipTrackItem>
+  </VideoClipTrackItem>
+  <SubClip ObjectID="50"><Name>beach.mp4</Name>
+    <ProjectItem><Node><Properties><Column.PropertyText.Label>13</Column.PropertyText.Label></Properties></Node></ProjectItem>
+    <MarkerOwner><Markers><Marker Index="0"><Second ObjectRef="901"/></Marker></Markers></MarkerOwner>
+    <Clip ObjectRef="51"/>
+  </SubClip>
+  <Marker ObjectID="901"><DVAMarker>{"DVAMarker":{"mName":"beat","mStartTime":{"ticks":0},"mDuration":{"ticks":254016000000},"mType":"Comment"}}</DVAMarker></Marker>
+  <Clip ObjectID="51"><InPoint>0</InPoint><OutPoint>254016000000</OutPoint><Source ObjectRef="42"/></Clip>
+  <MediaSource ObjectID="42"><Media ObjectRef="43"/></MediaSource>
+  <Media ObjectID="43"><FilePath>/media/beach.mp4</FilePath></Media>
+</PremiereData>
+"#;
+        let (imported, _report) = import(xml.as_bytes(), &ImportOptions::default()).expect("import");
+        let item = imported.project.item(imported.sequences[0]).expect("sequence");
+        let filmcraft_project::ItemKind::Sequence(seq) = &item.kind else { panic!("not a sequence") };
+        assert_eq!(seq.markers.len(), 1, "the sequence marker");
+        assert_eq!(seq.markers[0].name, "First cut");
+        assert_eq!(seq.markers[0].comment, "check the colour");
+        assert_eq!(seq.markers[0].start, filmcraft_time::Tick(254_016_000_000));
+        assert_eq!(seq.markers[0].kind, filmcraft_project::MarkerKind::Chapter);
+
+        let clip = &seq.tracks(filmcraft_project::TrackKind::Video)[0].items[0];
+        assert_eq!(clip.label, filmcraft_project::Label::Green, "index 13 is Premiere's Green");
+        assert_eq!(clip.markers.len(), 1, "the clip marker");
+        assert_eq!(clip.markers[0].name, "beat");
+        assert_eq!(clip.markers[0].duration, filmcraft_time::Tick(254_016_000_000));
     }
 
     #[test]
