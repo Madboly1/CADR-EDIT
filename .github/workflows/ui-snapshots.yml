@@ -60,6 +60,7 @@ jobs:
       - name: Render the Premiere import report
         env:
           FILMCRAFT_UI_SNAPSHOT_DIR: ${{ github.workspace }}/ui-snapshots
+          FILMCRAFT_UI_SNAPSHOT_LOG: "1"
         run: cargo test --locked -p filmcraft-ui-egui --test it prproj_import_report_ui -- --nocapture
 
       - name: Render the Playback preferences page
