@@ -226,6 +226,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context, d: Dialog) -> Option<bo
         Dialog::RevertConfirm => Some(show_revert(app, ctx)),
         Dialog::ProxyOffer => Some(show_proxy_offer(app, ctx)),
         Dialog::AepImport => Some(show_aep_import(app, ctx)),
+        Dialog::PrprojImport => Some(show_prproj_import(app, ctx)),
         _ => None,
     }
 }
@@ -272,6 +273,93 @@ pub fn show_aep_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
         return false;
     }
     open
+}
+
+/// The Premiere import report: the sequences that came across, the media that linked or stayed
+/// offline, and every line the reader reported — an unsupported effect, a speed ramp imported
+/// straight, a nested sequence flattened. What the project could not represent is listed here
+/// rather than left for the user to notice on the timeline.
+pub fn show_prproj_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
+    let t = app.tokens;
+    let report = app.prproj_import.clone().unwrap_or_default();
+    let (sequences, linked, offline, lines) = (report.sequences, report.linked, report.offline, report.lines);
+    let mut open = true;
+    let r = egui::Modal::new(egui::Id::unique("prproj-import-modal")).frame(modal_frame(&t)).show(ctx, |ui| {
+        ui.set_width(560.0);
+        Frame::new().inner_margin(Margin { left: 28, right: 28, top: 24, bottom: 20 }).show(ui, |ui| {
+            ui.label(RichText::new(tl!("Premiere Import")).size(18.0).strong().color(t.text));
+            ui.add_space(6.0);
+            ui.separator();
+            ui.add_space(6.0);
+            ui.label(RichText::new(tlf!("{n} sequence(s) and {linked} media file(s) came across.", n = sequences.len(), linked)).size(13.5).color(t.text));
+            if !sequences.is_empty() {
+                ui.add_space(4.0);
+                ui.label(RichText::new(sequences.join(" · ")).size(12.5).color(t.text_dim));
+            }
+            ui.add_space(10.0);
+            if !offline.is_empty() {
+                ui.label(RichText::new(tlf!("These media files were not found ({n}):", n = offline.len())).size(13.5).strong().color(t.text));
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical().max_height(120.0).show(ui, |ui| {
+                    for path in &offline {
+                        ui.label(RichText::new(path).size(12.5).color(t.text));
+                    }
+                });
+                ui.add_space(10.0);
+            }
+            if lines.is_empty() {
+                ui.label(RichText::new(tl!("Everything in the project came across.")).size(13.5).color(t.text));
+            } else {
+                ui.label(RichText::new(tlf!("These did not come across exactly ({n}):", n = lines.len())).size(13.5).strong().color(t.text));
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
+                    for line in &lines {
+                        ui.label(RichText::new(prproj_line(line)).size(13.0).color(t.text));
+                    }
+                });
+            }
+            ui.add_space(18.0);
+            ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+                if button(app, ui, "prprojImport.close", tl!("Close"), true) {
+                    app.prproj_import = None;
+                    open = false;
+                }
+            });
+        });
+    });
+    if open && r.should_close() {
+        app.prproj_import = None;
+        return false;
+    }
+    open
+}
+
+/// One Premiere report line in the interface language. The reader's codes say what happened; the
+/// English text it wrote is the fallback, so a code this build does not know yet still shows a
+/// readable line instead of an empty row. Premiere's own names (an effect, a clip) stay as they are
+/// so what is read here still matches what the timeline shows.
+fn prproj_line(line: &crate::PrprojImportLine) -> String {
+    let subject = line.subject.as_str();
+    match line.code.as_str() {
+        "prproj.clip.no_subclip" => i18n::fmt(tl!("{name} has no clip behind it and was skipped"), &[("name", subject)]),
+        "prproj.clip.no_clip" => i18n::fmt(tl!("{name} has no clip and was skipped"), &[("name", subject)]),
+        "prproj.clip.no_media" => {
+            i18n::fmt(tl!("{name} is not backed by a media file (a generator or an unread source); it was skipped"), &[("name", subject)])
+        }
+        "prproj.sequence.no_video_tracks" => i18n::fmt(tl!("sequence {name} has no video tracks and was skipped"), &[("name", subject)]),
+        "prproj.sequence.track_group_not_imported" => i18n::fmt(tl!("{group} tracks are not imported"), &[("group", subject)]),
+        "prproj.sequence.too_many_tracks" => {
+            i18n::fmt(tl!("a sequence has more {kind} tracks than this build imports; the extra tracks were not imported"), &[("kind", subject)])
+        }
+        "prproj.effect.unsupported" => i18n::fmt(tl!("effect {name} is not supported and was skipped"), &[("name", subject)]),
+        "prproj.transition.no_name" => tl!("a transition has no readable name and was skipped").to_string(),
+        "prproj.transition.unsupported" => i18n::fmt(tl!("transition {name} is not supported and was skipped"), &[("name", subject)]),
+        "prproj.speed_ramp.linear" => tl!("a speed ramp came across as straight speed keyframes; Premiere's easing between them is not carried").to_string(),
+        "prproj.nest.too_deep" => i18n::fmt(tl!("nested sequence {name} is too deep to follow; its clips were not placed"), &[("name", subject)]),
+        "prproj.nest.undefined" => i18n::fmt(tl!("{name} is a nested sequence the project does not define and was skipped"), &[("name", subject)]),
+        "prproj.nest.flattened" => i18n::fmt(tl!("nested sequence {name} was flattened onto the timeline"), &[("name", subject)]),
+        _ => line.text.clone(),
+    }
 }
 
 /// One report line in the interface language. The reader's codes say what happened; the English text
