@@ -294,7 +294,7 @@ pub fn show_prproj_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             ui.label(RichText::new(tlf!("{n} sequence(s) and {linked} media file(s) came across.", n = sequences.len(), linked)).size(13.5).color(t.text));
             if !sequences.is_empty() {
                 ui.add_space(4.0);
-                ui.label(RichText::new(sequences.join(" · ")).size(12.5).color(t.text_dim));
+                ui.add(egui::Label::new(RichText::new(sequences.join(" · ")).size(12.5).color(t.text_dim)).selectable(false));
             }
             ui.add_space(10.0);
             if !offline.is_empty() {
@@ -302,7 +302,7 @@ pub fn show_prproj_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                 ui.add_space(4.0);
                 egui::ScrollArea::vertical().max_height(120.0).show(ui, |ui| {
                     for path in &offline {
-                        ui.label(RichText::new(path).size(12.5).color(t.text));
+                        ui.add(egui::Label::new(RichText::new(path).size(12.5).color(t.text)).selectable(false));
                     }
                 });
                 ui.add_space(10.0);
@@ -314,7 +314,9 @@ pub fn show_prproj_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                 ui.add_space(4.0);
                 egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
                     for line in &lines {
-                        ui.label(RichText::new(prproj_line(line)).size(13.0).color(t.text));
+                        // A reader note is information, not an error: a plain line in the quieter
+                        // text colour, with the one glyph that says it needs a look.
+                        ui.add(egui::Label::new(RichText::new(format!("⚠  {}", prproj_line(line))).size(13.0).color(t.text_dim)).selectable(false));
                     }
                 });
             }
