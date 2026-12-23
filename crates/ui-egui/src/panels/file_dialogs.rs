@@ -377,3 +377,20 @@ fn aep_line(line: &crate::AepImportLine) -> String {
         _ => line.text.clone(),
     }
 }
+
+#[cfg(test)]
+mod prproj_report_tests {
+    use super::*;
+
+    /// Every code the reader writes has a line in the interface language, and a code this build
+    /// does not know yet falls back to the text the reader wrote rather than showing nothing.
+    #[test]
+    fn a_premiere_report_line_says_what_happened_in_the_interface_language() {
+        let line = |code: &str, subject: &str| crate::PrprojImportLine { text: "the reader's own words".into(), code: code.into(), subject: subject.into() };
+        assert!(prproj_line(&line("prproj.effect.unsupported", "Lumetri Color")).contains("Lumetri Color"));
+        assert!(prproj_line(&line("prproj.nest.flattened", "Intro")).contains("Intro"));
+        assert!(prproj_line(&line("prproj.speed_ramp.linear", "")).contains("speed"));
+        assert_eq!(prproj_line(&line("prproj.code.from.a.newer.reader", "")), "the reader's own words");
+        assert_eq!(prproj_line(&crate::PrprojImportLine::default()), "");
+    }
+}
