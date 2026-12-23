@@ -62,6 +62,7 @@ pub mod icons;
 pub mod image_to_svg_ui;
 mod ime_reset;
 pub mod links;
+pub mod matte_ui;
 pub mod menus;
 pub mod native_dialogs;
 pub mod panels;
