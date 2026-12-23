@@ -58,8 +58,15 @@ fn draw(language: Language) -> Harness<'static, FilmcraftApp> {
     }
     if let Some(dir) = snapshots {
         std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(format!("prproj-import-report-{}.png", language.code()));
         let image = h.render();
-        image.save(dir.join(format!("prproj-import-report-{}.png", language.code()))).unwrap();
+        image.save(&path).unwrap();
+        // A log carries the picture when the artifact cannot be fetched: the workflow sets this and
+        // the report is read straight from the job log.
+        if std::env::var_os("FILMCRAFT_UI_SNAPSHOT_LOG").is_some() {
+            let bytes = std::fs::read(&path).unwrap();
+            println!("SNAPSHOT_PNG_BASE64 prproj-import-report-{}:{}", language.code(), filmcraft_ui_egui::control::base64(&bytes));
+        }
     }
     h
 }
