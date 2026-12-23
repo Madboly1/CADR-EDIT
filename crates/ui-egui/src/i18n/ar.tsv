@@ -4163,3 +4163,20 @@
 	The model runs on this computer: nothing is uploaded, and nothing is added to the timeline until you press apply.	الموديل بيشتغل على الجهاز ده: مفيش حاجة بتترفع، ومفيش حاجة بتتحط على التايم لاين غير لما تدوس تطبيق.
 	The photo and the subject layer are on the timeline, the subject above the photo.	الصورة وطبقة الموضوع على التايم لاين، والموضوع فوق الصورة.
 	The subject takes {p}% of the picture, and the mask took {ms} ms. Nothing is on the timeline yet.	الموضوع واخد {p}% من الصورة، والماسك خد {ms} مللي ثانية. لسه مفيش حاجة على التايم لاين.
+	Premiere Import	استيراد من بريمير
+	{n} sequence(s) and {linked} media file(s) came across.	{n} سيكوانس و{linked} ملف ميديا وصلوا.
+	These media files were not found ({n}):	الملفات دي مش موجودة ({n}):
+	These did not come across exactly ({n}):	الحاجات دي مارتنقلتش بالظبط ({n}):
+	{name} has no clip behind it and was skipped	«{name}» مفيش كليب وراه فاتخطّى
+	{name} has no clip and was skipped	«{name}» مفيش كليب فاتخطّى
+	{name} is not backed by a media file (a generator or an unread source); it was skipped	«{name}» مش وراه ملف ميديا (مولّد أو مصدر مش مقروء) فاتخطّى
+	sequence {name} has no video tracks and was skipped	السيكوانس {name} مفيهاش تراكات فيديو فاتخطّت
+	{group} tracks are not imported	تراكات {group} مبتتستوردش
+	a sequence has more {kind} tracks than this build imports; the extra tracks were not imported	سيكوانس فيها تراكات {kind} أكتر من اللي النسخة دي بتستوردها؛ التراكات الزيادة ماتستوردتش
+	effect {name} is not supported and was skipped	التأثير {name} مش مدعوم فاتخطّى
+	a transition has no readable name and was skipped	في ترانزيشن ملهوش اسم مقروء فاتخطّى
+	transition {name} is not supported and was skipped	الترانزيشن {name} مش مدعوم فاتخطّى
+	a speed ramp came across as straight speed keyframes; Premiere's easing between them is not carried	تغيير السرعة اتنقل كي فريمز سرعة خطّية؛ تنعيم بريمير بينهم مش متنقل
+	nested sequence {name} is too deep to follow; its clips were not placed	السيكوانس المتداخلة {name} أعمق من إننا نتابعها؛ كليباتها ماتحطّتش
+	{name} is a nested sequence the project does not define and was skipped	«{name}» سيكوانس متداخلة مش معرّفة في المشروع فاتخطّت
+	nested sequence {name} was flattened onto the timeline	السيكوانس المتداخلة {name} اتفردت على التايم لاين
