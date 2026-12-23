@@ -457,6 +457,12 @@ struct PlacedItem {
     speed_keys: Vec<(i64, f64)>,
 }
 
+/// Report a line the interface can also say in another language: `code` names what happened and
+/// `subject` names what it happened to. The English message stays as it is for logs and tests.
+fn warn_coded(report: &mut Report, code: &str, subject: impl Into<String>, message: impl Into<String>) {
+    report.push_coded(crate::Level::Warning, code, subject, message);
+}
+
 /// Read one track item into a [`PlacedItem`], or say why it cannot be placed.
 fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report: &mut Report) -> Option<PlacedItem> {
     let item = index.resolve(node);
@@ -470,11 +476,11 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
     let sub = first_desc(item, "SubClip").map(|n| index.resolve(n));
     let name = sub.and_then(|s| child_text(s, "Name")).or_else(|| child_text(track_item, "Name")).unwrap_or_else(|| "Clip".to_string());
     let Some(sub) = sub else {
-        report.warn(format!("\"{name}\" has no clip behind it; skipped"));
+        warn_coded(report, "prproj.clip.no_subclip", &name, format!("\"{name}\" has no clip behind it; skipped"));
         return None;
     };
     let Some(clip) = child(sub, "Clip").map(|n| index.resolve(n)) else {
-        report.warn(format!("\"{name}\" has no clip; skipped"));
+        warn_coded(report, "prproj.clip.no_clip", &name, format!("\"{name}\" has no clip; skipped"));
         return None;
     };
     if let Some(nested) = nested_sequence_id(clip, index).filter(|_| is_nested_sequence(clip, index)) {
@@ -495,7 +501,7 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
         });
     }
     let Some(media) = clip_media_path(clip, index) else {
-        report.warn(format!("\"{name}\" is not backed by a media file (a generator or an unread source); skipped"));
+        warn_coded(report, "prproj.clip.no_media", &name, format!("\"{name}\" is not backed by a media file (a generator or an unread source); skipped"));
         return None;
     };
     let speed = child_text(clip, "PlaybackSpeed").and_then(|s| s.parse::<f64>().ok()).filter(|s| *s > 0.0).unwrap_or(1.0);
@@ -669,7 +675,7 @@ fn import_sequence<'a, 'i>(
 ) -> Option<ItemId> {
     let name = child_text(node, "Name").unwrap_or_else(|| "Sequence".to_string());
     let Some((rate, width, height)) = sequence_format(node, index) else {
-        report.warn(format!("sequence \"{name}\" has no video track group; skipped"));
+        warn_coded(report, "prproj.sequence.no_video_tracks", &name, format!("sequence \"{name}\" has no video track group; skipped"));
         return None;
     };
     let settings = settings_for(rate, width, height, false);
@@ -686,7 +692,12 @@ fn import_sequence<'a, 'i>(
                 "VideoTrackGroup" => TrackKind::Video,
                 "AudioTrackGroup" => TrackKind::Audio,
                 other => {
-                    report.warn(format!("sequence \"{name}\" has a {other}, which is not imported"));
+                    warn_coded(
+                        report,
+                        "prproj.sequence.track_group_not_imported",
+                        other.to_string(),
+                        format!("sequence \"{name}\" has a {other}, which is not imported"),
+                    );
                     continue;
                 }
             };
@@ -787,7 +798,7 @@ fn apply_components(clip: &mut filmcraft_project::TrackItem, components: &[Compo
             _ => {
                 let name = component.name.trim();
                 if !name.is_empty() {
-                    report.warn(format!("effect \"{name}\" is not supported and was skipped"));
+                    warn_coded(report, "prproj.effect.unsupported", name.to_string(), format!("effect \"{name}\" is not supported and was skipped"));
                 }
             }
         }
@@ -810,11 +821,11 @@ fn read_transition(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, r
     let name = named
         .or_else(|| components.iter().find(|c| filmcraft_project::effect::find_effect_by_name(&c.name).is_some_and(|d| !d.intrinsic)).map(|c| c.name.clone()));
     let Some(name) = name else {
-        report.warn("a transition has no readable name and was skipped");
+        warn_coded(report, "prproj.transition.no_name", "", "a transition has no readable name and was skipped");
         return None;
     };
     let Some(def) = filmcraft_project::effect::find_effect_by_name(&name).filter(|d| !d.intrinsic) else {
-        report.warn(format!("transition \"{name}\" is not supported and was skipped"));
+        warn_coded(report, "prproj.transition.unsupported", name.to_string(), format!("transition \"{name}\" is not supported and was skipped"));
         return None;
     };
     // `Alignment` is where the cut sits inside the transition's range.
@@ -885,7 +896,12 @@ fn place(
             }
             instance.params.insert("speed".to_string(), param);
         }
-        report.warn("a speed ramp was imported as linear speed keyframes; Premiere's easing between them is not carried");
+        warn_coded(
+            report,
+            "prproj.speed_ramp.linear",
+            "",
+            "a speed ramp was imported as linear speed keyframes; Premiere's easing between them is not carried",
+        );
     }
     if let Some(key) = &p.link {
         let next = links.len() as u64 + 1;
@@ -914,14 +930,19 @@ fn flatten<'a, 'i>(
 ) {
     let Some(id) = p.nested.as_deref() else { return };
     if depth >= MAX_NEST_DEPTH {
-        report.warn(format!("nested sequence \"{}\" is more than {MAX_NEST_DEPTH} levels deep; its clips were not placed", p.name));
+        warn_coded(
+            report,
+            "prproj.nest.too_deep",
+            &p.name,
+            format!("nested sequence \"{}\" is more than {MAX_NEST_DEPTH} levels deep; its clips were not placed", p.name),
+        );
         return;
     }
     let Some(inner) = defs.get(id).copied() else {
-        report.warn(format!("\"{}\" is a nested sequence the project does not define; skipped", p.name));
+        warn_coded(report, "prproj.nest.undefined", &p.name, format!("\"{}\" is a nested sequence the project does not define; skipped", p.name));
         return;
     };
-    report.warn(format!("nested sequence \"{}\" was flattened onto the timeline", p.name));
+    warn_coded(report, "prproj.nest.flattened", &p.name, format!("nested sequence \"{}\" was flattened onto the timeline", p.name));
     let (window_start, window_end) = (p.source_in.0, p.source_in.0 + p.duration.0);
     let offset = p.start.0 - p.source_in.0;
     let mut items = Vec::new();
@@ -1003,7 +1024,12 @@ fn import_tracks<'a, 'i>(
         }
         number += 1;
         if !b.ensure_tracks(seq, kind, number) {
-            report.warn(format!("the sequence has more than {} {kind:?} tracks; the extra tracks were not imported", number - 1));
+            warn_coded(
+                report,
+                "prproj.sequence.too_many_tracks",
+                format!("{kind:?}"),
+                format!("the sequence has more than {} {kind:?} tracks; the extra tracks were not imported", number - 1),
+            );
             return;
         }
         for p in placed.iter().filter(|p| p.nested.is_some()) {
@@ -1463,6 +1489,8 @@ mod tests {
         assert_eq!(values, vec![Some(0.0), Some(13.16), Some(105.4)], "speed as a percentage");
         let messages: Vec<&str> = report.entries.iter().map(|e| e.message.as_str()).collect();
         assert!(messages.iter().any(|m| m.contains("speed ramp")), "{messages:?}");
+        let codes: Vec<&str> = report.entries.iter().map(|e| e.code.as_str()).collect();
+        assert!(codes.contains(&"prproj.speed_ramp.linear"), "the line carries a code the interface can translate: {codes:?}");
     }
 
     /// Two clips with a cross dissolve across their cut.
