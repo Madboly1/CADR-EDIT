@@ -66,6 +66,18 @@ fn report_json(r: &filmcraft_interchange::Report) -> Vec<String> {
     r.entries.iter().map(|e| if e.count > 1 { format!("{} (×{})", e.message, e.count) } else { e.message.clone() }).collect()
 }
 
+/// The same report with the code and subject each line carries, so the interface can say it in the
+/// language it draws in. A line without a code keeps `code` empty and is shown as written.
+fn report_detail_json(r: &filmcraft_interchange::Report) -> Vec<Value> {
+    r.entries
+        .iter()
+        .map(|e| {
+            let text = if e.count > 1 { format!("{} (×{})", e.message, e.count) } else { e.message.clone() };
+            json!({"text": text, "code": e.code, "subject": e.subject})
+        })
+        .collect()
+}
+
 fn is_file_media(item: &filmcraft_project::ProjectItem) -> bool {
     matches!(&item.kind, ItemKind::Media(m) if matches!(m.media, MediaRef::File { .. }))
 }
@@ -255,6 +267,7 @@ fn finish_import(s: &mut Session, doc: ImportedDocument<'_>) -> Result<Value> {
         "linkedMedia": linked,
         "offlineMedia": offline,
         "report": report_json(&report),
+        "reportDetail": report_detail_json(&report),
     }))
 }
 
