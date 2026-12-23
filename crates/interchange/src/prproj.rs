@@ -352,6 +352,15 @@ pub fn import(bytes: &[u8], opts: &ImportOptions) -> Result<(Imported, Report)> 
         .clone()
         .or_else(|| doc.descendants().find(|n| is_definition(*n) && n.tag_name().name() == "Project").and_then(|p| child_text(p, "Name")))
         .unwrap_or_else(|| "Premiere project".to_string());
+    let mut defs: HashMap<String, Node<'_, '_>> = HashMap::new();
+    for node in doc.descendants().filter(Node::is_element) {
+        if node.tag_name().name() == "Sequence"
+            && is_definition(node)
+            && let Some(id) = object_id(node)
+        {
+            defs.entry(id.to_string()).or_insert(node);
+        }
+    }
     let mut b = Builder::new(&name);
     let mut seen = BTreeSet::new();
     for node in doc.descendants().filter(Node::is_element) {
@@ -362,7 +371,7 @@ pub fn import(bytes: &[u8], opts: &ImportOptions) -> Result<(Imported, Report)> 
         if !id.is_empty() && !seen.insert(id.clone()) {
             continue;
         }
-        if let Some(seq) = import_sequence(node, &index, &mut b, opts, &mut report) {
+        if let Some(seq) = import_sequence(node, &index, &mut b, opts, &mut report, &defs) {
             b.top.push(seq);
         }
     }
@@ -438,6 +447,8 @@ struct PlacedItem {
     label: Option<Label>,
     /// The markers on the clip.
     markers: Vec<Marker>,
+    /// The sequence this clip stands for, when it is a nested sequence rather than media.
+    nested: Option<String>,
 }
 
 /// Read one track item into a [`PlacedItem`], or say why it cannot be placed.
@@ -462,12 +473,23 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
         report.warn(format!("\"{name}\" has no clip; skipped"));
         return None;
     };
+    if let Some(nested) = nested_sequence_id(clip, index).filter(|_| is_nested_sequence(clip, index)) {
+        return Some(PlacedItem {
+            media: String::new(),
+            name,
+            start: Tick(start),
+            duration: Tick(end - start),
+            source_in: Tick(first_i64(clip, "InPoint").unwrap_or(0)),
+            speed: 1.0,
+            reversed: false,
+            link: object_id(sub).map(str::to_string),
+            label: label_of(sub),
+            markers: read_markers(sub, index, b),
+            nested: Some(nested),
+        });
+    }
     let Some(media) = clip_media_path(clip, index) else {
-        if is_nested_sequence(clip, index) {
-            report.warn(format!("\"{name}\" is a nested sequence, which is not imported"));
-        } else {
-            report.warn(format!("\"{name}\" is not backed by a media file (a generator or an unread source); skipped"));
-        }
+        report.warn(format!("\"{name}\" is not backed by a media file (a generator or an unread source); skipped"));
         return None;
     };
     let speed = child_text(clip, "PlaybackSpeed").and_then(|s| s.parse::<f64>().ok()).filter(|s| *s > 0.0).unwrap_or(1.0);
@@ -485,6 +507,7 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
         link,
         label: label_of(sub),
         markers: read_markers(sub, index, b),
+        nested: None,
     })
 }
 
@@ -576,8 +599,44 @@ fn label_of(node: Node<'_, '_>) -> Option<Label> {
     usize::try_from(index).ok().and_then(|index| Label::ALL.get(index).copied())
 }
 
+/// Every clip item in a sequence, whatever track it is on.
+fn sequence_clip_items<'a, 'i>(node: Node<'a, 'i>, index: &Index<'a, 'i>) -> Vec<Node<'a, 'i>> {
+    let mut out = Vec::new();
+    let Some(groups) = child(node, "TrackGroups") else { return out };
+    for group in groups.children().filter(Node::is_element) {
+        if group.tag_name().name() != "TrackGroup" {
+            continue;
+        }
+        let Some(target) = child(group, "Second").and_then(|n| index.follow(n)) else { continue };
+        let Some(tracks) = child(target, "TrackGroup").and_then(|g| child(g, "Tracks")) else { continue };
+        for track in tracks.children().filter(Node::is_element).filter(|n| n.tag_name().name() == "Track") {
+            let object = index.resolve(track);
+            let Some(items) = child(object, "ClipTrack").and_then(|c| child(c, "ClipItems")).and_then(|c| child(c, "TrackItems")) else { continue };
+            out.extend(items.children().filter(Node::is_element).filter(|n| n.tag_name().name() == "TrackItem"));
+        }
+    }
+    out
+}
+
+/// The sequence a nested clip item points at.
+fn nested_sequence_id(clip: Node<'_, '_>, index: &Index<'_, '_>) -> Option<String> {
+    let source = child(clip, "Source").map(|n| index.resolve(n))?;
+    let sequence = first_desc(source, "SequenceSource").and_then(|s| first_desc(s, "Sequence"))?;
+    sequence.attribute("ObjectURef").or_else(|| sequence.attribute("ObjectRef")).map(str::to_string)
+}
+
+/// How deep a nested sequence may go before the reader stops: each level is a real recursion.
+const MAX_NEST_DEPTH: usize = 8;
+
 /// Read one sequence: its tracks and the clips on them.
-fn import_sequence(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, opts: &ImportOptions, report: &mut Report) -> Option<ItemId> {
+fn import_sequence<'a, 'i>(
+    node: Node<'a, 'i>,
+    index: &Index<'a, 'i>,
+    b: &mut Builder,
+    opts: &ImportOptions,
+    report: &mut Report,
+    defs: &HashMap<String, Node<'a, 'i>>,
+) -> Option<ItemId> {
     let name = child_text(node, "Name").unwrap_or_else(|| "Sequence".to_string());
     let Some((rate, width, height)) = sequence_format(node, index) else {
         report.warn(format!("sequence \"{name}\" has no video track group; skipped"));
@@ -601,7 +660,7 @@ fn import_sequence(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, o
                     continue;
                 }
             };
-            import_tracks(target, kind, &mut seq, &settings, b, index, opts, report, &mut links);
+            import_tracks(target, kind, &mut seq, &settings, b, index, opts, report, &mut links, defs);
         }
     }
     seq.markers = read_markers(node, index, b);
@@ -609,18 +668,103 @@ fn import_sequence(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, o
     Some(id)
 }
 
+/// Place one clip on a track: its media item, its position, and what travels with it.
+#[allow(clippy::too_many_arguments)]
+fn place(
+    b: &mut Builder,
+    kind: TrackKind,
+    track: &mut filmcraft_project::Track,
+    settings: &filmcraft_project::SequenceSettings,
+    opts: &ImportOptions,
+    links: &mut HashMap<String, u64>,
+    p: &PlacedItem,
+    start: Tick,
+    duration: Tick,
+    source_in: Tick,
+) {
+    let key = format!("file:{}", p.media);
+    let path = crate::common::resolve_path(&p.media, opts.base_dir.as_deref());
+    let spec = MediaSpec { duration: None, video: Some((settings.width, settings.height, settings.frame_rate)), audio: None, start_tc: None, kind: None };
+    let item = b.file_media(&key, &p.name, &path, &spec, None);
+    let mut clip = b.clip(item, kind, &p.name, start, duration, source_in);
+    clip.speed = p.speed;
+    clip.reverse = p.reversed;
+    if let Some(label) = p.label {
+        clip.label = label;
+    }
+    clip.markers = p.markers.clone();
+    if let Some(key) = &p.link {
+        let next = links.len() as u64 + 1;
+        clip.link = Some(*links.entry(key.clone()).or_insert(next));
+    }
+    track.items.push(clip);
+}
+
+/// Place a nested sequence's clips on the timeline: each clip lands where the project puts it in
+/// the nested sequence, trimmed to the in and out points the outer clip shows, and the sequence is
+/// named in the report so it is clear what was flattened.
+#[allow(clippy::too_many_arguments)]
+fn flatten<'a, 'i>(
+    p: &PlacedItem,
+    defs: &HashMap<String, Node<'a, 'i>>,
+    index: &Index<'a, 'i>,
+    b: &mut Builder,
+    opts: &ImportOptions,
+    report: &mut Report,
+    seq: &mut filmcraft_project::Sequence,
+    kind: TrackKind,
+    track: usize,
+    settings: &filmcraft_project::SequenceSettings,
+    links: &mut HashMap<String, u64>,
+    depth: usize,
+) {
+    let Some(id) = p.nested.as_deref() else { return };
+    if depth >= MAX_NEST_DEPTH {
+        report.warn(format!("nested sequence \"{}\" is more than {MAX_NEST_DEPTH} levels deep; its clips were not placed", p.name));
+        return;
+    }
+    let Some(inner) = defs.get(id).copied() else {
+        report.warn(format!("\"{}\" is a nested sequence the project does not define; skipped", p.name));
+        return;
+    };
+    report.warn(format!("nested sequence \"{}\" was flattened onto the timeline", p.name));
+    let (window_start, window_end) = (p.source_in.0, p.source_in.0 + p.duration.0);
+    let offset = p.start.0 - p.source_in.0;
+    let mut items = Vec::new();
+    for node in sequence_clip_items(inner, index) {
+        let Some(mut c) = read_item(node, index, b, report) else { continue };
+        let (start, end) = (c.start.0, c.start.0 + c.duration.0);
+        let (s, e) = (start.max(window_start), end.min(window_end));
+        if e <= s {
+            continue;
+        }
+        c.start = Tick(offset + s);
+        c.duration = Tick(e - s);
+        c.source_in = Tick(c.source_in.0 + (s - start));
+        items.push(c);
+    }
+    for c in items.iter().filter(|c| c.nested.is_some()) {
+        flatten(c, defs, index, b, opts, report, seq, kind, track, settings, links, depth + 1);
+    }
+    let target = &mut seq.tracks_mut(kind)[track];
+    for c in items.iter().filter(|c| c.nested.is_none()) {
+        place(b, kind, target, settings, opts, links, c, c.start, c.duration, c.source_in);
+    }
+}
+
 /// Read one track group's tracks into `seq`.
 #[allow(clippy::too_many_arguments)]
-fn import_tracks(
-    group: Node<'_, '_>,
+fn import_tracks<'a, 'i>(
+    group: Node<'a, 'i>,
     kind: TrackKind,
     seq: &mut filmcraft_project::Sequence,
     settings: &filmcraft_project::SequenceSettings,
     b: &mut Builder,
-    index: &Index<'_, '_>,
+    index: &Index<'a, 'i>,
     opts: &ImportOptions,
     report: &mut Report,
     links: &mut HashMap<String, u64>,
+    defs: &HashMap<String, Node<'a, 'i>>,
 ) {
     let Some(tracks) = child(group, "TrackGroup").and_then(|g| child(g, "Tracks")) else { return };
     let mut number = 0usize;
@@ -647,25 +791,12 @@ fn import_tracks(
             report.warn(format!("the sequence has more than {} {kind:?} tracks; the extra tracks were not imported", number - 1));
             return;
         }
+        for p in placed.iter().filter(|p| p.nested.is_some()) {
+            flatten(p, defs, index, b, opts, report, seq, kind, number - 1, settings, links, 0);
+        }
         let track = &mut seq.tracks_mut(kind)[number - 1];
-        for p in placed {
-            let key = format!("file:{}", p.media);
-            let path = crate::common::resolve_path(&p.media, opts.base_dir.as_deref());
-            let spec =
-                MediaSpec { duration: None, video: Some((settings.width, settings.height, settings.frame_rate)), audio: None, start_tc: None, kind: None };
-            let item = b.file_media(&key, &p.name, &path, &spec, None);
-            let mut clip = b.clip(item, kind, &p.name, p.start, p.duration, p.source_in);
-            clip.speed = p.speed;
-            clip.reverse = p.reversed;
-            if let Some(label) = p.label {
-                clip.label = label;
-            }
-            clip.markers = p.markers;
-            if let Some(key) = &p.link {
-                let next = links.len() as u64 + 1;
-                clip.link = Some(*links.entry(key.clone()).or_insert(next));
-            }
-            track.items.push(clip);
+        for p in placed.iter().filter(|p| p.nested.is_none()) {
+            place(b, kind, track, settings, opts, links, p, p.start, p.duration, p.source_in);
         }
     }
 }
@@ -889,24 +1020,26 @@ mod tests {
         assert!(audio.link.is_some());
     }
 
-    /// A sequence whose two clips are not media: one is a nested sequence, the other a generator.
-    /// Both are named in the report and neither stops the import.
+    /// A sequence holding a nested sequence and a generator: the nested sequence's clips are
+    /// flattened onto the timeline (named in the report), the generator is named and skipped.
     #[test]
-    fn names_a_nested_sequence_and_a_generator_instead_of_placing_them() {
+    fn flattens_a_nested_sequence_and_names_a_generator() {
         let xml = r#"<?xml version="1.0" encoding="UTF-8" ?>
 <PremiereData Version="3">
   <Project ObjectID="1"><Name>P</Name></Project>
   <Sequence ObjectUID="seq-1"><Name>Main</Name>
-    <TrackGroups>
-      <TrackGroup Index="1"><Second ObjectRef="175"/></TrackGroup>
-    </TrackGroups>
+    <TrackGroups><TrackGroup Index="1"><Second ObjectRef="175"/></TrackGroup></TrackGroups>
+  </Sequence>
+  <Sequence ObjectUID="seq-2"><Name>Inner</Name>
+    <TrackGroups><TrackGroup Index="1"><Second ObjectRef="185"/></TrackGroup></TrackGroups>
   </Sequence>
   <VideoTrackGroup ObjectID="175">
-    <TrackGroup>
-      <FrameRate>10160640000</FrameRate>
-      <FrameRect>0,0,1280,720</FrameRect>
-      <Tracks><Track Index="0" ObjectURef="v0"/></Tracks>
-    </TrackGroup>
+    <TrackGroup><FrameRate>10160640000</FrameRate><FrameRect>0,0,1280,720</FrameRect>
+      <Tracks><Track Index="0" ObjectURef="v0"/></Tracks></TrackGroup>
+  </VideoTrackGroup>
+  <VideoTrackGroup ObjectID="185">
+    <TrackGroup><FrameRate>10160640000</FrameRate><FrameRect>0,0,1280,720</FrameRect>
+      <Tracks><Track Index="0" ObjectURef="w0"/></Tracks></TrackGroup>
   </VideoTrackGroup>
   <VideoClipTrack ObjectUID="v0">
     <ClipTrack><ClipItems><TrackItems>
@@ -914,29 +1047,43 @@ mod tests {
       <TrackItem Index="1" ObjectRef="14"/>
     </TrackItems></ClipItems></ClipTrack>
   </VideoClipTrack>
+  <VideoClipTrack ObjectUID="w0">
+    <ClipTrack><ClipItems><TrackItems><TrackItem Index="0" ObjectRef="15"/></TrackItems></ClipItems></ClipTrack>
+  </VideoClipTrack>
   <VideoClipTrackItem ObjectID="13">
-    <ClipTrackItem><TrackItem><Start>0</Start><End>254016000000</End><SubClip ObjectRef="50"/></TrackItem></ClipTrackItem>
+    <ClipTrackItem><TrackItem><Start>254016000000</Start><End>508032000000</End><SubClip ObjectRef="50"/></TrackItem></ClipTrackItem>
   </VideoClipTrackItem>
-  <SubClip ObjectID="50"><Name>Nested</Name><Clip ObjectRef="51"/></SubClip>
-  <Clip ObjectID="51"><Source ObjectRef="52"/></Clip>
+  <SubClip ObjectID="50"><Name>Inner</Name><Clip ObjectRef="51"/></SubClip>
+  <Clip ObjectID="51"><InPoint>0</InPoint><OutPoint>254016000000</OutPoint><Source ObjectRef="52"/></Clip>
   <MediaSource ObjectID="52"><SequenceSource><Sequence ObjectURef="seq-2"/></SequenceSource></MediaSource>
   <VideoClipTrackItem ObjectID="14">
-    <ClipTrackItem><TrackItem><Start>254016000000</Start><End>508032000000</End><SubClip ObjectRef="60"/></TrackItem></ClipTrackItem>
+    <ClipTrackItem><TrackItem><Start>508032000000</Start><End>762048000000</End><SubClip ObjectRef="60"/></TrackItem></ClipTrackItem>
   </VideoClipTrackItem>
   <SubClip ObjectID="60"><Name>Black Video</Name><Clip ObjectRef="61"/></SubClip>
   <Clip ObjectID="61"><Source ObjectRef="62"/></Clip>
   <MediaSource ObjectID="62"><Media ObjectRef="63"/></MediaSource>
   <Media ObjectID="63"><FilePath>4</FilePath></Media>
+  <VideoClipTrackItem ObjectID="15">
+    <ClipTrackItem><TrackItem><Start>0</Start><End>254016000000</End><SubClip ObjectRef="70"/></TrackItem></ClipTrackItem>
+  </VideoClipTrackItem>
+  <SubClip ObjectID="70"><Name>inner.mp4</Name><Clip ObjectRef="71"/></SubClip>
+  <Clip ObjectID="71"><InPoint>0</InPoint><OutPoint>254016000000</OutPoint><Source ObjectRef="72"/></Clip>
+  <MediaSource ObjectID="72"><Media ObjectRef="73"/></MediaSource>
+  <Media ObjectID="73"><FilePath>/media/inner.mp4</FilePath></Media>
 </PremiereData>
 "#;
-        let (imported, report) = import(xml.as_bytes(), &ImportOptions::default()).expect("the sequence is imported");
+        let (imported, report) = import(xml.as_bytes(), &ImportOptions::default()).expect("the sequences are imported");
         let messages: Vec<&str> = report.entries.iter().map(|e| e.message.as_str()).collect();
-        assert!(messages.iter().any(|m| m.contains("Nested") && m.contains("nested sequence")), "{messages:?}");
+        assert!(messages.iter().any(|m| m.contains("Inner") && m.contains("flattened")), "{messages:?}");
         assert!(messages.iter().any(|m| m.contains("Black Video") && m.contains("not backed by a media file")), "{messages:?}");
-        let seq = imported.project.item(imported.sequences[0]).expect("the sequence");
-        let filmcraft_project::ItemKind::Sequence(seq) = &seq.kind else { panic!("not a sequence") };
-        assert!(seq.tracks(filmcraft_project::TrackKind::Video)[0].items.is_empty(), "neither clip is placed");
-        assert_eq!(seq.settings.width, 1280);
+
+        let main = imported.sequences.iter().map(|id| imported.project.item(*id).expect("sequence")).find(|i| i.name == "Main").expect("Main");
+        let filmcraft_project::ItemKind::Sequence(seq) = &main.kind else { panic!("not a sequence") };
+        let clips = &seq.tracks(filmcraft_project::TrackKind::Video)[0].items;
+        assert_eq!(clips.len(), 1, "the nested sequence's one clip is placed");
+        assert_eq!(clips[0].name, "inner.mp4");
+        assert_eq!(clips[0].start, filmcraft_time::Tick(254_016_000_000), "one second in, where the nested clip sits");
+        assert_eq!(clips[0].duration, filmcraft_time::Tick(254_016_000_000));
         assert_eq!(seq.settings.frame_rate, filmcraft_time::FrameRate::new(25, 1));
     }
 
