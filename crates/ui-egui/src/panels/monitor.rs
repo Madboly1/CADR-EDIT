@@ -84,6 +84,27 @@ fn warm_ahead(app: &mut FilmcraftApp, ui: &egui::Ui, rate: filmcraft_time::Frame
 
 /// The picture block: schedules this frame's render request (GPU or CPU), shows the texture
 /// that is ready, and draws the safe margins, comparison reference and display-mode label.
+/// A monitor undocked into its own window (say on a second screen) gets a small toggle at the
+/// top-right of the picture: it takes that window full screen and back. The command goes to the
+/// window the panel is drawn in, not the main one, so the main window keeps its layout.
+fn window_fullscreen_toggle(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+    if ui.ctx().viewport_id() == egui::ViewportId::ROOT {
+        return;
+    }
+    let t = app.tokens;
+    let size = 26.0;
+    let r = Rect::from_min_size(pos2(rect.max.x - size - 8.0, rect.min.y + 8.0), vec2(size, size));
+    let tip = tl!("Full screen");
+    let resp = ui.interact(r, egui::Id::unique(("monitor", "window-fullscreen")), Sense::click()).on_hover_text(tip);
+    app.auto.add("monitor.windowFullscreen", r, tip);
+    ui.painter().rect_filled(r, 4.0, if resp.hovered() { t.hover } else { t.panel_bg });
+    icons::paint(ui.painter(), r.shrink(6.0), Icon::Fullscreen, if resp.hovered() { t.text } else { t.text_dim });
+    if resp.clicked() {
+        let fs = ui.ctx().input(|i| i.viewport().fullscreen.unwrap_or(false));
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Fullscreen(!fs));
+    }
+}
+
 fn draw_picture(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, mv: &crate::state::MonitorView, pc: PictureCtx) {
     let PictureCtx { target, frame_size, rate, time, duration, drop_frame, time_display, compare, ref_area, pic, video_area, prefix } = pc;
     let t = app.tokens;
@@ -262,6 +283,9 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, which: Which)
     let separate_source_drag = which == Which::Source && stacked_controls && rect.width() < 310.0;
     let source_drag_h = if separate_source_drag { 26.0 } else { 0.0 };
     let cinema = app.ui.fullscreen_program && which == Which::Program;
+    if !cinema {
+        window_fullscreen_toggle(app, ui, rect);
+    }
     let (controls_h, pad) = if cinema { (0.0, 0.0) } else { (28.0 + 24.0 + 15.0 + 36.0 + if stacked_controls { 26.0 } else { 0.0 } + source_drag_h, 4.0) };
     let video_area = Rect::from_min_max(rect.min + vec2(pad, pad), pos2(rect.max.x - pad, rect.max.y - controls_h));
     // the Source monitor's time ruler starts at `origin` (a subclip restricted to its range)
