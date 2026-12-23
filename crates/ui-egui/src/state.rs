@@ -843,6 +843,9 @@ pub struct UiState {
     /// The Image to editable shapes (AI) dialog.
     #[serde(skip)]
     pub image_svg: crate::image_to_svg_ui::ImageSvgState,
+    /// The subject/background separation dialog.
+    #[serde(skip)]
+    pub matte: crate::matte_ui::MatteState,
     /// The Visuals (AI) dialog.
     #[serde(skip)]
     pub visuals: crate::visuals_ui::VisualsState,
