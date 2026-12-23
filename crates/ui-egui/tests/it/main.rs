@@ -70,6 +70,7 @@ mod par_ui;
 mod parent_ui;
 mod perf_ui;
 mod playback_clock_ui;
+mod prproj_import_report_ui;
 mod project_panel_ui;
 mod properties_scroll_ui;
 mod remix_ui;
