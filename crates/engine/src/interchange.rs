@@ -127,13 +127,46 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, bin: Op
         }
         _ => filmcraft_interchange::import_with(bytes, format, &opts).map_err(|e| EngineError::Other(format!("{path}: {e}")))?,
     };
+    finish_import(s, path, fragment, report, format.name(), format == Format::Edl, bin, opts.name)
+
+}
+
+/// Import a Premiere Pro project: its sequences, tracks and clips are placed in the project.
+///
+/// A `.prproj` is not one of the interchange [`Format`]s — the reader lives in its own module and
+/// names what it cannot represent instead of failing — so it goes through the same tail as the
+/// other documents: one undo step, then media linking.
+pub fn import_prproj(s: &mut Session, path: &str, bytes: &[u8], bin: Option<BinId>) -> Result<Value> {
+    let p = std::path::Path::new(path);
+    let document = std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
+    let opts = ImportOptions {
+        base_dir: document.parent().map(|d| d.to_string_lossy().to_string()),
+        name: p.file_stem().map(|n| n.to_string_lossy().to_string()),
+        ..Default::default()
+    };
+    let (fragment, report) = filmcraft_interchange::prproj::import(bytes, &opts).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    finish_import(s, path, fragment, report, "Premiere project", false, bin, opts.name)
+}
+
+/// The part every document import shares: validate the sequences, merge the fragment into the
+/// project as one undo step, then link the media files that exist on disk.
+fn finish_import(
+    s: &mut Session,
+    path: &str,
+    fragment: filmcraft_interchange::Imported,
+    report: filmcraft_interchange::Report,
+    format_name: &str,
+    rebase_edl: bool,
+    bin: Option<BinId>,
+    doc_name: Option<String>,
+) -> Result<Value> {
     for item in fragment.project.items.values() {
         if let ItemKind::Sequence(sequence) = &item.kind {
             sequence.settings.validate().map_err(|e| EngineError::Other(format!("{path}: invalid imported sequence settings: {e}")))?;
         }
     }
     let before: std::collections::HashSet<ItemId> = s.project.items.keys().copied().collect();
-    let name = opts.name.clone().unwrap_or_else(|| format.name().to_string());
+    let name = doc_name.clone().unwrap_or_else(|| format_name.to_string());
     let seqs = s.edit(&format!("Import {name}"), |proj, _| {
         let seqs = filmcraft_interchange::merge_into(proj, fragment, bin);
         // A document that sets only some Motion parameters leaves the others at their "auto"
@@ -175,7 +208,7 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, bin: Op
             Some(src) => {
                 let info = src.info().clone();
                 let identity = crate::relink::identity_of(&*s.services, &file).ok();
-                let rebase = (format == Format::Edl).then_some(info.start_timecode).flatten();
+                let rebase = rebase_edl.then_some(info.start_timecode).flatten();
                 s.edit("Link Media", |proj, _| {
                     if let Some(item) = proj.items.get_mut(&id)
                         && let ItemKind::Media(m) = &mut item.kind
@@ -205,7 +238,7 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, bin: Op
         }
     }
     Ok(json!({
-        "format": format.name(),
+        "format": format_name,
         "sequences": seqs.iter().map(|i| i.0).collect::<Vec<_>>(),
         "linkedMedia": linked,
         "offlineMedia": offline,
