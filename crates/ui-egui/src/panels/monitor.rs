@@ -14,6 +14,9 @@ use serde_json::json;
 
 use crate::FilmcraftApp;
 use crate::frames::{FrameKey, Target};
+
+/// Priority for the warmed frames: below everything the user is waiting for.
+const WARM_PRIO: u32 = 90;
 use crate::icons::{self, Icon};
 use crate::panels::monitor_view;
 use crate::state::{DisplayMode, PlaybackRes};
@@ -94,6 +97,22 @@ fn draw_picture(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, mv: &cr
         }
     } else {
         app.frames.request(key, rate.tick_of(frame), scale, &project, 0);
+        // Warm the second after a still playhead so pressing play starts from the cache instead
+        // of a cold decode: the first second is what a slow machine drops.
+        if which == Which::Program && app.playback.preroll.is_none() {
+            let now = ui.input(|i| i.time);
+            let last = rate.frame_at(duration).max(frame);
+            let busy = app.frames.queue_len() > 0;
+            let n = app.playback.warm.targets(now, frame, rev, playing, app.scrub.is_open(), busy);
+            for k in 1..=n {
+                let f = frame + k;
+                if f > last {
+                    break;
+                }
+                let warm_key = FrameKey { target, frame: f, size: size_key, revision: rev, draft };
+                app.frames.request(warm_key, rate.tick_of(f), scale, &project, WARM_PRIO);
+            }
+        }
     }
     let asked = asked_before(app, prefix, key, playing);
     let tex_name = if channel {
