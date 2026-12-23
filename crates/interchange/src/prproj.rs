@@ -768,6 +768,42 @@ fn apply_components(clip: &mut filmcraft_project::TrackItem, components: &[Compo
     }
 }
 
+/// A transition on a track: `ClipTrack/TransitionItems/TrackItems/TrackItem` → a transition object
+/// whose component chain names the effect (Cross Dissolve, Dip to Black, …) and carries its range.
+fn read_transition(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report: &mut Report) -> Option<filmcraft_project::Transition> {
+    let object = index.resolve(node);
+    let start = first_i64(object, "Start").unwrap_or(0);
+    let end = first_i64(object, "End").unwrap_or(start);
+    if end <= start {
+        return None;
+    }
+    let components = read_components(object, index);
+    let known = components.iter().find(|c| filmcraft_project::effect::find_effect_by_name(&c.name).is_some_and(|d| !d.intrinsic));
+    let Some(component) = known else {
+        let name = components.first().map(|c| c.name.clone()).unwrap_or_else(|| "a transition".to_string());
+        report.warn(format!("transition \"{name}\" is not supported and was skipped"));
+        return None;
+    };
+    let def = filmcraft_project::effect::find_effect_by_name(&component.name)?;
+    Some(filmcraft_project::Transition {
+        id: filmcraft_project::TransitionId(b.alloc()),
+        effect: def.instance(),
+        start: Tick(start),
+        duration: Tick(end - start),
+        from: None,
+        to: None,
+        align: filmcraft_project::TransitionAlign::CenterAtCut,
+        reverse: false,
+    })
+}
+
+/// Attach a transition to the clips it sits between on its track.
+fn link_transition(track: &mut filmcraft_project::Track, t: &mut filmcraft_project::Transition) {
+    let (cut, end) = (t.start, t.end());
+    t.from = track.items.iter().filter(|i| i.end() >= cut && i.start < cut).max_by_key(|i| i.start).map(|i| i.id);
+    t.to = track.items.iter().filter(|i| i.start >= cut && i.start < end).min_by_key(|i| i.start).map(|i| i.id);
+}
+
 /// Place one clip on a track: its media item, its position, and what travels with it.
 #[allow(clippy::too_many_arguments)]
 fn place(
@@ -883,10 +919,13 @@ fn import_tracks<'a, 'i>(
                 }
             }
         }
-        if let Some(clip_track) = child(object, "ClipTrack")
-            && child(clip_track, "TransitionItems").and_then(|t| child(t, "TrackItems")).is_some_and(|t| t.children().any(|n| n.is_element()))
-        {
-            report.warn("transitions are not imported; the cuts they sat on are kept");
+        let mut transitions = Vec::new();
+        if let Some(items) = child(object, "ClipTrack").and_then(|c| child(c, "TransitionItems")).and_then(|c| child(c, "TrackItems")) {
+            for item in items.children().filter(Node::is_element).filter(|n| n.tag_name().name() == "TrackItem") {
+                if let Some(t) = read_transition(item, index, b, report) {
+                    transitions.push(t);
+                }
+            }
         }
         number += 1;
         if !b.ensure_tracks(seq, kind, number) {
@@ -900,6 +939,11 @@ fn import_tracks<'a, 'i>(
         for p in placed.iter().filter(|p| p.nested.is_none()) {
             place(b, kind, track, settings, opts, links, p, p.start, p.duration, p.source_in, report);
         }
+        for mut t in transitions {
+            link_transition(track, &mut t);
+            track.transitions.push(t);
+        }
+        track.sort();
     }
 }
 
@@ -1297,6 +1341,65 @@ mod tests {
         assert_eq!(opacity.params.get("opacity").expect("opacity").value.as_f64(), Some(40.0));
         let messages: Vec<&str> = report.entries.iter().map(|e| e.message.as_str()).collect();
         assert!(messages.iter().any(|m| m.contains("Lumetri Color")), "{messages:?}");
+    }
+
+    /// Two clips with a cross dissolve across their cut.
+    #[test]
+    fn imports_a_cross_dissolve_between_two_clips() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8" ?>
+<PremiereData Version="3">
+  <Project ObjectID="1"><Name>P</Name></Project>
+  <Sequence ObjectUID="seq-1"><Name>Main</Name>
+    <TrackGroups><TrackGroup Index="1"><Second ObjectRef="175"/></TrackGroup></TrackGroups>
+  </Sequence>
+  <VideoTrackGroup ObjectID="175">
+    <TrackGroup><FrameRate>10160640000</FrameRate><FrameRect>0,0,1920,1080</FrameRect>
+      <Tracks><Track Index="0" ObjectURef="v0"/></Tracks></TrackGroup>
+  </VideoTrackGroup>
+  <VideoClipTrack ObjectUID="v0">
+    <ClipTrack>
+      <ClipItems><TrackItems>
+        <TrackItem Index="0" ObjectRef="13"/>
+        <TrackItem Index="1" ObjectRef="14"/>
+      </TrackItems></ClipItems>
+      <TransitionItems><TrackItems><TrackItem Index="0" ObjectRef="30"/></TrackItems></TransitionItems>
+    </ClipTrack>
+  </VideoClipTrack>
+  <VideoClipTrackItem ObjectID="13">
+    <ClipTrackItem><TrackItem><Start>0</Start><End>254016000000</End><SubClip ObjectRef="50"/></TrackItem></ClipTrackItem>
+  </VideoClipTrackItem>
+  <VideoClipTrackItem ObjectID="14">
+    <ClipTrackItem><TrackItem><Start>254016000000</Start><End>508032000000</End><SubClip ObjectRef="60"/></TrackItem></ClipTrackItem>
+  </VideoClipTrackItem>
+  <VideoTransition ObjectID="30">
+    <Start>228614400000</Start><End>279417600000</End>
+    <ComponentOwner><Components><Component Index="0"><Second ObjectRef="31"/></Component></Components></ComponentOwner>
+  </VideoTransition>
+  <VideoComponent ObjectID="31">
+    <Name>Cross Dissolve</Name><MatchName>ADBE Cross Dissolve</MatchName>
+  </VideoComponent>
+  <SubClip ObjectID="50"><Name>a.mp4</Name><Clip ObjectRef="51"/></SubClip>
+  <Clip ObjectID="51"><InPoint>0</InPoint><OutPoint>254016000000</OutPoint><Source ObjectRef="42"/></Clip>
+  <SubClip ObjectID="60"><Name>b.mp4</Name><Clip ObjectRef="61"/></SubClip>
+  <Clip ObjectID="61"><InPoint>0</InPoint><OutPoint>254016000000</OutPoint><Source ObjectRef="44"/></Clip>
+  <MediaSource ObjectID="42"><Media ObjectRef="43"/></MediaSource>
+  <Media ObjectID="43"><FilePath>/media/a.mp4</FilePath></Media>
+  <MediaSource ObjectID="44"><Media ObjectRef="45"/></MediaSource>
+  <Media ObjectID="45"><FilePath>/media/b.mp4</FilePath></Media>
+</PremiereData>
+"#;
+        let (imported, report) = import(xml.as_bytes(), &ImportOptions::default()).expect("import");
+        assert!(report.entries.is_empty(), "{:?}", report.entries);
+        let item = imported.project.item(imported.sequences[0]).expect("sequence");
+        let filmcraft_project::ItemKind::Sequence(seq) = &item.kind else { panic!("not a sequence") };
+        let track = &seq.tracks(filmcraft_project::TrackKind::Video)[0];
+        assert_eq!(track.transitions.len(), 1, "the dissolve");
+        let t = &track.transitions[0];
+        assert_eq!(t.effect.effect, "cross_dissolve");
+        assert_eq!(t.start, filmcraft_time::Tick(228_614_400_000));
+        assert_eq!(t.duration, filmcraft_time::Tick(50_803_200_000), "a fifth of a second, twenty frames at 25");
+        assert_eq!(Some(track.items[0].id), t.from, "the outgoing clip");
+        assert_eq!(Some(track.items[1].id), t.to, "the incoming clip");
     }
 
     #[test]
