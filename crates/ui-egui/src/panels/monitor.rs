@@ -87,8 +87,8 @@ fn warm_ahead(app: &mut FilmcraftApp, ui: &egui::Ui, rate: filmcraft_time::Frame
 /// A monitor undocked into its own window (say on a second screen) gets a small toggle at the
 /// top-right of the picture: it takes that window full screen and back. The command goes to the
 /// window the panel is drawn in, not the main one, so the main window keeps its layout.
-fn window_fullscreen_toggle(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
-    if ui.ctx().viewport_id() == egui::ViewportId::ROOT {
+fn window_fullscreen_toggle(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, cinema: bool) {
+    if cinema || ui.ctx().viewport_id() == egui::ViewportId::ROOT {
         return;
     }
     let t = app.tokens;
@@ -283,9 +283,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, which: Which)
     let separate_source_drag = which == Which::Source && stacked_controls && rect.width() < 310.0;
     let source_drag_h = if separate_source_drag { 26.0 } else { 0.0 };
     let cinema = app.ui.fullscreen_program && which == Which::Program;
-    if !cinema {
-        window_fullscreen_toggle(app, ui, rect);
-    }
+    window_fullscreen_toggle(app, ui, rect, cinema);
     let (controls_h, pad) = if cinema { (0.0, 0.0) } else { (28.0 + 24.0 + 15.0 + 36.0 + if stacked_controls { 26.0 } else { 0.0 } + source_drag_h, 4.0) };
     let video_area = Rect::from_min_max(rect.min + vec2(pad, pad), pos2(rect.max.x - pad, rect.max.y - controls_h));
     // the Source monitor's time ruler starts at `origin` (a subclip restricted to its range)
