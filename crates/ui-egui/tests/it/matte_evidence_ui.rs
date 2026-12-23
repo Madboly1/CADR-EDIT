@@ -66,6 +66,12 @@ impl Driver {
         v["result"].clone()
     }
 
+    /// Automation ids under `prefix`, in draw order.
+    fn ids(&mut self, prefix: &str) -> Vec<String> {
+        let v = self.ok("ui.elements", json!({"prefix": prefix}));
+        v.as_array().map(|a| a.iter().filter_map(|e| e["id"].as_str().map(str::to_string)).collect()).unwrap_or_default()
+    }
+
     /// Offscreen render of the window to `<dir>/<name>.png` when a snapshot directory is set.
     fn snapshot(&mut self, name: &str) {
         let Some(dir) = self.snapshots.clone() else { return };
@@ -414,4 +420,53 @@ fn selection_visuals_settings_offer_the_subject_cut_out_model() {
     let rows = row.as_array().cloned().unwrap_or_default();
     assert!(!rows.is_empty(), "the row is drawn in the dialog: {row}");
     d.snapshot("matte-settings-model-row");
+}
+
+/// The dialog in the app: the clip properties header opens it, it shows the photo it will cut, and
+/// it offers to put the two layers on the timeline only after a preview has run. Closing leaves the
+/// timeline exactly as it was.
+#[test]
+fn selection_visuals_the_subject_dialog_asks_before_it_touches_the_timeline() {
+    let mut s = session_with_sequence();
+    let photo = photo_path().to_string_lossy().to_string();
+    if let Err(e) = s.execute("matte.download", json!({})) {
+        eprintln!("matte model unavailable, skipping the render: {e}");
+        return;
+    }
+    let split = s.execute("matte.splitSubject", json!({"path": photo})).expect("split");
+    let clip = split["baseClips"][0].as_u64().unwrap_or_else(|| panic!("a clip to select: {split}"));
+
+    let mut d = Driver::with(s);
+    d.ok("ui.menu.invoke", json!({"id": "mode.edit"}));
+    d.ok("ui.panel.show", json!({"panel": "Properties"}));
+    d.frames(6);
+    let at = d.ok("ui.timeline.locate", json!({"clip": clip}));
+    d.ok("ui.click", json!({"x": at["x"], "y": at["y"]}));
+    d.frames(4);
+    let selection = d.ok("ui.inspect", json!({}))["selection"].clone();
+    assert!(selection.as_array().is_some_and(|a| !a.is_empty()), "the clip is selected so the properties panel shows it: {selection}");
+
+    d.ok("ui.click", json!({"id": "matte.open"}));
+    d.frames(4);
+    let ids = d.ids("matte.");
+    assert!(ids.iter().any(|i| i == "matte.dialog"), "the header button opens the dialog: {ids:?}");
+    assert!(!ids.iter().any(|i| i == "matte.apply"), "no apply before a preview: {ids:?}");
+    d.snapshot("matte-dialog");
+
+    // the photo the user picked in the file dialog: choosing it runs nothing
+    d.harness.state_mut().ui.matte.path = photo.clone();
+    d.frames(2);
+    d.ok("ui.click", json!({"id": "matte.preview"}));
+    d.frames(6);
+    let ids = d.ids("matte.");
+    assert!(ids.iter().any(|i| i == "matte.apply"), "the preview offers the two layers: {ids:?}");
+    let drawn = d.ok("ui.elements", json!({"prefix": "matte."})).to_string();
+    assert!(drawn.contains('%'), "the dialog reports the share of the frame: {drawn}");
+    d.snapshot("matte-dialog-preview");
+
+    d.ok("ui.click", json!({"id": "matte.close"}));
+    d.frames(4);
+    let ids = d.ids("matte.");
+    assert!(!ids.iter().any(|i| i == "matte.dialog"), "close takes the dialog away: {ids:?}");
+    assert_eq!(d.ok("ui.inspect", json!({}))["selection"], selection, "closing changes nothing on the timeline");
 }
