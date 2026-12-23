@@ -9,6 +9,7 @@ use egui::{Color32, CornerRadius, Frame, Margin, RichText, Stroke, Ui, vec2};
 use serde_json::json;
 
 use crate::i18n;
+use crate::icons::{self, Icon};
 use crate::theme::Tokens;
 use crate::{Dialog, FilmcraftApp};
 
@@ -314,9 +315,14 @@ pub fn show_prproj_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
                 ui.add_space(4.0);
                 egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
                     for line in &lines {
-                        // A reader note is information, not an error: a plain line in the quieter
-                        // text colour, with the one glyph that says it needs a look.
-                        ui.add(egui::Label::new(RichText::new(format!("⚠  {}", prproj_line(line))).size(13.0).color(t.text_dim)).selectable(false));
+                        // A reader note is information, not an error: a small drawn mark and a plain
+                        // line in the quieter text colour, so nothing shouts in the middle of a
+                        // dialog the user did not ask for.
+                        ui.horizontal(|ui| {
+                            let (mark, _) = ui.allocate_exact_size(vec2(13.0, 13.0), egui::Sense::hover());
+                            icons::paint(ui.painter(), mark, Icon::Info, t.text_dim);
+                            ui.add(egui::Label::new(RichText::new(prproj_line(line)).size(13.0).color(t.text_dim)).selectable(false));
+                        });
                     }
                 });
             }
