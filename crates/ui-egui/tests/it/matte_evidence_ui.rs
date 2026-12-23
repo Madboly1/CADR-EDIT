@@ -66,6 +66,13 @@ impl Driver {
         v["result"].clone()
     }
 
+    /// Switch the interface language the way the user does, through the menu command.
+    fn set_language(&mut self, id: &str) {
+        let ctx = self.harness.ctx.clone();
+        filmcraft_ui_egui::menus::invoke(self.harness.state_mut(), &ctx, id, json!({})).unwrap();
+        self.frames(4);
+    }
+
     /// Automation ids under `prefix`, in draw order.
     fn ids(&mut self, prefix: &str) -> Vec<String> {
         let v = self.ok("ui.elements", json!({"prefix": prefix}));
@@ -503,6 +510,15 @@ fn selection_visuals_the_subject_dialog_opens_from_the_clip_header() {
     d.harness.state_mut().ui.matte.path = photo_path().to_string_lossy().to_string();
     d.frames(3);
     d.snapshot("matte-dialog");
+
+    // the same dialog in Arabic: he reads the interface in Arabic, so the strings have to be there
+    d.set_language("app.language.arabic");
+    d.frames(4);
+    let ids = d.ids("matte.");
+    assert!(ids.iter().any(|i| i == "matte.dialog"), "the dialog stays open when the language changes: {ids:?}");
+    let drawn = d.ok("ui.elements", json!({"prefix": "matte."})).to_string();
+    assert!(drawn.contains("اختار صورة…"), "the dialog is drawn in Arabic: {drawn}");
+    d.snapshot("matte-dialog-ar");
 
     d.ok("ui.click", json!({"id": "matte.close"}));
     d.frames(4);
