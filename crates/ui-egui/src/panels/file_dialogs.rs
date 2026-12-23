@@ -313,17 +313,16 @@ pub fn show_prproj_import(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             } else {
                 ui.label(RichText::new(tlf!("These did not come across exactly ({n}):", n = lines.len())).size(13.5).strong().color(t.text));
                 ui.add_space(4.0);
-                egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
-                    for line in &lines {
-                        // A reader note is information, not an error: a small drawn mark and a plain
-                        // line in the quieter text colour, so nothing shouts in the middle of a
-                        // dialog the user did not ask for.
-                        ui.horizontal(|ui| {
-                            let (mark, _) = ui.allocate_exact_size(vec2(13.0, 13.0), egui::Sense::hover());
-                            icons::paint(ui.painter(), mark, Icon::Info, t.text_dim);
-                            ui.add(egui::Label::new(RichText::new(prproj_line(line)).size(13.0).color(t.text_dim)).selectable(false));
-                        });
-                    }
+                // A reader note is information, not an error: one drawn mark for the list, then the
+                // lines as plain quiet text in a single block, so nothing shouts in the middle of a
+                // dialog the user did not ask for and no row can pick up a highlight of its own.
+                ui.horizontal(|ui| {
+                    let (mark, _) = ui.allocate_exact_size(vec2(13.0, 13.0), egui::Sense::hover());
+                    icons::paint(ui.painter(), mark, Icon::Info, t.text_dim);
+                    let text = lines.iter().map(prproj_line).collect::<Vec<_>>().join("\n");
+                    egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
+                        ui.add(egui::Label::new(RichText::new(text).size(13.0).color(t.text_dim)).selectable(false).wrap());
+                    });
                 });
             }
             ui.add_space(18.0);
