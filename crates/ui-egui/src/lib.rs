@@ -128,6 +128,9 @@ pub enum Dialog {
     /// After File ▸ Import After Effects Shapes…: what the project held and, in full, what did not
     /// come across, so nothing arrives quietly wrong.
     AepImport,
+    /// After File ▸ Import Premiere Project…: the sequences that came across, the media that linked
+    /// or stayed offline, and every line the reader reported, so nothing arrives quietly wrong.
+    PrprojImport,
     /// "Are you sure you want to discard your changes?" (File ▸ Revert).
     RevertConfirm,
     /// Clip ▸ Audio Gain… (G).
@@ -221,6 +224,27 @@ pub struct AepImportLine {
     pub subject: String,
 }
 
+/// One line of the Premiere import report: the English text the reader wrote, and the code and
+/// subject the dialog uses to say the same thing in the interface language.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PrprojImportLine {
+    pub text: String,
+    /// Empty when the reader had no code for the line; the dialog then shows `text` as it is.
+    pub code: String,
+    /// The name the code is about (a clip, a sequence, an effect), empty when the code needs none.
+    pub subject: String,
+}
+
+/// What the last Premiere import placed, the media that stayed offline, and every line the reader
+/// reported. `offline` holds media paths; `sequences` the sequence names that came across.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PrprojImportReport {
+    pub sequences: Vec<String>,
+    pub linked: u64,
+    pub offline: Vec<String>,
+    pub lines: Vec<PrprojImportLine>,
+}
+
 /// What the last After Effects import placed, and every line it could not carry across.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AepImportReport {
@@ -256,6 +280,9 @@ pub struct FilmcraftApp {
     /// The last After Effects import: clips and layers it made, and every line the reader reported
     /// as not carried across. `None` until an import runs.
     pub aep_import: Option<AepImportReport>,
+    /// The last Premiere import: sequences, linked and offline media, and the reader's lines.
+    /// `None` until an import runs.
+    pub prproj_import: Option<PrprojImportReport>,
     /// Per sequence, the items a proxy offer already covered: the prompt comes back only when an
     /// item that needs a proxy appears that this sequence was not offered.
     pub proxy_offered: std::collections::HashMap<u64, std::collections::HashSet<u64>>,
