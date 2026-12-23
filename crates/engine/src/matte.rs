@@ -150,7 +150,7 @@ fn mask_of(quality: &str, rgb: &image::RgbImage) -> Result<image::GrayImage> {
         .map_err(|e| EngineError::Other(format!("{}: {e}", path.display())))?;
     let out = model.run(tvec!(input_tensor(rgb)?.into())).map_err(|e| EngineError::Other(format!("matte run: {e}")))?;
     let first = out.first().ok_or_else(|| EngineError::Other("matte run: no output".into()))?;
-    let raw = first.to_array_view::<f32>().map_err(|e| EngineError::Other(format!("matte output: {e}")))?;
+    let raw = first.to_plain_array_view::<f32>().map_err(|e| EngineError::Other(format!("matte output: {e}")))?;
     let values = normalize(&raw.iter().copied().collect::<Vec<f32>>());
     let small = image::GrayImage::from_raw(INPUT as u32, INPUT as u32, values.iter().map(|v| (v * 255.0).round() as u8).collect())
         .ok_or_else(|| EngineError::Other("matte output: wrong shape".into()))?;
