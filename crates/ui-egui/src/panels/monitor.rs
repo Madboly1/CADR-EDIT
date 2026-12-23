@@ -47,6 +47,7 @@ struct PictureCtx {
 
 /// What [`warm_ahead`] needs to ask for the frames after the playhead.
 struct WarmCtx {
+    which: Which,
     frame: i64,
     /// The last frame of the sequence: warming stops there.
     last: i64,
@@ -61,7 +62,7 @@ struct WarmCtx {
 /// Warm the second after a still playhead, so pressing play starts from the cache instead of a
 /// cold decode: the first second is what a slow machine drops (see [`crate::warm`]).
 fn warm_ahead(app: &mut FilmcraftApp, ui: &egui::Ui, rate: filmcraft_time::FrameRate, project: &std::sync::Arc<filmcraft_project::Project>, w: WarmCtx) {
-    if app.playback.preroll.is_some() {
+    if w.which != Which::Program || app.playback.preroll.is_some() {
         return;
     }
     let now = ui.input(|i| i.time);
@@ -129,10 +130,8 @@ fn draw_picture(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, mv: &cr
         }
     } else {
         app.frames.request(key, rate.tick_of(frame), scale, &project, 0);
-        if which == Which::Program {
-            let warm = WarmCtx { frame, last: rate.frame_at(duration).max(frame), revision: rev, playing, target, size_key, scale, draft };
-            warm_ahead(app, ui, rate, &project, warm);
-        }
+        let warm = WarmCtx { which, frame, last: rate.frame_at(duration).max(frame), revision: rev, playing, target, size_key, scale, draft };
+        warm_ahead(app, ui, rate, &project, warm);
     }
     let asked = asked_before(app, prefix, key, playing);
     let tex_name = if channel {
