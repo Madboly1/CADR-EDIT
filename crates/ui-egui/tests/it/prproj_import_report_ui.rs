@@ -59,7 +59,7 @@ fn draw(language: Language) -> Harness<'static, FilmcraftApp> {
     if let Some(dir) = snapshots {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(format!("prproj-import-report-{}.png", language.code()));
-        let image = h.render();
+        let image = h.render().expect("wgpu render");
         image.save(&path).unwrap();
         // A log carries the picture when the artifact cannot be fetched: the workflow sets this and
         // the report is read straight from the job log.
