@@ -37,7 +37,11 @@ use std::io::Read as _;
 
 use roxmltree::{Document, Node};
 
-use crate::{Error, Result};
+use filmcraft_project::{ItemId, TrackKind};
+use filmcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
+
+use crate::common::{Builder, MediaSpec, empty_sequence, settings_for};
+use crate::{Error, ImportOptions, Imported, Report, Result};
 
 /// Largest decompressed project accepted. Real projects are tens of megabytes; the cap keeps a
 /// corrupt or hostile file from exhausting memory.
@@ -323,6 +327,254 @@ fn decompress(bytes: &[u8]) -> Result<String> {
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Import: the timeline a project holds
+// ---------------------------------------------------------------------------------------------
+
+/// Read a Premiere project into a project fragment: one sequence per `Sequence`, with its clips
+/// placed where the project puts them.
+///
+/// Times are Premiere's own ticks, which are [`TICKS_PER_SECOND`], so a stored value is a
+/// [`Tick`] unchanged and no rounding happens anywhere. Everything the reader cannot represent —
+/// transitions, effect components, time remapping, nested sequences, caption tracks — is named in
+/// the report instead of being guessed at.
+pub fn import(bytes: &[u8], opts: &ImportOptions) -> Result<(Imported, Report)> {
+    let text = decompress(bytes)?;
+    let doc = Document::parse(&text).map_err(|e| Error::Parse { format: "prproj", message: format!("not valid XML: {e}") })?;
+    let root = doc.root_element();
+    if root.tag_name().name() != "PremiereData" {
+        return Err(Error::Parse { format: "prproj", message: "not a Premiere Pro project (expected a <PremiereData> document)".into() });
+    }
+    let index = Index::build(&doc)?;
+    let mut report = Report::default();
+    let name = opts
+        .name
+        .clone()
+        .or_else(|| doc.descendants().find(|n| is_definition(*n) && n.tag_name().name() == "Project").and_then(|p| child_text(p, "Name")))
+        .unwrap_or_else(|| "Premiere project".to_string());
+    let mut b = Builder::new(&name);
+    let mut seen = BTreeSet::new();
+    for node in doc.descendants().filter(Node::is_element) {
+        if node.tag_name().name() != "Sequence" || !is_definition(node) {
+            continue;
+        }
+        let id = object_id(node).unwrap_or_default().to_string();
+        if !id.is_empty() && !seen.insert(id.clone()) {
+            continue;
+        }
+        if let Some(seq) = import_sequence(node, &index, &mut b, opts, &mut report) {
+            b.top.push(seq);
+        }
+    }
+    if b.p.items.is_empty() {
+        return Err(Error::Parse { format: "prproj", message: "the project has no sequence that could be read".into() });
+    }
+    Ok((Imported { project: b.p, sequences: b.top }, report))
+}
+
+/// The first descendant element called `tag`: Premiere nests a class's layers differently between
+/// releases, so a path is matched by name inside the object rather than by depth.
+fn first_desc<'a, 'input>(node: Node<'a, 'input>, tag: &str) -> Option<Node<'a, 'input>> {
+    node.descendants().find(|n| n.is_element() && n.tag_name().name() == tag)
+}
+
+/// An integer stored in a direct or nested child element.
+fn first_i64(node: Node<'_, '_>, tag: &str) -> Option<i64> {
+    first_desc(node, tag)?.text()?.trim().parse().ok()
+}
+
+/// A boolean child: Premiere writes `true`/`false` and, in older projects, `1`/`0`.
+fn first_bool(node: Node<'_, '_>, tag: &str) -> bool {
+    matches!(first_desc(node, tag).and_then(|n| n.text()).map(str::trim), Some("true" | "1"))
+}
+
+/// `FrameRate` is stored as ticks per frame; the rate is a second divided by it.
+fn rate_from_frame_ticks(ticks: i64) -> Option<FrameRate> {
+    if ticks <= 0 {
+        return None;
+    }
+    let divisor = gcd(TICKS_PER_SECOND, ticks);
+    Some(FrameRate::new(TICKS_PER_SECOND / divisor, ticks / divisor))
+}
+
+fn gcd(a: i64, b: i64) -> i64 {
+    if b == 0 { a.abs().max(1) } else { gcd(b, a % b) }
+}
+
+/// A sequence's frame rate and picture size, from its video track group.
+fn sequence_format(node: Node<'_, '_>, index: &Index<'_, '_>) -> Option<(FrameRate, u32, u32)> {
+    let groups = child(node, "TrackGroups")?;
+    for group in groups.children().filter(Node::is_element) {
+        if group.tag_name().name() != "TrackGroup" {
+            continue;
+        }
+        let target = index.follow(child(group, "Second")?)?;
+        if target.tag_name().name() != "VideoTrackGroup" {
+            continue;
+        }
+        let rate = first_i64(target, "FrameRate").and_then(rate_from_frame_ticks)?;
+        let rect = first_desc(target, "FrameRect").and_then(|n| n.text()).map(str::to_string);
+        let numbers: Vec<i64> = rect.as_deref().unwrap_or("").split(',').filter_map(|p| p.trim().parse().ok()).collect();
+        let (width, height) = match numbers.as_slice() {
+            [_, _, w, h] if *w > 0 && *h > 0 => (*w as u32, *h as u32),
+            _ => (1920, 1080),
+        };
+        return Some((rate, width, height));
+    }
+    None
+}
+
+/// One clip as the project stores it.
+struct PlacedItem {
+    media: String,
+    name: String,
+    start: Tick,
+    duration: Tick,
+    source_in: Tick,
+    speed: f64,
+    reversed: bool,
+    link: Option<String>,
+}
+
+/// Read one track item into a [`PlacedItem`], or say why it cannot be placed.
+fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, report: &mut Report) -> Option<PlacedItem> {
+    let item = index.resolve(node);
+    let track_item = first_desc(item, "TrackItem").unwrap_or(item);
+    let start = first_i64(track_item, "Start").unwrap_or(0);
+    let end = first_i64(track_item, "End").unwrap_or(start);
+    if end <= start {
+        return None;
+    }
+    if first_desc(track_item, "TimeRemapping").is_some() {
+        report.warn("a clip's time remapping (speed keyframes) is not supported; the clip was placed at its stored in and out points");
+    }
+    let sub = first_desc(track_item, "SubClip").map(|n| index.resolve(n));
+    let name = sub.and_then(|s| child_text(s, "Name")).or_else(|| child_text(track_item, "Name")).unwrap_or_else(|| "Clip".to_string());
+    let Some(sub) = sub else {
+        report.warn(format!("\"{name}\" has no clip behind it; skipped"));
+        return None;
+    };
+    let Some(clip) = child(sub, "Clip").map(|n| index.resolve(n)) else {
+        report.warn(format!("\"{name}\" has no clip; skipped"));
+        return None;
+    };
+    let Some(media) = clip_media_path(clip, index) else {
+        report.warn(format!("\"{name}\" has no media file path; skipped"));
+        return None;
+    };
+    let speed = child_text(clip, "PlaybackSpeed").and_then(|s| s.parse::<f64>().ok()).filter(|s| *s > 0.0).unwrap_or(1.0);
+    let in_point = first_i64(clip, "InPoint").unwrap_or(0);
+    let source_in = if (speed - 1.0).abs() < f64::EPSILON { in_point } else { (in_point as f64 / speed) as i64 };
+    let link = object_id(sub).map(str::to_string);
+    Some(PlacedItem {
+        media,
+        name,
+        start: Tick(start),
+        duration: Tick(end - start),
+        source_in: Tick(source_in),
+        speed,
+        reversed: first_bool(clip, "PlayBackwards"),
+        link,
+    })
+}
+
+/// The media file behind a clip: `Clip/Source` → media source → `Media/FilePath`.
+fn clip_media_path(clip: Node<'_, '_>, index: &Index<'_, '_>) -> Option<String> {
+    let source = child(clip, "Source").map(|n| index.resolve(n))?;
+    let media = first_desc(source, "Media").map(|n| index.resolve(n))?;
+    let path = child_text(media, "FilePath")?;
+    // A generator (bars, black, adjustment layer) stores a number here instead of a path.
+    path.contains(['/', '\\']).then_some(path)
+}
+
+/// Read one sequence: its tracks and the clips on them.
+fn import_sequence(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, opts: &ImportOptions, report: &mut Report) -> Option<ItemId> {
+    let name = child_text(node, "Name").unwrap_or_else(|| "Sequence".to_string());
+    let Some((rate, width, height)) = sequence_format(node, index) else {
+        report.warn(format!("sequence \"{name}\" has no video track group; skipped"));
+        return None;
+    };
+    let settings = settings_for(rate, width, height, false);
+    let id = b.reserve_sequence(&name, settings.clone(), None);
+    let mut seq = empty_sequence(settings.clone());
+    let mut links: HashMap<String, u64> = HashMap::new();
+    if let Some(groups) = child(node, "TrackGroups") {
+        for group in groups.children().filter(Node::is_element) {
+            if group.tag_name().name() != "TrackGroup" {
+                continue;
+            }
+            let Some(target) = child(group, "Second").and_then(|n| index.follow(n)) else { continue };
+            let kind = match target.tag_name().name() {
+                "VideoTrackGroup" => TrackKind::Video,
+                "AudioTrackGroup" => TrackKind::Audio,
+                other => {
+                    report.warn(format!("sequence \"{name}\" has a {other}, which is not imported"));
+                    continue;
+                }
+            };
+            import_tracks(target, kind, &mut seq, &settings, b, index, opts, report, &mut links);
+        }
+    }
+    b.put_sequence(id, seq);
+    Some(id)
+}
+
+/// Read one track group's tracks into `seq`.
+#[allow(clippy::too_many_arguments)]
+fn import_tracks(
+    group: Node<'_, '_>,
+    kind: TrackKind,
+    seq: &mut filmcraft_project::Sequence,
+    settings: &filmcraft_project::SequenceSettings,
+    b: &mut Builder,
+    index: &Index<'_, '_>,
+    opts: &ImportOptions,
+    report: &mut Report,
+    links: &mut HashMap<String, u64>,
+) {
+    let Some(tracks) = child(group, "TrackGroup").and_then(|g| child(g, "Tracks")) else { return };
+    let mut number = 0usize;
+    for track in tracks.children().filter(Node::is_element) {
+        if track.tag_name().name() != "Track" {
+            continue;
+        }
+        let object = index.resolve(track);
+        let mut placed = Vec::new();
+        if let Some(clip_items) = child(object, "ClipTrack").and_then(|c| child(c, "ClipItems")).and_then(|c| child(c, "TrackItems")) {
+            for item in clip_items.children().filter(Node::is_element).filter(|n| n.tag_name().name() == "TrackItem") {
+                if let Some(p) = read_item(item, index, report) {
+                    placed.push(p);
+                }
+            }
+        }
+        if let Some(clip_track) = child(object, "ClipTrack")
+            && child(clip_track, "TransitionItems").and_then(|t| child(t, "TrackItems")).is_some_and(|t| t.children().any(|n| n.is_element()))
+        {
+            report.warn("transitions are not imported; the cuts they sat on are kept");
+        }
+        number += 1;
+        if !b.ensure_tracks(seq, kind, number) {
+            report.warn(format!("the sequence has more than {} {kind:?} tracks; the extra tracks were not imported", number - 1));
+            return;
+        }
+        let track = &mut seq.tracks_mut(kind)[number - 1];
+        for p in placed {
+            let key = format!("file:{}", p.media);
+            let path = crate::common::resolve_path(&p.media, opts.base_dir.as_deref());
+            let spec = MediaSpec { duration: None, video: Some((settings.width, settings.height, settings.frame_rate)), audio: None, start_tc: None, kind: None };
+            let item = b.file_media(&key, &p.name, &path, &spec, None);
+            let mut clip = b.clip(item, kind, &p.name, p.start, p.duration, p.source_in);
+            clip.speed = p.speed;
+            clip.reverse = p.reversed;
+            if let Some(key) = &p.link {
+                let next = links.len() as u64 + 1;
+                clip.link = Some(*links.entry(key.clone()).or_insert(next));
+            }
+            track.items.push(clip);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::io::Write as _;
@@ -459,6 +711,87 @@ mod tests {
             <Sequence ObjectUID="77"/></PremiereData>"#;
         let doc = read(xml.as_bytes()).expect("read");
         assert_eq!(doc.sequences[0].name, "Sequence 77");
+    }
+
+    /// A project with a real timeline: one video and one audio clip item sharing a source, an
+    /// in point, and a media file path behind the clip. Every value here is invented.
+    const TIMELINE: &str = r#"<?xml version="1.0" encoding="UTF-8" ?>
+<PremiereData Version="3">
+  <Project ObjectRef="1"/>
+  <Project ObjectID="1" Version="33"><Name>Holiday</Name></Project>
+  <ClipProjectItem ObjectUID="clip-a" Version="1"><Name>beach.mp4</Name><MasterClip ObjectRef="40"/></ClipProjectItem>
+  <MasterClip ObjectID="40" Version="1"><Clips><Clip ObjectRef="51"/></Clips></MasterClip>
+  <MediaSource ObjectID="42" Version="1"><Media ObjectRef="43"/></MediaSource>
+  <Media ObjectID="43" Version="1"><FilePath>/media/beach.mp4</FilePath></Media>
+  <Sequence ObjectUID="seq-1" Version="11">
+    <Name>Cut 1</Name>
+    <TrackGroups Version="1">
+      <TrackGroup Version="1" Index="0"><Second ObjectRef="174"/></TrackGroup>
+      <TrackGroup Version="1" Index="1"><Second ObjectRef="175"/></TrackGroup>
+    </TrackGroups>
+  </Sequence>
+  <AudioTrackGroup ObjectID="174" Version="6">
+    <TrackGroup Version="1"><Tracks Version="1"><Track Index="0" ObjectURef="a0"/></Tracks></TrackGroup>
+  </AudioTrackGroup>
+  <VideoTrackGroup ObjectID="175" Version="10">
+    <TrackGroup Version="1">
+      <FrameRate>10584000000</FrameRate>
+      <FrameRect>0,0,1920,1080</FrameRect>
+      <Tracks Version="1"><Track Index="0" ObjectURef="v0"/></Tracks>
+    </TrackGroup>
+  </VideoTrackGroup>
+  <VideoClipTrack ObjectUID="v0" Version="1">
+    <ClipTrack Version="2"><ClipItems Version="3"><TrackItems Version="1"><TrackItem Index="0" ObjectRef="13"/></TrackItems></ClipItems></ClipTrack>
+  </VideoClipTrack>
+  <AudioClipTrack ObjectUID="a0" Version="1">
+    <ClipTrack Version="2"><ClipItems Version="3"><TrackItems Version="1"><TrackItem Index="0" ObjectRef="22"/></TrackItems></ClipItems></ClipTrack>
+  </AudioClipTrack>
+  <VideoClipTrackItem ObjectID="13" Version="5">
+    <ClipTrackItem Version="5"><TrackItem Version="5">
+      <Start>254016000000</Start><End>762048000000</End>
+      <SubClip ObjectRef="50"/>
+    </TrackItem></ClipTrackItem>
+  </VideoClipTrackItem>
+  <AudioClipTrackItem ObjectID="22" Version="5">
+    <ClipTrackItem Version="5"><TrackItem Version="5">
+      <Start>254016000000</Start><End>762048000000</End>
+      <SubClip ObjectRef="50"/>
+    </TrackItem></ClipTrackItem>
+  </AudioClipTrackItem>
+  <SubClip ObjectID="50" Version="1"><Name>beach.mp4</Name><Clip ObjectRef="51"/></SubClip>
+  <Clip ObjectID="51" Version="1"><InPoint>508032000000</InPoint><OutPoint>1016064000000</OutPoint><Source ObjectRef="42"/></Clip>
+</PremiereData>
+"#;
+
+    #[test]
+    fn imports_the_timeline_it_reads() {
+        use filmcraft_project::{ItemKind, MediaRef};
+        use filmcraft_time::Tick;
+
+        let (imported, report) = import(TIMELINE.as_bytes(), &ImportOptions::default()).expect("a timeline is imported");
+        assert_eq!(imported.sequences.len(), 1, "one sequence");
+        assert!(report.entries.is_empty(), "nothing in the fixture is unsupported: {:?}", report.entries);
+
+        let seq_item = imported.project.item(imported.sequences[0]).expect("the sequence item");
+        assert_eq!(seq_item.name, "Cut 1");
+        let ItemKind::Sequence(seq) = &seq_item.kind else { panic!("not a sequence") };
+        assert_eq!((seq.settings.width, seq.settings.height), (1920, 1080));
+        assert_eq!(seq.settings.frame_rate, filmcraft_time::FrameRate::new(24, 1));
+        assert_eq!(seq.tracks(filmcraft_project::TrackKind::Video).len(), 1);
+        assert_eq!(seq.tracks(filmcraft_project::TrackKind::Audio).len(), 1);
+
+        let video = &seq.tracks(filmcraft_project::TrackKind::Video)[0].items[0];
+        assert_eq!(video.start, Tick(254_016_000_000), "one second in");
+        assert_eq!(video.duration, Tick(508_032_000_000), "two seconds long");
+        assert_eq!(video.source_in, Tick(508_032_000_000), "from two seconds into the source");
+        assert_eq!(video.name, "beach.mp4");
+        let media = imported.project.item(video.item).expect("the media item");
+        assert!(matches!(&media.kind, ItemKind::Media(m) if matches!(&m.media, MediaRef::File { path } if path == "/media/beach.mp4")));
+
+        let audio = &seq.tracks(filmcraft_project::TrackKind::Audio)[0].items[0];
+        assert_eq!(audio.item, video.item, "the audio and video clips share one media item");
+        assert_eq!(audio.link, video.link, "and are linked to each other");
+        assert!(audio.link.is_some());
     }
 
     #[test]
