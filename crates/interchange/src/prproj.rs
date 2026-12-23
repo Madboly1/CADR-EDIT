@@ -489,7 +489,7 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
             reversed: false,
             link: object_id(sub).map(str::to_string),
             label: label_of(clip),
-            markers: read_markers(sub, index, b),
+            markers: read_markers(clip, index, b),
             nested: Some(nested),
             components: read_components(item, index),
         });
@@ -512,7 +512,7 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
         reversed: first_bool(clip, "PlayBackwards"),
         link,
         label: label_of(clip),
-        markers: read_markers(sub, index, b),
+        markers: read_markers(clip, index, b),
         nested: None,
         components: read_components(item, index),
     })
@@ -529,8 +529,12 @@ fn clip_media_path(clip: Node<'_, '_>, index: &Index<'_, '_>) -> Option<String> 
         return None;
     }
     let media = first_desc(source, "Media").map(|n| index.resolve(n))?;
-    let path = child_text(media, "FilePath")?;
-    path.contains(['/', '\\']).then_some(path)
+    // A linked file has `FilePath`; a project that never linked one keeps only the path relative
+    // to the project, and an unlinked import keeps the name it was brought in under.
+    if let Some(path) = child_text(media, "FilePath").filter(|p| p.contains(['/', '\\'])) {
+        return Some(path);
+    }
+    child_text(media, "RelativePath").or_else(|| child_text(media, "Title"))
 }
 
 /// Whether a clip's source is another sequence of the project.
@@ -542,11 +546,10 @@ fn is_nested_sequence(clip: Node<'_, '_>, index: &Index<'_, '_>) -> bool {
 /// pair's `Second` names a `Marker` object holding a `DVAMarker` JSON blob.
 fn read_markers(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder) -> Vec<Marker> {
     let Some(list) = first_desc(node, "MarkerOwner").and_then(|owner| first_desc(owner, "Markers")).map(|m| index.resolve(m)) else { return Vec::new() };
+    // The reference points at a `Markers` object that wraps the list (sometimes in another
+    // `Markers`), so the entries are found by name inside it rather than at a fixed depth.
     let mut out = Vec::new();
-    for pair in list.children().filter(Node::is_element) {
-        if pair.tag_name().name() != "Marker" {
-            continue;
-        }
+    for pair in list.descendants().filter(|n| n.is_element() && n.tag_name().name() == "Marker" && child(*n, "Second").is_some()) {
         let Some(object) = child(pair, "Second").and_then(|n| index.follow(n)) else { continue };
         let Some(blob) = first_desc(object, "DVAMarker").and_then(|n| n.text()).and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok()) else {
             continue;
@@ -782,14 +785,27 @@ fn read_transition(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, r
     if end <= start {
         return None;
     }
+    // The transition names itself in `DisplayName` (and in a match name such as
+    // `AE.ADBE Cross Dissolve New`); older projects only carry the component chain.
+    let named = child_text(object, "DisplayName").or_else(|| match_name(object));
     let components = read_components(object, index);
-    let known = components.iter().find(|c| filmcraft_project::effect::find_effect_by_name(&c.name).is_some_and(|d| !d.intrinsic));
-    let Some(component) = known else {
-        let name = components.first().map(|c| c.name.clone()).unwrap_or_else(|| "a transition".to_string());
+    let name = named
+        .or_else(|| components.iter().find(|c| filmcraft_project::effect::find_effect_by_name(&c.name).is_some_and(|d| !d.intrinsic)).map(|c| c.name.clone()));
+    let Some(name) = name else {
+        report.warn("a transition has no readable name and was skipped");
+        return None;
+    };
+    let Some(def) = filmcraft_project::effect::find_effect_by_name(&name).filter(|d| !d.intrinsic) else {
         report.warn(format!("transition \"{name}\" is not supported and was skipped"));
         return None;
     };
-    let def = filmcraft_project::effect::find_effect_by_name(&component.name)?;
+    // `Alignment` is where the cut sits inside the transition's range.
+    let alignment = first_i64(object, "Alignment").unwrap_or((end - start) / 2);
+    let align = match alignment {
+        a if a <= (end - start) / 4 => filmcraft_project::TransitionAlign::StartAtCut,
+        a if a >= (end - start) * 3 / 4 => filmcraft_project::TransitionAlign::EndAtCut,
+        _ => filmcraft_project::TransitionAlign::CenterAtCut,
+    };
     Some(filmcraft_project::Transition {
         id: filmcraft_project::TransitionId(b.alloc()),
         effect: def.instance(),
@@ -797,9 +813,16 @@ fn read_transition(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, r
         duration: Tick(end - start),
         from: None,
         to: None,
-        align: filmcraft_project::TransitionAlign::CenterAtCut,
+        align,
         reverse: false,
     })
+}
+
+/// A transition's match name with Premiere's prefixes and the `New` suffix removed.
+fn match_name(node: Node<'_, '_>) -> Option<String> {
+    let raw = first_desc(node, "MatchName")?.text()?.trim().to_string();
+    let name = raw.strip_prefix("AE.").unwrap_or(&raw).strip_prefix("ADBE ").unwrap_or(&raw).trim_end_matches(" New").trim().to_string();
+    (!name.is_empty()).then_some(name)
 }
 
 /// Attach a transition to the clips it sits between on its track.
@@ -917,19 +940,37 @@ fn import_tracks<'a, 'i>(
         }
         let object = index.resolve(track);
         let mut placed = Vec::new();
+        let mut transition_nodes = Vec::new();
         if let Some(clip_items) = child(object, "ClipTrack").and_then(|c| child(c, "ClipItems")).and_then(|c| child(c, "TrackItems")) {
             for item in clip_items.children().filter(Node::is_element).filter(|n| n.tag_name().name() == "TrackItem") {
+                // A transition attached to a clip is a `HeadTransition`/`TailTransition` beside
+                // it; the two clips it joins both name it, so the same object is collected twice.
+                let clip = index.resolve(item);
+                for tag in ["HeadTransition", "TailTransition"] {
+                    if let Some(t) = first_desc(clip, tag).and_then(|n| index.follow(n)) {
+                        transition_nodes.push(t);
+                    }
+                }
                 if let Some(p) = read_item(item, index, b, report) {
                     placed.push(p);
                 }
             }
         }
-        let mut transitions = Vec::new();
         if let Some(items) = child(object, "ClipTrack").and_then(|c| child(c, "TransitionItems")).and_then(|c| child(c, "TrackItems")) {
             for item in items.children().filter(Node::is_element).filter(|n| n.tag_name().name() == "TrackItem") {
-                if let Some(t) = read_transition(item, index, b, report) {
-                    transitions.push(t);
-                }
+                transition_nodes.push(index.resolve(item));
+            }
+        }
+        // One transition object is named by the track list and by both clips it joins: read each
+        // object once.
+        let mut transitions = Vec::new();
+        let mut seen_transitions = BTreeSet::new();
+        for node in transition_nodes {
+            if !seen_transitions.insert(object_id(node).unwrap_or_default().to_string()) {
+                continue;
+            }
+            if let Some(t) = read_transition(node, index, b, report) {
+                transitions.push(t);
             }
         }
         number += 1;
@@ -1259,13 +1300,11 @@ mod tests {
   <VideoClipTrackItem ObjectID="13">
     <ClipTrackItem><TrackItem><Start>0</Start><End>254016000000</End><SubClip ObjectRef="50"/></TrackItem></ClipTrackItem>
   </VideoClipTrackItem>
-  <SubClip ObjectID="50"><Name>beach.mp4</Name>
-    <MarkerOwner><Markers><Marker Index="0"><Second ObjectRef="901"/></Marker></Markers></MarkerOwner>
-    <Clip ObjectRef="51"/>
-  </SubClip>
+  <SubClip ObjectID="50"><Name>beach.mp4</Name><Clip ObjectRef="51"/></SubClip>
   <Marker ObjectID="901"><DVAMarker>{"DVAMarker":{"mName":"beat","mStartTime":{"ticks":0},"mDuration":{"ticks":254016000000},"mType":"Comment"}}</DVAMarker></Marker>
   <Clip ObjectID="51"><InPoint>0</InPoint><OutPoint>254016000000</OutPoint><Source ObjectRef="42"/>
     <Node><Properties><asl.clip.label.name>BE.Prefs.LabelColors.13</asl.clip.label.name></Properties></Node>
+    <MarkerOwner><Markers><Marker Index="0"><Second ObjectRef="901"/></Marker></Markers></MarkerOwner>
   </Clip>
   <MediaSource ObjectID="42"><Media ObjectRef="43"/></MediaSource>
   <Media ObjectID="43"><FilePath>/media/beach.mp4</FilePath></Media>
