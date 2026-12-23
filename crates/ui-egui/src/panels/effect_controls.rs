@@ -1245,7 +1245,7 @@ pub fn properties_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // the timeline, so this button never changes the project on its own.
     let tip = tl!("Separate the subject from the background");
     let br = Rect::from_center_size(pos2(crate::rtl::pick(hr.min.x + 12.0, hr.max.x - 12.0), hr.center().y), vec2(18.0, 18.0));
-    let bresp = bui.interact(br, bui.id().with("matte-open"), Sense::click());
+    let bresp = bui.interact(br, egui::Id::new(("matte-open", clip.0)), Sense::click());
     icons::paint(bui.painter(), br.shrink(2.0), Icon::Image, if bresp.hovered() { t.text } else { t.text_dim });
     app.auto.add("matte.open", br, tip);
     if bresp.on_hover_text(tip).clicked() {
