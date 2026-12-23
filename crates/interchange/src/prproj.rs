@@ -459,7 +459,11 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, report: &mut Report) -> 
         return None;
     };
     let Some(media) = clip_media_path(clip, index) else {
-        report.warn(format!("\"{name}\" has no media file path; skipped"));
+        if is_nested_sequence(clip, index) {
+            report.warn(format!("\"{name}\" is a nested sequence, which is not imported"));
+        } else {
+            report.warn(format!("\"{name}\" is not backed by a media file (a generator or an unread source); skipped"));
+        }
         return None;
     };
     let speed = child_text(clip, "PlaybackSpeed").and_then(|s| s.parse::<f64>().ok()).filter(|s| *s > 0.0).unwrap_or(1.0);
@@ -479,12 +483,23 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, report: &mut Report) -> 
 }
 
 /// The media file behind a clip: `Clip/Source` → media source → `Media/FilePath`.
+///
+/// `None` covers the three sources that are not a file: a nested sequence, a generator (bars,
+/// black, an adjustment layer, whose `FilePath` is a number), and a source the project does not
+/// define. Each is named in the report by the caller.
 fn clip_media_path(clip: Node<'_, '_>, index: &Index<'_, '_>) -> Option<String> {
     let source = child(clip, "Source").map(|n| index.resolve(n))?;
+    if first_desc(source, "SequenceSource").is_some() {
+        return None;
+    }
     let media = first_desc(source, "Media").map(|n| index.resolve(n))?;
     let path = child_text(media, "FilePath")?;
-    // A generator (bars, black, adjustment layer) stores a number here instead of a path.
     path.contains(['/', '\\']).then_some(path)
+}
+
+/// Whether a clip's source is another sequence of the project.
+fn is_nested_sequence(clip: Node<'_, '_>, index: &Index<'_, '_>) -> bool {
+    child(clip, "Source").map(|n| index.resolve(n)).and_then(|source| first_desc(source, "SequenceSource")).is_some()
 }
 
 /// Read one sequence: its tracks and the clips on them.
@@ -793,6 +808,57 @@ mod tests {
         assert_eq!(audio.item, video.item, "the audio and video clips share one media item");
         assert_eq!(audio.link, video.link, "and are linked to each other");
         assert!(audio.link.is_some());
+    }
+
+    /// A sequence whose two clips are not media: one is a nested sequence, the other a generator.
+    /// Both are named in the report and neither stops the import.
+    #[test]
+    fn names_a_nested_sequence_and_a_generator_instead_of_placing_them() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8" ?>
+<PremiereData Version="3">
+  <Project ObjectID="1"><Name>P</Name></Project>
+  <Sequence ObjectUID="seq-1"><Name>Main</Name>
+    <TrackGroups>
+      <TrackGroup Index="1"><Second ObjectRef="175"/></TrackGroup>
+    </TrackGroups>
+  </Sequence>
+  <VideoTrackGroup ObjectID="175">
+    <TrackGroup>
+      <FrameRate>10160640000</FrameRate>
+      <FrameRect>0,0,1280,720</FrameRect>
+      <Tracks><Track Index="0" ObjectURef="v0"/></Tracks>
+    </TrackGroup>
+  </VideoTrackGroup>
+  <VideoClipTrack ObjectUID="v0">
+    <ClipTrack><ClipItems><TrackItems>
+      <TrackItem Index="0" ObjectRef="13"/>
+      <TrackItem Index="1" ObjectRef="14"/>
+    </TrackItems></ClipItems></ClipTrack>
+  </VideoClipTrack>
+  <VideoClipTrackItem ObjectID="13">
+    <ClipTrackItem><TrackItem><Start>0</Start><End>254016000000</End><SubClip ObjectRef="50"/></TrackItem></ClipTrackItem>
+  </VideoClipTrackItem>
+  <SubClip ObjectID="50"><Name>Nested</Name><Clip ObjectRef="51"/></SubClip>
+  <Clip ObjectID="51"><Source ObjectRef="52"/></Clip>
+  <MediaSource ObjectID="52"><SequenceSource><Sequence ObjectURef="seq-2"/></SequenceSource></MediaSource>
+  <VideoClipTrackItem ObjectID="14">
+    <ClipTrackItem><TrackItem><Start>254016000000</Start><End>508032000000</End><SubClip ObjectRef="60"/></TrackItem></ClipTrackItem>
+  </VideoClipTrackItem>
+  <SubClip ObjectID="60"><Name>Black Video</Name><Clip ObjectRef="61"/></SubClip>
+  <Clip ObjectID="61"><Source ObjectRef="62"/></Clip>
+  <MediaSource ObjectID="62"><Media ObjectRef="63"/></MediaSource>
+  <Media ObjectID="63"><FilePath>4</FilePath></Media>
+</PremiereData>
+"#;
+        let (imported, report) = import(xml.as_bytes(), &ImportOptions::default()).expect("the sequence is imported");
+        let messages: Vec<&str> = report.entries.iter().map(|e| e.message.as_str()).collect();
+        assert!(messages.iter().any(|m| m.contains("Nested") && m.contains("nested sequence")), "{messages:?}");
+        assert!(messages.iter().any(|m| m.contains("Black Video") && m.contains("not backed by a media file")), "{messages:?}");
+        let seq = imported.project.item(imported.sequences[0]).expect("the sequence");
+        let filmcraft_project::ItemKind::Sequence(seq) = &seq.kind else { panic!("not a sequence") };
+        assert!(seq.tracks(filmcraft_project::TrackKind::Video)[0].items.is_empty(), "neither clip is placed");
+        assert_eq!(seq.settings.width, 1280);
+        assert_eq!(seq.settings.frame_rate, filmcraft_time::FrameRate::new(25, 1));
     }
 
     #[test]
