@@ -78,6 +78,7 @@ pub mod theme;
 mod theme_favorites;
 pub mod updates_ui;
 pub mod visuals_ui;
+pub mod warm;
 pub mod widgets;
 
 use std::collections::HashMap;
@@ -168,6 +169,9 @@ pub struct Playback {
     pub audio_stats: std::sync::Arc<play_ahead::AudioStats>,
     /// Shown / dropped frame accounting for the current (or last) play.
     pub meter: frames::PlaybackMeter,
+    /// Frames warmed around a still playhead, so pressing play starts from the cache on a slow
+    /// machine instead of a cold decode (see [`warm`]).
+    pub warm: crate::warm::Warm,
     /// Waiting for the first frames before starting the clock: when the wait began (monotonic host time,
     /// s; negative = not yet stamped), and whether the Program monitor has them ready.
     pub preroll: Option<f64>,
