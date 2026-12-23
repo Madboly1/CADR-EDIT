@@ -86,8 +86,8 @@ impl FilmcraftApp {
                     app.session.execute("graphics.newFromFile", json!({"path": path})).map_err(|e| e.to_string())
                 })
             }
-            // File ▸ Import Premiere Project…: the reader maps the document's structure, so the
-            // import reports what the file holds in the status bar and leaves the project alone.
+            // File ▸ Import Premiere Project…: the project's sequences, tracks and clips are placed
+            // in the open project, and the status bar says what came across and what is offline.
             "file.importPrproj" => self.pick(FileDialog::open_files(&["prproj"]), |app, paths| {
                 let Some(path) = paths.into_iter().next() else { return Ok(Value::Null) };
                 let r = app.session.execute("file.importPrproj", json!({"path": path})).map_err(|e| e.to_string());
@@ -175,12 +175,19 @@ impl FilmcraftApp {
     }
 }
 
-/// One line for the status bar describing a Premiere project the reader mapped: its name, its
-/// sequences and the clips they hold. The reader maps structure only, so the line says plainly that
-/// nothing was imported into the project yet.
+/// One line for the status bar after a Premiere project is placed: how many sequences came across,
+/// how many media files were linked, and how many are offline. What could not be represented is in
+/// the import report, so the line only points at it.
 fn prproj_summary(v: &Value) -> String {
     let sequences = v.get("sequences").and_then(Value::as_array).map(Vec::len).unwrap_or(0);
-    let clips = v.get("clipItems").and_then(Value::as_u64).unwrap_or(0);
-    let name = v.get("name").and_then(Value::as_str).unwrap_or("Premiere project");
-    tlf!("Premiere project {name}: {sequences} sequence(s), {clips} clip(s) read, nothing imported yet", name, sequences, clips)
+    let linked = v.get("linkedMedia").and_then(Value::as_u64).unwrap_or(0);
+    let offline = v.get("offlineMedia").and_then(Value::as_array).map(Vec::len).unwrap_or(0);
+    let notes = v.get("report").and_then(Value::as_array).map(Vec::len).unwrap_or(0);
+    if offline > 0 {
+        tlf!("Imported {sequences} sequence(s), {linked} media file(s) linked, {offline} offline", sequences, linked, offline)
+    } else if notes > 0 {
+        tlf!("Imported {sequences} sequence(s), {linked} media file(s) linked, {notes} note(s) in the report", sequences, linked, notes)
+    } else {
+        tlf!("Imported {sequences} sequence(s), {linked} media file(s) linked", sequences, linked)
+    }
 }
