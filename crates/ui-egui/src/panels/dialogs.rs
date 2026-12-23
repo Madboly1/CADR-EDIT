@@ -92,7 +92,13 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             }
             return;
         }
-        Dialog::NewSequence | Dialog::Preferences | Dialog::Recovery | Dialog::RevertConfirm | Dialog::ProxyOffer | Dialog::AepImport => {}
+        Dialog::NewSequence
+        | Dialog::Preferences
+        | Dialog::Recovery
+        | Dialog::RevertConfirm
+        | Dialog::ProxyOffer
+        | Dialog::AepImport
+        | Dialog::PrprojImport => {}
     }
     if !open {
         app.dialog = None;
