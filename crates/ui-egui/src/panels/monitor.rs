@@ -65,9 +65,13 @@ fn warm_ahead(app: &mut FilmcraftApp, ui: &egui::Ui, rate: filmcraft_time::Frame
     if w.which != Which::Program || app.playback.preroll.is_some() {
         return;
     }
-    let now = ui.input(|i| i.time);
-    let busy = app.frames.queue_len() > 0;
-    let n = app.playback.warm.targets(now, w.frame, w.revision, w.playing, app.scrub.is_open(), busy);
+    let transport = crate::warm::Transport {
+        playing: w.playing,
+        scrubbing: app.scrub.is_open(),
+        queue_busy: app.frames.queue_len() > 0,
+        focused: app.native_window_focused.unwrap_or(true),
+    };
+    let n = app.playback.warm.targets(ui.input(|i| i.time), w.frame, w.revision, transport);
     for k in 1..=n {
         let f = w.frame + k;
         if f > w.last {
