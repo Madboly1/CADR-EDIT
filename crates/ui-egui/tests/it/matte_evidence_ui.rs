@@ -470,3 +470,43 @@ fn selection_visuals_the_subject_dialog_asks_before_it_touches_the_timeline() {
     assert!(!ids.iter().any(|i| i == "matte.dialog"), "close takes the dialog away: {ids:?}");
     assert_eq!(d.ok("ui.inspect", json!({}))["selection"], selection, "closing changes nothing on the timeline");
 }
+
+/// The dialog as the user first meets it, with no model on disk: the clip properties header opens
+/// it, it names the photo it will cut, and there is nothing to press that changes the timeline yet.
+/// This one needs no download, so the UI snapshots workflow can always render it.
+#[test]
+fn selection_visuals_the_subject_dialog_opens_from_the_clip_header() {
+    let mut s = session_with_sequence();
+    let item =
+        s.execute("file.newColorMatte", json!({"color": "#2a2a2a", "seconds": 5.0})).expect("matte")["item"].as_u64().unwrap_or_else(|| panic!("a bin item"));
+    let clip = s.execute("timeline.place", json!({"item": item, "track": "V1", "time": 0, "insert": true})).expect("place")["clips"][0]
+        .as_u64()
+        .unwrap_or_else(|| panic!("a clip on the timeline"));
+
+    let mut d = Driver::with(s);
+    d.ok("ui.menu.invoke", json!({"id": "mode.edit"}));
+    d.ok("ui.panel.show", json!({"panel": "Properties"}));
+    d.frames(6);
+    let at = d.ok("ui.timeline.locate", json!({"clip": clip}));
+    d.ok("ui.click", json!({"x": at["x"], "y": at["y"]}));
+    d.frames(4);
+    let selection = d.ok("ui.inspect", json!({}))["selection"].clone();
+    assert!(selection.as_array().is_some_and(|a| !a.is_empty()), "the clip is selected: {selection}");
+
+    d.ok("ui.click", json!({"id": "matte.open"}));
+    d.frames(4);
+    let ids = d.ids("matte.");
+    assert!(ids.iter().any(|i| i == "matte.dialog"), "the header button opens the dialog: {ids:?}");
+    assert!(!ids.iter().any(|i| i == "matte.apply"), "nothing offers to change the timeline yet: {ids:?}");
+    assert!(ids.iter().any(|i| i == "matte.choose"), "the dialog offers to choose a photo: {ids:?}");
+
+    d.harness.state_mut().ui.matte.path = photo_path().to_string_lossy().to_string();
+    d.frames(3);
+    d.snapshot("matte-dialog");
+
+    d.ok("ui.click", json!({"id": "matte.close"}));
+    d.frames(4);
+    let ids = d.ids("matte.");
+    assert!(!ids.iter().any(|i| i == "matte.dialog"), "close takes the dialog away: {ids:?}");
+    assert_eq!(d.ok("ui.inspect", json!({}))["selection"], selection, "closing changes nothing on the timeline");
+}
