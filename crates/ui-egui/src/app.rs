@@ -73,6 +73,7 @@ impl FilmcraftApp {
             file_dialogs: Default::default(),
             proxy_offer: None,
             aep_import: None,
+            prproj_import: None,
             proxy_offered: Default::default(),
             proxy_checked_rev: u64::MAX,
             native_dialog: None,
