@@ -1241,6 +1241,16 @@ pub fn properties_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         Tokens::semibold(12.5),
         t.text,
     );
+    // Subject separation: the dialog previews first and only then offers to put the two layers on
+    // the timeline, so this button never changes the project on its own.
+    let tip = tl!("Separate the subject from the background");
+    let br = Rect::from_center_size(pos2(crate::rtl::pick(hr.min.x + 12.0, hr.max.x - 12.0), hr.center().y), vec2(18.0, 18.0));
+    let bresp = bui.interact(br, bui.id().with("matte-open"), Sense::click());
+    icons::paint(bui.painter(), br.shrink(2.0), Icon::Image, if bresp.hovered() { t.text } else { t.text_dim });
+    app.auto.add("matte.open", br, tip);
+    if bresp.on_hover_text(tip).clicked() {
+        crate::matte_ui::open(app, None);
+    }
     let row = |ui: &mut egui::Ui, label: &str| -> Rect {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
         ui.painter().text(
