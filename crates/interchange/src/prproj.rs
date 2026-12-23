@@ -196,7 +196,9 @@ struct Index<'a, 'input> {
 impl<'a, 'input> Index<'a, 'input> {
     fn build(doc: &'a Document<'input>) -> Result<Self> {
         let mut objects: HashMap<&str, Node<'a, 'input>> = HashMap::new();
-        for node in doc.descendants().filter(Node::is_element) {
+        // Only the top-level table: nested definitions (column lists and view state) reuse ids,
+        // and an id inside one of them does not point at a top-level object.
+        for node in doc.root_element().children().filter(Node::is_element) {
             for id in [node.attribute("ObjectID"), node.attribute("ObjectUID")].into_iter().flatten() {
                 if objects.len() >= MAX_OBJECTS && !objects.contains_key(id) {
                     return Err(Error::Parse { format: "prproj", message: format!("the project has more than {MAX_OBJECTS} objects") });
@@ -465,7 +467,8 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
     if first_desc(track_item, "TimeRemapping").is_some() {
         report.warn("a clip's time remapping (speed keyframes) is not supported; the clip was placed at its stored in and out points");
     }
-    let sub = first_desc(track_item, "SubClip").map(|n| index.resolve(n));
+    // Premiere writes the SubClip beside the TrackItem layer, not inside it.
+    let sub = first_desc(item, "SubClip").map(|n| index.resolve(n));
     let name = sub.and_then(|s| child_text(s, "Name")).or_else(|| child_text(track_item, "Name")).unwrap_or_else(|| "Clip".to_string());
     let Some(sub) = sub else {
         report.warn(format!("\"{name}\" has no clip behind it; skipped"));
@@ -485,7 +488,7 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
             speed: 1.0,
             reversed: false,
             link: object_id(sub).map(str::to_string),
-            label: label_of(sub),
+            label: label_of(clip),
             markers: read_markers(sub, index, b),
             nested: Some(nested),
             components: read_components(item, index),
@@ -508,7 +511,7 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
         speed,
         reversed: first_bool(clip, "PlayBackwards"),
         link,
-        label: label_of(sub),
+        label: label_of(clip),
         markers: read_markers(sub, index, b),
         nested: None,
         components: read_components(item, index),
@@ -521,7 +524,7 @@ fn read_item(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder, report:
 /// black, an adjustment layer, whose `FilePath` is a number), and a source the project does not
 /// define. Each is named in the report by the caller.
 fn clip_media_path(clip: Node<'_, '_>, index: &Index<'_, '_>) -> Option<String> {
-    let source = child(clip, "Source").map(|n| index.resolve(n))?;
+    let source = first_desc(clip, "Source").map(|n| index.resolve(n))?;
     if first_desc(source, "SequenceSource").is_some() {
         return None;
     }
@@ -532,13 +535,13 @@ fn clip_media_path(clip: Node<'_, '_>, index: &Index<'_, '_>) -> Option<String> 
 
 /// Whether a clip's source is another sequence of the project.
 fn is_nested_sequence(clip: Node<'_, '_>, index: &Index<'_, '_>) -> bool {
-    child(clip, "Source").map(|n| index.resolve(n)).and_then(|source| first_desc(source, "SequenceSource")).is_some()
+    first_desc(clip, "Source").map(|n| index.resolve(n)).and_then(|source| first_desc(source, "SequenceSource")).is_some()
 }
 
 /// Markers on a sequence or a clip item: `MarkerOwner` → `Markers` → `Marker` pairs, where each
 /// pair's `Second` names a `Marker` object holding a `DVAMarker` JSON blob.
 fn read_markers(node: Node<'_, '_>, index: &Index<'_, '_>, b: &mut Builder) -> Vec<Marker> {
-    let Some(list) = first_desc(node, "MarkerOwner").and_then(|owner| first_desc(owner, "Markers")) else { return Vec::new() };
+    let Some(list) = first_desc(node, "MarkerOwner").and_then(|owner| first_desc(owner, "Markers")).map(|m| index.resolve(m)) else { return Vec::new() };
     let mut out = Vec::new();
     for pair in list.children().filter(Node::is_element) {
         if pair.tag_name().name() != "Marker" {
@@ -599,7 +602,9 @@ fn marker_color(marker: &serde_json::Value) -> Option<Label> {
 
 /// A clip's label colour: Premiere stores the index in the item's node properties.
 fn label_of(node: Node<'_, '_>) -> Option<Label> {
-    let index = first_desc(node, "Column.PropertyText.Label")?.text()?.trim().parse::<i64>().ok()?;
+    let text = first_desc(node, "asl.clip.label.name").or_else(|| first_desc(node, "Column.PropertyText.Label"))?.text()?.trim().to_string();
+    // `BE.Prefs.LabelColors.3` names the colour by index; a project item stores the bare index.
+    let index = text.rsplit('.').next()?.parse::<i64>().ok()?;
     usize::try_from(index).ok().and_then(|index| Label::ALL.get(index).copied())
 }
 
@@ -624,7 +629,7 @@ fn sequence_clip_items<'a, 'i>(node: Node<'a, 'i>, index: &Index<'a, 'i>) -> Vec
 
 /// The sequence a nested clip item points at.
 fn nested_sequence_id(clip: Node<'_, '_>, index: &Index<'_, '_>) -> Option<String> {
-    let source = child(clip, "Source").map(|n| index.resolve(n))?;
+    let source = first_desc(clip, "Source").map(|n| index.resolve(n))?;
     let sequence = first_desc(source, "SequenceSource").and_then(|s| first_desc(s, "Sequence"))?;
     sequence.attribute("ObjectURef").or_else(|| sequence.attribute("ObjectRef")).map(str::to_string)
 }
@@ -1255,12 +1260,13 @@ mod tests {
     <ClipTrackItem><TrackItem><Start>0</Start><End>254016000000</End><SubClip ObjectRef="50"/></TrackItem></ClipTrackItem>
   </VideoClipTrackItem>
   <SubClip ObjectID="50"><Name>beach.mp4</Name>
-    <ProjectItem><Node><Properties><Column.PropertyText.Label>13</Column.PropertyText.Label></Properties></Node></ProjectItem>
     <MarkerOwner><Markers><Marker Index="0"><Second ObjectRef="901"/></Marker></Markers></MarkerOwner>
     <Clip ObjectRef="51"/>
   </SubClip>
   <Marker ObjectID="901"><DVAMarker>{"DVAMarker":{"mName":"beat","mStartTime":{"ticks":0},"mDuration":{"ticks":254016000000},"mType":"Comment"}}</DVAMarker></Marker>
-  <Clip ObjectID="51"><InPoint>0</InPoint><OutPoint>254016000000</OutPoint><Source ObjectRef="42"/></Clip>
+  <Clip ObjectID="51"><InPoint>0</InPoint><OutPoint>254016000000</OutPoint><Source ObjectRef="42"/>
+    <Node><Properties><asl.clip.label.name>BE.Prefs.LabelColors.13</asl.clip.label.name></Properties></Node>
+  </Clip>
   <MediaSource ObjectID="42"><Media ObjectRef="43"/></MediaSource>
   <Media ObjectID="43"><FilePath>/media/beach.mp4</FilePath></Media>
 </PremiereData>
