@@ -128,7 +128,6 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, bin: Op
         _ => filmcraft_interchange::import_with(bytes, format, &opts).map_err(|e| EngineError::Other(format!("{path}: {e}")))?,
     };
     finish_import(s, path, fragment, report, format.name(), format == Format::Edl, bin, opts.name)
-
 }
 
 /// Import a Premiere Pro project: its sequences, tracks and clips are placed in the project.
