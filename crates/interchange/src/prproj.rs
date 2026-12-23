@@ -561,7 +561,8 @@ fn import_tracks(
         for p in placed {
             let key = format!("file:{}", p.media);
             let path = crate::common::resolve_path(&p.media, opts.base_dir.as_deref());
-            let spec = MediaSpec { duration: None, video: Some((settings.width, settings.height, settings.frame_rate)), audio: None, start_tc: None, kind: None };
+            let spec =
+                MediaSpec { duration: None, video: Some((settings.width, settings.height, settings.frame_rate)), audio: None, start_tc: None, kind: None };
             let item = b.file_media(&key, &p.name, &path, &spec, None);
             let mut clip = b.clip(item, kind, &p.name, p.start, p.duration, p.source_in);
             clip.speed = p.speed;
