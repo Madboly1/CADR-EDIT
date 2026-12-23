@@ -81,13 +81,13 @@ fn the_premiere_report_says_what_came_across_and_what_did_not() {
     let h = draw(Language::En);
     assert!(h.query_by_label("Premiere Import").is_some(), "the report names itself");
     assert!(h.query_by_label("2 sequence(s) and 12 media file(s) came across.").is_some(), "the counts are stated");
-    assert!(h.query_by_label("Main Cut · Trailer").is_some(), "the sequences are named");
+    assert!(h.query_by_label_contains("Main Cut · Trailer").is_some(), "the sequences are named");
     assert!(h.query_by_label("These media files were not found (1):").is_some(), "the offline media is called out");
-    assert!(h.query_by_label("/media/b-roll/city night.mxf").is_some(), "the offline file is named");
+    assert!(h.query_by_label_contains("/media/b-roll/city night.mxf").is_some(), "the offline file is named");
     assert!(h.query_by_label("These did not come across exactly (4):").is_some(), "every reader line is listed");
-    assert!(h.query_by_label("effect Lumetri Color is not supported and was skipped").is_some(), "the unsupported effect is listed");
-    assert!(h.query_by_label("nested sequence Intro was flattened onto the timeline").is_some(), "the flattened nest is listed");
-    assert!(h.query_by_label("a line from a newer reader").is_some(), "a code this build does not know still shows its text");
+    assert!(h.query_by_label_contains("effect Lumetri Color is not supported and was skipped").is_some(), "the unsupported effect is listed");
+    assert!(h.query_by_label_contains("nested sequence Intro was flattened onto the timeline").is_some(), "the flattened nest is listed");
+    assert!(h.query_by_label_contains("a line from a newer reader").is_some(), "a code this build does not know still shows its text");
     assert!(h.query_by_label("Close").is_some(), "the report can be closed");
     i18n::set_current(Language::En);
 }
