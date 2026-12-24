@@ -197,7 +197,7 @@ pub fn history_dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .default_pos(crate::widgets::dialog_center(ctx))
         .show(ctx, |ui| {
             ui.label(tl!("Delete the dimmed actions after the current state? They cannot be redone."));
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Cancel"));
                 app.auto.add("history.deleteRedoable.cancel", r.rect, "Cancel");
                 close |= r.clicked();
@@ -315,7 +315,7 @@ pub fn info(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink(8.0)));
     let ui = &mut child;
     let line = |ui: &mut egui::Ui, k: &str, v: String| {
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             ui.add_sized(vec2(90.0, 16.0), egui::Label::new(egui::RichText::new(k).color(t.text_dim)));
             ui.label(v);
         });

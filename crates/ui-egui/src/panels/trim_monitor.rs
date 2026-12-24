@@ -198,7 +198,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     for (side, r, key) in [(&info["outgoing"], left, "outgoing"), (&info["incoming"], right, "incoming")] {
         let name = side["name"].as_str().map(|n| format!("{} ({})", n, side["track"].as_str().unwrap_or(""))).unwrap_or_else(|| tl!("(gap)").into());
         let label = if key == "outgoing" { tlf!("Out: {name}", name) } else { tlf!("In: {name}", name) };
-        ui.painter().text(pos2(r.min.x + 2.0, rect.min.y + 4.0 + header_h / 2.0), Align2::LEFT_CENTER, label, Tokens::ui(11.5), t.text_dim);
+        ui.painter().text(
+            pos2(crate::rtl::pick(r.min.x + 2.0, r.max.x - 2.0), rect.min.y + 4.0 + header_h / 2.0),
+            crate::rtl::pick(Align2::LEFT_CENTER, Align2::RIGHT_CENTER),
+            label,
+            Tokens::ui(11.5),
+            t.text_dim,
+        );
     }
     let mut pics = [left, right];
     for (i, (side, r)) in [(&info["outgoing"], left), (&info["incoming"], right)].into_iter().enumerate() {

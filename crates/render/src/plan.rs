@@ -252,6 +252,9 @@ fn simple_transition(id: &str) -> bool {
 /// every enabled standard effect unmasked and with a GPU implementation; empty without effects or
 /// with effects off). None: the clip is rendered on the CPU.
 fn gpu_chain<'a>(project: &Project, item: &'a TrackItem, opts: RenderOptions) -> Option<Vec<&'a filmcraft_project::EffectInstance>> {
+    if item.mogrt.is_some() {
+        return None;
+    }
     let is_media = project.item(item.item).is_some_and(|p| matches!(p.kind, ItemKind::Media(_) | ItemKind::Subclip { .. }));
     if !is_media || item.has_opacity_masks() {
         return None;
@@ -277,6 +280,12 @@ fn gpu_chain<'a>(project: &Project, item: &'a TrackItem, opts: RenderOptions) ->
 pub fn plan_frame(project: &Project, seq_id: ItemId, t: Tick, opts: RenderOptions, caps: DeviceCaps, sources: &dyn SourceProvider) -> FramePlan {
     let Some(seq) = project.sequence(seq_id) else { return FramePlan::Image(crate::Image::new(1, 1)) };
     let (w, h) = output_size(seq, opts.scale);
+    // The sequence camera mixes the layers by depth and moves each one by its own parallax. The
+    // plan draws layers in stack order, so a camera frame goes through the CPU compositor, which
+    // is the reference the plan is checked against.
+    if seq.camera.enabled {
+        return FramePlan::Image(crate::render_sequence(project, seq_id, t, opts, sources));
+    }
     if whole_frame_on_cpu(project, seq, t, opts.scale, caps) {
         return FramePlan::Image(crate::render_sequence(project, seq_id, t, opts, sources));
     }
@@ -565,13 +574,27 @@ fn push_item(sc: Scene, item: &TrackItem, extra_opacity: f32, blend: Option<Blen
     }
     // Graphic clips without standard effects: the layers are rasterised (cached) into one tight
     // image the GPU places as a layer.
-    if !(opts.effects && item.has_standard_effects() || item.has_opacity_masks())
+    if !(opts.effects && item.has_standard_effects() || item.has_opacity_masks() || item.has_graphic_masks())
         && project.item(item.item).is_some_and(|p| matches!(p.kind, ItemKind::Graphic { .. }))
     {
         let Some(size) = crate::source_size(project, item.item) else { return };
         let (w, h) = output_size(seq, opts.scale);
         let m = Affine::scale(opts.scale as f64, opts.scale as f64).then_apply(&motion_matrix(seq, item, size, None, mt));
-        if let Some((img, x, y)) = crate::graphic_clip::render_graphic_tight(item, mt, size, &m, w, h) {
+        if let Some((img, x, y)) = crate::graphic_clip::render_graphic_tight(item, mt, crate::graphic_clip::frame_ticks(seq), size, &m, w, h) {
+            out.push(PlanLayer::new(cpu_frame(img), Affine::translate(x as f64, y as f64), op * extra_opacity, bl));
+        }
+        return;
+    }
+    // Native .mogrt clips without standard effects (and without an active baked AE cache):
+    // rasterise into one tight image for the GPU compositor.
+    if let Some(mogrt_state) = item.mogrt.as_deref()
+        && !(opts.effects && item.has_standard_effects() || item.has_opacity_masks())
+        && crate::baked_mogrt_source(item, sources).is_none()
+    {
+        let Some(size) = crate::source_size(project, item.item) else { return };
+        let (w, h) = output_size(seq, opts.scale);
+        let m = Affine::scale(opts.scale as f64, opts.scale as f64).then_apply(&motion_matrix(seq, item, size, None, mt));
+        if let Some((img, x, y)) = crate::mogrt::render_mogrt_tight(mogrt_state, item, t, size, &m, w, h) {
             out.push(PlanLayer::new(cpu_frame(img), Affine::translate(x as f64, y as f64), op * extra_opacity, bl));
         }
         return;
@@ -687,13 +710,17 @@ pub fn execute_cpu(plan: &FramePlan) -> crate::Image {
         FramePlan::Image(img) => img.clone(),
         FramePlan::Composite { width, height, steps } => {
             let mut canvas = crate::Image::new(*width, *height);
+            let mut empty = true;
             for step in steps {
+                // Only the first step can find the canvas empty, which lets its bottom layer take
+                // the canvas over instead of blending into it.
+                let first = std::mem::replace(&mut empty, false);
                 match step {
-                    PlanStep::Layers(layers) => execute_layers(&mut canvas, layers),
+                    PlanStep::Layers(layers) => execute_layers(&mut canvas, layers, first),
                     PlanStep::Transition { inputs, effect, progress, scale } => {
                         let [a, b] = inputs.each_ref().map(|layers| {
                             let mut input = crate::Image::new(*width, *height);
-                            execute_layers(&mut input, layers);
+                            execute_layers(&mut input, layers, true);
                             input
                         });
                         let mixed = crate::transitions::apply_scaled(effect, &a, &b, *progress, *scale);
@@ -709,8 +736,17 @@ pub fn execute_cpu(plan: &FramePlan) -> crate::Image {
             canvas
         }
         FramePlan::Layers { width, height, layers } => {
-            let mut canvas = crate::Image::new(*width, *height);
-            execute_layers(&mut canvas, layers);
+            // A bottom layer that is the whole frame, opaque and in place, starts the canvas off as
+            // its own working image: no zero-filled canvas to allocate and no blend into it. When it
+            // is the only layer, that image is the frame.
+            let (mut canvas, rest, empty) = match layers.split_first().and_then(|(first, tail)| Some((covering_image(first, *width, *height)?, tail))) {
+                Some((img, tail)) => (img, tail, false),
+                None => (crate::Image::new(*width, *height), layers.as_slice(), true),
+            };
+            if rest.is_empty() && !empty {
+                return canvas;
+            }
+            execute_layers(&mut canvas, rest, empty);
             canvas
         }
     }
@@ -747,13 +783,37 @@ fn turned(img: crate::Image, q: u8) -> crate::Image {
     crate::Image { w: ow, h: oh, px }
 }
 
-fn execute_layers(canvas: &mut crate::Image, layers: &[PlanLayer]) {
+/// `layer`'s working image when the layer is the whole `width`×`height` frame, in place, at full
+/// opacity with normal blend and no effects: compositing it onto an empty canvas would copy it,
+/// so the image itself is what the canvas would hold. None when any of that does not hold.
+fn covering_image(layer: &PlanLayer, width: usize, height: usize) -> Option<crate::Image> {
+    let whole = layer.fx.is_none() && layer.opacity == 1.0 && layer.blend == Blend::Normal && crate::identity_placement(&layer.matrix);
+    if !whole {
+        return None;
+    }
+    let img = linear_image(&layer.frame, 1, layer.input.as_deref());
+    (img.w == width && img.h == height).then_some(img)
+}
+
+fn execute_layers(canvas: &mut crate::Image, layers: &[PlanLayer], canvas_empty: bool) {
     let (width, height) = (canvas.w, canvas.h);
-    for l in layers {
+    for (i, l) in layers.iter().enumerate() {
         let src = match &l.fx {
             Some(fx) => effect_image_with(&l.frame, fx, l.input.as_deref()),
             None => linear_image(&l.frame, 1, l.input.as_deref()),
         };
+        // A premultiplied layer at full opacity with normal blend onto an empty canvas is the
+        // canvas: nothing to mix with, transparent pixels being colour 0 as well.
+        if i == 0 && canvas_empty && src.w == width && src.h == height && l.opacity == 1.0 && l.blend == Blend::Normal && crate::identity_placement(&l.matrix) {
+            *canvas = src;
+            continue;
+        }
+        // A layer that lands on the canvas one pixel to one pixel is blended straight from the
+        // source: no copy through `transformed` first.
+        if src.w == width && src.h == height && crate::identity_placement(&l.matrix) {
+            crate::blend::composite(canvas, &src, l.opacity, l.blend);
+            continue;
+        }
         let placed = if l.matrix == Affine::scale(width as f64, height as f64) && src.w == 1 && src.h == 1 {
             crate::Image::filled(width, height, src.get(0, 0))
         } else {

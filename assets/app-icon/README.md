@@ -1,57 +1,31 @@
-# FilmCraft app icon
+# CADR Studio app icon
 
-**Creature:** an owl with ear tufts, in a frontal head-and-shoulders portrait. It is the template the
-other Crafting App icons follow.
+The approved CADR Studio mark is based on the original artwork supplied by the owner: a geometric
+open C-frame with an orange play triangle, on a charcoal rounded-square field. The vector master
+is traced from that artwork and preserves its two-tone light frame.
 
-## Palette
+## Brand palette
 
-Exactly three colours:
-
-| Colour | Hex | Used for |
+| Colour | Hex | Use |
 |---|---|---|
-| Ink | `#0b0b0c` | line work and the figure's contour |
-| Paper | `#efe9dc` | the figure (the owl) |
-| FilmCraft violet (app colour) | `#8b5cf6` | the full-bleed field behind the figure |
+| Charcoal | `#101116` | Icon background |
+| Off-white | `#F4F4F5` | Upper part of the C mark |
+| Cool gray | `#D9DCE3` | Lower part of the C mark |
+| Orange | `#FF642F` | Play symbol |
+| Border | `#242630` | Subtle rounded-square outline |
 
-## Geometry and style
+## Canonical artwork
 
-- A 512-unit viewBox tile, rounded square `rx=112`, with the app colour full bleed (no frame or border).
-- An engraving-style portrait in the owl-template framing: the top of the head near y 80–100, the
-  eyes at about 40 % of the height, and the shoulders running off the bottom edge.
-- macOS renders (`filmcraft.icns`, `filmcraft-macos-512.png`) put the tile in Apple's grid (824 of
-  1024 px, transparent margin). Windows, Linux and the web use the full-bleed tile.
+- `filmcraft.svg` — canonical 512-unit scalable master (legacy filename retained for build compatibility).
+- `filmcraft-small.svg` — compact copy of the same approved vector.
+- `hicolor/scalable/apps/ai.storyteller.filmcraft.svg` — Linux scalable icon.
 
-## Provenance
+The old owl/violet artwork and the unrelated violet/pink concept are not part of the CADR Studio
+identity. Do not restore or reuse them.
 
-The owner drew it in ArtCraft as a 2880 px engraving-style image, vectorised with potrace, which keys
-the drawing to the three-colour palette and traces the ink. Licence: [LICENSE.txt](LICENSE.txt) (MIT OR Apache-2.0).
+## Platform derivatives
 
-## Files
-
-| File | What |
-|---|---|
-| `filmcraft.svg` | canonical artwork, traced at 2048 px (about 1 MB) |
-| `filmcraft-small.svg` | lighter trace at 1024 px (about 450 KB), for when size matters |
-| `filmcraft-1024.png` | 1024 px render |
-| `filmcraft-macos-512.png` | runtime Dock icon on macOS (embedded by `apps/filmcraft/src/main.rs`) |
-| `filmcraft.icns` | macOS bundle icon (`CFBundleIconFile`) |
-| `filmcraft.ico` | Windows icon, 16–256 px (embedded in `filmcraft.exe` by `apps/filmcraft/build.rs`) |
-| `hicolor/<size>/apps/ai.storyteller.filmcraft.png`, `hicolor/scalable/…svg` | Linux icon theme, used by `packaging/linux/ai.storyteller.filmcraft.desktop` |
-
-The web app's `apps/filmcraft-web/web/favicon.png` (128 px) comes from the same artwork.
-
-## How the icon reaches each OS
-
-- **macOS:** the window icon set at startup (`ViewportBuilder::with_icon`) is the Dock and app-switcher
-  icon when the app runs unbundled. A future `.app` bundle points `CFBundleIconFile` at `filmcraft.icns`.
-- **Windows:** `build.rs` embeds `filmcraft.ico` as the exe's resource icon (Explorer, Start menu,
-  pinned taskbar), and the runtime icon covers the window, taskbar and Alt-Tab.
-- **Linux:** the runtime icon plus `with_app_id("ai.storyteller.filmcraft")`, which Wayland matches to
-  the `.desktop` file. Install the `hicolor/` tree under `/usr/share/icons/hicolor/` and the desktop
-  file under `/usr/share/applications/`.
-
-## Regenerate
-
-`packaging/icons.sh` (needs `resvg`; `iconutil` on macOS for the `.icns`; the `.ico` is packed by
-`cargo xtask ico`). To change the artwork, replace `filmcraft.svg` and `filmcraft-small.svg`, then run the script. Every derived file needs its `.attribution` sidecar
-and a row in `ATTRIBUTION.md`.
+`packaging/icons.sh` regenerates the PNG, ICO, ICNS, Linux hicolor, and web favicon derivatives
+from the canonical SVG. Run it after changing the master; the script requires `resvg`, and
+macOS `.icns` generation additionally requires `iconutil`. Legacy filenames and app IDs remain
+temporarily because the packaging/build configuration still references them.

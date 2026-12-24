@@ -1,2 +1,10 @@
 [alias]
 xtask = "run --quiet --package xtask --"
+
+# tract-linalg assembles its ARM64 kernels through the `cc` crate. Cross-compiling to
+# aarch64-pc-windows-msvc, that crate picks `cl`, which cannot assemble `.S` files (it warns
+# "unrecognized source file type ... ignored" and produces no object), so the archive step then
+# fails with LNK1181. LLVM's clang-cl and llvm-lib, which the Windows runners carry, assemble them.
+[env]
+CC_aarch64_pc_windows_msvc = { value = "clang-cl", force = false }
+AR_aarch64_pc_windows_msvc = { value = "llvm-lib", force = false }

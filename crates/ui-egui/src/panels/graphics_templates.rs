@@ -21,7 +21,7 @@ use crate::widgets::CenteredDialog as _;
 use std::sync::Arc;
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
-use filmcraft_engine::graphic_templates::{LibraryEntry, library, thumbnail_cached};
+use filmcraft_engine::graphic_templates::{LibraryEntry, MogrtLibraryEntry, library, mogrt_library, thumbnail_cached};
 use filmcraft_project::graphic::{self, layer_display_name, layer_indices};
 use filmcraft_project::gtemplate::ControlKind;
 use filmcraft_project::{ClipId, ParamValue, RollMode, TrackItem};
@@ -104,6 +104,42 @@ fn cached_library(app: &FilmcraftApp, ctx: &egui::Context) -> Vec<LibraryEntry> 
 
 fn invalidate(ctx: &egui::Context) {
     ctx.data_mut(|d| d.remove::<Lib>(lib_id()));
+    ctx.data_mut(|d| d.remove::<MogrtLib>(mogrt_lib_id()));
+}
+
+#[derive(Clone)]
+struct MogrtLib(Arc<(f64, Vec<MogrtLibraryEntry>)>);
+
+fn mogrt_lib_id() -> egui::Id {
+    egui::Id::unique("gfx-mogrt-library")
+}
+
+/// The installed `.mogrt` templates, re-read at most every two seconds (or after [`invalidate`]).
+fn cached_mogrts(app: &FilmcraftApp, ctx: &egui::Context) -> Vec<MogrtLibraryEntry> {
+    let now = ctx.input(|i| i.time);
+    if let Some(MogrtLib(l)) = ctx.data(|d| d.get_temp::<MogrtLib>(mogrt_lib_id()))
+        && now - l.0 < 2.0
+    {
+        return l.1.clone();
+    }
+    let v = mogrt_library(&app.session);
+    ctx.data_mut(|d| d.insert_temp(mogrt_lib_id(), MogrtLib(Arc::new((now, v.clone())))));
+    v
+}
+
+/// The `thumb.png` of an installed `.mogrt`, as a texture (none when the archive has no thumbnail).
+fn mogrt_texture(ctx: &egui::Context, e: &MogrtLibraryEntry) -> Option<egui::TextureHandle> {
+    let png = e.thumb_png.as_ref()?;
+    let key = egui::Id::unique(("gfx-mogrt-thumb", e.path.as_str(), png.len()));
+    if let Some(t) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
+        return Some(t);
+    }
+    let img = image::load_from_memory_with_format(png, image::ImageFormat::Png).ok()?.to_rgba8();
+    let size = [img.width() as usize, img.height() as usize];
+    let color = egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw());
+    let t = ctx.load_texture(format!("gfx-mogrt-thumb-{}", e.path), color, egui::TextureOptions::LINEAR);
+    ctx.data_mut(|d| d.insert_temp(key, t.clone()));
+    Some(t)
 }
 
 const THUMB_W: u32 = 192;
@@ -167,6 +203,7 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let ctx = ui.ctx().clone();
     let lib = cached_library(app, &ctx);
+    let mogrts = cached_mogrts(app, &ctx);
     let mut elems: Elems = Vec::new();
     let mut actions: Vec<(String, Value)> = Vec::new();
     let mut install = false;
@@ -176,7 +213,7 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut b = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(vec2(10.0, 6.0))).id_salt("gfx-browse"));
     b.set_clip_rect(rect);
     let st = &mut app.ui.gfx_templates;
-    b.horizontal(|ui| {
+    crate::rtl::row_centered(&mut b, |ui| {
         let r = crate::widgets::accessible_name(
             ui.add(egui::TextEdit::singleline(&mut st.query).hint_text(tl!("Search templates")).desired_width((ui.available_width() - 230.0).max(110.0))),
             "Search templates",
@@ -191,7 +228,7 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         });
         let r = crate::widgets::accessible_name(r.response, "Category");
         elems.push(("gfxTemplates.category".into(), r.rect, "Category".into()));
-        let r = ui.button(tl!("Install…")).on_hover_text(tl!("Install Motion Graphics Template (.fcgt)"));
+        let r = ui.button(tl!("Install…")).on_hover_text(tl!("Install Motion Graphics Template (.fcgt or .mogrt)"));
         elems.push(("gfxTemplates.install".into(), r.rect, "Install".into()));
         install = r.clicked();
     });
@@ -208,20 +245,22 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                     || tt.tags.iter().any(|x| crate::i18n::matches_query(x, q)))
         })
         .collect();
+    let shown_mogrts: Vec<&MogrtLibraryEntry> = mogrts.iter().filter(|e| st.category.is_empty() && crate::i18n::matches_query(&e.name, q)).collect();
     let selected = st.selected.clone();
     let card = vec2(160.0, 90.0 + 34.0);
     let avail = (b.available_width()).max(card.x);
     let cols = ((avail + 8.0) / (card.x + 8.0)).floor().max(1.0) as usize;
     let mut new_sel: Option<String> = None;
     let mut apply: Option<String> = None;
+    let mut apply_mogrt: Option<String> = None;
     egui::ScrollArea::vertical().id_salt("gfx-browse-scroll").max_height((rect.max.y - b.cursor().min.y - 40.0).max(60.0)).auto_shrink([false, false]).show(
         &mut b,
         |ui| {
-            if shown.is_empty() {
+            if shown.is_empty() && shown_mogrts.is_empty() {
                 ui.label(egui::RichText::new(tl!("No templates match.")).color(t.text_faint));
             }
             for row in shown.chunks(cols) {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     for e in row {
                         let (r, resp) = ui.allocate_exact_size(card, Sense::click_and_drag());
                         let on = selected.as_deref() == Some(e.template.id.as_str());
@@ -244,10 +283,22 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                         let k = (ir.width() / sz.x).min(ir.height() / sz.y);
                         let tr = Rect::from_center_size(ir.center(), sz * k);
                         ui.painter().image(tex.id(), tr, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-                        ui.painter().text(pos2(r.min.x + 6.0, ir.max.y + 6.0), Align2::LEFT_TOP, crate::i18n::t(&e.template.name), Tokens::ui(11.5), t.text);
+                        ui.painter().text(
+                            pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0), ir.max.y + 6.0),
+                            crate::rtl::anchor(Align2::LEFT_TOP),
+                            crate::i18n::t(&e.template.name),
+                            Tokens::ui(11.5),
+                            t.text,
+                        );
                         let category = crate::i18n::t(&e.template.category);
                         let sub = if e.path.is_some() { tlf!("{category} · My Template", category) } else { category.to_string() };
-                        ui.painter().text(pos2(r.min.x + 6.0, ir.max.y + 20.0), Align2::LEFT_TOP, sub, Tokens::ui(10.0), t.text_faint);
+                        ui.painter().text(
+                            pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0), ir.max.y + 20.0),
+                            crate::rtl::anchor(Align2::LEFT_TOP),
+                            sub,
+                            Tokens::ui(10.0),
+                            t.text_faint,
+                        );
                         if on {
                             ui.painter().rect_stroke(r, 4.0, Stroke::new(1.5, t.accent), StrokeKind::Inside);
                         }
@@ -265,23 +316,93 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 });
                 ui.add_space(6.0);
             }
+            if !shown_mogrts.is_empty() {
+                ui.label(egui::RichText::new(tl!("Motion Graphics Templates (.mogrt)")).color(t.text_faint));
+                ui.add_space(4.0);
+            }
+            for row in shown_mogrts.chunks(cols) {
+                crate::rtl::row_centered(ui, |ui| {
+                    for e in row {
+                        let (r, resp) = ui.allocate_exact_size(card, Sense::click());
+                        let key = format!("mogrt:{}", e.path);
+                        let on = selected.as_deref() == Some(key.as_str());
+                        ui.painter().rect_filled(
+                            r,
+                            4.0,
+                            if on {
+                                t.row_selected
+                            } else if resp.hovered() {
+                                t.hover
+                            } else {
+                                t.field_bg
+                            },
+                        );
+                        let ir = Rect::from_min_size(r.min + vec2(5.0, 5.0), vec2(card.x - 10.0, 84.0));
+                        ui.painter().rect_filled(ir, 2.0, Color32::from_rgb(0x2a, 0x30, 0x3a));
+                        if let Some(tex) = mogrt_texture(ui.ctx(), e) {
+                            let sz = tex.size_vec2();
+                            let k = (ir.width() / sz.x).min(ir.height() / sz.y);
+                            let tr = Rect::from_center_size(ir.center(), sz * k);
+                            ui.painter().image(tex.id(), tr, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+                        }
+                        ui.painter().text(
+                            pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0), ir.max.y + 6.0),
+                            crate::rtl::anchor(Align2::LEFT_TOP),
+                            &e.name,
+                            Tokens::ui(11.5),
+                            t.text,
+                        );
+                        let sub = format!(".mogrt · {}x{} · {:.0} fps", e.width, e.height, e.frame_rate);
+                        ui.painter().text(
+                            pos2(crate::rtl::pick(r.min.x + 6.0, r.max.x - 6.0), ir.max.y + 20.0),
+                            crate::rtl::anchor(Align2::LEFT_TOP),
+                            sub,
+                            Tokens::ui(10.0),
+                            t.text_faint,
+                        );
+                        if on {
+                            ui.painter().rect_stroke(r, 4.0, Stroke::new(1.5, t.accent), StrokeKind::Inside);
+                        }
+                        elems.push((format!("gfxTemplates.mogrt.{}", e.name), r, e.name.clone()));
+                        let hint = if e.has_aegraphic {
+                            tl!("Motion Graphics Template. Text is drawn here; other layers need After Effects.")
+                        } else {
+                            tl!("Motion Graphics Template (.mogrt)")
+                        };
+                        let resp = resp.on_hover_text(hint);
+                        if resp.double_clicked() {
+                            apply_mogrt = Some(e.path.clone());
+                        } else if resp.clicked() {
+                            new_sel = Some(key);
+                        }
+                    }
+                });
+                ui.add_space(6.0);
+            }
         },
     );
     b.add_space(4.0);
     let sel_entry = selected.as_ref().and_then(|s| lib.iter().find(|e| &e.template.id == s));
+    let sel_mogrt = selected.as_deref().and_then(|s| s.strip_prefix("mogrt:")).filter(|p| mogrts.iter().any(|e| e.path == *p)).map(str::to_string);
     b.horizontal(|ui| {
-        let r = ui.add_enabled(sel_entry.is_some(), egui::Button::new(tl!("Apply")));
+        let r = ui.add_enabled(sel_entry.is_some() || sel_mogrt.is_some(), egui::Button::new(tl!("Apply")));
         elems.push(("gfxTemplates.apply".into(), r.rect, "Apply".into()));
         if r.clicked() {
-            apply = selected.clone();
+            if sel_mogrt.is_some() {
+                apply_mogrt = sel_mogrt.clone();
+            } else {
+                apply = selected.clone();
+            }
         }
-        let user = sel_entry.is_some_and(|e| e.path.is_some());
+        let user = sel_entry.is_some_and(|e| e.path.is_some()) || sel_mogrt.is_some();
         let r = ui.add_enabled(user, egui::Button::new(tl!("Remove")));
         elems.push(("gfxTemplates.remove".into(), r.rect, "Remove".into()));
-        if r.clicked()
-            && let Some(id) = &selected
-        {
-            actions.push(("graphics.template.remove".into(), json!({"template": id})));
+        if r.clicked() {
+            if let Some(p) = &sel_mogrt {
+                actions.push(("graphics.template.remove".into(), json!({"template": p})));
+            } else if let Some(id) = &selected {
+                actions.push(("graphics.template.remove".into(), json!({"template": id})));
+            }
         }
         if let Some(e) = sel_entry {
             ui.label(egui::RichText::new(tlf!("{n} editable properties", n = e.template.controls.len())).color(t.text_faint));
@@ -289,6 +410,10 @@ fn browse(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     });
     if let Some(s) = new_sel {
         app.ui.gfx_templates.selected = Some(s);
+    }
+    if let Some(path) = apply_mogrt {
+        app.ui.gfx_templates.selected = Some(format!("mogrt:{path}"));
+        actions.push(("graphics.newFromFile".into(), json!({"path": path})));
     }
     if let Some(id) = apply {
         app.ui.gfx_templates.selected = Some(id.clone());
@@ -326,11 +451,20 @@ fn hex(c: [f32; 4]) -> String {
 
 fn row_label(ui: &mut egui::Ui, label: &str, t: &Tokens) -> egui::Ui {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::hover());
-    ui.painter().text(pos2(r.min.x + 18.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(label), Tokens::ui(12.0), t.text_dim);
+    ui.painter().text(
+        pos2(crate::rtl::pick(r.min.x + 18.0, r.max.x - 18.0), r.center().y),
+        crate::rtl::anchor(Align2::LEFT_CENTER),
+        crate::i18n::t(label),
+        Tokens::ui(12.0),
+        t.text_dim,
+    );
     ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(Rect::from_min_max(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.max.x - 6.0, r.max.y - 3.0)))
-            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+            .max_rect(Rect::from_min_max(
+                crate::rtl::pick(pos2(r.min.x + 130.0, r.min.y + 3.0), pos2(r.min.x + 6.0, r.min.y + 3.0)),
+                crate::rtl::pick(pos2(r.max.x - 6.0, r.max.y - 3.0), pos2(r.max.x - 130.0, r.max.y - 3.0)),
+            ))
+            .layout(crate::rtl::pick(egui::Layout::left_to_right(egui::Align::Center), egui::Layout::right_to_left(egui::Align::Center))),
     )
 }
 
@@ -563,7 +697,8 @@ pub fn responsive_position(
             }
         }
     });
-    autos.push(("graphics.pin.to".into(), r.response.rect, "Pin To".into()));
+    let r = crate::widgets::accessible_name(r.response, tl!("Pin To"));
+    autos.push(("graphics.pin.to".into(), r.rect, "Pin To".into()));
     let Some(p) = pin else { return };
     let mut vui = row_label(ui, tl!("Pinned Edges"), &t);
     let mut edges = [p.left, p.top, p.right, p.bottom];
@@ -599,7 +734,7 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
     match id {
         "graphics.template.install" if params.get("path").is_none() => {
             let (id, ctx) = (id.to_string(), ctx.clone());
-            Some(app.pick(FileDialog::open_file(tl!("FilmCraft Graphics Template"), &["fcgt"]), move |app, paths| {
+            Some(app.pick(FileDialog::open_file(tl!("Graphics Template (.fcgt, .mogrt)"), &["fcgt", "mogrt"]), move |app, paths| {
                 let Some(path) = paths.into_iter().next() else { return Ok(Value::Null) };
                 let r = app.session.execute(&id, json!({"path": path})).map_err(|e| e.to_string());
                 // The Browse panel's Install… button calls this directly and drops the result
@@ -678,7 +813,7 @@ fn export_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.label(tl!("Editable properties:"));
             egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
                 for (n, c) in d.controls.iter_mut().enumerate() {
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         let r = ui.checkbox(&mut c.on, "");
                         elems.push((format!("exportTemplate.control.{n}"), r.rect, c.name.clone()));
                         crate::widgets::accessible_name(
@@ -689,11 +824,11 @@ fn export_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     });
                 }
             });
-            ui.label(egui::RichText::new(tl!("Saved as a FilmCraft graphics template (.fcgt) in your templates folder.")).weak().size(11.0));
+            ui.label(egui::RichText::new(tl!("Saved as a CADR Studio graphics template (.fcgt) in your templates folder.")).weak().size(11.0));
             if !d.error.is_empty() {
                 ui.colored_label(Color32::from_rgb(0xff, 0x80, 0x80), &d.error);
             }
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let ok = ui.button(tl!("Export"));
                 elems.push(("exportTemplate.ok".into(), ok.rect, "Export".into()));
                 let cancel = ui.button(tl!("Cancel"));
@@ -759,7 +894,7 @@ fn replace_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.separator();
             let mut fams: Vec<String> = used.iter().map(|u| u.0.clone()).collect();
             fams.dedup();
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.label(tl!("Replace:"));
                 let r = craft_ui::ComboBox::from_id_salt("gfx-rf-from").selected_text(&d.from).width(160.0).show_ui(ui, |ui| {
                     for f in &fams {
@@ -778,7 +913,7 @@ fn replace_dialog(app: &mut FilmcraftApp, ctx: &egui::Context) {
             if !d.error.is_empty() {
                 ui.colored_label(Color32::from_rgb(0xff, 0x80, 0x80), &d.error);
             }
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let ok = ui.button(tl!("OK"));
                 elems.push(("replaceFonts.ok".into(), ok.rect, "OK".into()));
                 let cancel = ui.button(tl!("Cancel"));

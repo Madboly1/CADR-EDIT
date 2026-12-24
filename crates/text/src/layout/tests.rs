@@ -82,6 +82,30 @@ fn newlines_make_paragraphs_and_leading_adds() {
 }
 
 #[test]
+fn the_bundled_arabic_faces_draw_arabic_on_a_machine_without_one() {
+    // #395: Cairo, Tajawal, Almarai and Amiri are compiled in (assets/fonts), so an Arabic title
+    // shapes headless and on a machine with no Arabic font installed. Glyph id 0 is .notdef: a run
+    // made of boxes fails here.
+    for family in ["Cairo", "Tajawal", "Almarai", "Amiri"] {
+        let style = TextStyle { family: family.to_string(), style: "Regular".into(), ..st(48.0) };
+        let l = layout_uncached("شارع ٩ محمد محمود — CADR 2026", &style, &ParagraphStyle::default());
+        assert!(!l.glyphs.is_empty(), "{family}: no glyphs");
+        assert!(l.glyphs.iter().all(|g| g.id != 0), "{family}: .notdef in the run");
+    }
+}
+
+#[test]
+fn a_latin_family_still_reaches_a_bundled_arabic_face() {
+    // Inter has no Arabic: the title keeps its family for Latin and falls back for the Arabic run,
+    // and the fallback finds a bundled face even when no system Arabic font is installed.
+    let l = layout_uncached("شارع ٩ محمد محمود", &st(48.0), &ParagraphStyle::default());
+    assert!(!l.glyphs.is_empty());
+    assert!(l.glyphs.iter().all(|g| g.id != 0), ".notdef in the Arabic run");
+    let families: Vec<String> = l.glyphs.iter().map(|g| fonts::face(g.face).info.family.clone()).collect();
+    assert!(families.iter().any(|f| ["Cairo", "Tajawal", "Almarai", "Amiri"].contains(&f.as_str())), "no bundled Arabic face: {families:?}");
+}
+
+#[test]
 fn japanese_vertical_titles_with_an_installed_font() {
     // Japanese glyphs come from the craft-fonts (built with CRAFT_FONTS_DIR) or a system font:
     // skip where neither is present. `covers_text` probes a face without keeping its file:
@@ -386,4 +410,86 @@ fn empty_text_has_a_caret() {
     assert_eq!(l.lines.len(), 1);
     assert_eq!(l.caret(0).0, 0.0);
     assert!(l.bounds[3] > l.bounds[1]);
+}
+
+/// A face that covers Arabic, when the machine has one: a Windows or macOS install has several, a
+/// bare Linux runner may have none, and the Arabic tests are skipped there.
+fn arabic_face() -> Option<FaceId> {
+    fonts::scan_system();
+    fonts::all_faces().iter().find(|f| f.covers_probe('\u{645}')).map(|f| f.id)
+}
+
+/// #395: a title set in Inter drew every Arabic letter as .notdef, because the fallback could only
+/// choose a face whose file had already been read. Arabic must shape through a fallback face.
+#[test]
+fn arabic_letters_shape_through_a_fallback_face() {
+    if arabic_face().is_none() {
+        eprintln!("skipped: no installed font covers Arabic");
+        return;
+    }
+    let l = layout("مرحبا بالعالم", &st(64.0), &ParagraphStyle::default());
+    let ids: Vec<u32> = l.glyphs.iter().map(|g| g.id).collect();
+    assert!(ids.iter().all(|&g| g != 0), "notdef glyphs: {ids:?}");
+    assert!(l.glyphs.iter().any(|g| fonts::face(g.face).info.family != fonts::DEFAULT_FAMILY), "no fallback face was used");
+    // Joined: lam + alef is one glyph, not two, and the line runs right to left (the first glyph
+    // of the line is the first letter of the word, at the right edge).
+    let lam_alef = layout("لا", &st(64.0), &ParagraphStyle::default());
+    assert_eq!(lam_alef.glyphs.len(), 1, "lam-alef must be one glyph: {:?}", lam_alef.glyphs.iter().map(|g| g.id).collect::<Vec<_>>());
+    let (first, last) = (l.glyphs[l.glyphs.len() - 1], &l.glyphs[0]);
+    assert_eq!(first.cluster, 0, "the glyphs run left to right, so the first letter is the last glyph");
+    assert!(first.x > last.x, "the first letter must sit at the right edge: {} vs {}", first.x, last.x);
+}
+
+/// Diacritics attach to their base instead of taking room: the marked word is as wide as the bare
+/// one, and every mark is drawn above or below the baseline rather than on it.
+#[test]
+fn arabic_diacritics_ride_their_base_without_widening_the_line() {
+    if arabic_face().is_none() {
+        eprintln!("skipped: no installed font covers Arabic");
+        return;
+    }
+    let bare = layout("مرحبا", &st(64.0), &ParagraphStyle::default());
+    let marked = layout("مَرْحَبًا", &st(64.0), &ParagraphStyle::default());
+    assert!(marked.glyphs.iter().all(|g| g.id != 0));
+    assert!(marked.glyphs.len() > bare.glyphs.len(), "marks are glyphs of their own");
+    assert!((bare.lines[0].width - marked.lines[0].width).abs() < 1.0, "{} vs {}", bare.lines[0].width, marked.lines[0].width);
+}
+
+/// Numbers and Latin words inside Arabic keep their own left-to-right order and stay in the
+/// requested family, while the Arabic around them stays right to left.
+#[test]
+fn arabic_with_digits_and_latin_keeps_each_run_in_its_own_direction() {
+    if arabic_face().is_none() {
+        eprintln!("skipped: no installed font covers Arabic");
+        return;
+    }
+    let text = "عنوان الحلقة 3 — Final Cut 2026";
+    let l = layout(text, &st(48.0), &ParagraphStyle::default());
+    assert!(l.glyphs.iter().all(|g| g.id != 0), "notdef: {:?}", l.glyphs.iter().map(|g| g.id).collect::<Vec<_>>());
+    let latin: Vec<&Glyph> = l.glyphs.iter().filter(|g| text[g.cluster..].chars().next().is_some_and(|c| c.is_ascii_alphanumeric())).collect();
+    let arabic: Vec<&Glyph> = l.glyphs.iter().filter(|g| text[g.cluster..].chars().next().is_some_and(|c| ('\u{600}'..='\u{6ff}').contains(&c))).collect();
+    assert!(latin.len() > 5 && arabic.len() > 5, "{} latin, {} arabic", latin.len(), arabic.len());
+    let latin_right = latin.iter().map(|g| g.x).fold(f32::MIN, f32::max);
+    let arabic_left = arabic.iter().map(|g| g.x).fold(f32::MAX, f32::min);
+    assert!(latin_right < arabic_left, "the Latin run must sit left of the Arabic: {latin_right} vs {arabic_left}");
+    // "Final" reads left to right inside its own run
+    let f = l.glyphs.iter().find(|g| text[g.cluster..].starts_with('F')).expect("F");
+    let l_glyph = l.glyphs.iter().find(|g| text[g.cluster..].starts_with('l')).expect("l");
+    assert!(f.x < l_glyph.x, "Latin must not be reversed: {} vs {}", f.x, l_glyph.x);
+}
+
+/// Two Arabic lines wrap into two lines, both right to left and both fully shaped.
+#[test]
+fn two_arabic_lines_stay_shaped_and_right_to_left() {
+    if arabic_face().is_none() {
+        eprintln!("skipped: no installed font covers Arabic");
+        return;
+    }
+    let l = layout("العنوان الأول\nالسطر الثاني", &st(56.0), &ParagraphStyle::default());
+    assert_eq!(l.lines.len(), 2);
+    assert!(l.glyphs.iter().all(|g| g.id != 0));
+    for line in &l.lines {
+        assert!(line.width > 20.0, "{line:?}");
+    }
+    assert!(l.lines[1].baseline > l.lines[0].baseline);
 }

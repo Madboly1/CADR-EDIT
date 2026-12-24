@@ -299,7 +299,11 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     };
     let rate = seq.settings.frame_rate;
     let header_w = app.ui.timeline.header_w;
-    let content = Rect::from_min_max(pos2(rect.min.x + header_w, rect.min.y + TOP_H), pos2(rect.max.x - SCROLLBAR_H, rect.max.y - SCROLLBAR_H));
+    // In an Arabic panel the track headers take the right edge, so the content stops where they begin.
+    let content = Rect::from_min_max(
+        pos2(crate::rtl::pick(rect.min.x + header_w, rect.min.x), rect.min.y + TOP_H),
+        pos2(crate::rtl::pick(rect.max.x - SCROLLBAR_H, rect.max.x - header_w - SCROLLBAR_H), rect.max.y - SCROLLBAR_H),
+    );
     let ruler = Rect::from_min_max(pos2(content.min.x, rect.min.y + TOP_H - RULER_H), pos2(content.max.x, rect.min.y + TOP_H));
     app.last_timeline_width = content.width();
     let painter = ui.painter().clone();
@@ -410,8 +414,9 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // master track
     let master = Rect::from_min_max(pos2(rect.min.x, tracks_area.max.y - MASTER_H), pos2(content.max.x, tracks_area.max.y));
     painter.rect_filled(master, 0.0, t.tl_header_bg);
-    painter.text(pos2(rect.min.x + 44.0, master.center().y), Align2::LEFT_CENTER, tl!("Mix"), Tokens::ui(11.5), t.text);
-    mix_volume(app, ui, seq, Rect::from_min_max(pos2(rect.min.x + header_w - 72.0, master.min.y + 6.0), pos2(rect.min.x + header_w - 8.0, master.max.y - 6.0)));
+    let mcol = crate::rtl::Column::new(rect);
+    painter.text(pos2(mcol.x(44.0), master.center().y), crate::rtl::anchor(Align2::LEFT_CENTER), tl!("Mix"), Tokens::ui(11.5), t.text);
+    mix_volume(app, ui, seq, mcol.rect(header_w - 72.0, header_w - 8.0, master.min.y + 6.0, master.max.y - 6.0));
 
     // ---- caption tracks
     if cap_n > 0 {
@@ -451,9 +456,12 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         seq.duration().seconds(),
         &t,
     );
+    // The vertical bars sit beside the header column: the panel's right edge in English, its left
+    // edge in an Arabic panel.
+    let sb = crate::rtl::pick((content.max.x, rect.max.x), (rect.min.x, content.min.x));
     vertical_scrollbar(
         ui,
-        Rect::from_min_max(pos2(content.max.x, video_area.min.y), pos2(rect.max.x, video_area.max.y)),
+        Rect::from_min_max(pos2(sb.0, video_area.min.y), pos2(sb.1, video_area.max.y)),
         &mut app.ui.timeline.v_scroll,
         max_vs,
         true,
@@ -462,7 +470,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     );
     vertical_scrollbar(
         ui,
-        Rect::from_min_max(pos2(content.max.x, audio_area.min.y), pos2(rect.max.x, audio_area.max.y)),
+        Rect::from_min_max(pos2(sb.0, audio_area.min.y), pos2(sb.1, audio_area.max.y)),
         &mut app.ui.timeline.a_scroll,
         max_as,
         false,

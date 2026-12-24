@@ -26,6 +26,7 @@
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
 pub mod aaf;
+pub mod aep;
 pub mod ale;
 pub mod edl;
 pub mod essence;
@@ -33,6 +34,7 @@ pub mod fcp7;
 pub mod fcpxml;
 pub mod omf;
 pub mod otio;
+pub mod prproj;
 
 mod common;
 mod comp;
@@ -51,7 +53,8 @@ pub use comp::ExtractedMedia;
 /// Warn once when an export cannot carry exact marker metadata, including nested/source markers.
 fn warn_marker_metadata_loss(project: &Project, sequence: ItemId, report: &mut Report) {
     if !project.custom_colors.is_empty() {
-        report.warn("This format does not preserve the saved custom-color palette or its swatch names. Use a FilmCraft project or OTIO to retain the palette.");
+        report
+            .warn("This format does not preserve the saved custom-color palette or its swatch names. Use a CADR Studio project or OTIO to retain the palette.");
     }
     let mut pending = std::collections::BTreeSet::from([sequence]);
     let mut seen = std::collections::BTreeSet::new();
@@ -83,7 +86,7 @@ fn warn_marker_metadata_loss(project: &Project, sequence: ItemId, report: &mut R
                 _ => false,
             };
         if has_extra {
-            report.warn("This format does not preserve marker authors or exact custom colors (including clip labels), or marker URLs. Use a FilmCraft project or OTIO for those properties.");
+            report.warn("This format does not preserve marker authors or exact custom colors (including clip labels), or marker URLs. Use a CADR Studio project or OTIO for those properties.");
             return;
         }
     }
@@ -214,6 +217,13 @@ pub struct ReportEntry {
     pub message: String,
     /// How many times this message occurred.
     pub count: u32,
+    /// Stable identifier for a message an interface can say in another language, empty when the
+    /// message has none. The message itself stays English so logs and tests keep reading it.
+    #[serde(default)]
+    pub code: String,
+    /// What the code is about (a layer or group name, a feature name), empty when the code needs none.
+    #[serde(default)]
+    pub subject: String,
 }
 
 /// What an import/export could not represent exactly. Identical messages are merged with a count.
@@ -239,8 +249,22 @@ impl Report {
         if let Some(e) = self.entries.iter_mut().find(|e| e.level == level && e.message == message) {
             e.count += 1;
         } else {
-            self.entries.push(ReportEntry { level, message, count: 1 });
+            self.entries.push(ReportEntry { level, message, count: 1, code: String::new(), subject: String::new() });
         }
+    }
+    /// A message that also carries a stable code and its subject, so an interface can say the same
+    /// thing in the language it draws in without parsing the English text.
+    pub fn push_coded(&mut self, level: Level, code: &str, subject: impl Into<String>, message: impl Into<String>) {
+        let subject = subject.into();
+        let mut message = message.into();
+        if self.entries.len() >= MAX_REPORT_ENTRIES && !self.entries.iter().any(|e| e.level == level && e.message == message) {
+            message = "further diagnostics omitted".into();
+        }
+        if let Some(e) = self.entries.iter_mut().find(|e| e.level == level && e.message == message) {
+            e.count += 1;
+            return;
+        }
+        self.entries.push(ReportEntry { level, message, count: 1, code: code.to_string(), subject });
     }
     pub fn warn(&mut self, message: impl Into<String>) {
         self.push(Level::Warning, message);

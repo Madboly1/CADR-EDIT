@@ -781,6 +781,7 @@ mod tests {
             enabled: true,
             link: None,
             group: None,
+            parent: None,
             effects: intrinsic_audio(),
             markers: vec![],
             gain_db: 0.0,
@@ -795,6 +796,7 @@ mod tests {
             source_channels: Vec::new(),
             audio_stream: 0,
             graphic: None,
+            mogrt: None,
         }
     }
 

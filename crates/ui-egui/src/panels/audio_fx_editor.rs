@@ -253,7 +253,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 _ => generic(ui, &mut ed),
             }
             ui.separator();
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Close"));
                 ed.auto(format!("fxEditor.{}.close", ed.fx), r.rect, "Close");
                 if r.clicked() {
@@ -404,7 +404,7 @@ fn parametric(ui: &mut egui::Ui, ed: &mut Ed) {
             ed.commit(&on_id, if on { 0.0 } else { 1.0 });
         }
     }
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         for (label, pre, _) in PEQ_NODES {
             ed.toggle(ui, &format!("{pre}_on"), label);
         }
@@ -459,7 +459,7 @@ fn graphic(ui: &mut egui::Ui, ed: &mut Ed) {
             ed.commit(&pid, 0.0);
         }
     }
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ed.slider(ui, "gain", tl!("Master Gain"), false);
         let r = ui.button(tl!("Reset"));
         ed.auto(format!("fxEditor.{}.reset", ed.fx), r.rect, "Reset");
@@ -535,13 +535,13 @@ fn multiband(ui: &mut egui::Ui, ed: &mut Ed) {
         }
     }
     ui.add_space(4.0);
-    ui.horizontal_top(|ui| {
+    crate::rtl::row(ui, |ui| {
         for b in 1..=4 {
             ui.vertical(|ui| {
                 ui.set_width(150.0);
                 ui.label(egui::RichText::new(tlf!("Band {n}", n = b)).strong());
                 transfer_plot(ui, ed, 110.0, b - 1, format!("fxEditor.{}.curve.{b}", ed.fx));
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     ed.toggle(ui, &format!("b{b}_solo"), tl!("Solo"));
                     ed.toggle(ui, &format!("b{b}_bypass"), tl!("Bypass"));
                 });
@@ -554,12 +554,12 @@ fn multiband(ui: &mut egui::Ui, ed: &mut Ed) {
         }
     });
     ui.separator();
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ed.slider(ui, "output", tl!("Output Gain"), false);
         ed.toggle(ui, "lim_on", tl!("Limiter"));
         ed.toggle(ui, "link", tl!("Link Channels"));
     });
-    ui.horizontal(|ui| {
+    crate::rtl::row_centered(ui, |ui| {
         ed.slider(ui, "lim_threshold", tl!("Limiter Threshold"), false);
         ed.slider(ui, "lim_release", tl!("Limiter Release"), true);
     });
@@ -580,7 +580,7 @@ fn generic(ui: &mut egui::Ui, ed: &mut Ed) {
                 let cur = ed.v(pd.id).max(0.0) as usize;
                 let shown = opts.get(cur).map_or("", |o| crate::i18n::t(o));
                 let mut pick = None;
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     let r = craft_ui::ComboBox::from_id_salt(("fx-choice", ed.target.clone(), pd.id)).selected_text(shown).show_ui(ui, |ui| {
                         for (i, o) in opts.iter().enumerate() {
                             let b = ui.selectable_label(i == cur, crate::i18n::t(o));
@@ -603,7 +603,7 @@ fn generic(ui: &mut egui::Ui, ed: &mut Ed) {
 }
 
 fn dynamics(ui: &mut egui::Ui, ed: &mut Ed) {
-    ui.horizontal_top(|ui| {
+    crate::rtl::row(ui, |ui| {
         transfer_plot(ui, ed, 220.0, 0, format!("fxEditor.{}.curve", ed.fx));
         ui.vertical(|ui| {
             ui.set_width(330.0);
@@ -618,7 +618,7 @@ fn dynamics(ui: &mut egui::Ui, ed: &mut Ed) {
             ed.slider(ui, "comp_ratio", tl!("Ratio"), false);
             ed.slider(ui, "comp_attack", tl!("Attack"), true);
             ed.slider(ui, "comp_release", tl!("Release"), true);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ed.toggle(ui, "comp_auto", tl!("Auto Makeup"));
             });
             ed.slider(ui, "comp_makeup", tl!("Makeup"), false);

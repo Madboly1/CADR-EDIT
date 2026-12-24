@@ -28,7 +28,7 @@ pub(super) fn preset_manager(app: &mut FilmcraftApp, ctx: &egui::Context) {
         .pivot(Align2::CENTER_CENTER)
         .default_pos(ctx.content_rect().center())
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = crate::widgets::search_field(ui, &mut m.query, tl!("Search presets"), 300.0, &t);
                 reg.add("presetManager.search", r.rect, "Search");
                 check(ui, &mut reg, "presetManager.favoritesOnly", &mut m.favorites_only, tl!("Favorites only"));
@@ -45,7 +45,7 @@ pub(super) fn preset_manager(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         ui.add_space(4.0);
                         ui.label(egui::RichText::new(crate::i18n::t(&cat)).strong().color(t.text_dim).size(11.5));
                     }
-                    ui.horizontal(|ui| {
+                    crate::rtl::row_centered(ui, |ui| {
                         let fav = favorite(&p.name);
                         let (sr, sresp) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
                         paint_star(ui.painter(), sr.shrink(2.0), fav, if fav { Color32::from_rgb(0xf5, 0xc2, 0x42) } else { t.text_faint });
@@ -76,7 +76,7 @@ pub(super) fn preset_manager(app: &mut FilmcraftApp, ctx: &egui::Context) {
             if let Some(p) = &sel {
                 ui.label(egui::RichText::new(crate::i18n::t(&p.description)).color(t.text_dim).size(11.5));
             }
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 ui.label(tl!("Save current settings as:"));
                 let r = crate::widgets::accessible_name(
                     ui.add(egui::TextEdit::singleline(&mut m.save_name).hint_text(tl!("Preset name")).desired_width(200.0)),
@@ -90,7 +90,7 @@ pub(super) fn preset_manager(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     m.selected = m.save_name.trim().to_string();
                 }
             });
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let r = ui.button(tl!("Import…"));
                 reg.add("presetManager.import", r.rect, "Import…");
                 if r.clicked() {
@@ -106,7 +106,7 @@ pub(super) fn preset_manager(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 if r.clicked() {
                     cmd = Some(("export.presets.delete", json!({"name": m.selected})));
                 }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.with_layout(crate::rtl::pick(egui::Layout::right_to_left(egui::Align::Center), egui::Layout::left_to_right(egui::Align::Center)), |ui| {
                     let r = ui.add_enabled(sel.is_some(), egui::Button::new(tl!("OK")));
                     reg.add("presetManager.ok", r.rect, "OK");
                     if r.clicked() {

@@ -109,6 +109,15 @@ fn save_without_keyframes_keeps_the_value_at_the_playhead() {
     s.execute("effects.setParam", json!({"clip": a.0, "effect": "gaussian_blur", "param": "blurriness", "value": 0.0, "time": (ia.start + secs(2.0)).0}))
         .unwrap();
     s.set_playhead(ia.start + secs(1.0));
+    // The playhead value is whatever the param's easing gives at that time; keyframes created from the UI default to Auto Bezier.
+    let at_playhead = {
+        let src = item(&s, a);
+        let mt = src.source_time_at(s.playhead());
+        match src.effects.iter().find(|e| e.effect == "gaussian_blur").unwrap().param("blurriness").unwrap().value_at(mt) {
+            ParamValue::Float(f) => f,
+            other => panic!("blurriness is not a float: {other:?}"),
+        }
+    };
     let bi = item(&s, a).effects.iter().position(|e| e.effect == "gaussian_blur").unwrap();
     s.execute("presets.save", json!({"name": "half blur", "keyframes": "none", "effects": [bi]})).unwrap();
     let l = s.execute("presets.list", json!({})).unwrap();
@@ -119,7 +128,7 @@ fn save_without_keyframes_keeps_the_value_at_the_playhead() {
     let v = e.param("blurriness").unwrap();
     assert!(!v.is_animated());
     let ParamValue::Float(x) = v.value else { panic!() };
-    assert!((x - 20.0).abs() < 1.0, "value at the playhead: {x}");
+    assert!((x - at_playhead).abs() < 1e-6, "value at the playhead: {x} vs {at_playhead}");
 }
 
 #[test]
@@ -377,7 +386,7 @@ fn mixed_supported_and_unsupported_preset_reports_warning() {
     assert_eq!(parsed.presets[0].effects.len(), 1);
     assert_eq!(parsed.presets[0].effects[0].effect, "black_white");
     assert!(
-        parsed.warnings.iter().any(|w| w.contains("effects not supported by FilmCraft") && w.contains("AE.ThirdParty.UnsupportedWarp")),
+        parsed.warnings.iter().any(|w| w.contains("effects not supported by CADR Studio") && w.contains("AE.ThirdParty.UnsupportedWarp")),
         "expected warning for unsupported effect in mixed preset, got: {:?}",
         parsed.warnings
     );
@@ -465,4 +474,59 @@ fn import_collision_picks_suffixed_filename() {
     let _ = std::fs::remove_file(&src);
     let _ = std::fs::remove_dir_all(&src_named);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn motion_presets_apply_as_editable_keyframes() {
+    let (mut s, clips) = demo();
+    let c = clips[0];
+    for name in ["Motion \u{25B8} Slide Up", "Motion \u{25B8} Slide In", "Motion \u{25B8} Pop", "Motion \u{25B8} Slow Zoom", "Motion \u{25B8} Spin In"] {
+        s.execute("presets.apply", json!({"preset": name, "clips": [c.0]})).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    }
+    let it = item(&s, c);
+    let motion = it.effect("motion").unwrap();
+    assert!(motion.param("position").unwrap().is_animated(), "slides keyframe Position");
+    assert!(motion.param("scale").unwrap().is_animated(), "pop and zoom keyframe Scale");
+    assert!(motion.param("rotation").unwrap().is_animated(), "spin keyframes Rotation");
+    assert!(it.effect("opacity").unwrap().param("opacity").unwrap().is_animated(), "the entrances fade in");
+}
+
+#[test]
+fn slide_up_scales_its_start_position_to_the_frame() {
+    let (s, clips) = demo();
+    let it = item(&s, clips[0]);
+    let p = crate::presets::builtin_presets().into_iter().find(|p| p.name == "Motion \u{25B8} Slide Up").unwrap();
+    let fx = crate::presets::instantiate(&p, &it, (960, 540));
+    let pos = fx.iter().find(|e| e.effect == "motion").unwrap().param("position").unwrap();
+    match &pos.keyframes[0].value {
+        ParamValue::Vec2(v) => assert!((v.x - 480.0).abs() < 1e-6 && (v.y - 420.0).abs() < 1e-6, "{v:?}"),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn motion_apply_preset_builds_keyframes_from_settings() {
+    let (mut s, clips) = demo();
+    let c = clips[0];
+    s.execute("motion.applyPreset", json!({"kind": "slideIn", "duration": 1.0, "easing": "smooth", "direction": "left", "clips": [c.0]})).unwrap();
+    let it = item(&s, c);
+    let pos = it.effect("motion").unwrap().param("position").unwrap();
+    assert_eq!(pos.keyframes.len(), 2);
+    assert_eq!(pos.keyframes[1].time - pos.keyframes[0].time, secs(1.0));
+    assert_eq!(pos.keyframes[1].interp, filmcraft_project::Interpolation::AutoBezier);
+    match &pos.keyframes[0].value {
+        ParamValue::Vec2(v) => assert!(v.x > 960.0, "travelling left starts on the right: {v:?}"),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn motion_apply_preset_rejects_bad_settings() {
+    let (mut s, clips) = demo();
+    let c = clips[0].0;
+    assert!(s.execute("motion.applyPreset", json!({"kind": "nope", "clips": [c]})).is_err());
+    assert!(s.execute("motion.applyPreset", json!({"kind": "pop", "duration": 99.0, "clips": [c]})).is_err());
+    assert!(s.execute("motion.applyPreset", json!({"kind": "pop", "easing": "bouncy", "clips": [c]})).is_err());
+    assert!(s.execute("motion.applyPreset", json!({"kind": "slideUp", "direction": "sideways", "clips": [c]})).is_err());
+    assert!(s.execute("motion.applyPreset", json!({"kind": "pop"})).is_err(), "no selection");
 }

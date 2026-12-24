@@ -368,3 +368,45 @@ fn playback_at_a_newer_revision_keeps_the_frame_being_rendered() {
     d.ready(key(frame, 9001));
     d.ready(key(frame, 9002));
 }
+
+/// A playhead that comes to rest warms the second after it, so pressing play starts from the
+/// cache instead of a cold decode (the first second is what a slow machine drops). Playing owns
+/// the pool, so nothing is warmed while it runs.
+#[test]
+fn a_still_playhead_warms_the_frames_ahead() {
+    let mut d = Driver::demo();
+    d.frames(6);
+    let asked = |d: &Driver| d.harness.state().playback.warm.asked;
+    // The playhead stays where it is and the warmer starts once it has stood still for IDLE_S of
+    // the app's clock. How many frames that takes depends on the machine, so render frames until
+    // the frames ahead are asked for instead of assuming a frame count stands for that time: the
+    // budget only bounds the wait, and the assertion is the same one.
+    let mut warmed = 0;
+    for _ in 0..600 {
+        d.frames(1);
+        warmed = asked(&d);
+        if warmed > 0 {
+            break;
+        }
+    }
+    assert!(warmed > 0, "a still playhead warms the frames ahead of it, asked {warmed}");
+
+    let playing = d.ok("ui.playback", json!({"action": "play"}));
+    assert_eq!(playing["playing"], json!(true), "{playing}");
+    // Nothing is warmed while the transport runs. Playback can reach the end of the sequence on a
+    // fast machine, and warming is right to resume once it stops, so the invariant is checked
+    // frame by frame for as long as the transport is actually running rather than over a fixed
+    // number of frames that assumes it outlasts them.
+    let during = asked(&d);
+    let mut running = 0;
+    for _ in 0..60 {
+        if !d.harness.state().playback.playing {
+            break;
+        }
+        d.frames(1);
+        running += 1;
+        assert_eq!(asked(&d), during, "nothing is warmed while the transport runs");
+    }
+    assert!(running >= 5, "the transport ran for {running} frames, too few to check the warmer");
+    d.ok("ui.playback", json!({"action": "stop"}));
+}

@@ -79,6 +79,26 @@ impl Driver {
     fn undo_len(&self) -> usize {
         self.harness.state().session.history.undo.len()
     }
+    fn rect(&mut self, id: &str) -> [f64; 4] {
+        let v = self.ok("ui.elements", json!({"prefix": id}));
+        let e = v.as_array().unwrap().iter().find(|e| e["id"] == id).unwrap_or_else(|| panic!("no element {id}: {v}")).clone();
+        let r: Vec<f64> = e["rect"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect();
+        [r[0], r[1], r[2], r[3]]
+    }
+    /// Scroll a row into the panel before clicking it: a click aimed at a row that is scrolled out
+    /// of the panel lands on whatever is drawn at those coordinates instead.
+    fn show_row(&mut self, id: &str) {
+        for _ in 0..14 {
+            let r = self.rect(id);
+            if r[1] < 400.0 {
+                return;
+            }
+            // the wheel goes to the point under it, and a row low in the panel can sit below the
+            // panel's own clip, so scroll from the middle of the panel instead of from the row
+            self.ok("ui.scroll", json!({"x": r[0] + 20.0, "y": 400.0, "dx": 0.0, "dy": -200.0}));
+            self.frames(2);
+        }
+    }
 }
 
 #[test]
@@ -95,6 +115,7 @@ fn arrow_keys_move_the_caret_instead_of_committing() {
     // Backspace then removes the "2"
     set(&mut d);
     let (playhead, undo) = (d.playhead(), d.undo_len());
+    d.show_row(field);
     d.ok("ui.click", json!({"id": field}));
     d.ok("ui.key", json!({"key": "Left"}));
     assert_eq!(d.playhead(), playhead, "Left does not step the playhead");
@@ -109,6 +130,7 @@ fn arrow_keys_move_the_caret_instead_of_committing() {
     // Right goes to the end: Backspace removes the last digit, then a new one is typed
     set(&mut d);
     let undo = d.undo_len();
+    d.show_row(field);
     d.ok("ui.click", json!({"id": field}));
     d.ok("ui.key", json!({"key": "Right"}));
     assert_eq!(d.playhead(), playhead, "Right does not step the playhead");
@@ -128,6 +150,7 @@ fn up_and_down_step_the_value_and_not_the_playhead() {
     let clip = d.text_layer();
     d.exec("graphics.set", json!({"clip": clip, "layer": 0, "props": {"rotation": 12.5}}));
     let playhead = d.playhead();
+    d.show_row("graphics.prop.rotation");
     d.ok("ui.click", json!({"id": "graphics.prop.rotation"}));
     d.ok("ui.key", json!({"key": "Up"}));
     assert_eq!(d.rotation(clip), 13.5, "Up adds one");
@@ -148,6 +171,9 @@ fn arrow_keys_move_the_caret_in_a_background_window() {
     d.exec("graphics.set", json!({"clip": clip, "layer": 0, "props": {"rotation": 12.5}}));
     d.background = true;
     let undo = d.undo_len();
+    // scrolling is a plain call, not one of the steps below: it is setup, not something the
+    // assertion should be reading the undo count across
+    d.show_row("graphics.prop.rotation");
     for (method, params) in [
         ("ui.click", json!({"id": "graphics.prop.rotation"})),
         ("ui.key", json!({"key": "Left"})),
@@ -162,6 +188,7 @@ fn arrow_keys_move_the_caret_in_a_background_window() {
     d.ok("ui.key", json!({"key": "Enter"}));
     assert_eq!(d.rotation(clip), 17.5, "12.5 with its middle digit replaced");
     // the click still selects the whole value, so typing replaces it
+    d.show_row("graphics.prop.rotation");
     d.ok("ui.click", json!({"id": "graphics.prop.rotation"}));
     d.frames(4);
     d.ok("ui.type", json!({"text": "7"}));
@@ -187,6 +214,7 @@ fn arrow_keys_move_the_caret_in_the_source_text() {
     d.ok("ui.menu.invoke", json!({"id": "window.maximizeFrame"}));
     d.frames(4);
     let playhead = d.playhead();
+    d.show_row("graphics.sourceText");
     d.ok("ui.click", json!({"id": "graphics.sourceText"}));
     d.ok("ui.key", json!({"key": "Cmd+A"}));
     d.ok("ui.type", json!({"text": "abc"}));

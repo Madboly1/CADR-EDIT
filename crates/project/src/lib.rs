@@ -9,9 +9,11 @@
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
+pub mod camera;
 pub mod caption;
 pub mod effect;
 pub mod essential;
+mod expr;
 pub mod find;
 pub mod graphic;
 pub mod graphic_design;
@@ -21,8 +23,10 @@ mod marker_color;
 pub use marker_color::HexColor;
 mod marker_url;
 pub use marker_url::marker_web_url;
+pub mod map;
 pub mod mask;
 pub mod mixer;
+pub mod mogrt;
 pub mod multicam;
 pub mod narration;
 pub mod transcript;
@@ -36,13 +40,14 @@ use filmcraft_time::{FrameRate, TICKS_PER_SECOND, Tick, TimeRange};
 use serde::{Deserialize, Serialize};
 
 pub use caption::{Caption, CaptionAlign, CaptionAnchor, CaptionFormat, CaptionStyle, CaptionTrack, plain_text};
-pub use effect::{EffectDef, EffectInstance, EffectKind, ParamDef, ParamKind, effect_defs, find_effect, interchange_name, search_aliases};
+pub use effect::{EffectDef, EffectInstance, EffectKind, ParamDef, ParamKind, effect_defs, find_effect, interchange_name, is_camera_param, search_aliases};
 pub use essential::{AudioType, EssentialSound};
 pub use find::{FindOp, FindQuery, FindRow, SearchBin};
 pub use graphic_design::{CharStyle, GraphicMeta, LayerExtra, Pin, PinTarget, Roll, RollMode, SourceGraphic, StyleRun};
 pub use keyframe::{Interpolation, Keyframe, Param, ParamValue};
 pub use mask::{Mask, MaskMode, MaskPath, MaskVertex, TrackMethod};
 pub use mixer::{AutomationMode, InputMap, MixerStrip, TrackSend};
+pub use mogrt::{MogrtClipState, MogrtControl, MogrtControlKind, MogrtControlValue, MogrtDefinition, MogrtFontValue, MogrtMenuOption};
 pub use multicam::{Camera, MergedClip, MulticamAudio, MulticamSel, MulticamSource};
 pub use narration::{Narration, VocalPitch};
 pub use transcript::{Speaker, Transcript, Word};
@@ -70,7 +75,7 @@ pub use sequence::{
     MAX_FRAME_PIXELS, MAX_FRAME_SIDE, MAX_PIXEL_ASPECT, Sequence, SequenceSettings, SplitMarks, checked_par, conformed_size, par_ratio, sane_par,
     validate_frame_size,
 };
-pub use settings::{IngestAction, IngestSettings, ProjectSettings, ScratchDisks};
+pub use settings::{IngestAction, IngestSettings, ProjectSettings, RENDERER_GPU, RENDERER_SOFTWARE, ScratchDisks, canonicalize_renderer};
 pub use source::resolve_auto_points;
 pub use track::{
     AudioChannels, FieldOptions, FieldProcessing, Marker, MarkerKind, TimeInterpolation, Track, TrackItem, TrackKind, Transition, TransitionAlign,
@@ -120,6 +125,10 @@ pub struct Project {
     /// instructions for whoever opens it next, frame numbers and the like. Schema v15.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub notes: String,
+    /// Parsed Motion Graphics Template (`.mogrt`) definitions for imported template items, keyed
+    /// by project item id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub mogrt_templates: BTreeMap<ItemId, MogrtDefinition>,
 }
 
 impl Default for Project {
@@ -149,6 +158,7 @@ impl Project {
             source_graphics: BTreeMap::new(),
             narrations: BTreeMap::new(),
             notes: String::new(),
+            mogrt_templates: BTreeMap::new(),
         }
     }
 
@@ -177,7 +187,7 @@ impl Project {
         }
         self.search_bins.iter().for_each(|b| see(b.id.0));
         // deleting an item leaves these entries behind: a new item taking that id would inherit them
-        self.transcripts.keys().chain(self.source_graphics.keys()).chain(self.narrations.keys()).for_each(|i| see(i.0));
+        self.transcripts.keys().chain(self.source_graphics.keys()).chain(self.narrations.keys()).chain(self.mogrt_templates.keys()).for_each(|i| see(i.0));
         // `lut.import` names LUTs `lut<id>`
         self.luts.iter().filter_map(|l| l.id.strip_prefix("lut")?.parse().ok()).for_each(&mut see);
         fn mixer(m: &MixerStrip) -> impl Iterator<Item = u64> + '_ {
@@ -387,6 +397,7 @@ impl Project {
             multicam: None,
             merged: None,
             split: SplitMarks::default(),
+            camera: Default::default(),
         };
         for i in 0..v {
             let id = TrackId(self.alloc_id());
@@ -465,6 +476,8 @@ impl Project {
         } else {
             Vec::new()
         };
+        let mogrt =
+            if kind == TrackKind::Video { self.mogrt_templates.get(&item).cloned().map(|def| Box::new(MogrtClipState::from_definition(def))) } else { None };
         let id = ClipId(self.alloc_id());
         let dur = seq_rate.snap_nearest(source.duration).max(seq_rate.frame_duration());
         Some(TrackItem {
@@ -481,6 +494,7 @@ impl Project {
             enabled: true,
             link: None,
             group: None,
+            parent: None,
             effects,
             markers: Vec::new(),
             gain_db: 0.0,
@@ -495,6 +509,7 @@ impl Project {
             source_channels,
             audio_stream: 0,
             graphic: source_graphic.and_then(|sg| sg.meta.map(Box::new)),
+            mogrt,
         })
     }
 

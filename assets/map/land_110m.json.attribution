@@ -1,0 +1,8 @@
+asset:        land_110m.json
+title:        Natural Earth 1:110m land polygons, for the Map panel's world view
+author:       Natural Earth (naturalearthdata.com), a collaboration of NACIS and many volunteers
+source:       https://naciscdn.org/naturalearth/110m/physical/ne_110m_land.zip (dataset ne_110m_land, version 4.1.0)
+license:      LicenseRef-Public-Domain
+license-file: https://www.naturalearthdata.com/about/terms-of-use/
+added:        2026-12-04 by Madboly1
+notes:        Public domain, no attribution required, commercial use and modification allowed. Kept whole, rounded to 2 decimals by assets/map/build_map_data.py; the shapefile's own VERSION.txt is copied into the JSON.

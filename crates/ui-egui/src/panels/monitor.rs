@@ -14,6 +14,9 @@ use serde_json::json;
 
 use crate::FilmcraftApp;
 use crate::frames::{FrameKey, Target};
+
+/// Priority for the warmed frames: below everything the user is waiting for.
+const WARM_PRIO: u32 = 90;
 use crate::icons::{self, Icon};
 use crate::panels::monitor_view;
 use crate::state::{DisplayMode, PlaybackRes};
@@ -42,8 +45,66 @@ struct PictureCtx {
     prefix: &'static str,
 }
 
+/// What [`warm_ahead`] needs to ask for the frames after the playhead.
+struct WarmCtx {
+    which: Which,
+    frame: i64,
+    /// The last frame of the sequence: warming stops there.
+    last: i64,
+    revision: u64,
+    playing: bool,
+    target: Target,
+    size_key: u32,
+    scale: f32,
+    draft: bool,
+}
+
+/// Warm the second after a still playhead, so pressing play starts from the cache instead of a
+/// cold decode: the first second is what a slow machine drops (see [`crate::warm`]).
+fn warm_ahead(app: &mut FilmcraftApp, ui: &egui::Ui, rate: filmcraft_time::FrameRate, project: &std::sync::Arc<filmcraft_project::Project>, w: WarmCtx) {
+    if w.which != Which::Program || app.playback.preroll.is_some() {
+        return;
+    }
+    let transport = crate::warm::Transport {
+        playing: w.playing,
+        scrubbing: app.scrub.is_open(),
+        queue_busy: app.frames.queue_len() > 0,
+        focused: app.native_window_focused.unwrap_or(true),
+    };
+    let n = app.playback.warm.targets(ui.input(|i| i.time), w.frame, w.revision, transport);
+    for k in 1..=n {
+        let f = w.frame + k;
+        if f > w.last {
+            return;
+        }
+        let key = FrameKey { target: w.target, frame: f, size: w.size_key, revision: w.revision, draft: w.draft };
+        app.frames.request(key, rate.tick_of(f), w.scale, project, WARM_PRIO);
+    }
+}
+
 /// The picture block: schedules this frame's render request (GPU or CPU), shows the texture
 /// that is ready, and draws the safe margins, comparison reference and display-mode label.
+/// A monitor undocked into its own window (say on a second screen) gets a small toggle at the
+/// top-right of the picture: it takes that window full screen and back. The command goes to the
+/// window the panel is drawn in, not the main one, so the main window keeps its layout.
+fn window_fullscreen_toggle(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, cinema: bool) {
+    if cinema || ui.ctx().viewport_id() == egui::ViewportId::ROOT {
+        return;
+    }
+    let t = app.tokens;
+    let size = 26.0;
+    let r = Rect::from_min_size(pos2(rect.max.x - size - 8.0, rect.min.y + 8.0), vec2(size, size));
+    let tip = tl!("Full screen");
+    let resp = ui.interact(r, egui::Id::unique(("monitor", "window-fullscreen")), Sense::click()).on_hover_text(tip);
+    app.auto.add("monitor.windowFullscreen", r, tip);
+    ui.painter().rect_filled(r, 4.0, if resp.hovered() { t.hover } else { t.panel_bg });
+    icons::paint(ui.painter(), r.shrink(6.0), Icon::Fullscreen, if resp.hovered() { t.text } else { t.text_dim });
+    if resp.clicked() {
+        let fs = ui.ctx().input(|i| i.viewport().fullscreen.unwrap_or(false));
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Fullscreen(!fs));
+    }
+}
+
 fn draw_picture(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, mv: &crate::state::MonitorView, pc: PictureCtx) {
     let PictureCtx { target, frame_size, rate, time, duration, drop_frame, time_display, compare, ref_area, pic, video_area, prefix } = pc;
     let t = app.tokens;
@@ -94,6 +155,8 @@ fn draw_picture(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, mv: &cr
         }
     } else {
         app.frames.request(key, rate.tick_of(frame), scale, &project, 0);
+        let warm = WarmCtx { which, frame, last: rate.frame_at(duration).max(frame), revision: rev, playing, target, size_key, scale, draft };
+        warm_ahead(app, ui, rate, &project, warm);
     }
     let asked = asked_before(app, prefix, key, playing);
     let tex_name = if channel {
@@ -220,6 +283,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, which: Which)
     let separate_source_drag = which == Which::Source && stacked_controls && rect.width() < 310.0;
     let source_drag_h = if separate_source_drag { 26.0 } else { 0.0 };
     let cinema = app.ui.fullscreen_program && which == Which::Program;
+    window_fullscreen_toggle(app, ui, rect, cinema);
     let (controls_h, pad) = if cinema { (0.0, 0.0) } else { (28.0 + 24.0 + 15.0 + 36.0 + if stacked_controls { 26.0 } else { 0.0 } + source_drag_h, 4.0) };
     let video_area = Rect::from_min_max(rect.min + vec2(pad, pad), pos2(rect.max.x - pad, rect.max.y - controls_h));
     // the Source monitor's time ruler starts at `origin` (a subclip restricted to its range)
@@ -457,7 +521,9 @@ fn controls_row(
     // ---- controls row: timecode | zoom | res | wrench | duration
     let row1 = Rect::from_min_size(pos2(rect.min.x + 14.0, rect.max.y - controls_h + 2.0), vec2(rect.width() - 28.0, 26.0));
     let tc = format_time(time, rate, drop_frame, time_display, 48000);
-    let tc_rect = Rect::from_min_size(row1.min, vec2(110.0, row1.height()));
+    // The timecode takes the row's reading edge: its left in English, its right in Arabic.
+    let tc_x = crate::rtl::pick(row1.min.x, row1.max.x - 110.0);
+    let tc_rect = Rect::from_min_size(pos2(tc_x, row1.min.y), vec2(110.0, row1.height()));
     let min = if which == Which::Program { Tick::ZERO } else { origin };
     match crate::widgets::timecode_field(ui, egui::Id::unique((prefix, "timecode")), tc_rect, &tc, time, min, rate, drop_frame, time_display, t.timecode) {
         Some(Ok(to)) => {
@@ -470,15 +536,21 @@ fn controls_row(
         None => {}
     }
     app.auto.add(&format!("{prefix}.timecode"), tc_rect, &tc);
-    ui.painter().text(pos2(row1.max.x, row1.center().y), Align2::RIGHT_CENTER, dur_tc, Tokens::timecode(), t.text_dim);
+    ui.painter().text(
+        pos2(crate::rtl::pick(row1.max.x, row1.min.x), row1.center().y),
+        crate::rtl::anchor(Align2::RIGHT_CENTER),
+        dur_tc,
+        Tokens::timecode(),
+        t.text_dim,
+    );
     // At compact widths, timecodes and view settings need separate rows.
     let settings_y = row1.min.y + if stacked_controls { 26.0 } else { 0.0 };
     let zoom_x = if stacked_controls && which == Which::Source && !separate_source_drag {
-        row1.min.x
+        crate::rtl::pick(row1.min.x, row1.max.x - 70.0)
     } else if stacked_controls {
         row1.center().x - 83.0
     } else {
-        row1.min.x + 116.0
+        crate::rtl::pick(row1.min.x + 116.0, row1.max.x - 186.0)
     };
     let zr = Rect::from_min_size(pos2(zoom_x, settings_y), vec2(70.0, 24.0));
     let zoom_label = match mv.zoom {
@@ -490,29 +562,34 @@ fn controls_row(
     monitor_view::zoom_menu(app, &zresp, which);
     let res = mv.res;
     let resolution_x = if stacked_controls && which == Which::Source && !separate_source_drag {
-        row1.max.x - 90.0
+        crate::rtl::pick(row1.max.x - 90.0, row1.min.x + 28.0)
     } else if stacked_controls {
-        zr.max.x + 6.0
+        crate::rtl::pick(zr.max.x + 6.0, zr.min.x - 68.0)
     } else {
-        row1.max.x - 196.0
+        crate::rtl::pick(row1.max.x - 196.0, row1.min.x + 134.0)
     };
     let rr = Rect::from_min_size(pos2(resolution_x, settings_y), vec2(62.0, 24.0));
-    if which == Which::Source && rr.min.x > zr.max.x + 12.0 {
-        crate::panels::source_drag::controls(app, ui, Rect::from_min_max(pos2(zr.max.x + 6.0, settings_y), pos2(rr.min.x - 6.0, settings_y + 24.0)));
+    if which == Which::Source && crate::rtl::pick(rr.min.x > zr.max.x + 12.0, zr.min.x > rr.max.x + 12.0) {
+        let (lo, hi) = crate::rtl::pick((zr.max.x + 6.0, rr.min.x - 6.0), (rr.max.x + 6.0, zr.min.x - 6.0));
+        crate::panels::source_drag::controls(app, ui, Rect::from_min_max(pos2(lo, settings_y), pos2(hi, settings_y + 24.0)));
     }
     if separate_source_drag {
         crate::panels::source_drag::controls(app, ui, Rect::from_min_size(pos2(row1.center().x - 52.0, settings_y + 26.0), vec2(104.0, 24.0)));
     }
-    let rresp = crate::widgets::dropdown_text(ui, rr, crate::i18n::t(res.label()), &t, egui::Id::unique((prefix, "res")));
+    let res_label = if mv.auto_res { format!("{} ·A", crate::i18n::t(res.label())) } else { crate::i18n::t(res.label()).to_string() };
+    let rresp = crate::widgets::dropdown_text(ui, rr, &res_label, &t, egui::Id::unique((prefix, "res")));
     app.auto.add(&format!("{prefix}.resolution"), rr, "Select Playback Resolution");
     egui::Popup::menu(&rresp).show(|ui| {
         for r in PlaybackRes::ALL {
             if ui.selectable_label(r == res, crate::i18n::t(r.label())).clicked() {
-                monitor_view::view_mut(app, which).res = r;
+                let v = monitor_view::view_mut(app, which);
+                v.res = r;
+                // a level picked by hand is pinned: automatic stepping stops for this monitor
+                v.auto_res = false;
             }
         }
     });
-    let wr = Rect::from_min_size(pos2(rr.max.x + 6.0, settings_y + 1.0), vec2(22.0, 22.0));
+    let wr = Rect::from_min_size(pos2(crate::rtl::pick(rr.max.x + 6.0, rr.min.x - 28.0), settings_y + 1.0), vec2(22.0, 22.0));
     let wresp = ui.interact(wr, egui::Id::unique((prefix, "wrench")), Sense::click());
     icons::paint(ui.painter(), wr.shrink(4.0), Icon::Wrench, if wresp.hovered() { t.tab_text_active } else { t.icon });
     app.auto.add(&format!("{prefix}.settings"), wr, "Settings");
@@ -521,9 +598,14 @@ fn controls_row(
     egui::Popup::menu(&wresp).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         ui.set_min_width(240.0);
         monitor_view::wrench_items(app, ui, which);
+        // Read before the view borrows the app: why the preview can be slow on this machine.
+        let cpu_graphics = app.graphics_notice.is_some();
         let mv = monitor_view::view_mut(app, which);
         ui.checkbox(&mut mv.safe_margins, tl!("Safe Margins"));
         ui.checkbox(&mut mv.show_transport, tl!("Show Transport Controls"));
+        if cpu_graphics {
+            ui.label(egui::RichText::new(tl!("Graphics run on the processor here, so the preview is drawn without a GPU")).color(t.text_dim).size(11.0));
+        }
         if which == Which::Source {
             let mut looping = app.source_playback.clock.looping;
             let response = ui.checkbox(&mut looping, tl!("Loop marked range"));
@@ -1124,7 +1206,7 @@ fn transport(app: &mut FilmcraftApp, ui: &mut egui::Ui, row: Rect, which: Which)
     if row.width() >= 30.0 {
         // Keep the existing button-editor affordance only when it has its own space.
         // Customize this monitor's transport separately from the other monitor.
-        let r = Rect::from_min_size(pos2(row.max.x - 30.0, row.min.y + 5.0), vec2(22.0, 22.0));
+        let r = Rect::from_min_size(pos2(crate::rtl::pick(row.max.x - 30.0, row.min.x + 8.0), row.min.y + 5.0), vec2(22.0, 22.0));
         let resp = ui.interact(r, egui::Id::unique((prefix, "btn-editor")), Sense::click()).on_hover_text(tl!("Button Editor"));
         app.auto.add(&format!("{prefix}.transport.editor"), r, "Button Editor");
         icons::paint(ui.painter(), r.shrink(5.0), Icon::Plus, if resp.hovered() { t.tab_text_active } else { t.text_dim });
@@ -1164,7 +1246,7 @@ fn transport(app: &mut FilmcraftApp, ui: &mut egui::Ui, row: Rect, which: Which)
     let Some(fit) = craft_ui::layout::fit_toolbar(&widths, available, gap, TRANSPORT_BUTTON) else {
         ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_min_max(row.min, pos2((row.right() - 30.0).max(row.left()), row.bottom()))), |ui| {
             egui::ScrollArea::horizontal().id_salt((prefix, "transport-scroll")).show(ui, |ui| {
-                ui.horizontal(|ui| {
+                crate::rtl::row_centered(ui, |ui| {
                     for (icon, command, label) in &buttons {
                         let (rect, _) = ui.allocate_exact_size(vec2(TRANSPORT_BUTTON, TRANSPORT_BUTTON), Sense::hover());
                         if transport_button(app, ui, rect, prefix, *icon, command, label) {
@@ -1178,14 +1260,20 @@ fn transport(app: &mut FilmcraftApp, ui: &mut egui::Ui, row: Rect, which: Which)
     };
     let pitch = TRANSPORT_BUTTON + gap;
     let total = fit.shown.len() as f32 * pitch - gap + if fit.overflow.is_empty() { 0.0 } else { pitch };
-    let mut x = row.center().x - 15.0 - total.max(TRANSPORT_BUTTON) / 2.0;
+    // Right to left in an Arabic panel: the first button keeps the block's outer edge.
+    let rtl = crate::rtl::panel_is_rtl();
+    let mut x = if rtl {
+        row.center().x - 15.0 + total.max(TRANSPORT_BUTTON) / 2.0 - TRANSPORT_BUTTON
+    } else {
+        row.center().x - 15.0 - total.max(TRANSPORT_BUTTON) / 2.0
+    };
     for (index, _) in &fit.shown {
         let Some((icon, command, label)) = buttons.get(*index) else { continue };
         let rect = Rect::from_min_size(pos2(x, row.min.y + 2.0), vec2(TRANSPORT_BUTTON, TRANSPORT_BUTTON));
         if transport_button(app, ui, rect, prefix, *icon, command, label) {
             invoke_transport(app, ui.ctx(), which, command);
         }
-        x += pitch;
+        x += if rtl { -pitch } else { pitch };
     }
     if !fit.overflow.is_empty() {
         let rect = Rect::from_min_size(pos2(x, row.min.y + 2.0), vec2(TRANSPORT_BUTTON, TRANSPORT_BUTTON));
@@ -1425,3 +1513,5 @@ mod tests {
         assert_eq!(sample_rgb(&Rgba { w: 4, h: 4, px: vec![0; 10] }, (0.5, 0.5)), None);
     }
 }
+
+// The monitor panel ends here.

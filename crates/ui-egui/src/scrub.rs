@@ -63,6 +63,8 @@ pub struct ScrubAudio {
     open: bool,
     last_tick: Option<Tick>,
     last_move: f64,
+    /// When the last scrub frame was measured (see `scrub_tick`), or 0 before the first one.
+    last_drag: f64,
 }
 
 impl ScrubAudio {
@@ -101,6 +103,19 @@ impl FilmcraftApp {
                 }
             }
             return false;
+        }
+        // A held pointer that moves the playhead is a scrub, and the frame it draws costs this
+        // machine the interval since the previous one. Feed that to the same automatic preview
+        // level that follows playback, so a heavy timeline also steps down while scrubbing.
+        if down && prev.is_some_and(|p| p != ph) {
+            if self.scrub.last_drag > 0.0 {
+                let dt_ms = ((now - self.scrub.last_drag) * 1000.0).clamp(1.0, 500.0);
+                let frame_ms = self.session.sequence_rate().frame_duration().seconds() * 1000.0;
+                crate::panels::monitor_view::step_auto_resolution(self, dt_ms, frame_ms);
+            }
+            self.scrub.last_drag = now;
+        } else {
+            self.scrub.last_drag = 0.0;
         }
         let on = self.session.prefs.audio.scrub_audio;
         if on && down && prev.is_some_and(|p| p != ph) {

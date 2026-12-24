@@ -4,7 +4,6 @@
 //! |---|---|---|
 //! | `sequence.applyDefaultTransitionsToSelection` | Sequence ▸ Apply Default Transitions to Selection (⇧D) | selected clips' edges; selected edit points |
 //! | `sequence.normalizeMixTrack` | Sequence ▸ Normalize Mix Track… | Mix fader so the mix peaks at the target |
-//! | `sequence.transcribe` | Sequence ▸ Transcribe Sequence… | `transcript.generate` on the sequence's audio clips |
 //! | `sequence.simplify` | Sequence ▸ Simplify Sequence… | a simplified copy of the sequence |
 //! | `captions.showActiveOnly` | Sequence ▸ Captions ▸ Show Active Caption Tracks Only | |
 //! | `markers.addFlashCue` | Markers ▸ Add Flash Cue Marker… | `MarkerKind::FlashCue` |
@@ -52,15 +51,6 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         ),
         spec("sequence.normalizeMixTrack", "Normalize Mix Track…", &["Sequence"], None, r#"{"db":f64=0}"#, has_audio_clips, normalize_mix),
         spec(
-            "sequence.transcribe",
-            "Transcribe Sequence…",
-            &["Sequence"],
-            None,
-            r#"{"track":"mix"|"A1"|id?,"language":"en|auto"?,"diarize":bool?,"maxSpeakers":n?,"model":str?}"#,
-            can_transcribe_sequence,
-            transcribe,
-        ),
-        spec(
             "sequence.simplify",
             "Simplify Sequence…",
             &["Sequence"],
@@ -103,13 +93,6 @@ fn has_audio_clips(s: &Session) -> std::result::Result<(), String> {
     has_seq(s)?;
     let q = s.active_sequence().ok_or("no sequence is open")?;
     if q.audio_tracks.iter().any(|t| !t.items.is_empty()) { Ok(()) } else { Err("the sequence has no audio clips".into()) }
-}
-
-/// Transcribe Sequence runs `transcript.generate`: disabled like it in a build without
-/// speech-to-text (#97), and when the sequence has no sound.
-fn can_transcribe_sequence(s: &Session) -> std::result::Result<(), String> {
-    crate::transcript::can_transcribe(s)?;
-    has_audio_clips(s)
 }
 
 fn has_caption_track(s: &Session) -> std::result::Result<(), String> {
@@ -258,39 +241,6 @@ fn normalize_mix(s: &mut Session, p: &Value) -> Result<Value> {
     crate::clip_ops::collapse_history(s, n0, "Normalize Mix Track");
     let after = s.active_sequence().map(|q| q.master_volume_db).unwrap_or(0.0);
     Ok(json!({"peakBeforeDb": first, "peakDb": peak, "gainDb": after - before, "masterVolumeDb": after}))
-}
-
-// ---------------------------------------------------------------------------------------------
-// Transcribe Sequence
-// ---------------------------------------------------------------------------------------------
-
-/// Sequence ▸ Transcribe Sequence…: transcribe the media of the sequence's audio clips (all audio
-/// tracks — "Mix" — or one track) with `transcript.generate`.
-fn transcribe(s: &mut Session, p: &Value) -> Result<Value> {
-    let q = s.active_sequence().ok_or(EngineError::NoSequence)?;
-    let track = match p.get("track") {
-        None => None,
-        Some(Value::String(t)) if t.eq_ignore_ascii_case("mix") => None,
-        Some(_) => Some(crate::commands::track_p(s, p, "track", "sequence.transcribe")?.ok_or_else(|| bad("sequence.transcribe", "unknown `track`"))?),
-    };
-    let mut items = Vec::new();
-    for t in q.audio_tracks.iter().filter(|t| track.is_none_or(|x| x == t.id)) {
-        for it in t.items.iter().filter(|i| i.enabled) {
-            if !items.contains(&it.item.0) {
-                items.push(it.item.0);
-            }
-        }
-    }
-    if items.is_empty() {
-        return Err(EngineError::Other("there are no audio clips to transcribe".into()));
-    }
-    let mut params = json!({"items": items});
-    for k in ["language", "diarize", "maxSpeakers", "model"] {
-        if let Some(v) = p.get(k) {
-            params[k] = v.clone();
-        }
-    }
-    s.execute("transcript.generate", params)
 }
 
 // ---------------------------------------------------------------------------------------------

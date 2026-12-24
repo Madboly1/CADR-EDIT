@@ -21,9 +21,22 @@ pub const TEXT_LAYER: &str = "graphic_text";
 pub const SHAPE_LAYER: &str = "graphic_shape";
 
 pub const ALIGN_OPTS: &[&str] = &["Left", "Center", "Right", "Justify"];
+pub const ANIM_BASED_OPTS: &[&str] = &["Characters", "Words", "Lines"];
 pub const CAPS_OPTS: &[&str] = &["Normal", "All Caps", "Small Caps"];
 pub const STROKE_OPTS: &[&str] = &["Outer", "Center", "Inner"];
-pub const SHAPE_OPTS: &[&str] = &["Rectangle", "Ellipse", "Polygon", "Path"];
+pub const SHAPE_OPTS: &[&str] = &["Rectangle", "Ellipse", "Polygon", "Path", "Star", "Group"];
+/// The shape kind that holds other layers and draws nothing itself: After Effects' shape group.
+pub const GROUP_SHAPE: u32 = 5;
+/// After Effects' Merge Paths menu: how this shape combines with the one above it.
+pub const MERGE_OPTS: &[&str] = &["No Merge", "Add", "Subtract", "Intersect", "Exclude"];
+/// After Effects' Track Matte menu: whether the layer above cuts this one out, and how.
+pub const MATTE_OPTS: &[&str] = &["No Matte", "Alpha Matte", "Alpha Inverted Matte", "Luma Matte", "Luma Inverted Matte"];
+/// A star or a regular polygon drawn with an inner and an outer radius.
+pub const STAR_OPTS: &[&str] = &["Star", "Polygon"];
+/// How a stroke ends at the first and last point of an open outline.
+pub const CAP_OPTS: &[&str] = &["Butt", "Round", "Square"];
+/// How a stroke turns a corner.
+pub const JOIN_OPTS: &[&str] = &["Miter", "Round", "Bevel"];
 pub const FILL_KIND_OPTS: &[&str] = &["Solid", "Linear Gradient"];
 
 /// Whether an effect instance is a graphic layer.
@@ -33,6 +46,12 @@ pub fn is_layer_id(id: &str) -> bool {
 
 pub fn is_layer(e: &EffectInstance) -> bool {
     is_layer_id(&e.effect)
+}
+
+/// Whether a shape layer is a group: it holds other layers and draws nothing itself. Reads the
+/// stored value, like the layer list does (a group's kind is not animated).
+pub fn is_group_layer(e: &EffectInstance) -> bool {
+    matches!(e.params.get("shape").map(|p| &p.value), Some(ParamValue::Choice(c)) if *c == GROUP_SHAPE)
 }
 
 /// Give every graphic layer without a uid (or with a uid another layer already uses) a fresh one
@@ -127,6 +146,19 @@ fn appearance() -> Vec<ParamDef> {
     ]
 }
 
+/// After Effects' repeater: the layer drawn again and again, each copy offset, turned and scaled a
+/// little more than the one before. Copies = 1 is the layer as it is (no repetition).
+fn repeater() -> Vec<ParamDef> {
+    const R: &str = "Repeater";
+    vec![
+        fl("repeater_copies", "Copies", 1.0, (1.0, 200.0), (1.0, 50.0), "", R),
+        p("repeater_offset", "Repeater Offset", ParamKind::Point, ParamValue::Vec2(Vec2::new(0.0, 0.0)), true, R),
+        p("repeater_rotation", "Repeater Rotation", ParamKind::Angle, ParamValue::Float(0.0), true, R),
+        fl("repeater_scale", "Repeater Scale", 100.0, (0.0, 10_000.0), (0.0, 400.0), "%", R),
+        fl("repeater_opacity", "Repeater Opacity", 100.0, (0.0, 100.0), (0.0, 100.0), "%", R),
+    ]
+}
+
 fn transform() -> Vec<ParamDef> {
     const T: &str = "Transform";
     vec![
@@ -141,14 +173,24 @@ fn transform() -> Vec<ParamDef> {
 }
 
 fn layer_def(id: &'static str, name: &'static str, mut params: Vec<ParamDef>) -> EffectDef {
+    const M: &str = "Motion Blur";
+    // every layer takes a track matte: the layer above it, used as its alpha or luma (AE's menu)
+    params.push(chc("matte", "Track Matte", MATTE_OPTS, 0, ""));
+    // motion blur is opt-in per layer and the sample count stays low: the cost is paid only by the
+    // layers that ask for it, and it stays a few passes instead of a film-quality many
+    params.push(bo("motion_blur", "Motion Blur", false, M));
+    params.push(fl("shutter_angle", "Shutter Angle", 180.0, (0.0, 720.0), (0.0, 720.0), "\u{b0}", M));
+    params.push(fl("blur_samples", "Samples", 4.0, (2.0, 16.0), (2.0, 16.0), "", M));
     params.extend(appearance());
     params.extend(transform());
+    params.extend(repeater());
     EffectDef { id, name, kind: EffectKind::Video, category: &[], params, intrinsic: false, accelerated: true, float32: true, yuv: false }
 }
 
 /// Definitions of the two layer kinds (appended to the effect registry; not in the Effects panel).
 pub(crate) fn layer_defs() -> Vec<EffectDef> {
     const X: &str = "Text";
+    const N: &str = "Text Animator";
     const S: &str = "Shape";
     vec![
         layer_def(
@@ -174,6 +216,14 @@ pub(crate) fn layer_defs() -> Vec<EffectDef> {
                 fl("box_width", "Text Box Width", 0.0, (0.0, 100_000.0), (0.0, 3840.0), "", X),
                 fl("box_height", "Text Box Height", 0.0, (0.0, 100_000.0), (0.0, 2160.0), "", X),
                 bo("vertical", "Vertical Text", false, X),
+                chc("anim_based", "Animate", ANIM_BASED_OPTS, 0, N),
+                fl("anim_start", "Range Start", 0.0, (-100.0, 200.0), (0.0, 100.0), "%", N),
+                fl("anim_end", "Range End", 100.0, (-100.0, 200.0), (0.0, 100.0), "%", N),
+                fl("anim_offset", "Range Offset", 0.0, (-1000.0, 1000.0), (-100.0, 100.0), "%", N),
+                p("anim_position", "Animator Position", ParamKind::Point, ParamValue::Vec2(Vec2::new(0.0, 0.0)), true, N),
+                fl("anim_scale", "Animator Scale", 100.0, (0.0, 10_000.0), (0.0, 400.0), "%", N),
+                p("anim_rotation", "Animator Rotation", ParamKind::Angle, ParamValue::Float(0.0), true, N),
+                fl("anim_opacity", "Animator Opacity", 100.0, (0.0, 100.0), (0.0, 100.0), "%", N),
             ],
         ),
         layer_def(
@@ -182,10 +232,27 @@ pub(crate) fn layer_defs() -> Vec<EffectDef> {
             vec![
                 tx("name", "Layer Name", "", false, ""),
                 chc("shape", "Shape", SHAPE_OPTS, 0, S),
+                fl("offset_paths", "Offset Paths", 0.0, (-1000.0, 1000.0), (-200.0, 200.0), "px", S),
+                chc("merge", "Merge Paths", MERGE_OPTS, 0, S),
                 p("size", "Size", ParamKind::Point, ParamValue::Vec2(Vec2::new(400.0, 200.0)), true, S),
                 fl("sides", "Polygon Sides", 6.0, (3.0, 64.0), (3.0, 16.0), "", S),
                 fl("corner_radius", "Corner Radius", 0.0, (0.0, 10_000.0), (0.0, 200.0), "", S),
                 p("points", "Path Points", ParamKind::Curve { hue: false }, ParamValue::Curve(vec![]), false, S),
+                p("curve_handles", "Path Curve Handles", ParamKind::Curve { hue: false }, ParamValue::Curve(vec![]), false, S),
+                p("shape_pos", "Shape Position", ParamKind::Point, ParamValue::Vec2(Vec2::new(0.0, 0.0)), true, S),
+                chc("star_type", "Star Type", STAR_OPTS, 0, S),
+                fl("star_points", "Star Points", 5.0, (3.0, 64.0), (3.0, 12.0), "", S),
+                fl("star_inner", "Inner Radius", 100.0, (0.0, 10_000.0), (0.0, 400.0), "", S),
+                fl("star_outer", "Outer Radius", 200.0, (0.0, 10_000.0), (0.0, 400.0), "", S),
+                fl("star_rotation", "Star Rotation", 0.0, (-3600.0, 3600.0), (-180.0, 180.0), "\u{b0}", S),
+                fl("fill_opacity", "Fill Opacity", 100.0, (0.0, 100.0), (0.0, 100.0), "%", S),
+                chc("stroke_cap", "Line Cap", CAP_OPTS, 1, S),
+                chc("stroke_join", "Line Join", JOIN_OPTS, 1, S),
+                fl("dash_len", "Dash Length", 0.0, (0.0, 10_000.0), (0.0, 200.0), "", S),
+                fl("dash_gap", "Dash Gap", 0.0, (0.0, 10_000.0), (0.0, 200.0), "", S),
+                fl("trim_start", "Trim Start", 0.0, (-100.0, 200.0), (0.0, 100.0), "%", S),
+                fl("trim_end", "Trim End", 100.0, (-100.0, 200.0), (0.0, 100.0), "%", S),
+                fl("trim_offset", "Trim Offset", 0.0, (-3600.0, 3600.0), (-180.0, 180.0), "\u{b0}", S),
             ],
         ),
     ]
@@ -268,6 +335,61 @@ pub struct LayerTransform {
     pub opacity: f32,
 }
 
+/// Motion blur for a layer: the shutter is open for `shutter_angle` of a frame, and the layer is
+/// drawn `samples` times across that window and averaged, which is what After Effects does.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MotionBlur {
+    /// Shutter angle in degrees: 360 opens the shutter for the whole frame interval.
+    pub shutter_angle: f64,
+    /// How many sub-frames the layer is drawn at (2..=16). More samples, smoother smear.
+    pub samples: u32,
+}
+
+/// The repeater: how many copies of a layer to draw, and the step from one copy to the next.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Repeater {
+    pub copies: u32,
+    pub offset: Vec2,
+    /// Degrees added to the rotation of each copy after the first.
+    pub rotation: f64,
+    /// Multiplier applied to the scale of each copy after the first (1 = same size).
+    pub scale: f64,
+    /// Multiplier applied to the opacity of each copy after the first (1 = same opacity).
+    pub opacity: f64,
+}
+
+impl Default for Repeater {
+    fn default() -> Self {
+        Self { copies: 1, offset: Vec2::ZERO, rotation: 0.0, scale: 1.0, opacity: 1.0 }
+    }
+}
+
+/// A text animator: a range over the characters, words or lines of the title, and the look the
+/// units inside it take on. The defaults leave the title exactly as laid out.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TextAnimator {
+    /// 0 characters, 1 words, 2 lines ([`ANIM_BASED_OPTS`]).
+    pub based: u32,
+    /// Range start, end and offset as percentages of the text.
+    pub start: f32,
+    pub end: f32,
+    pub offset: f32,
+    /// Movement in layer pixels.
+    pub position: (f32, f32),
+    /// Size as a percentage of the laid-out size.
+    pub scale: f32,
+    /// Rotation in degrees about each unit's own origin.
+    pub rotation: f32,
+    /// Opacity as a percentage.
+    pub opacity: f32,
+}
+
+impl Default for TextAnimator {
+    fn default() -> Self {
+        Self { based: 0, start: 0.0, end: 100.0, offset: 0.0, position: (0.0, 0.0), scale: 100.0, rotation: 0.0, opacity: 100.0 }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextProps {
     pub text: String,
@@ -293,6 +415,8 @@ pub struct TextProps {
     pub box_height: f32,
     /// Vertical text (characters stacked top to bottom; columns right to left).
     pub vertical: bool,
+    /// The layer's text animator (a range over the characters, words or lines).
+    pub anim: TextAnimator,
     /// Per-character style overrides as *byte* ranges of `text` (sorted, non-overlapping).
     pub runs: Vec<(std::ops::Range<usize>, crate::graphic_design::CharStyle)>,
 }
@@ -306,6 +430,59 @@ pub struct ShapeProps {
     pub corner_radius: f32,
     /// Path vertices in layer pixels (shape 3), closed.
     pub points: Vec<[f32; 2]>,
+    /// Optional curve handles for the path (shape 3). The edge from `points[i]` to the next point
+    /// (wrapping) is a cubic with control points `handles[2 * i]` and `handles[2 * i + 1]`. Edges
+    /// without a pair of handles stay straight, so a layer without handles reads as before.
+    pub handles: Vec<[f32; 2]>,
+    /// The shape's own offset inside the layer (the layer's Position moves the layer).
+    pub offset: (f32, f32),
+    /// 0 star, 1 regular polygon; only read when `shape` is the star content.
+    pub star_type: u32,
+    pub star_points: u32,
+    pub star_inner: f32,
+    pub star_outer: f32,
+    pub star_rotation: f32,
+    /// Fill opacity as a fraction (1 = opaque).
+    pub fill_opacity: f32,
+    /// 0 butt, 1 round, 2 square.
+    pub cap: u32,
+    /// 0 miter, 1 round, 2 bevel.
+    pub join: u32,
+    /// Dash length and gap in layer pixels; 0 length draws a solid line.
+    pub dash: (f32, f32),
+    /// Trim Paths: start, end and offset as fractions of the outline's length (1 = whole).
+    pub trim: (f32, f32, f32),
+    /// Offset Paths: how far the outline moves along its own normals, in layer pixels (negative
+    /// pulls it inward).
+    pub offset_paths: f32,
+    /// Merge Paths: how this shape combines with the shape above it (`MERGE_OPTS`; 0 = no merge).
+    pub merge: u32,
+}
+
+impl Default for ShapeProps {
+    fn default() -> Self {
+        Self {
+            shape: 0,
+            size: (400.0, 200.0),
+            sides: 6,
+            corner_radius: 0.0,
+            points: Vec::new(),
+            handles: Vec::new(),
+            offset: (0.0, 0.0),
+            star_type: 0,
+            star_points: 5,
+            star_inner: 100.0,
+            star_outer: 200.0,
+            star_rotation: 0.0,
+            fill_opacity: 1.0,
+            cap: 1,
+            join: 1,
+            dash: (0.0, 0.0),
+            offset_paths: 0.0,
+            merge: 0,
+            trim: (0.0, 1.0, 0.0),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -324,8 +501,29 @@ pub struct LayerSpec {
     /// Responsive Design – Position.
     pub pin: Option<crate::graphic_design::Pin>,
     pub content: LayerContent,
+    /// The layer above this one cuts it out (`MATTE_OPTS`; 0 = no matte).
+    pub matte: u32,
+    /// The group layer this one belongs to (its uid): the group's transform applies to it.
+    pub parent: Option<u64>,
+    /// Merge Paths: the outline this layer draws instead of its own, when it merges with the layer
+    /// above it (a loop inside another is a hole). Filled in by the renderer, which is the only
+    /// place that sees both layers at once.
+    pub merged: Option<Vec<Vec<[f32; 2]>>>,
+    /// Motion blur, when the layer has it on: the renderer draws the layer at several sub-times
+    /// across the shutter and averages them. Off by default, and only layers with it on pay.
+    pub blur: Option<MotionBlur>,
+    /// The repeater: how many copies of the layer to draw, and how far each copy steps past the
+    /// one before (offset in layer pixels, rotation in degrees, scale as a percentage of the last).
+    pub repeater: Repeater,
     pub appearance: Appearance,
     pub transform: LayerTransform,
+}
+
+impl LayerSpec {
+    /// Whether this layer is a group: it holds other layers and draws nothing itself.
+    pub fn is_group(&self) -> bool {
+        matches!(&self.content, LayerContent::Shape(s) if s.shape == GROUP_SHAPE)
+    }
 }
 
 fn val(e: &EffectInstance, id: &str, t: Tick) -> ParamValue {
@@ -389,6 +587,19 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
                 box_width: ff(e, "box_width", t).max(0.0),
                 box_height: ff(e, "box_height", t).max(0.0),
                 vertical: bb(e, "vertical", t),
+                anim: TextAnimator {
+                    based: ch(e, "anim_based", t),
+                    start: ff(e, "anim_start", t),
+                    end: ff(e, "anim_end", t),
+                    offset: ff(e, "anim_offset", t),
+                    position: {
+                        let p = vv(e, "anim_position", t);
+                        (p.x as f32, p.y as f32)
+                    },
+                    scale: ff(e, "anim_scale", t),
+                    rotation: ff(e, "anim_rotation", t),
+                    opacity: ff(e, "anim_opacity", t),
+                },
             }
         }),
         SHAPE_LAYER => {
@@ -399,6 +610,23 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
                 sides: ff(e, "sides", t).round().clamp(3.0, 64.0) as u32,
                 corner_radius: ff(e, "corner_radius", t).max(0.0),
                 points: val(e, "points", t).as_curve().map(<[_]>::to_vec).unwrap_or_default(),
+                handles: val(e, "curve_handles", t).as_curve().map(<[_]>::to_vec).unwrap_or_default(),
+                offset: {
+                    let o = vv(e, "shape_pos", t);
+                    (o.x as f32, o.y as f32)
+                },
+                star_type: ch(e, "star_type", t),
+                star_points: ff(e, "star_points", t).round().clamp(3.0, 64.0) as u32,
+                star_inner: ff(e, "star_inner", t).max(0.0),
+                star_outer: ff(e, "star_outer", t).max(0.0),
+                star_rotation: ff(e, "star_rotation", t),
+                fill_opacity: (ff(e, "fill_opacity", t) / 100.0).clamp(0.0, 1.0),
+                cap: ch(e, "stroke_cap", t),
+                join: ch(e, "stroke_join", t),
+                dash: (ff(e, "dash_len", t).max(0.0), ff(e, "dash_gap", t).max(0.0)),
+                trim: (ff(e, "trim_start", t) / 100.0, ff(e, "trim_end", t) / 100.0, ff(e, "trim_offset", t) / 360.0),
+                offset_paths: ff(e, "offset_paths", t).clamp(-1000.0, 1000.0),
+                merge: ch(e, "merge", t),
             })
         }
         _ => return None,
@@ -442,6 +670,20 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
         uid: e.layer.as_ref().map_or(0, |x| x.uid),
         pin: e.layer.as_ref().and_then(|x| x.pin.clone()).filter(|p| p.any()),
         content,
+        matte: ch(e, "matte", t),
+        parent: e.layer.as_ref().and_then(|x| x.parent),
+        merged: None,
+        blur: bb(e, "motion_blur", t).then(|| MotionBlur {
+            shutter_angle: f64::from(ff(e, "shutter_angle", t)).clamp(0.0, 720.0),
+            samples: (ff(e, "blur_samples", t).round() as u32).clamp(2, 16),
+        }),
+        repeater: Repeater {
+            copies: (ff(e, "repeater_copies", t).round() as u32).clamp(1, 200),
+            offset: vv(e, "repeater_offset", t),
+            rotation: f64::from(ff(e, "repeater_rotation", t)),
+            scale: (f64::from(ff(e, "repeater_scale", t)) / 100.0).max(0.0),
+            opacity: (f64::from(ff(e, "repeater_opacity", t)) / 100.0).clamp(0.0, 1.0),
+        },
         appearance: Appearance {
             fill: bb(e, "fill", t).then(|| cc(e, "fill_color", t)),
             gradient: (bb(e, "fill", t) && ch(e, "fill_kind", t) == 1).then(|| LinearGradient {
@@ -515,7 +757,7 @@ pub fn new_vertical_text_layer(text: &str, position: Vec2, size: f64) -> EffectI
 /// Reset a layer's parameters to their defaults, keeping its content (name, text, shape kind,
 /// geometry and path) — Graphics ▸ Reset All Parameters.
 pub fn reset_layer_params(e: &mut EffectInstance) {
-    const KEEP: &[&str] = &["name", "text", "shape", "size", "sides", "points", "vertical", "box_width", "box_height"];
+    const KEEP: &[&str] = &["name", "text", "shape", "size", "sides", "points", "curve_handles", "vertical", "box_width", "box_height"];
     let Some(def) = crate::effect::find_effect(&e.effect) else { return };
     let mut fresh = def.instance();
     for k in KEEP {
@@ -529,7 +771,7 @@ pub fn reset_layer_params(e: &mut EffectInstance) {
 /// A new shape layer centred at `position`.
 pub fn new_shape_layer(shape: u32, position: Vec2, size: Vec2, points: Vec<[f32; 2]>) -> EffectInstance {
     let mut e = layer_instance(SHAPE_LAYER);
-    set(&mut e, "shape", ParamValue::Choice(shape.min(3)));
+    set(&mut e, "shape", ParamValue::Choice(shape.min(SHAPE_OPTS.len() as u32 - 1)));
     set(&mut e, "position", ParamValue::Vec2(position));
     set(&mut e, "size", ParamValue::Vec2(size));
     set(&mut e, "points", ParamValue::Curve(points));

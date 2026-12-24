@@ -12,7 +12,7 @@
 //! - [`tr_ctx`]: when one English word needs different translations (the Edit menu, the Edit button).
 //! - [`fmt`]: fill `{name}` placeholders after translating a template; translators may reorder them.
 //!
-//! Japanese text uses the Japanese craft-fonts when FilmCraft was built with them (`CRAFT_FONTS_DIR`;
+//! Japanese text uses the Japanese craft-fonts when CADR Studio was built with them (`CRAFT_FONTS_DIR`;
 //! `theme::install` already puts them in every font family, see [`craft_japanese_font`]), otherwise
 //! a font already installed on the system ([`system_japanese_font`]); with neither, switching to
 //! Japanese is refused with a message.
@@ -23,7 +23,8 @@
 
 mod catalog;
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, OnceLock};
 
 use catalog::Catalog;
@@ -58,6 +59,9 @@ pub enum Language {
     /// Swedish.
     Sv,
     Tr,
+    /// Arabic. UI text uses the RTL shaping and layout helpers in `rtl.rs`; panels must opt into
+    /// mirrored geometry where their layout is directional. Timeline time order stays LTR.
+    Ar,
 }
 
 static JAPANESE: OnceLock<Catalog> = OnceLock::new();
@@ -76,9 +80,10 @@ static BOSNIAN: OnceLock<Catalog> = OnceLock::new();
 static CZECH: OnceLock<Catalog> = OnceLock::new();
 static SWEDISH: OnceLock<Catalog> = OnceLock::new();
 static TURKISH: OnceLock<Catalog> = OnceLock::new();
+static ARABIC: OnceLock<Catalog> = OnceLock::new();
 
 impl Language {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 18] = [
         Self::En,
         Self::Ja,
         Self::Es,
@@ -96,6 +101,7 @@ impl Language {
         Self::Sv,
         Self::Tr,
         Self::Bs,
+        Self::Ar,
     ];
 
     /// BCP 47 tag for AccessKit and the web IME's hidden input. Keep the persisted spelling
@@ -119,6 +125,7 @@ impl Language {
             Self::Pl => "pl",
             Self::Sv => "sv",
             Self::Tr => "tr",
+            Self::Ar => "ar",
         }
     }
 
@@ -141,6 +148,7 @@ impl Language {
             Self::Pl => "Polski",
             Self::Sv => "Svenska",
             Self::Tr => "Türkçe",
+            Self::Ar => "العربية",
         }
     }
 
@@ -163,6 +171,7 @@ impl Language {
             "pl" => Some(Self::Pl),
             "sv" => Some(Self::Sv),
             "tr" => Some(Self::Tr),
+            "ar" => Some(Self::Ar),
             _ => None,
         }
     }
@@ -177,7 +186,7 @@ impl Language {
     /// only for Simplified locales (`zh`, `zh-CN`, `zh-SG`, `zh-Hans…`); Traditional ones (`zh-TW`,
     /// `zh-HK`, `zh-MO`, `zh-Hant…`) are skipped.
     pub fn from_locales(tags: &[String]) -> Self {
-        const PRIMARY: [(&str, Language); 17] = [
+        const PRIMARY: [(&str, Language); 18] = [
             ("en", Language::En),
             ("ja", Language::Ja),
             ("es", Language::Es),
@@ -195,6 +204,7 @@ impl Language {
             ("pl", Language::Pl),
             ("sv", Language::Sv),
             ("tr", Language::Tr),
+            ("ar", Language::Ar),
         ];
         tags.iter()
             .find_map(|tag| {
@@ -232,6 +242,7 @@ impl Language {
             Self::Pl => "pl",
             Self::Sv => "sv",
             Self::Tr => "tr",
+            Self::Ar => "ar",
         }
     }
 
@@ -255,11 +266,15 @@ impl Language {
             Self::Pl => Some(POLISH.get_or_init(|| Catalog::parse(include_str!("i18n/pl.tsv")))),
             Self::Sv => Some(SWEDISH.get_or_init(|| Catalog::parse(include_str!("i18n/sv.tsv")))),
             Self::Tr => Some(TURKISH.get_or_init(|| Catalog::parse(include_str!("i18n/tr.tsv")))),
+            Self::Ar => Some(ARABIC.get_or_init(|| Catalog::parse(include_str!("i18n/ar.tsv")))),
         }
     }
 
     /// Translate an English UI string; unknown strings come back unchanged.
     pub fn tr(self, text: &str) -> &str {
+        if let Some(own) = user_lookup(self, None, text) {
+            return own;
+        }
         self.catalog().and_then(|c| c.plain(text)).unwrap_or(text)
     }
 
@@ -323,8 +338,189 @@ pub fn current() -> Language {
     CURRENT.with(Cell::get)
 }
 
+/// Draw with `lang` as the interface language, restoring the previous one afterwards (including
+/// when `f` panics). Panel chrome and content are drawn inside this, so one panel can be Arabic
+/// while the rest of the window stays English.
+pub fn with_language<R>(lang: Language, f: impl FnOnce() -> R) -> R {
+    struct Restore(Language);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            set_current(self.0);
+        }
+    }
+    let _restore = Restore(current());
+    set_current(lang);
+    f()
+}
+
+/// One of the user's own translations, layered over the shipped catalog.
+struct UserEntry {
+    context: String,
+    source: String,
+    text: &'static str,
+}
+
+thread_local! {
+    /// Keys a panel looked up while its string list was being collected: `(context, source)`.
+    static RECORDED: RefCell<Option<BTreeMap<(String, String), ()>>> = const { RefCell::new(None) };
+    /// Cheap flag, so a lookup costs one cell read while nothing is being collected.
+    static RECORDING: Cell<bool> = const { Cell::new(false) };
+    /// The user's own translations per language, hashed by `(context, source)`.
+    static USER: RefCell<HashMap<&'static str, HashMap<u64, Vec<UserEntry>>>> = RefCell::new(HashMap::new());
+}
+
+fn note_key(context: Option<&str>, text: &str) {
+    if !RECORDING.with(Cell::get) {
+        return;
+    }
+    RECORDED.with(|r| {
+        if let Some(set) = r.borrow_mut().as_mut() {
+            set.insert((context.unwrap_or_default().to_string(), text.to_string()), ());
+        }
+    });
+}
+
+/// Start collecting the strings a panel looks up, clearing anything collected before.
+pub fn start_recording() {
+    RECORDED.with(|r| *r.borrow_mut() = Some(BTreeMap::new()));
+    RECORDING.with(|c| c.set(true));
+}
+
+/// The strings collected so far, sorted, without stopping the collection.
+pub fn recorded() -> Vec<(String, String)> {
+    RECORDED.with(|r| r.borrow().as_ref().map(|s| s.keys().cloned().collect()).unwrap_or_default())
+}
+
+/// Stop collecting and return the strings seen since [`start_recording`], sorted.
+pub fn stop_recording() -> Vec<(String, String)> {
+    RECORDING.with(|c| c.set(false));
+    let keys = recorded();
+    RECORDED.with(|r| *r.borrow_mut() = None);
+    keys
+}
+
+fn key_hash(context: &str, text: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    context.hash(&mut h);
+    0xffu8.hash(&mut h);
+    text.hash(&mut h);
+    h.finish()
+}
+
+fn user_lookup(lang: Language, context: Option<&str>, text: &str) -> Option<&'static str> {
+    let ctx = context.unwrap_or_default();
+    USER.with(|u| {
+        let b = u.borrow();
+        let map = b.get(lang.code())?;
+        if map.is_empty() {
+            return None;
+        }
+        let h = key_hash(ctx, text);
+        map.get(&h).and_then(|list| list.iter().find(|e| e.context == ctx && e.source == text)).map(|e| e.text)
+    })
+}
+
+/// Set one of the user's own translations; an empty `translation` removes the entry.
+pub fn set_user_entry(lang: Language, context: Option<&str>, text: &str, translation: &str) {
+    let ctx = context.unwrap_or_default().to_string();
+    let h = key_hash(&ctx, text);
+    USER.with(|u| {
+        let mut b = u.borrow_mut();
+        let list = b.entry(lang.code()).or_default().entry(h).or_default();
+        list.retain(|e| !(e.context == ctx && e.source == text));
+        if !translation.trim().is_empty() {
+            let text_owned = text.to_string();
+            list.push(UserEntry { context: ctx, source: text_owned, text: Box::leak(translation.to_string().into_boxed_str()) });
+        }
+    });
+}
+
+/// The shipped catalog's text for a key, ignoring the user's own entries.
+pub fn shipped(lang: Language, context: Option<&str>, text: &str) -> Option<&'static str> {
+    lang.catalog().and_then(|c| match context {
+        Some(ctx) => c.contextual(ctx, text).or_else(|| c.plain(text)),
+        None => c.plain(text),
+    })
+}
+
+/// The user's own translation for a key, if he wrote one.
+pub fn user_entry(lang: Language, context: Option<&str>, text: &str) -> Option<&'static str> {
+    user_lookup(lang, context, text)
+}
+
+/// How many of the user's own translations `lang` has.
+pub fn user_entry_count(lang: Language) -> usize {
+    USER.with(|u| u.borrow().get(lang.code()).map(|m| m.values().map(Vec::len).sum()).unwrap_or(0))
+}
+
+fn escape_tsv(s: &str) -> String {
+    s.replace('\\', "\\\\").replace('\t', "\\t").replace('\n', "\\n")
+}
+
+fn unescape_tsv(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some('\\') => out.push('\\'),
+            Some(other) => {
+                out.push('\\');
+                out.push(other);
+            }
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
+/// The user's translations for `lang` as a catalog file, in the same TSV format as the shipped
+/// ones, so they can be exported and later folded into `ar.tsv`.
+pub fn user_catalog_tsv(lang: Language) -> String {
+    let mut rows: Vec<(String, String, &'static str)> = USER.with(|u| {
+        u.borrow().get(lang.code()).map(|m| m.values().flatten().map(|e| (e.context.clone(), e.source.clone(), e.text)).collect()).unwrap_or_default()
+    });
+    rows.sort_by(|a, b| (a.0.as_str(), a.1.as_str()).cmp(&(b.0.as_str(), b.1.as_str())));
+    let mut out = String::from("# Your own translations for this language. Columns, separated by a TAB:  context <TAB> source <TAB> translation\n");
+    for (ctx, src, tr) in rows {
+        out.push_str(&escape_tsv(&ctx));
+        out.push('\t');
+        out.push_str(&escape_tsv(&src));
+        out.push('\t');
+        out.push_str(&escape_tsv(tr));
+        out.push('\n');
+    }
+    out
+}
+
+/// Load the user's catalog for `lang` from catalog-file text, replacing what was loaded before.
+pub fn load_user_catalog(lang: Language, tsv: &str) {
+    USER.with(|u| u.borrow_mut().remove(lang.code()));
+    for line in tsv.lines() {
+        let line = line.trim_end();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let mut parts = line.split('\t');
+        let (Some(ctx), Some(src), Some(tr)) = (parts.next(), parts.next(), parts.next()) else {
+            continue;
+        };
+        let ctx = unescape_tsv(ctx);
+        let src = unescape_tsv(src);
+        let tr = unescape_tsv(tr);
+        set_user_entry(lang, if ctx.is_empty() { None } else { Some(ctx.as_str()) }, &src, &tr);
+    }
+}
+
 /// Translate an English UI string into the current language (the `tl!` macro, for literals).
 pub fn t(text: &str) -> &str {
+    note_key(None, text);
     current().tr(text)
 }
 
@@ -370,7 +566,11 @@ pub fn matches_query(text: &str, query: &str) -> bool {
 /// Like [`t`], for an English string that needs a disambiguating `context` (a catalog row whose
 /// first column is that context); falls back to the context-free translation.
 pub fn tr_ctx<'a>(context: &str, text: &'a str) -> &'a str {
+    note_key(Some(context), text);
     let lang = current();
+    if let Some(own) = user_lookup(lang, Some(context), text) {
+        return own;
+    }
     lang.catalog().and_then(|c| c.contextual(context, text)).unwrap_or_else(|| lang.tr(text))
 }
 
@@ -527,6 +727,7 @@ mod feature_name_tests {
             ("ru", include_str!("i18n/ru.tsv")),
             ("sv", include_str!("i18n/sv.tsv")),
             ("tr", include_str!("i18n/tr.tsv")),
+            ("ar", include_str!("i18n/ar.tsv")),
             ("uk", include_str!("i18n/uk.tsv")),
             ("zh-cn", include_str!("i18n/zh-cn.tsv")),
         ];

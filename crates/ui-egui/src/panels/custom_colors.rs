@@ -104,7 +104,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             ui.colored_label(ui.visuals().error_fg_color, &draft.error);
         }
         ui.separator();
-        ui.horizontal(|ui| {
+        crate::rtl::row_centered(ui, |ui| {
             let response = ui.add_enabled(draft.color.value().is_some(), egui::Button::new(tl!("Add and apply")));
             app.auto.add_response("labelColor.apply", &response, tl!("Add and apply"));
             apply = response.clicked();

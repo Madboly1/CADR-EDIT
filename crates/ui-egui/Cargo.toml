@@ -48,6 +48,8 @@ rustix = { version = "1", default-features = false, features = ["std", "time"] }
 cpu-time = "1"
 
 [dev-dependencies]
+# the snapshot test writes a rendered frame of the sequence beside the window shot
+image = { version = "0.25", default-features = false, features = ["png"] }
 pollster = "1"
 filmcraft-audio-dsp = { workspace = true, features = ["test-util"] }
 filmcraft-codecs = { workspace = true }

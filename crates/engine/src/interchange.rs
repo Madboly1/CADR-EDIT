@@ -11,6 +11,48 @@ use crate::{EngineError, Result, Session};
 /// Browser lists the same set.
 pub const EXTENSIONS: [&str; 7] = ["edl", "xml", "fcpxml", "otio", "aaf", "omf", "omfi"];
 
+/// Extension of a Premiere Pro project (lower case).
+pub const PRPROJ_EXTENSION: &str = "prproj";
+
+/// Whether this file is a Premiere project this build can read: the `.prproj` extension over a
+/// gzip container or a `<PremiereData>` document.
+pub fn is_prproj(path: &str, bytes: &[u8]) -> bool {
+    let ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+    ext.as_deref() == Some(PRPROJ_EXTENSION) && filmcraft_interchange::prproj::looks_like(bytes)
+}
+
+/// Read a Premiere project and report what it holds.
+///
+/// The reader maps the document's structure, not its timeline: the project model has no Premiere
+/// import yet, so nothing is added to the project and the report is what the import shows. Counts
+/// are what the file says, not what a conversion would produce.
+pub fn read_prproj(path: &str, bytes: &[u8]) -> Result<Value> {
+    let doc = filmcraft_interchange::prproj::read(bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let sequences: Vec<Value> = doc
+        .sequences
+        .iter()
+        .map(|q| {
+            json!({
+                "name": q.name,
+                "videoTracks": q.video_tracks,
+                "audioTracks": q.audio_tracks,
+                "clipItems": q.clip_items,
+                "unsupported": q.unsupported,
+            })
+        })
+        .collect();
+    Ok(json!({
+        "format": "prproj",
+        "path": path,
+        "name": doc.name,
+        "version": doc.version,
+        "clipItems": doc.clip_items,
+        "masterClips": doc.master_clips,
+        "sequences": sequences,
+        "unsupported": doc.unsupported,
+    }))
+}
+
 /// The interchange format of a file, if it is one (by content, with the extension as a hint).
 pub fn detect(path: &str, bytes: &[u8]) -> Option<Format> {
     let ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
@@ -22,6 +64,18 @@ pub fn detect(path: &str, bytes: &[u8]) -> Option<Format> {
 
 fn report_json(r: &filmcraft_interchange::Report) -> Vec<String> {
     r.entries.iter().map(|e| if e.count > 1 { format!("{} (×{})", e.message, e.count) } else { e.message.clone() }).collect()
+}
+
+/// The same report with the code and subject each line carries, so the interface can say it in the
+/// language it draws in. A line without a code keeps `code` empty and is shown as written.
+fn report_detail_json(r: &filmcraft_interchange::Report) -> Vec<Value> {
+    r.entries
+        .iter()
+        .map(|e| {
+            let text = if e.count > 1 { format!("{} (×{})", e.message, e.count) } else { e.message.clone() };
+            json!({"text": text, "code": e.code, "subject": e.subject})
+        })
+        .collect()
 }
 
 fn is_file_media(item: &filmcraft_project::ProjectItem) -> bool {
@@ -85,13 +139,58 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, bin: Op
         }
         _ => filmcraft_interchange::import_with(bytes, format, &opts).map_err(|e| EngineError::Other(format!("{path}: {e}")))?,
     };
+    finish_import(
+        s,
+        ImportedDocument { path, fragment, report, format_name: format.name(), rebase_source_timecode: format == Format::Edl, bin, name: opts.name },
+    )
+}
+
+/// Import a Premiere Pro project: its sequences, tracks and clips are placed in the project.
+///
+/// A `.prproj` is not one of the interchange [`Format`]s — the reader lives in its own module and
+/// names what it cannot represent instead of failing — so it goes through the same tail as the
+/// other documents: one undo step, then media linking.
+pub fn import_prproj(s: &mut Session, path: &str, bytes: &[u8], bin: Option<BinId>) -> Result<Value> {
+    let p = std::path::Path::new(path);
+    let document = std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
+    let opts = ImportOptions {
+        base_dir: document.parent().map(|d| d.to_string_lossy().to_string()),
+        name: p.file_stem().map(|n| n.to_string_lossy().to_string()),
+        ..Default::default()
+    };
+    let (fragment, report) = filmcraft_interchange::prproj::import(bytes, &opts).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    finish_import(s, ImportedDocument { path, fragment, report, format_name: "Premiere project", rebase_source_timecode: false, bin, name: opts.name })
+}
+
+/// A document read into a fragment, ready to be merged into the project and linked.
+struct ImportedDocument<'a> {
+    /// The document's path, as the caller named it: media paths and errors are relative to it.
+    path: &'a str,
+    /// What the reader built, with ids local to the fragment.
+    fragment: filmcraft_interchange::Imported,
+    /// What the reader could not represent.
+    report: filmcraft_interchange::Report,
+    /// The format name the result reports back.
+    format_name: &'a str,
+    /// Whether the source timecode should be rebased onto the media (EDLs carry no file identity).
+    rebase_source_timecode: bool,
+    /// The bin the document's items go into; the root when it is `None`.
+    bin: Option<BinId>,
+    /// The document's name for the undo step, when it has one.
+    name: Option<String>,
+}
+
+/// The part every document import shares: validate the sequences, merge the fragment into the
+/// project as one undo step, then link the media files that exist on disk.
+fn finish_import(s: &mut Session, doc: ImportedDocument<'_>) -> Result<Value> {
+    let ImportedDocument { path, fragment, report, format_name, rebase_source_timecode: rebase_edl, bin, name: doc_name } = doc;
     for item in fragment.project.items.values() {
         if let ItemKind::Sequence(sequence) = &item.kind {
             sequence.settings.validate().map_err(|e| EngineError::Other(format!("{path}: invalid imported sequence settings: {e}")))?;
         }
     }
     let before: std::collections::HashSet<ItemId> = s.project.items.keys().copied().collect();
-    let name = opts.name.clone().unwrap_or_else(|| format.name().to_string());
+    let name = doc_name.clone().unwrap_or_else(|| format_name.to_string());
     let seqs = s.edit(&format!("Import {name}"), |proj, _| {
         let seqs = filmcraft_interchange::merge_into(proj, fragment, bin);
         // A document that sets only some Motion parameters leaves the others at their "auto"
@@ -133,7 +232,7 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, bin: Op
             Some(src) => {
                 let info = src.info().clone();
                 let identity = crate::relink::identity_of(&*s.services, &file).ok();
-                let rebase = (format == Format::Edl).then_some(info.start_timecode).flatten();
+                let rebase = rebase_edl.then_some(info.start_timecode).flatten();
                 s.edit("Link Media", |proj, _| {
                     if let Some(item) = proj.items.get_mut(&id)
                         && let ItemKind::Media(m) = &mut item.kind
@@ -163,11 +262,12 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, bin: Op
         }
     }
     Ok(json!({
-        "format": format.name(),
+        "format": format_name,
         "sequences": seqs.iter().map(|i| i.0).collect::<Vec<_>>(),
         "linkedMedia": linked,
         "offlineMedia": offline,
         "report": report_json(&report),
+        "reportDetail": report_detail_json(&report),
     }))
 }
 

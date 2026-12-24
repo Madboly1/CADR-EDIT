@@ -32,7 +32,9 @@ impl Driver {
         let mut app = FilmcraftApp::new(s).with_control(rx);
         configure(&mut app);
         let shots = std::env::var_os("FILMCRAFT_UI_SHOTS").map(std::path::PathBuf::from);
-        let mut b = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_step_dt(1.0 / 60.0).with_max_steps(10_000);
+        // The IME tests type Japanese and Korean on purpose and Kadr ships no CJK font, so a
+        // glyph nothing can draw is drawn as tofu here instead of panicking the harness.
+        let mut b = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_step_dt(1.0 / 60.0).with_max_steps(10_000).allow_missing_glyphs();
         if shots.is_some() {
             b = b.wgpu().with_pixels_per_point(1.0);
         }

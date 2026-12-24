@@ -723,3 +723,15 @@ fn label_color_presets() {
     d.click("settings.cancel");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The Playback page is where a slow machine is set up, so it is worth a picture: the background
+/// preview render sits with the draft-resolution and hardware-decoding rows.
+#[test]
+fn the_playback_page_carries_the_background_preview_row() {
+    let mut d = Driver::demo();
+    d.menu("app.settings.playback");
+    for id in ["settings.playback.autoRenderPreviews", "settings.playback.draftDecode", "settings.playback.hardwareDecoding"] {
+        assert!(d.has(id), "{id} is on the Playback page");
+    }
+    d.shot("playback-row");
+}

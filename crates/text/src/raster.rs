@@ -284,6 +284,26 @@ impl Mask {
             }
         }
     }
+    /// Add `src` placed at (`ox`, `oy`) at `k` times its coverage (saturating at 1): one glyph at
+    /// partial opacity.
+    pub fn add_scaled(&mut self, src: &Mask, ox: i32, oy: i32, k: f32) {
+        for y in 0..src.h {
+            let ty = oy + y as i32;
+            if ty < 0 || ty >= self.h as i32 {
+                continue;
+            }
+            let x0 = (-ox).max(0) as usize;
+            let x1 = src.w.min((self.w as i32 - ox).max(0) as usize);
+            if x0 >= x1 {
+                continue;
+            }
+            let srow = &src.a[y * src.w + x0..y * src.w + x1];
+            let d0 = ty as usize * self.w + (ox + x0 as i32) as usize;
+            for (d, s) in self.a[d0..d0 + (x1 - x0)].iter_mut().zip(srow) {
+                *d = (*d + s * k).min(1.0);
+            }
+        }
+    }
     /// Per-pixel maximum with `o` (same size).
     pub fn max_with(&mut self, o: &Mask) {
         for (a, b) in self.a.iter_mut().zip(&o.a) {
@@ -310,6 +330,11 @@ struct Edge {
 /// Fill `path` into `m`, adding coverage (saturating at 1) — the union of what was there and the
 /// path for disjoint content.
 pub fn fill_into(path: &Path, m: &mut Mask, dx: f32, dy: f32) {
+    fill_into_weighted(path, m, dx, dy, 1.0);
+}
+
+/// [`fill_into`] at `k` times the coverage: a glyph drawn at partial opacity.
+pub fn fill_into_weighted(path: &Path, m: &mut Mask, dx: f32, dy: f32, k: f32) {
     let (w, h) = (m.w, m.h);
     if w == 0 || h == 0 {
         return;
@@ -386,7 +411,7 @@ pub fn fill_into(path: &Path, m: &mut Mask, dx: f32, dy: f32) {
             let hi = hi.min(w - 1);
             let out = &mut m.a[y * w..(y + 1) * w];
             for x in lo..=hi {
-                out[x] = (out[x] + row[x]).min(1.0);
+                out[x] = (out[x] + row[x] * k).min(1.0);
                 row[x] = 0.0;
             }
             row[w] = 0.0;

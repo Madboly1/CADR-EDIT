@@ -529,13 +529,13 @@ fn keyframe_menu_interpolation_applies_to_every_selected_keyframe() {
     let keys = lane_keys(&mut d, &clip, &[("scale", 0.5), ("scale", 1.5), ("scale", 2.5), ("scale", 3.5)]);
     select_keys(&mut d, &keys[..3]);
     let before = d.parameter(&clip, "motion", "scale");
-    assert!(before.keyframes.iter().all(|k| k.interp == Interpolation::Linear));
+    assert!(before.keyframes.iter().all(|k| k.interp == Interpolation::AutoBezier));
     let undo = d.undo_len();
     d.right_click(&key_id(&d, &keys[1]));
     d.click("effectControls.keyframeMenu.bezier");
     let changed = d.parameter(&clip, "motion", "scale");
     let interps: Vec<_> = changed.keyframes.iter().map(|k| k.interp).collect();
-    assert_eq!(interps, [Interpolation::Bezier, Interpolation::Bezier, Interpolation::Bezier, Interpolation::Linear]);
+    assert_eq!(interps, [Interpolation::Bezier, Interpolation::Bezier, Interpolation::Bezier, Interpolation::AutoBezier]);
     assert_eq!(d.undo_len(), undo + 1);
     d.exec("edit.undo", json!({}));
     assert_eq!(d.parameter(&clip, "motion", "scale"), before, "one undo reverts all three");
@@ -543,7 +543,7 @@ fn keyframe_menu_interpolation_applies_to_every_selected_keyframe() {
     d.right_click(&key_id(&d, &keys[3]));
     d.click("effectControls.keyframeMenu.hold");
     let interps: Vec<_> = d.parameter(&clip, "motion", "scale").keyframes.iter().map(|k| k.interp).collect();
-    assert_eq!(interps, [Interpolation::Linear, Interpolation::Linear, Interpolation::Linear, Interpolation::Hold]);
+    assert_eq!(interps, [Interpolation::AutoBezier, Interpolation::AutoBezier, Interpolation::AutoBezier, Interpolation::Hold]);
 }
 
 #[test]
@@ -686,6 +686,7 @@ fn graph_keyframes_offer_interpolation_and_clear_in_one_undo_step() {
         let undo = d.undo_len();
         let target = format!("effectControls.{param}.graph.keyframe.{}{component}", before.keyframes[0].time.0);
         for (key, interpolation) in [
+            ("easyease", Interpolation::Bezier),
             ("bezier", Interpolation::Bezier),
             ("autoBezier", Interpolation::AutoBezier),
             ("continuousBezier", Interpolation::ContinuousBezier),

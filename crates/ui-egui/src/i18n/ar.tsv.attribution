@@ -1,0 +1,8 @@
+asset:        ar.tsv
+title:        Arabic interface translation catalog
+author:       FilmCraft contributors
+source:       original work
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT and LICENSE-APACHE
+added:        2026-11-30 by Madboly1
+notes:        Original English-to-Arabic interface translations using clean-room NLE vocabulary.

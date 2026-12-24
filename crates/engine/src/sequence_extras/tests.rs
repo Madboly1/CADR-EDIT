@@ -1,9 +1,6 @@
 //! Tests of the M3.11 Sequence / Markers commands (`sequence_extras`).
 
-use std::sync::Arc;
-
-use filmcraft_project::{ItemKind, MarkerKind, Transcript, Word};
-use filmcraft_speech::FixedTranscriber;
+use filmcraft_project::{ItemKind, MarkerKind};
 use filmcraft_time::Tick;
 use serde_json::json;
 
@@ -39,7 +36,6 @@ fn sequence_and_markers_menu_order_matches_premiere() {
         "sequence.showThroughEdits",
         "sequence.normalizeMixTrack",
         "sequence.makeSubsequence",
-        "sequence.transcribe",
         "sequence.simplify",
         "sequence.addTracks",
     ];
@@ -141,26 +137,6 @@ fn normalize_mix_track_hits_the_target_peak() {
     // no audio: disabled
     s.execute("file.newSequence", json!({"name": "Empty"})).unwrap();
     assert!(!s.is_enabled("sequence.normalizeMixTrack"));
-}
-
-#[test]
-fn transcribe_sequence_runs_transcript_generate_on_its_audio() {
-    let mut s = demo();
-    let mut t = Transcript { language: "en".into(), ..Default::default() };
-    t.words.push(Word::new("Hello", Tick::from_seconds_f64(0.1), Tick::from_seconds_f64(0.4)));
-    s.transcriber = Some(Arc::new(FixedTranscriber { transcript: t, id: "fixed".into() }));
-    // a project selection must not change what Transcribe Sequence transcribes
-    let music = s.project.items.values().find(|i| i.name == "Ambient_Score.wav").unwrap().id;
-    s.execute("project.select", json!({"items": [music.0]})).unwrap();
-    let r = s.execute("sequence.transcribe", json!({"track": "A1"})).unwrap();
-    let q = s.active_sequence().unwrap();
-    let expected: std::collections::BTreeSet<_> = q.audio_tracks[0].items.iter().map(|i| i.item).collect();
-    assert_eq!(r["items"].as_array().unwrap().len(), expected.len(), "{r}");
-    for i in &expected {
-        assert!(s.project.transcripts.contains_key(i));
-    }
-    assert!(!s.project.transcripts.contains_key(&music));
-    assert!(s.execute("sequence.transcribe", json!({"track": "A9"})).is_err());
 }
 
 #[test]

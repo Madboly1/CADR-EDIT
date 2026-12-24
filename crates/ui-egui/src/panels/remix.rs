@@ -74,7 +74,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
             let i = ui.weak(&d.info);
             elems.push(("remixProperties.info".into(), i.rect, d.info.clone()));
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
+            crate::rtl::row_centered(ui, |ui| {
                 let c = ui.button(tl!("Cancel"));
                 elems.push(("remixProperties.cancel".into(), c.rect, "Cancel".into()));
                 if c.clicked() {
