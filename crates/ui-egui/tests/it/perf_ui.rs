@@ -385,7 +385,9 @@ fn a_still_playhead_warms_the_frames_ahead() {
     for _ in 0..600 {
         d.frames(1);
         warmed = asked(&d);
-        if warmed > 0 { break; }
+        if warmed > 0 {
+            break;
+        }
     }
     assert!(warmed > 0, "a still playhead warms the frames ahead of it, asked {warmed}");
 
@@ -398,7 +400,9 @@ fn a_still_playhead_warms_the_frames_ahead() {
     let during = asked(&d);
     let mut running = 0;
     for _ in 0..60 {
-        if !d.harness.state().playback.playing { break; }
+        if !d.harness.state().playback.playing {
+            break;
+        }
         d.frames(1);
         running += 1;
         assert_eq!(asked(&d), during, "nothing is warmed while the transport runs");
